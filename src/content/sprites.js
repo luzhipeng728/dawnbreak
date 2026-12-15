@@ -37,7 +37,7 @@ const SPR_ANIMS = {
     rk1: [['a1_1', 0], ['rk1', 0.04]], rk2: [['rk1', 0], ['rk2', 0.04]], rk3: [['a3_1', 0], ['rk3', 0.05]], rk4: [['rk3', 0], ['rk4', 0.07]],
     rush: [['rush1', 0]], iai: [['iai1', 0], ['iaiSpin', 0.4]], meteorAim: [['meteorAim', 0]], hakuu: [['hakuu', 0]],
     bzA1: [['dual3', 0], ['dual1', 0.05]], bzA2: [['dual1', 0], ['dual2', 0.05]], bzA3: [['dual2', 0], ['dual3', 0.06]], bzA4: [['dual3', 0], ['dual4', 0.07]],
-    dual1: [['dual1', 0]], dual2: [['dual2', 0]], whirl: [['whirl', 0]], thirst: [['thirst', 0]], twister: [['twister', 0]], enrage: [['enrage', 0], ['dual4', 0.12]],
+    dual1: [['dual1', 0]], dual2: [['dual2', 0]], dual3: [['dual3', 0]], dual4: [['dual4', 0]], iaiSpin: [['iaiSpin', 0]], bladeW: [['bladeW', 0]], whirl: [['whirl', 0]], thirst: [['thirst', 0]], twister: [['twister', 0]], enrage: [['enrage', 0], ['dual4', 0.12]],
     // 阿修罗
     asBurst: [['asBurst', 0]], asOrb: [['asOrb1', 0], ['asOrb2', 0.2]], asPlant: [['asPlant', 0]], asEvil: [['rk1', 0], ['asEvil', 0.08]], asPull: [['asPull', 0]], asSeal: [['asSeal', 0]], asAura: [['asAura', 0]],
     // 鬼泣
@@ -76,7 +76,7 @@ const SPR_ANIMS = {
     smCmd: [['smPoint', 0]], smThrow: [['smThrow1', 0], ['smThrow2', 0.12]], smSac: [['smSac', 0]], smSummon: [['smCircle1', 0], ['smCircle2', 0.2]],
     smAwk: [['smCircle2', 0], ['smAwk1', 0.9], ['smAwk2', 1.3]],
     // P1：元素师 / 战斗法师的二觉、三觉段
-    elCurtain: [['elCurtain', 0]], elQuake: [['mup', 0], ['elQuake', 0.2]], elCrystal: [['elCrystal', 0]], elGate: [['elGate', 0]], elSixth: [['elSixth1', 0], ['elSixth2', 2.75]], elBeam: [['elBeam', 0]], elCosmos: [['elCosmos', 0]],
+    elCurtain: [['elCurtain', 0]], elQuake: [['castUp1', 0], ['elQuake', 0.2]], elCrystal: [['elCrystal', 0]], elGate: [['elGate', 0]], elSixth: [['elSixth1', 0], ['elSixth2', 2.75]], elBeam: [['elBeam', 0]], elCosmos: [['elCosmos', 0]],
     bmFlashSmash: [['bmFlash', 0], ['bmSpin', 0.1], ['bmFlash', 0.2], ['bmSpin', 0.3], ['bmSweep1', 0.4], ['bmSweep2', 0.5]], bmDescent: [['bmLeapUp', 0], ['bmLeapDown', 0.42]],
     bmDance: [['bmDance', 0]], bmApostle: [['bmApostle', 0], ['bmSweep2', 1.48]], bmLunge: [['bmApostle', 0], ['bmLunge', 0.48]], bmPose: [['bmPose', 0]],
     bmGalaxy: [['bmPose', 0], ['bmSweep1', 0.98], ['bmSweep2', 1.06], ['bmFlash', 1.18], ['bmSweep2', 1.3], ['bmFlash', 1.42], ['bmLunge', 1.55], ['bmThrow2', 1.85], ['bmKick', 2.1], ['bmLeapDown', 2.22], ['bmSweep1', 2.6], ['bmSweep2', 2.74], ['bmPose', 3.25]],

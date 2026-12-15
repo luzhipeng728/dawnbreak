@@ -377,7 +377,7 @@ defSkill('wm_kuubatto', { name: '破空拔刀斩', cls: 'sword', job: 'blade', l
 
 /* ---- 破空斩：进入预备架势（无敌），感知前方的敌人并标记（按住技能键可以延后出手），然后瞬斩所有被标记的敌人并引爆 ---- */
 function wmHakuuMark(e) { const a = e.act; a.marks = a.marks || new Set(); for (const t of ents) if (hittable(e, t) && (t.x - e.x) * e.face > -20 && Math.abs(t.x - e.x) < 480 && Math.abs(t.y - e.y) < 90 && !a.marks.has(t)) { a.marks.add(t); fxSpr('rune', t.x, t.y, t.z + t.h * 0.6, { w: 40, dur: 0.4, col: '#bfe8ff' }); } }
-defSkill('wm_hakuu', { name: '极·神剑术（破空斩）', cls: 'sword', job: 'blade', lvReq: 26, mp: 100, cd: 40, type: 'phys', col: '#bfe8ff',
+defSkill('wm_hakuu', { name: '极·神剑术（破空斩）', cls: 'sword', job: 'blade', lvReq: 26, mp: 100, cd: 40, cancelAt: 0.85, type: 'phys', col: '#bfe8ff',
   desc: '进入预备架势（无敌），感知前方一片区域里的敌人并标记（按住技能键可以延后出手），随即瞬斩所有被标记的敌人，片刻后一起爆炸。学了极·神剑术，最后追加以最强敌人为中心的极限之十字刃。', pow: lv => skillDmg(16, 1.6, lv), ai: { kind: 'burst', r: [0, 480], dy: 70 },
   act: (lv) => ({ name: 'wm_hakuu', clip: 'hakuu', dur: 1.3, noCounter: true, invul: true,
     charge: { at: 0.15, max: 1.0, min: 0.2, dmg: 0, update: e => wmHakuuMark(e) },

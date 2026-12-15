@@ -2,6 +2,7 @@
    07. 音效（WebAudio 实时合成）。原则：只有短促的瞬态音，不放任何持续的噪声底
    ===================================================================== */
 const sfx = {
+  n: 0,   // 发过多少次声（静音时也数）：出招到出手一声没有的，补一下挥空声（engine/entity.js）
   ctx: null, muted: PARAMS.has('mute'), vol: { sfx: 0.9, music: 0.6 },
   init() {
     if (this.ctx) { if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume(); return; }
@@ -28,7 +29,7 @@ const sfx = {
   env(p, t, a, peak, d) { p.setValueAtTime(0.0001, t); p.linearRampToValueAtTime(peak, t + a); p.exponentialRampToValueAtTime(0.0001, t + a + d); },
   done(src, nodes) { this.voices++; src.onended = () => { this.voices--; for (const x of nodes) x.disconnect(); }; },
   tone(type, f0, f1, dur, vol, { delay = 0, dest, attack = 0.004 } = {}) {
-    if (!this.ok || this.voices > 90) return; const t = this.ctx.currentTime + 0.003 + delay;
+    this.n++; if (!this.ok || this.voices > 90) return; const t = this.ctx.currentTime + 0.003 + delay;
     const g = this.g(0, dest || this.bus), o = this.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t);
     if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.9);
     o.connect(g); this.env(g.gain, t, attack, vol, dur); o.start(t); o.stop(t + attack + dur + 0.05); this.done(o, [g]);
@@ -43,7 +44,7 @@ const sfx = {
     return this.revIn;
   },
   noise(type, f0, f1, dur, vol, q = 1, delay = 0, dest) {
-    if (!this.ok || this.voices > 90) return; const t = this.ctx.currentTime + 0.003 + delay;
+    this.n++; if (!this.ok || this.voices > 90) return; const t = this.ctx.currentTime + 0.003 + delay;
     const s = this.ctx.createBufferSource(); s.buffer = this.noiseBuf; const fl = this.f(type, f0, q), g = this.g(0, dest || this.bus);
     fl.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
     s.connect(fl); fl.connect(g); this.env(g.gain, t, 0.003, vol, dur); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.06); this.done(s, [fl, g]);

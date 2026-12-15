@@ -60,5 +60,8 @@ function poseName(p) { for (let i = 0; p && i < 6; i++, p = p.__b) if (p.__n) re
 function nameAllPoses() {
   for (const k in POSE) if (!Object.prototype.hasOwnProperty.call(POSE[k], '__n')) Object.defineProperty(POSE[k], '__n', { value: k });
   const sets = [...Object.values(CLIPS), HUMAN_CLIPS, GOB_CLIPS, BEAST_CLIPS];   // 每个职业的骨骼片段表（CLIPS.<职业>）+ 通用
-  for (const S of sets) if (S) for (const k in S) if (!S[k].__name) Object.defineProperty(S[k], '__name', { value: k });
+  for (const S of sets) if (S) for (const k in S) {
+    if (S[k].__name && S[k].__name !== k) S[k] = { ...S[k] };   // 两个片段名共用同一份骨骼数据：各留一份。不然名字只记第一个，逐帧精灵按名字找不到帧，整招画成站姿
+    if (!S[k].__name) Object.defineProperty(S[k], '__name', { value: k });
+  }
 }

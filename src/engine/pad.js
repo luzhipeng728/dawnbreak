@@ -22,4 +22,4 @@ class Pad {
   endFrame() { }
   clearAll() { for (const o of [this.cur, this.prev, this.want]) for (const k in o) delete o[k]; this.buf.length = 0; this.dirHist.length = 0; this.runDir = 0; }
 }
-for (const k of ['dx', 'dy', 'command', 'consume', 'buffered', 'heldFor']) Pad.prototype[k] = input[k];
+for (const k of ['dx', 'dy', 'command', 'consume', 'buffered', 'heldFor', 'pressOf']) Pad.prototype[k] = input[k];

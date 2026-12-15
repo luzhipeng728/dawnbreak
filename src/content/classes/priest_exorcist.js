@@ -264,7 +264,7 @@ defSkill('pe_quake', { name: '逆鳞震', cls: 'priest', job: PE, tier: 1, lvReq
   act: lv => ({ name: 'pe_quake', clip: 'peCharge', dur: 2.2, noCounter: true, superArmor: true,
     charge: { at: 0.12, max: 1.0, min: 0, dmg: 0, update: e => { if (Math.random() < 0.5) fxCharge(e, Math.random() < 0.5 ? PE_COL.fire : PE_COL.gold, 2); cam.shake = Math.max(cam.shake, 1.5); } },
     update: e => { const a = e.act; if (!a.chargeDone || a.up) return; a.up = true; const k = a.chargeK || 0; a.k = k; e.vz = 520 + 260 * k; e.z = Math.max(e.z, 1); e.vx = e.face * 90; e.play('peLeap', true); sfx.jump(); fxDust(e.x, e.y, 5, 12); },
-    onLand: e => { const a = e.act; if (!a.up) { e.vz = 0; return; } if (a.slam) return; a.slam = true; e.vx = 0; e.play('pePlant', true); a.dur = e.actT + 0.5;
+    onLand: e => { const a = e.act; if (!a.up) { e.vz = 0; return; } if (a.slam) return; a.slam = true; e.vx = 0; e.play('pePlant', true); a.dur = e.actT + 0.5; a.cancelAt = e.actT + 0.22;
       const k = a.k || 0, R = 220 * (1 + 1.1 * k), x = e.x + e.face * 80; cam.shake = 17; cam.flash = 0.15; cam.flashCol = '#ffc080';
       peSlamFx(x, e.y, R * 1.2, PE_COL.fire, 2.1); fxShock(x, e.y, R * 0.85, PE_COL.gold); peCracks(x, e.y, R, '#ff9a3a', 1.2); fxSpr('lava', x, e.y, 0, { h: 170 + 60 * k, ay: 1, dur: 0.65, grow: [0.5, 1.15] });
       for (let i = 0; i < 6; i++) { const ang = i / 6 * TAU; game.after(0.05 * i, () => fxSpr('pillar', x + Math.cos(ang) * R * 0.6, e.y + Math.sin(ang) * R * 0.2, 0, { h: 135, w: 44, ay: 1, dur: 0.45, col: i % 2 ? '#ffe070' : '#ff8a2a', grow: [0.4, 1.05] })); }

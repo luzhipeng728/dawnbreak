@@ -58,7 +58,7 @@ if (parts.includes('rules')) {
     const H = { dur: 0.6, hits: [{ t0: 0.1, t1: 0.25 }] };
     out.melee = { at: skillCancelAt({ ...H, skill: X }, SKILLS[X]), before: put(H, 0.28, true), noHit: put(H, 0.31, false), after: put(H, 0.31, true) };
     out.ev = { at: +skillCancelAt({ dur: 1, events: [{ t: 0.4 }, { t: 9 }] }, SKILLS[X]).toFixed(3), none: +skillCancelAt({ dur: 1 }, SKILLS[X]).toFixed(3), cap: +skillCancelAt({ dur: 1, hits: [{ t0: 0, t1: 0.99 }] }, SKILLS[X]).toFixed(3) };
-    out.blk = { long: skillCancelAt({ dur: 4, hits: [{ t0: 0, t1: 0.2 }] }, SKILLS[X]), grab: skillCancelAt({ dur: 0.6, hits: [{ t0: 0, t1: 0.2, grab: true }] }, SKILLS[X]), awk: skillCancelAt({ dur: 0.6 }, { awaken: true }) };
+    out.blk = { long: skillCancelAt({ dur: 4, hits: [{ t0: 0, t1: 0.2 }] }, SKILLS[X]), grab: skillCancelAt({ dur: 0.6, hits: [{ t0: 0, t1: 0.2, grab: true }], gotGrab: true }, SKILLS[X]), grabRel: skillCancelAt({ dur: 1, hits: [{ t0: 0, t1: 0.2, grab: true }], gotGrab: true, relT: 0.5 }, SKILLS[X]), chg: [skillCancelAt({ dur: 1, charge: { at: 0.1 }, chargeDone: false, hits: [{ t0: 0.2, t1: 0.3 }] }, SKILLS[X]), skillCancelAt({ dur: 1, charge: { at: 0.1 }, chargeDone: true, hits: [{ t0: 0.2, t1: 0.3 }] }, SKILLS[X])], awk: skillCancelAt({ dur: 0.6 }, { awaken: true }) };
     out.fields = { noCancel: put({ ...H, noCancel: true }, 0.5, true), cancelAt: put({ ...H, cancelAt: 0.15 }, 0.16, true), cancelAtFalse: put({ ...H, cancelAt: false }, 0.5, true), noHitOk: put({ ...H, cancelNoHit: true }, 0.31, false) };
     put(H, 0.5, true); out.into = { buff: buff ? canCancelInto(p, buff) : 'none', same: canCancelInto(p, X), nci: (() => { SKILLS[Y].noCancelInto = true; const v = canCancelInto(p, Y); delete SKILLS[Y].noCancelInto; return v; })() };
     SKILL_CANCEL.on = false; out.off = put(H, 0.5, true); SKILL_CANCEL.on = true;
@@ -81,7 +81,8 @@ if (parts.includes('rules')) {
   });
   ok(r.melee.at > 0.29 && r.melee.at < 0.31 && !r.melee.before && !r.melee.noHit && r.melee.after, '近身技能：最后一个判定结束 + 0.05 秒以后、而且打中过才能取消', r.melee);
   ok(r.ev.at === 0.45 && r.ev.none === 0.6 && r.ev.cap === 0.8, '取消点默认值：最后事件 + 0.05、没有判定 / 事件取 60%、不超过动作时长 80%', r.ev);
-  ok(r.blk.long === null && r.blk.grab === null && r.blk.awk === null, '3 秒以上的持续动作、抓取、觉醒不能通用取消', r.blk);
+  ok(r.blk.long === null && r.blk.grab === null && r.blk.awk === null, '3 秒以上的持续动作、抓着人的时候、觉醒不能通用取消', r.blk);
+  ok(Math.abs(r.blk.grabRel - 0.62) < 1e-6 && r.blk.chg[0] === null && Math.abs(r.blk.chg[1] - 0.35) < 1e-6, '抓取松手 0.12 秒后能取消；蓄力中不能、松开以后和普通技能一样', r.blk);
   ok(!r.fields.noCancel && r.fields.cancelAt && !r.fields.cancelAtFalse && r.fields.noHitOk, '技能字段：noCancel / cancelAt: false 不能取消，cancelAt 改取消点，cancelNoHit 不用命中', r.fields);
   ok(r.into.buff === false && r.into.same === false && r.into.nci === false, '取消进去的只能是别的攻击技能（BUFF / 同一招 / noCancelInto 不行）', r.into);
   ok(r.pvpOn === true && r.pvpOff === false && r.hurr, '决斗：默认开（SKILL_CANCEL.pvp），可以整个关掉；蓝拳极速飓风拳决斗里不能被取消进去（pvpNoCancelInto，同干涸之泉的官方限制）', { on: r.pvpOn, off: r.pvpOff, hurr: r.hurr });

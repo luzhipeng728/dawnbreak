@@ -120,7 +120,8 @@ function playerControl(p, dt) {
     }
     // 空中攻击期间允许轻微的空中移动
     if (a.airOnly) p.vx = damp(p.vx, dx * p.speed * mspdOf(p) * 0.8, 6, dt);
-    return;
+    if (!skillMoveCancel(p, dx, dy)) return;
+    p.endAct(); if (p.st !== 'idle') return;   // 接着按下面的“地面”处理：起跳 / 走
   }
   // ---- 空中 ----
   if (p.st === 'jump') {
@@ -195,7 +196,7 @@ function backstepMode(p) {
 const canBackstep = p => !!backstepMode(p);
 // 以 ↓ 结尾的 C 指令（格斗家 蹲伏 ↓↓+C）：输完指令时 ↓ 往往还按着，这时优先放技能、不当成后跳（↓+C）；技能在冷却 / 放不了就照常后跳
 const downJumpCmd = (p, I) => CLASSES[p.cls].cmds.some(([seq, id, k]) => k === 'jump' && seq.length > 1 && seq[seq.length - 1] === 'd' && SKILLS[id] && !(p.cool[id] > 0)
-  && skillUsable(p, id) && airOk(p, SKILLS[id]) && cmdMatch(I, seq, p.face, p) && canCancelInto(p, id));
+  && skillUsable(p, id) && airOk(p, SKILLS[id]) && cmdMatch(I, seq, p.face, p, 'jump') && canCancelInto(p, id));
 function doBackstep(p, mode) {
   if (mode === 'up') { p.bsCd = p.bsCdMax = BSUP_CD_SKILL; p.doAct(p.acts.back || BACKSTEP, { escape: true, invul: true }); return; }
   p.doAct(p.acts.back || BACKSTEP);
@@ -321,10 +322,18 @@ function tryLongCmd(p) {
   for (const [seq, id, k2] of sortedCmds(CLASSES[p.cls])) {
     if (cmdRank(seq) < 2) break;
     const key = CMD_KEY_OF[k2 || 'cmd'];
-    if (!SKILLS[id] || id === p.act.skill || !I.buffered(key) || !cmdMatch(I, seq, p.face, p) || !skillUsable(p, id) || cmdLockedFor(p, id) || !airOk(p, SKILLS[id]) || (p.cool[id] || 0) > 0 || !canCancelInto(p, id)) continue;
+    if (!SKILLS[id] || id === p.act.skill || !I.buffered(key) || !cmdMatch(I, seq, p.face, p, key) || !skillUsable(p, id) || cmdLockedFor(p, id) || !airOk(p, SKILLS[id]) || (p.cool[id] || 0) > 0 || !canCancelInto(p, id)) continue;
     I.consume(key); return castSkill(p, id, true, key);
   }
   return false;
+}
+// 现在放不了、但马上就能放：在空中按了地面技能（落地就放）、冷却剩不到 0.3 秒。按键先留在缓冲里，不吞掉
+const SOON_CD = 0.3;
+function skillSoon(p, id) {
+  let S = SKILLS[id]; if (!S) return false;
+  if (S.morph) { const m = S.morph(p); if (m && SKILLS[m]) { id = m; S = SKILLS[m]; } }
+  if (!skillUsable(p, id) || (S.recast && S.recast.ok(p))) return false;
+  const cd = p.cool[id] || 0; return cd > 0 ? cd <= SOON_CD : !airOk(p, S);
 }
 function trySkill(p) {
   const I = p.pad, bar = barOf(p);
@@ -352,7 +361,7 @@ function trySkill(p) {
   // 技能栏（被取消规则挡住的按键留在缓冲里，0.3 秒内动作结束还能放出来）
   for (let i = 0; i < SKILL_SLOTS; i++) {
     const key = 's' + i, id = bar[i];
-    if (!id || !I.buffered(key) || !canCancelInto(p, id)) continue;
+    if (!id || !I.buffered(key) || !canCancelInto(p, id) || skillSoon(p, id)) continue;
     I.consume(key);
     if (castSkill(p, id, false, key)) return true;
   }
@@ -363,12 +372,12 @@ function trySkill(p) {
     const claimed = new Set(); let blocked = false;
     for (const [seq, id, k2] of L) {
       const kk = CMD_KEY_OF[k2 || 'cmd'];
-      if (kk !== key || !SKILLS[id] || !cmdMatch(I, seq, p.face, p)) continue;
+      if (kk !== key || !SKILLS[id] || !cmdMatch(I, seq, p.face, p, key)) continue;
       const sig = seq + '|' + kk; if (claimed.has(sig)) continue;
       if (!skillUsable(p, id) || !airOk(p, SKILLS[id])) continue;
       if (seq !== '' && cmdLockedFor(p, id)) continue;
       claimed.add(sig);
-      if ((p.cool[id] || 0) > 0 && !(SKILLS[id].recast && SKILLS[id].recast.ok(p))) continue;
+      if ((p.cool[id] || 0) > 0 && !(SKILLS[id].recast && SKILLS[id].recast.ok(p))) { if (seq !== '' && p.cool[id] <= SOON_CD) { blocked = true; break; } continue; }   // 冷却快好了：留着按键等它，不往下落到“单按”的招
       if (!canCancelInto(p, id)) { if (p.act && p.act.basic && cmdRank(seq) >= 2) { I.consume(key); p._cmdQ = { id, key, face: I.dx() || p.face, t: clamp((p.act.dur - p.actT) / (p.act.spd || 1) + 0.1, CMD_HOLD, 0.8) }; return false; } blocked = true; continue; }
       I.consume(key);
       if (castSkill(p, id, seq !== '', key === 'cmdB' ? 'cmdB' : key)) return true;
@@ -382,7 +391,7 @@ function tryAwk(p) {
   const I = p.pad, bar = barOf(p);
   for (let i = 0; i < SKILL_SLOTS; i++) { const id = bar[i], S = id && SKILLS[id]; if (!S || !S.awaken || !I.buffered('s' + i) || !canCancelInto(p, id)) continue; I.consume('s' + i); if (castSkill(p, id, false, 's' + i)) return true; }
   for (const [seq, id, k2] of CLASSES[p.cls].cmds) {
-    const S = SKILLS[id], key = CMD_KEY_OF[k2 || 'cmd']; if (!S || !S.awaken || seq === '' || !I.buffered(key) || !cmdMatch(I, seq, p.face, p) || cmdLockedFor(p, id) || !skillUsable(p, id) || (p.cool[id] || 0) > 0 || !canCancelInto(p, id)) continue;
+    const S = SKILLS[id], key = CMD_KEY_OF[k2 || 'cmd']; if (!S || !S.awaken || seq === '' || !I.buffered(key) || !cmdMatch(I, seq, p.face, p, key) || cmdLockedFor(p, id) || !skillUsable(p, id) || (p.cool[id] || 0) > 0 || !canCancelInto(p, id)) continue;
     I.consume(key); if (castSkill(p, id, true, key)) return true;
   }
   return false;
@@ -393,7 +402,7 @@ function tryWhenHit(p) {
   for (let i = 0; i < SKILL_SLOTS; i++) { const id = bar[i], S = id && SKILLS[id]; if (!S || !S.whenHit || !I.buffered('s' + i) || !skillUsable(p, id) || (p.cool[id] || 0) > 0) continue; I.consume('s' + i); if (castSkill(p, id, false, 's' + i)) return true; }
   const C = CLASSES[p.cls];
   for (const [seq, id, k2] of C.cmds) {
-    const S = SKILLS[id], key = CMD_KEY_OF[k2 || 'cmd']; if (!S || !S.whenHit || !I.buffered(key) || !cmdMatch(I, seq, p.face, p) || !skillUsable(p, id) || (p.cool[id] || 0) > 0) continue;
+    const S = SKILLS[id], key = CMD_KEY_OF[k2 || 'cmd']; if (!S || !S.whenHit || !I.buffered(key) || !cmdMatch(I, seq, p.face, p, key) || !skillUsable(p, id) || (p.cool[id] || 0) > 0) continue;
     I.consume(key); if (castSkill(p, id, seq !== '', key)) return true;
   }
   return false;
@@ -407,13 +416,14 @@ const cmdRank = s => s === 'hold' || s === 'holdd' || s === 'holdu' ? 1.5 : s ==
 const CMD_HOLD = 0.4;   // 普攻里打出的指令至少记这么久（这一下普攻还没收招就记到收招，最多 0.8 秒；动作时间，顿帧不算）
 const HIT_WIN = 1;   // 「(被击时) Z」：受击 / 倒地中，或受击后 1 秒内
 const HOLD_MIN = 0.18;   // 「按住 ↓ + Z」/「按住 ↑ + Z」（holdd / holdu，格斗家 前踢）：方向键要先按住这么久（避免和 ↓+Z / ↑+Z 抢指令）
-function cmdMatch(I, seq, face, p) {
+function cmdMatch(I, seq, face, p, key) {   // key：哪个按键触发的；按它按下那一刻的方向判（engine/core.js frame）
   if (seq === '') return true;
+  const b = key && I.pressOf(key);
   if (seq === 'hit') return !!p && (p.st === 'hit' || p.st === 'down' || game.t - (p.hurtT ?? -9) < HIT_WIN);
   const fw = face > 0 ? 'right' : 'left', bw = face > 0 ? 'left' : 'right';
-  if (seq === 'hold') return I.is(fw);
-  if (seq === 'holdd') return I.heldFor('down') >= HOLD_MIN;
-  if (seq === 'holdu') return I.heldFor('up') >= HOLD_MIN;
-  if (seq.length === 1) { const d = { f: fw, b: bw, u: 'up', d: 'down' }[seq]; return I.is(d) || I.command(seq, face); }
-  return I.command(seq, face);
+  if (seq === 'hold') return b ? b.on[fw] : I.is(fw);
+  if (seq === 'holdd') return (b ? b.held.down : I.heldFor('down')) >= HOLD_MIN;
+  if (seq === 'holdu') return (b ? b.held.up : I.heldFor('up')) >= HOLD_MIN;
+  if (seq.length === 1) { const d = { f: fw, b: bw, u: 'up', d: 'down' }[seq]; return (b ? b.on[d] : I.is(d)) || I.command(seq, face, 0.45, b); }
+  return I.command(seq, face, 0.45, b);
 }

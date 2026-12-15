@@ -270,7 +270,7 @@ function uhtFuse(e, I) {
   const a = e.act, C = CLASSES.gun, bar = barOf(e);
   for (const id of UHT_FUSE) { if (!(skillLvOf(e, id) > 0) || (e.cool[id] || 0) > 0) continue;
     const slot = bar.indexOf(id); let hit = slot >= 0 && I.buffered('s' + slot); if (hit) I.consume('s' + slot);
-    if (!hit) for (const [seq, cid, k2] of C.cmds) { if (cid !== id) continue; const kk = CMD_KEY_OF[k2 || 'cmd']; if (I.buffered(kk) && cmdMatch(I, seq, e.face, e)) { I.consume(kk); hit = true; break; } }
+    if (!hit) for (const [seq, cid, k2] of C.cmds) { if (cid !== id) continue; const kk = CMD_KEY_OF[k2 || 'cmd']; if (I.buffered(kk) && cmdMatch(I, seq, e.face, e, kk)) { I.consume(kk); hit = true; break; } }
     if (!hit) continue;
     const left = Math.max(1, Math.floor((a.dur - 0.1 - e.actT) / 0.09));
     a.fuse = id; a.fuseAdd = SKILLS[id].pow(skillLvOf(e, id)) / left; e.cool[id] = SKILLS[id].cd * (e.cdMul || 1);

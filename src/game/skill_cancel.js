@@ -16,7 +16,8 @@
    决斗：通过通用取消放出来的技能冷却 ×pvpCdMul（官方：决斗场连携取消加冷却）。AI 判断“忙不忙”的 canSkillCancel 不变，AI 打法和决斗平衡不受影响
    关掉：网址加 ?nocancel（对比手感用）
    ===================================================================== */
-const SKILL_CANCEL = { on: !PARAMS.has('nocancel'), pvp: true, after: 0.05, maxK: 0.8, noHitK: 0.6, longDur: 3, pvpCdMul: 1.2 };
+const SKILL_CANCEL = { on: !PARAMS.has('nocancel'), pvp: true, after: 0.05, grabAfter: 0.12, maxK: 0.8, noHitK: 0.6, longDur: 3, pvpCdMul: 1.2, moveK: 0.4 };
+const holdAct = a => !!a.hold && typeof a.hold !== 'function';   // hold: true = 按住型招式；抓取招的 hold 是“被抓的人摆在哪”的函数，不算
 const scVal = (a, A, k) => a[k] !== undefined ? a[k] : A ? A[k] : undefined;
 // 这一招的取消点（动作时间，和 actT 同单位）；null = 不能通用取消
 function skillCancelAt(a, A) {
@@ -24,12 +25,15 @@ function skillCancelAt(a, A) {
   if (scVal(a, A, 'noCancel') || scVal(a, A, 'cancelAt') === false) return null;
   const dur = a.dur || 0, at = scVal(a, A, 'cancelAt');
   if (typeof at === 'number') return at;
-  if (!(dur > 0) || dur >= SKILL_CANCEL.longDur || a.grab || a.charge || a.hold) return null;
+  if (!(dur > 0) || dur >= SKILL_CANCEL.longDur || holdAct(a) || (a.charge && !a.chargeDone)) return null;   // 蓄力：松开以后和普通技能一样
+  const grab = a.gotGrab;   // 抓到了人：松手（扔出去）以后才算后摇（gotGrab / relT 由 combat.js startGrab / ungrab 记）；没抓到、但后面的打击打中了：和普通技能一样
+  if (grab && a.relT === undefined) return null;
   let t = -1;   // 判定和事件都算（事件里常有 instantHit / 放子弹 / 中途换一组判定），取最晚的；动作里中途改 hits 的，每次现算
-  if (a.hits) for (const h of a.hits) { if (h.grab) return null; t = Math.max(t, h.t1); }
+  if (a.hits) for (const h of a.hits) t = Math.max(t, h.t1);
   if (a.events) for (const ev of a.events) if (ev.t <= dur) t = Math.max(t, ev.t);
   if (t < 0) t = dur * SKILL_CANCEL.noHitK - SKILL_CANCEL.after;
-  return Math.min(t + SKILL_CANCEL.after, dur * SKILL_CANCEL.maxK);
+  t = Math.min(t + SKILL_CANCEL.after, dur * SKILL_CANCEL.maxK);
+  return grab ? Math.max(t, a.relT + SKILL_CANCEL.grabAfter) : t;
 }
 // 能当“取消进去”的技能：攻击技能
 function skillCancelTarget(p, id, A) {
@@ -51,10 +55,16 @@ function skillCancelOk(p, id) {
 function skillCancelBasicOk(p) {
   if (!SKILL_CANCEL.on || p.st !== 'act' || !p.act || !p.act.skill || !p.acts || !p.acts.atk1) return false;
   const a = p.act, A = SKILLS[a.skill];
-  if (!A || A.awaken || a.basic || a.grab || a.charging || a.hold || p.grabbed || scVal(a, A, 'noBasicCancel')) return false;
+  if (!A || A.awaken || a.basic || a.charging || holdAct(a) || p.grabbed || scVal(a, A, 'noBasicCancel')) return false;
   if (game.pvp && (scVal(a, A, 'pvpNoCancel') || scVal(a, A, 'pvpNoBasicCancel'))) return false;
   const at = skillCancelAt(a, A);
   return at !== null && p.actT >= at && hitOk(p, a);
+}
+// 命中后的后摇里也能跳 / 走（官方 2024-03 平衡：「施放后的僵直可以通过移动或攻击强制中断」）。走比接技能晚一点，留出看得见的收招动作
+function skillMoveCancel(p, dx, dy) {
+  const a = p.act; if (!a || !a.skill || a.basic || a.airOnly || p.z > 0 || !skillCancelBasicOk(p)) return false;
+  if (p.pad.buffered('jump')) return !p.pad.is('down');   // ↓+C 是后跳，留给后跳自己判断
+  const at = skillCancelAt(a, SKILLS[a.skill]); return !!(dx || dy) && p.actT >= at + (a.dur - at) * SKILL_CANCEL.moveK;
 }
 function tryBasicCancel(p) {
   if (!skillCancelBasicOk(p) || !p.pad.buffered('attack')) return false;
@@ -79,6 +89,7 @@ function skillCancelCommit(p, prev, id) {
     const src = opt && opt.proj ? opt.srcProj : null;
     if (!opt || !opt.proj || !src || src.srcAct === a.act) a.act.hitAny = true;
   }
+  if (r && a && a.summon && a.act && a.act.hitGroup && a.owner && a.owner.act && a.owner.act.hitGroup === a.act.hitGroup) a.owner.act.hitAny = true;   // 和本体同一招的幻鬼打中了 = 这一招打中了（剑影 共鸣）
   return r;
 }; }
 // 自己处理输入的动作（onInput：连按追加、待命派生……；keyLinks）会吞掉技能键：后摇取消先过一遍（只认通用取消放行的技能，觉醒走 tryAwk）
@@ -87,7 +98,7 @@ function tryCancelSkill(p) {
   const I = p.pad, bar = barOf(p), a = p.act;
   const go = (id, key, viaCmd) => { if (!skillCancelOk(p, id) || !skillUsable(p, id) || (p.cool[id] || 0) > 0 || !airOk(p, SKILLS[id])) return false; I.consume(key); p._gcancel = { a, id }; return castSkill(p, id, viaCmd, key); };
   for (let i = 0; i < SKILL_SLOTS; i++) { const id = bar[i]; if (id && SKILLS[id] && !SKILLS[id].awaken && I.buffered('s' + i) && go(id, 's' + i, false)) return true; }
-  for (const [seq, id, k2] of CLASSES[p.cls].cmds) { const key = CMD_KEY_OF[k2 || 'cmd']; if (seq !== '' && SKILLS[id] && !SKILLS[id].awaken && !cmdLockedFor(p, id) && I.buffered(key) && cmdMatch(I, seq, p.face, p) && go(id, key, true)) return true; }
+  for (const [seq, id, k2] of CLASSES[p.cls].cmds) { const key = CMD_KEY_OF[k2 || 'cmd']; if (seq !== '' && SKILLS[id] && !SKILLS[id].awaken && !cmdLockedFor(p, id) && I.buffered(key) && cmdMatch(I, seq, p.face, p, key) && go(id, key, true)) return true; }
   if (!p.act.onInput && !p.act.keyLinks && tryBasicCancel(p)) return true;
   return false;
 }

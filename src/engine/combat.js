@@ -498,6 +498,7 @@ function ungrab(a, t) {
   if (!a) return;
   if (a.grabMore) { const i = a.grabMore.indexOf(t); if (i >= 0) a.grabMore.splice(i, 1); }
   if (a.grabbed === t) a.grabbed = a.grabMore && a.grabMore.length ? a.grabMore.shift() : null;
+  if (!a.grabbed && a.act) a.act.relT = a.actT;   // 松手的时刻：后摇取消从这里算（game/skill_cancel.js）
 }
 function startGrab(a, t, h) {
   if (game.pvp && (a.ghost || t.ghost)) return;   // 联机决斗的客户端：抓没抓到以主机为准
@@ -507,6 +508,7 @@ function startGrab(a, t, h) {
   t.face = -a.face; t.hitHeavy = true;
   if (h && h.grabInvul && a.act) a.act.grabInvul = true;
   sfx.hit('blunt', false); fxText('抓取', t.x, t.y, t.z + 10, { col: '#ffcf6a', size: 10, dur: 0.5 });
+  if (a.act) { a.act.gotGrab = true; a.act.relT = undefined; }
   if (a.act && a.act.onGrab) a.act.onGrab(a, t);
   if (!more && h && h.grabRange) grabSweep(a, t, h);
   holdGrabbed(a);

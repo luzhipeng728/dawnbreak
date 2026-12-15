@@ -122,7 +122,7 @@ defSkill('gb_step', { name: '鬼步', cls: 'sword', job: 'ghostblade', lvReq: 15
       const bar = barOf(e);
       for (let i = 0; i < bar.length; i++) if (bar[i] && GB_SWORD.has(bar[i]) && I.buffered('s' + i)) { I.consume('s' + i); e._gbStepT = game.t; if (castSkill(e, bar[i], false, 's' + i)) return true; }
       if (I.buffered('cmd')) { const C = CLASSES.sword;
-        for (const [seq, sid, key] of C.cmds) if (GB_SWORD.has(sid) && !key && seq && cmdMatch(I, seq, e.face) && lvOf(e, sid) > 0) { I.consume('cmd'); e._gbStepT = game.t; if (castSkill(e, sid, true, 'cmd')) return true; } }
+        for (const [seq, sid, key] of C.cmds) if (GB_SWORD.has(sid) && !key && seq && cmdMatch(I, seq, e.face, e, 'cmd') && lvOf(e, sid) > 0) { I.consume('cmd'); e._gbStepT = game.t; if (castSkill(e, sid, true, 'cmd')) return true; } }
       if (e.actT < 0.06) return false;
       if (I.buffered('jump')) { I.consume('jump'); e.endAct(); return true; }
       if (I.buffered('attack') || I.buffered('cmd')) { I.consume('attack'); I.consume('cmd'); gbPlainStep(e, lv); return true; }

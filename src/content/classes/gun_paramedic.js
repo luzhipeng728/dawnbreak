@@ -506,7 +506,7 @@ pmSkill('pm_awk3', { name: '空袭策略：神兵天降', lvReq: 30, maxLv: 3, m
 // 一觉的威力并进三觉（后面的激光和连锁爆炸按一觉 / 三觉的威力比例加伤，激光多一道蓝色光束），同时给全队挂上一觉的 BUFF；一觉照常进共享冷却
 function pmAwk3Merge(e, I) {
   const a = e.act; if (!a.a1Ready || a.merged || e.actT >= 1.35) return false;
-  const slot = barOf(e).indexOf('pm_awk1'), key = slot >= 0 && I.buffered('s' + slot) ? 's' + slot : I.buffered('cmd') && cmdMatch(I, 'uudd', e.face, e) ? 'cmd' : null;
+  const slot = barOf(e).indexOf('pm_awk1'), key = slot >= 0 && I.buffered('s' + slot) ? 's' + slot : I.buffered('cmd') && cmdMatch(I, 'uudd', e.face, e, 'cmd') ? 'cmd' : null;
   if (!key) return false;
   I.consume(key); a.merged = true;
   const l1 = Math.max(1, lvOf(e, 'pm_awk1')), l3 = Math.max(1, a.lv || lvOf(e, 'pm_awk3'));

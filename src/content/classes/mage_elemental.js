@@ -158,7 +158,7 @@ function icefeastSpike(e, cx, cy, lv, i, rb) {
   for (const t of ents) if (foe(e, t) && inGround(t, cx, cy, 185) && Math.random() < 0.08) addStatus(t, 'freeze', 1.2, { src: e });
 }
 // 湮灭黑洞：身前生成黑洞，4 秒内持续把敌人吸向中心、15 段伤害，最后爆炸把敌人炸飞；蓄气提高吸附速度；再按一次技能键提前引爆
-defSkill('mg_hole', { name: '湮灭黑洞', cls: 'mage', job: EL, lvReq: 19, mp: 70, cd: 35, type: 'mag', elem: 'dark', icon: 'mg_hole', col: '#4a2a6a', cast: true,
+defSkill('mg_hole', { name: '湮灭黑洞', cls: 'mage', job: EL, lvReq: 19, mp: 70, cd: 35, cancelAt: 0.5, type: 'mag', elem: 'dark', icon: 'mg_hole', col: '#4a2a6a', cast: true,
   desc: '在前方制造黑洞，4 秒内持续把周围的敌人吸向中心并造成多段伤害，最后爆炸把它们炸飞。蓄气（最长 0.8 秒）提高吸附速度。再按一次技能键提前引爆。', pow: lv => skillDmg(8.5, 0.85, lv), ai: { kind: 'aoe', r: [80, 320], dy: 80 },
   recast: { ok: p => !!(p._hole && !p._hole.gone), cd: 0.3, mp: 0, act: () => ({ name: 'mg_hole', clip: 'grip', dur: 0.2, noCounter: true, onStart: e => { if (e._hole) e._hole.t = e._hole.life; } }) },
   act: (lv, p) => ({ name: 'mg_hole', clip: 'grip', dur: 0.7, superArmor: true, noCounter: true, cancelFrom: 0.5, charge: mCharge(p, 0.8, '#c79aff', { at: 0.1, clip: 'mchan' }),

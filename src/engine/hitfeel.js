@@ -73,6 +73,11 @@ function feelStruck(a, t, o) {
 }
 // 出刀：身体往前压（加在美术帧上的重心移动）
 function feelSwing(e, heavy) { const B = bodyOf(e); B.lv += e.face * (heavy ? 2.8 : 1.9); B.sv += heavy ? 0.8 : 0.5; }
+// 出手时一点声音都没有的招（多是抓取）：补一下挥空声，抓取再带一道探手的风
+function feelWhiff(e, h) {
+  sfx.swing(!!(h.heavy || h.grab)); if (!h.grab) return;
+  fxStreak({ x: e.x + e.face * 18, y: e.y, z: e.z + 56, face: e.face, len: 74, w: 9, col: '#ffe8c8', dur: 0.14 }); fxDust(e.x, e.y, 3, 10);
+}
 // 落地：越快砸得越重
 function feelLand(e, imp) {
   const k = clamp((imp - 200) / 500, 0, 1) * (e.h > 60 ? 1 : 0.5); if (k <= 0) return;

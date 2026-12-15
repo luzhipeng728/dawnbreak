@@ -124,16 +124,19 @@ const input = {
     while (this.dirHist.length && t - this.dirHist[0].t > 0.6) this.dirHist.shift();
     for (const a of BUF_ACTS) if (this.hit(a)) this.buf.push({ a, t });
     while (this.buf.length && t - this.buf[0].t > 0.3) this.buf.shift();
+    // 每个按键记下按的时候的方向（方向晚 0.05 秒以内到的也算）：后摇里提前搓好的招，轮到放的时候方向早过期了，会放成别的
+    for (const b of this.buf) if (t - b.t <= 0.05) { b.H = this.dirHist.slice(); b.at = t; b.held = { left: this.heldFor('left'), right: this.heldFor('right'), up: this.heldFor('up'), down: this.heldFor('down') }; b.on = { left: this.is('left'), right: this.is('right'), up: this.is('up'), down: this.is('down') }; }
   },
+  pressOf(a) { for (let i = this.buf.length - 1; i >= 0; i--) if (this.buf[i].a === a) return this.buf[i]; return null; },
   // 方向键已经按住了多久（没按住返回 0）：「按住 ↓ + Z」这类指令用
   heldFor(a) { return this.is(a) ? this.t - ((this.holdT && this.holdT[a]) ?? -9) : 0; },
   // 指令判定：seq 为方向序列（相对朝向：'f' 前 'b' 后 'd' 下 'u' 上），facing 为当前朝向
-  command(seq, facing, span = 0.45) {
+  command(seq, facing, span = 0.45, b = null) {   // b：缓冲里的按键（pressOf），给了就按它按下时的方向判
     // 从最近的方向输入往前找，按顺序匹配 seq；最后一个方向要在 0.25 s 内，整串在 span 秒内
     const map = { f: facing > 0 ? 'right' : 'left', b: facing > 0 ? 'left' : 'right', d: 'down', u: 'up' };
     let i = seq.length - 1, first = null;
-    const H = this.dirHist; if (!H.length || this.t - H[H.length - 1].t > 0.25) return false;
-    for (let k = H.length - 1; k >= 0 && i >= 0; k--) { if (this.t - H[k].t > span) break; if (H[k].a === map[seq[i]]) { i--; first = H[k]; } else return false; }
+    const H = b ? b.H : this.dirHist, now = b ? b.at : this.t; if (!H.length || now - H[H.length - 1].t > 0.25) return false;
+    for (let k = H.length - 1; k >= 0 && i >= 0; k--) { if (now - H[k].t > span) break; if (H[k].a === map[seq[i]]) { i--; first = H[k]; } else return false; }
     return i < 0;
   },
   consume(a) { const k = this.buf.findIndex(b => b.a === a); if (k >= 0) { this.buf.splice(k, 1); return true; } return false; },

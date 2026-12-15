@@ -3,7 +3,8 @@
 // 用法：node tools/dup_globals.mjs（有重名退出码 1；quick.sh 里跑）
 import fs from 'fs';
 import path from 'path';
-const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'src');
+import { fileURLToPath } from 'node:url';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const files = fs.readFileSync(path.join(root, 'ORDER'), 'utf8').split('\n').map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
 const seen = new Map(), dups = [];
 for (const f of files) {

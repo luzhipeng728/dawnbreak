@@ -13,7 +13,8 @@ import fs from 'fs';
 import vm from 'vm';
 import path from 'path';
 
-const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // 页面 / vm 里都能跑的扫描函数：window.bossScan(kind) → 领主的阶段 / 技能 / 机制 / 招牌 / 查重记号
 // 招牌（签名招式）怎么算，满足任意一条就算一个（按名字去重）：
@@ -230,7 +231,7 @@ export function buildInventory(old = {}) {
   return { inv: { generatedFrom: 'tools/boss_inventory.mjs（vm 里跑 src/）', generatedAt: new Date().toISOString(), regenerate: 'node tools/boss_inventory.mjs', summary, checks: { errors: C.errors, warns: C.warns }, primitives: old.primitives || [], blocks: old.blocks || [], dungeons }, checks: C };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2), has = f => args.includes(f);
   const file = path.join(ROOT, 'docs/boss_inventory.json');
   const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};

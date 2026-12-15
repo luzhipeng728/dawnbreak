@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import { startServer, launchPlayers, ok, result, sleep, until, uiRegister, uiCreateChar, dumpErrors } from './net_lib.mjs';
 
+import { fileURLToPath, pathToFileURL } from 'node:url';
 const PROBE = () => {
   if (window.__q) return;
   const Q = window.__q = { on: false, seg: '', tg: [], hk: [], mech: [], hurt: [], ev0: 0 };
@@ -143,8 +144,8 @@ export async function runCoop(DGS, { OUT, readJ, strict = process.argv.includes(
 }
 
 // 单独跑（test/affected.mjs 改了本文件时）：node test/boss_coop.mjs [地下城,...]，默认只对照格拉卡一个图（约 1 分钟）
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { spawnSync } = await import('node:child_process');
-  const r = spawnSync(process.execPath, [new URL('./boss.mjs', import.meta.url).pathname, process.argv[2] || 'graca', 'coop'], { stdio: 'inherit' });
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL('./boss.mjs', import.meta.url)), process.argv[2] || 'graca', 'coop'], { stdio: 'inherit' });
   process.exit(r.status ?? 1);
 }

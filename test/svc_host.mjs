@@ -4,7 +4,8 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-const ROOT = new URL('..', import.meta.url).pathname;
+import { fileURLToPath } from 'node:url';
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const INVITE = 'SVCTEST';
 
 export async function startHost({ admins = ['gm'], users = ['alice', 'bob', 'gm'], friends = [['alice', 'bob']], ws = true } = {}) {

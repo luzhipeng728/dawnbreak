@@ -11,7 +11,8 @@ import fs from 'fs';
 import path from 'path';
 import http from 'http';
 import { spawn, execFileSync } from 'child_process';
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ART = path.join(ROOT, 'art', 'final'), OUT = path.join(ROOT, 'test', 'shots', 'asset_audit');
 fs.mkdirSync(OUT, { recursive: true });
 

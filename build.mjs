@@ -11,7 +11,8 @@ import crypto from 'crypto';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { writeCatalog } from './tools/item_catalog.mjs';
-const ROOT = path.dirname(new URL(import.meta.url).pathname);
+import { fileURLToPath } from 'node:url';
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(ROOT, 'src'), ART = path.join(ROOT, 'art', 'final'), DIST = path.join(ROOT, 'dist');
 const args = process.argv.slice(2), want = k => !args.length || args.includes('--' + k);
 

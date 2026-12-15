@@ -20,8 +20,9 @@ export const { chromium, devices } = loadPlaywright();
 import http from 'http';
 import fsx from 'fs';
 import pathx from 'path';
+import { fileURLToPath } from 'node:url';
 function serveWeb() {
-  const root = new URL('../dist/web/', import.meta.url).pathname;
+  const root = fileURLToPath(new URL('../dist/web/', import.meta.url));
   const types = { '.html': 'text/html; charset=utf-8', '.webp': 'image/webp', '.js': 'text/javascript' };
   const srv = http.createServer((req, res) => {
     const p = pathx.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));

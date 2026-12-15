@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import { startServer, ok, result, sleep } from './net_lib.mjs';
 import { chromium } from './lib.mjs';
 
-const OUT = new URL('./shots/admin/', import.meta.url).pathname;
+import { fileURLToPath } from 'node:url';
+const OUT = fileURLToPath(new URL('./shots/admin/', import.meta.url));
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const S = await startServer({ admins: ['alice'], httpRate: [100000, 10] });
 S.app.ctx.log = () => {};

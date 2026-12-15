@@ -5,8 +5,9 @@
 //                                                      → <输出目录>/.town/{f,s}<i>.png，再 python3 art/tools/fighter_art.py town <前缀> 拼成 1 倍 / 4 倍对比图
 import { launch, URL_BASE } from '../../test/lib.mjs';
 import fs from 'fs';
+import { fileURLToPath } from 'node:url';
 const TOWN = process.argv.includes('--town'), argv = process.argv.slice(2).filter(a => a !== '--town');
-const out = argv[0] || new URL('../work/fighter_samples', import.meta.url).pathname; fs.mkdirSync(out, { recursive: true });
+const out = argv[0] || fileURLToPath(new URL('../work/fighter_samples', import.meta.url)); fs.mkdirSync(out, { recursive: true });
 if (TOWN) {
   const shoot = async cls => {
     const { browser, page, logs } = await launch({ width: 1280, height: 720 });

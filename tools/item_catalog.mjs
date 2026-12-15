@@ -7,6 +7,7 @@ import fs from 'fs';
 import vm from 'vm';
 import path from 'path';
 
+import { fileURLToPath, pathToFileURL } from 'node:url';
 function dummy() {
   const f = function () {};
   const p = new Proxy(f, {
@@ -70,8 +71,8 @@ export function writeCatalog(js, outDir, id) {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
   const page = fs.readFileSync(path.join(ROOT, 'dist/web/index.html'), 'utf8');
   const js = page.slice(page.indexOf('"use strict"'), page.lastIndexOf('</script>')).replace(/<\\\/script/gi, '</script');
   const id = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist/web/version.json'), 'utf8')).id || '';

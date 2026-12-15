@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from './lib.mjs';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+import { fileURLToPath } from 'node:url';
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export async function startServer(o = {}) {
   process.env.NODE_NO_WARNINGS = '1';
   const { start } = await import(new URL('../server/index.js', import.meta.url).href);

@@ -282,7 +282,7 @@ const duel = {
     this.state = 'ko'; this.koT = 0; game.slowmo = true;
     if (winner >= 0) this.wins[winner]++;
     this.lastWinner = winner;
-    this.say(this.timer <= 0 ? 'TIME UP' : winner < 0 ? 'DOUBLE K.O.' : 'K.O.', 1.6); cam.shake = 10; sfx.boom(1.2);
+    this.say(this.timer <= 0 ? 'TIME UP' : winner < 0 ? 'DOUBLE K.O.' : 'K.O.', 1.6); cam.shake = 10; sfx.boom(1.2); if (this.timer > 0) { const L = this.a.dead ? this.a : this.b, K = L === this.a ? this.b : this.a; feelKO(L, L.x < K.x ? -1 : 1); }
     (this.roundLog = this.roundLog || []).push({ round: this.round, winner, hpA: Math.round(this.a.hp / this.a.hpMax * 100), hpB: Math.round(this.b.hp / this.b.hpMax * 100), time: Math.round(DUEL_CFG.time - this.timer) });
   },
   finish() {

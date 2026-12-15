@@ -198,6 +198,7 @@ class Ent {
   land() {
     const imp = -this.vz;
     if (this.st === 'air') {
+      if (!this.recoverLand) feelLand(this, imp);
       // 落地反弹一次（重击砸地 bounceNext 会弹得更高）
       if (this.recoverLand && !this.dead) {
         this.recoverLand = false; this.vz = 0; this.bouncing = false; this.startGetup(true);
@@ -228,12 +229,13 @@ class Ent {
   animate(dt) {
     let clip = this.clipName;
     const s = this.st;
+    if (this._ahT > 0) this._ahT -= dt;
     if (s === 'idle') clip = this.landT > 0 ? 'land' : 'idle';
     else if (s === 'walk') clip = 'walk';
     else if (s === 'run') clip = 'run';
     else if (s === 'jump') clip = this.vz > 60 ? 'jumpUp' : 'jumpFall';
     else if (s === 'hit') clip = this.hitHeavy ? this.clipOr('hit2', 'hit') : 'hit';
-    else if (s === 'air') clip = this.bouncing ? this.clipOr('bounceUp', 'air') : this.vz > 80 ? this.clipOr('airUp', 'air') : this.clipOr('air');
+    else if (s === 'air') clip = feelAirClip(this) || (this.bouncing ? this.clipOr('bounceUp', 'air') : this.vz > 80 ? this.clipOr('airUp', 'air') : this.clipOr('air'));
     else if (s === 'down' || (s === 'dead' && this.z <= 0)) clip = this.clipOr('down');
     else if (s === 'dead') clip = 'air';
     else if (s === 'held') clip = this.heldClip && this.clips[this.heldClip] ? this.heldClip : this.clipOr('held', 'hit2', 'hit');
@@ -247,8 +249,7 @@ class Ent {
   draw(c) {
     const sc = this.scale || 1, X = sx(this.x), Y = sy(this.y, this.z);
     const isStruck = this.flash > 0 || this.st === 'hit' || this.st === 'air' || this.st === 'down';
-    const shkAmp = this.hitHeavy ? 3.2 : 2.2;
-    const shk = this.hitstop > 0 && isStruck ? (Math.floor(game.t * 60) % 2 ? shkAmp : -shkAmp) : 0;
+    const shk = isStruck ? feelShiver(this) : 0;
     let a = 1;
     if (this.st === 'dead' && this.z <= 0) a = clamp(1 - (this.deadT - 0.5) / 0.6, 0, 1);
     if (this.invul > 0 && this.fighter && this.st !== 'getup' && this.st !== 'act' && Math.floor(game.t * 20) % 2) a *= 0.55;
@@ -256,10 +257,10 @@ class Ent {
     const sa = !this.dead && hasSA(this);
     const fsx = this.face * (this.drawFlip ? -1 : 1) * sc;
     this.pose.__f = fsx < 0 ? -1 : 1;   // 给精灵模型的换帧缓动用：转身时清掉偏移（models/imgmodel.js）
-    const rot = this.rot, cy = -this.h * 0.42;
+    const rot = this.rot + (this.st === 'air' && this.clipName === 'hit2' ? -0.6 : 0), cy = -this.h * 0.42;
     const body = (x) => { if (rot) { x.translate(0, cy); x.rotate(rot); x.translate(0, -cy); } this.model.draw(x, this.pose, game.t + this.id, this.drawOpts || NO_OPTS); };
     if (!sa && !(this.flash > 0)) {   // 普通情况：直接画到世界层
-      c.save(); c.globalAlpha = a; c.translate(X + shk, Y); c.scale(fsx, sc);
+      c.save(); c.globalAlpha = a; c.translate(X + shk, Y); feelXf(c, this, sc); c.scale(fsx, sc);
       body(c);
       c.restore(); return;
     }
@@ -269,17 +270,17 @@ class Ent {
     // 不走下面的离屏合成：那条路每只怪要在 3 张画布之间来回拷贝，大范围技能同时打中一屋子怪时占了世界层绘制的一半（docs/PERF.md）
     if (this.model instanceof SpriteModel && !this.model.av) {
       const M = this.model, t = game.t + this.id, saSil = { sil: saCol }, flashSil = { sil: '#ffffff' };
-      const put = (ox, oy, o) => { c.save(); c.translate(X + shk + ox, Y + oy); c.scale(fsx, sc); if (rot) { c.translate(0, cy); c.rotate(rot); c.translate(0, -cy); } M.draw(c, this.pose, t, o); c.restore(); };
+      const put = (ox, oy, o) => { c.save(); c.translate(X + shk + ox, Y + oy); feelXf(c, this, sc); c.scale(fsx, sc); if (rot) { c.translate(0, cy); c.rotate(rot); c.translate(0, -cy); } M.draw(c, this.pose, t, o); c.restore(); };
       c.globalAlpha = a;
       if (sa) for (const [ox, oy] of SA_OFF) put(ox / RS, oy / RS, saSil);
       put(0, 0, this.drawOpts || NO_OPTS);
-      if (this.flash > 0) { c.globalAlpha = a * 0.72; put(0, 0, flashSil); }
+      if (this.flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * feelFlashA(this); put(0, 0, flashSil); c.globalCompositeOperation = 'source-over'; }
       c.globalAlpha = 1; return;
     }
     // 受击闪白 / 霸体红描边：先画进离屏精灵再整体着色合成
     const S = spriteBuf;
     S.x.setTransform(RS, 0, 0, RS, 0, 0); S.x.clearRect(0, 0, S.w, S.h);
-    S.x.translate(S.ox, S.oy); S.x.scale(fsx, sc);
+    S.x.translate(S.ox, S.oy); feelXf(S.x, this, sc); S.x.scale(fsx, sc);
     body(S.x);
     const dx = X - S.ox + shk, dy = Y - S.oy;
     const T = tintBuf; T.x.globalCompositeOperation = 'copy'; T.x.drawImage(S.cv, 0, 0); T.x.globalCompositeOperation = 'source-in';
@@ -287,7 +288,7 @@ class Ent {
     const C = compBuf; C.x.clearRect(0, 0, S.cv.width, S.cv.height);
     if (sa) for (const [ox, oy] of SA_OFF) C.x.drawImage(T.cv, ox, oy);
     C.x.drawImage(S.cv, 0, 0);
-    if (this.flash > 0) { C.x.globalAlpha = 0.7; C.x.drawImage(T.cv, 0, 0); C.x.globalAlpha = 1; }
+    if (this.flash > 0) { C.x.globalCompositeOperation = 'lighter'; C.x.globalAlpha = feelFlashA(this); C.x.drawImage(T.cv, 0, 0); C.x.globalAlpha = 1; C.x.globalCompositeOperation = 'source-over'; }
     c.globalAlpha = a; c.drawImage(C.cv, dx, dy, S.w, S.h); c.globalAlpha = 1;
   }
   drawShadow(c) {

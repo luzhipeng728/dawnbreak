@@ -419,8 +419,8 @@ const coop = {
     rrStruck(m);
     m.hp -= dmg; m.lastDmg = dmg; m.lastHitBy = g;
     const c = m.cmb; c.hits++; c.dmg += dmg; if (m.st === 'air' || m.z > 2) c.airDmg += dmg; if (m.st === 'down') c.downDmg += dmg;
-    addNumber(dmg, m.x, m.y, m.z, { crit: !!r.cr });
-    m.flash = 0.08; m.hitstop = Math.max(m.hitstop, (h.hs ?? 0.06) + 0.01);
+    addNumber(dmg, m.x, m.y, m.z, { crit: !!r.cr, top: numTop(m) });
+    m.flash = FEEL.flash; { const [hs, ex] = hitStopOf(m, h, false, false, false); m.hitstop = Math.max(m.hitstop, hs + 0.01 + ex); }
     this.dmgQ.push([m.nid, dmg, r.cr ? 1 : 0, uid]);
     if (m.onDamaged) { try { m.onDamaged(m, g, dmg, !!r.cr, h); } catch (e) { console.error(e); } }
     if (m.hp <= 0) { m.hp = 0; killEnt(m, g, h); return; }
@@ -429,6 +429,7 @@ const coop = {
     if (m.invul > 0 || (m.st === 'down' && !h.downHit)) return;
     const P = game.player; game.player = g;
     try { react(g, m, h, { x: +r.x || g.x, y: m.y, z: +r.z || 0, face: r.f < 0 ? -1 : 1 }, !!r.co, false, h.ik ? uid + ':' + h.ik : null); } finally { game.player = P; }
+    feelStruck(g, m, { dir: r.f < 0 ? -1 : 1, heavy: !!h.heavy, crit: !!r.cr, launch: !!h.launch, spike: !!h.spike });
     if (m.onHurt) { try { m.onHurt(g, h); } catch (e) { /* */ } }
   },
   // 队员抓住 / 放开了怪：主机把怪挂到这个队员的影子上（被抓状态照样同步给其他人）；抓取规则（领主、体重、刚被抓过、倒地）在主机上再判一次
@@ -528,7 +529,7 @@ const coop = {
       if (m.act && m.netSt !== 'act' && sq >= (m.replaySq || 0)) { const a = m.act; m.act = null; if (a.onEnd) { const P = game.player; if (m.tgt) game.player = m.tgt; try { a.onEnd(m, true); } finally { game.player = P; } } }
       if (m.statue && m.statueLive && m.netSt !== 'act') { m.model = m.statueLive; m.statue = false; m.noGrab = false; m.statueLive = null; }
     }
-    if (d.d) for (const [id, dmg, cr, uid] of d.d) { if (uid === this.me()) continue; const m = this.puppets.get(id); if (m && !m.dead) { addNumber(dmg, m.x, m.y, m.z, { crit: !!cr }); m.flash = 0.06; } }
+    if (d.d) for (const [id, dmg, cr, uid] of d.d) { if (uid === this.me()) continue; const m = this.puppets.get(id); if (m && !m.dead) { addNumber(dmg, m.x, m.y, m.z, { crit: !!cr, top: numTop(m) }); m.flash = FEEL.flash; } }
   },
   onMonAct(d) {
     const m = this.puppets.get(d.id); if (!m || m.dead) return;

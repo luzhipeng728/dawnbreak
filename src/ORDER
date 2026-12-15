@@ -9,6 +9,7 @@ models/models.js
 models/imgmodel.js
 models/poses.js
 engine/fx.js
+engine/hitfeel.js
 engine/audio.js
 engine/music.js
 engine/entity.js

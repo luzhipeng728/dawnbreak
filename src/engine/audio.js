@@ -7,13 +7,20 @@ const sfx = {
     if (this.ctx) { if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = this.ctx = new AC({ latencyHint: 'interactive' });
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15; comp.connect(c.destination);
+    const comp = this.chain(c);
     this.master = this.g(this.muted ? 0 : 0.85, comp);
     this.bus = this.g(this.vol.sfx, this.master); this.mus = this.g(this.vol.music, this.master);
     const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this.noiseBuf = b;
     this.analyser = c.createAnalyser(); this.analyser.fftSize = 1024; comp.connect(this.analyser);
     this.lastHit = 0; this.voices = 0;
     music.start(); applyVolumes();
+  },
+  // 总输出：压缩 → 软限幅。连招时挥刀、命中、落地叠在一起会超过 1，直接输出就是爆音；0.6 以下原样，往上渐渐压住，最高 0.98
+  chain(c) {
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15;
+    const pre = c.createGain(), lim = c.createWaveShaper(), n = 2049, cv = new Float32Array(n); pre.gain.value = 0.25;
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1) * 2 - 1) * 4, a = Math.abs(x); cv[i] = a < 0.6 ? x : Math.sign(x) * (0.6 + 0.38 * Math.tanh((a - 0.6) / 0.38)); }
+    lim.curve = cv; comp.connect(pre); pre.connect(lim); lim.connect(c.destination); return comp;
   },
   get ok() { return this.ctx && this.ctx.state === 'running'; },
   g(v, to) { const n = this.ctx.createGain(); n.gain.value = v; if (to) n.connect(to); return n; },
@@ -43,23 +50,29 @@ const sfx = {
   },
   // ---- 战斗 ----
   swing(heavy) {
-    if (heavy) { this.noise('bandpass', 420, 1900, 0.2, 0.34, 1.4); this.tone('triangle', 380, 900, 0.16, 0.05); }
-    else { this.noise('bandpass', 900, 3200, 0.11, 0.26, 1.6); this.tone('triangle', 700, 1500, 0.08, 0.035); }
+    const p = frnd(0.9, 1.12);
+    if (heavy) { this.noise('bandpass', 360 * p, 1700 * p, 0.3, 0.42, 1.1); this.noise('highpass', 2600, 4400, 0.16, 0.08, 0.7, 0.03); this.tone('triangle', 380 * p, 900 * p, 0.16, 0.04); }
+    else { this.noise('bandpass', 800 * p, 3000 * p, 0.17, 0.28, 1.4); this.noise('highpass', 3800, 5600, 0.09, 0.06, 0.7, 0.02); }
   },
-  hit(kind = 'slash', crit = false, heavy = false) {
+  // 命中 = 三层叠在一起：最前面一下脆的（碰到了）、中间的材质（割开 / 砸实 / 火电冰）、底下一记低频（有分量）。每下音高随机差一点，连打不会像复读
+  // 包络是指数衰减，写的时长 d 里真正听得见的只有前 1/3 左右：低频层至少给 0.2 秒，不然一个周期都没走完就没了（以前就是“嗒”的一声）
+  hit(kind = 'slash', crit = false, heavy = false, launch = false) {
     const now = this.ctx ? this.ctx.currentTime : 0; if (now - this.lastHit < 0.022) return; this.lastHit = now;   // 同一瞬间多目标命中只响一次
-    const hv = heavy ? 1.25 : 1;
-    if (kind === 'blunt') { this.tone('sine', 165, 48, 0.13 * hv, 0.58); this.tone('triangle', 95, 38, 0.1 * hv, 0.35); this.noise('lowpass', 1500, 280, 0.075 * hv, 0.38, 0.9); }
-    else if (kind === 'stab') { this.tone('sine', 240, 85, 0.065 * hv, 0.38); this.noise('highpass', 2600, 2200, 0.04, 0.25, 0.8); this.noise('bandpass', 4200, 1800, 0.045, 0.18, 1.8); }
-    else if (kind === 'fire') { this.noise('lowpass', 2400, 380, 0.18 * hv, 0.34, 0.7); this.tone('sine', 160, 52, 0.13 * hv, 0.44); }
-    else if (kind === 'elec') { this.noise('bandpass', 3600, 1400, 0.07, 0.28, 2.2); this.tone('sawtooth', 520, 180, 0.06, 0.12); this.tone('sine', 180, 65, 0.09, 0.38); }
-    else if (kind === 'ice') { this.tone('sine', 1850, 920, 0.07, 0.14); this.noise('highpass', 3200, 1800, 0.05, 0.22, 1.2); this.tone('sine', 175, 65, 0.09, 0.38); }
-    else if (kind === 'dark') { this.tone('sawtooth', 140, 48, 0.14 * hv, 0.22); this.noise('lowpass', 1600, 320, 0.1 * hv, 0.3, 1.1); this.tone('sine', 150, 50, 0.12 * hv, 0.42); }
-    else { this.tone('sine', 195, 58, 0.095 * hv, 0.52); this.noise('highpass', 1900, 1800, 0.03, 0.3, 0.7); this.noise('bandpass', 3500, 2100, 0.065, 0.18, 2); }
-    if (heavy) { this.tone('sine', 105, 36, 0.16, 0.42); this.noise('lowpass', 720, 180, 0.11, 0.26, 0.8); }
-    if (crit) { this.tone('sine', 2200, 2150, 0.28, 0.09); this.tone('sine', 3120, 3050, 0.22, 0.06); this.tone('sine', 120, 45, 0.16, 0.35); }
+    const p = frnd(0.9, 1.1), hv = heavy ? 1.4 : 1, lo = heavy ? 0.95 : 0.74;
+    this.noise('highpass', 5200 * p, 3000, 0.022, 0.5, 0.7);
+    if (kind === 'blunt') { this.tone('sine', 220 * p, 48, 0.26 * hv, lo + 0.12); this.tone('triangle', 130 * p, 42, 0.2 * hv, 0.42); this.noise('lowpass', 2400 * p, 260, 0.15 * hv, 0.62, 0.9); this.noise('bandpass', 1150 * p, 650, 0.08, 0.5, 1.5); }
+    else if (kind === 'stab') { this.tone('sine', 240 * p, 66, 0.18 * hv, lo); this.noise('highpass', 2600 * p, 2200, 0.07, 0.36, 0.8); this.noise('bandpass', 4200 * p, 1400, 0.11, 0.36, 1.6); }
+    else if (kind === 'fire') { this.noise('lowpass', 2400 * p, 320, 0.34 * hv, 0.5, 0.7); this.tone('sine', 170 * p, 46, 0.26 * hv, lo); }
+    else if (kind === 'elec') { this.noise('bandpass', 3600 * p, 1300, 0.15, 0.42, 2); this.tone('sawtooth', 520 * p, 160, 0.12, 0.14); this.tone('sine', 190 * p, 56, 0.2, lo); }
+    else if (kind === 'ice') { this.tone('sine', 1850 * p, 920, 0.14, 0.15); this.noise('highpass', 3200 * p, 1800, 0.1, 0.32, 1.2); this.tone('sine', 185 * p, 56, 0.2, lo); }
+    else if (kind === 'dark') { this.tone('sawtooth', 140 * p, 46, 0.26 * hv, 0.24); this.noise('lowpass', 1600 * p, 300, 0.2 * hv, 0.44, 1.1); this.tone('sine', 160 * p, 44, 0.26 * hv, lo); }
+    else { this.noise('bandpass', 2900 * p, 850, 0.17 * hv, 0.6, 1); this.noise('highpass', 3600 * p, 2300, 0.1, 0.28, 0.8, 0.006); this.tone('sine', 205 * p, 54, 0.23 * hv, lo); this.noise('lowpass', 1300, 300, 0.13, 0.42, 0.8, 0.01); }
+    if (heavy) { this.tone('sine', 92, 32, 0.46, 0.72); this.noise('lowpass', 900, 140, 0.3, 0.46, 0.8, 0.01); }
+    if (launch) { this.noise('bandpass', 480, 2600, 0.32, 0.24, 1.1, 0.03); this.tone('sine', 120, 42, 0.32, 0.5); }
+    if (crit) { this.tone('sine', 2200, 2150, 0.28, 0.08); this.tone('sine', 3120, 3050, 0.22, 0.055); this.tone('sine', 115, 38, 0.3, 0.5); }
   },
-  thud(v = 1) { this.tone('sine', 110, 45, 0.16, 0.4 * v); this.noise('lowpass', 500, 180, 0.12, 0.22 * v, 0.7); },
+  ko() { this.noise('highpass', 5200, 2400, 0.08, 0.6, 0.7); this.tone('sine', 150, 26, 1.1, 0.8); this.noise('lowpass', 1800, 90, 0.8, 0.5, 0.7); this.noise('bandpass', 3000, 450, 0.5, 0.28, 1, 0.02); },
+  thud(v = 1) { this.tone('sine', 110, 42, 0.28, 0.58 * v); this.noise('lowpass', 560, 160, 0.22, 0.36 * v, 0.7); },
   jump() { this.noise('bandpass', 380, 900, 0.1, 0.1, 1.2); },
   step() { this.tone('sine', 140, 90, 0.04, 0.06); },
   boom(v = 1) { this.tone('sine', 95, 32, 0.55, 0.6 * v); this.noise('lowpass', 900, 120, 0.45, 0.35 * v, 0.7); },

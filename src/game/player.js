@@ -18,7 +18,7 @@
    ===================================================================== */
 const DEG = Math.PI / 180;
 // 刀光：在动作的某个时刻生成（相对角色朝向）
-const slashAt = (t, o) => ({ t, fn: e => { fxSlash({ x: e.x, y: e.y, z: e.z, face: e.face, col: e.slashCol || '#8fd8ff', ...o }); if (!o.silent) sfx.swing(o.heavy); } });
+const slashAt = (t, o) => ({ t, fn: e => { e._sw = [o.a0 < o.a1 ? 1 : -1, game.t]; feelSwing(e, o.heavy); fxSlash({ x: e.x, y: e.y, z: e.z, face: e.face, col: e.slashCol || '#8fd8ff', hold: e, holdK: 0.3, ...(e.fighter && e.act && e.act.basic ? { thin: true } : null), ...o }); if (!o.silent) sfx.swing(o.heavy); } });
 const evAt = (t, fn) => ({ t, fn });
 
 /* ---- 通用动作：后跳（↓+C，耗 1 MP，无冷却）。官方基础后跳靠位移躲攻击，只在起跳给一小段无敌；后跳过程算“空中”，可以接空中技能 ---- */

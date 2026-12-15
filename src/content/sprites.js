@@ -8,7 +8,7 @@ const seq = (pre, n, fps) => ({ fps, frames: Array.from({ length: n }, (_, i) =>
 const BASE_ANIMS = {
   idle: [['idle', 0]], walk: seq('walk', 8, 10), run: seq('run', 8, 16.7),
   jumpUp: [['jump2', 0]], jumpFall: [['jump3', 0], ['jump4', 0.12]], land: [['jump5', 0]], back: [['jump4', 0]],
-  hit: [['hit1', 0], ['hit2', 0.1]], hit2: [['hit2', 0], ['hit3', 0.05]],
+  hit: [['hit2', 0], ['hit1', 0.13]], hit2: [['hit3', 0], ['hit2', 0.14], ['hit1', 0.36]],   // 打中的一瞬间最夸张（仰头甩开），再收成弯腰捂住；连着挨打时每一下都看得出来
   airUp: [['airUp', 0]], air: [['tumble', 0], ['air', 0.14]], bounceUp: [['bounce', 0], ['air', 0.12]], down: [['bounce', 0], ['down', 0.1]],
   getup: [['down', 0], ['getup', 0.15]], tech: [['tech', 0]], held: [['held', 0]], charge: [['charge', 0]], roll: [['roll', 0]],
 };

@@ -118,11 +118,11 @@ const netDuel = {
     const hs = this.hits.length ? this.hits : undefined; this.hits = []; this.lastSnap = performance.now(); this.fr = 0;
     this.send({ k: 'ds', ck: Math.round(lastT - Math.max(0, acc - 1 / 60) * 1000), hs, iq: this.inDone, a: f(duel.a), b: f(duel.b), tm: +duel.timer.toFixed(1), st: duel.state, r: duel.round, w: duel.wins, msg: duel.msg, mt: +Math.max(0, duel.msgT).toFixed(2), md: duel.msgDur || 1, cool, cr, ts: game.timeStop > 0 ? 1 : 0, gd: +Math.max(0, duel.guardT || 0).toFixed(2) });   // gd：开局倒计时还剩几秒（对方那边也不能攻击）
   },
-  // 命中事件：随这一帧的快照下发（打中的那一帧立刻发，不等下一个 2 帧）。标志位：1 暴击 2 破招 4 背击 8 格挡 16 重击 32 投射物
+  // 命中事件：随这一帧的快照下发（打中的那一帧立刻发，不等下一个 2 帧）。标志位：1 暴击 2 破招 4 背击 8 格挡 16 重击 32 投射物 64 挑空 128 砸地
   hostHit(a, t, h, o) {
     const w = t === duel.a ? 0 : t === duel.b ? 1 : -1; if (w < 0 || this.state !== 'fight' || this.hits.length > 24) return;
     const col = h.col || (o.elem && ELEM_COL[o.elem]) || 0;
-    this.hits.push([w, o.dmg, (o.crit ? 1 : 0) | (o.counter ? 2 : 0) | (o.back ? 4 : 0) | (o.guard ? 8 : 0) | (h.heavy ? 16 : 0) | (o.proj ? 32 : 0), Math.round(o.hx), Math.round(t.y), Math.round(o.hz), o.face < 0 ? -1 : 1, o.snd, col, +(h.big || 1).toFixed(1), +o.hs.toFixed(3), +(h.shake || 0).toFixed(1), +(h.selfHs || 1).toFixed(2)]);
+    this.hits.push([w, o.dmg, (o.crit ? 1 : 0) | (o.counter ? 2 : 0) | (o.back ? 4 : 0) | (o.guard ? 8 : 0) | (h.heavy ? 16 : 0) | (o.proj ? 32 : 0) | (h.launch ? 64 : 0) | (h.spike ? 128 : 0), Math.round(o.hx), Math.round(t.y), Math.round(o.hz), o.face < 0 ? -1 : 1, o.snd, col, +(h.big || 1).toFixed(1), +o.hs.toFixed(3), +(h.shake || 0).toFixed(1), +(h.selfHs || 1).toFixed(2), +(o.hsX || 0).toFixed(3)]);
   },
   // 每个逻辑步之后（主机）：有命中立刻发快照，否则每 2 步一次 → 间隔均匀的 33ms（原来用定时器，实际 46ms 上下忽长忽短）
   afterStep() { if (this.hits.length || ++this.fr >= 2) this.hostSnap(); },
@@ -134,29 +134,30 @@ const netDuel = {
     const src = opt.src || a, elem = h.elem || opt.elem || (a.act && a.act.elem) || a.atkElem || null, snd = defaultHitSnd(a, h, elem), now = performance.now();
     const hx = (Math.max(Math.min(t.x + t.w, src.x + (h.box ? h.box[1] : 20) * src.face), t.x - t.w) + t.x) / 2, hz = clamp((src.z || 0) + (h.box ? (h.box[3] + h.box[4]) / 2 : 40), t.z + 10, t.z + t.hurtH() - 8);
     const guard = t.act && t.act.guard && !h.unblockable && Math.sign(src.x - t.x || 1) === t.face;
-    this.preds.push({ f: this.inN, p: !!opt.proj });
-    this.hitFx(a, t, { hx, y: t.y, hz, face: src.face, snd, col: h.col || (elem && ELEM_COL[elem]) || '#bfe8ff', big: h.big || 1, heavy: !!h.heavy, shake: h.shake || 0, hs: h.hs ?? 0.06, selfHs: h.selfHs, proj: !!opt.proj });
+    this.preds.push({ f: this.inN, p: !!opt.proj }); const stop = hitStopOf(t, h, false, false, !!opt.proj);
+    this.hitFx(a, t, { hx, y: t.y, hz, face: src.face, snd, col: h.col || (elem && ELEM_COL[elem]) || '#bfe8ff', big: h.big || 1, heavy: !!h.heavy, shake: h.shake || 0, hs: stop[0], hsX: stop[1], selfHs: h.selfHs, proj: !!opt.proj, launch: !!h.launch, spike: !!h.spike, guard: !!guard, dir: h.radial ? Math.sign(t.x - src.x || src.face) : h.pull ? -src.face : src.face });
     if (!guard && !t.act && !(t.superArmor > 0) && !DUEL_HURT_ST.has(t.netSt)) { t.predHurt = now + Math.min(450, (net.rtt || 60) + 130); t.hitHeavy = !!h.heavy; }   // 先摆出受击姿势，等主机的状态
     return true;
   },
   hitFx(a, t, o) {
-    fxHit(o.hx, o.y, o.hz, o.face, { col: o.col, big: o.big, crit: o.crit, kind: o.snd, heavy: o.heavy, counter: o.counter });
-    t.flash = o.heavy || o.crit ? 0.1 : 0.08;
-    if (!o.proj && a) a.hitstop = Math.max(a.hitstop || 0, o.hs * (o.selfHs || 1));
-    t.hitstop = Math.max(t.hitstop || 0, (o.hs + 0.01) / (1 + airProtLv(t)));   // 和主机一样：浮空保护里顿帧越来越短
+    fxHit(o.hx, o.y, o.hz, o.face, { col: o.col, big: o.big * feelSize(t), crit: o.crit, kind: o.snd, heavy: o.heavy, counter: o.counter, hold: t, ang: o.proj || !a ? undefined : cutAngle(a, o.face) });
+    t.hitHeavy = !!o.heavy;
+    feelStruck(a, t, { ...o, dir: o.dir || o.face, kind: o.snd });
+    if (!o.proj && a) a.hitstop = Math.max(a.hitstop || 0, o.hs * (o.selfHs || 1) + (o.hsX || 0));
+    t.hitstop = Math.max(t.hitstop || 0, (o.hs + 0.01) / (1 + airProtLv(t)) + (o.hsX || 0));   // 和主机一样：浮空保护里顿帧越来越短
     const shk = o.shake || (o.heavy ? 2.2 : o.crit || o.counter ? 1.3 : 0); if (shk) cam.shake = Math.max(cam.shake, shk * (o.crit ? 1.35 : 1) * (o.counter ? 1.15 : 1));
-    sfx.hit(o.snd, !!o.crit, !!o.heavy);
+    sfx.hit(o.snd, !!o.crit, !!o.heavy, !!o.launch);
   },
   // 主机的命中事件：伤害数字一定播；本地已经先播过火花的（preds 按先后对上号）不重播
   // 对号：同类（近身 / 飞行物）、帧号差不多；主机处理到那一帧之后好一会儿还没打中的预测 = 打空了，作废（不然会吞掉下一次真命中的火花）
   onHits(L, iq = 0) {
     const V = this.view;
     this.preds = this.preds.filter(p => iq - p.f < (p.p ? 45 : 18));
-    for (const [w, dmg, fl, x, y, z, f, snd, col, big, hs, shake, selfHs] of L) {
+    for (const [w, dmg, fl, x, y, z, f, snd, col, big, hs, shake, selfHs, hsX = 0] of L) {
       const t = w ? V.b : V.a, a = w ? V.a : V.b, crit = !!(fl & 1), counter = !!(fl & 2);
       const pi = w ? -1 : this.preds.findIndex(p => p.p === !!(fl & 32)), seen = pi >= 0; if (seen) this.preds.splice(pi, 1);
-      addNumber(dmg, t.x, t.y, t.z, { crit, player: !!w });
-      if (!seen) this.hitFx(a, t, { hx: w ? x : t.x + clamp(x - t.x, -t.w, t.w), y: t.y, hz: w ? z : clamp(z, t.z + 10, t.z + t.hurtH() - 8), face: f, snd, col: col || (w ? '#ffd0a0' : '#bfe8ff'), big, crit, counter, heavy: !!(fl & 16), shake, hs, selfHs, proj: !!(fl & 32) || (!w && a.self.mode === 'local') });   // 没预测到的：自己的动作不补顿帧（已经过去了）
+      addNumber(dmg, t.x, t.y, t.z, { crit, player: !!w, top: numTop(t), vx: f * 26 });
+      if (!seen) this.hitFx(a, t, { hx: w ? x : t.x + clamp(x - t.x, -t.w, t.w), y: t.y, hz: w ? z : clamp(z, t.z + 10, t.z + t.hurtH() - 8), face: f, snd, col: col || (w ? '#ffd0a0' : '#bfe8ff'), big, crit, counter, heavy: !!(fl & 16), shake, hs, hsX, selfHs, guard: !!(fl & 8), launch: !!(fl & 64), spike: !!(fl & 128), proj: !!(fl & 32) || (!w && a.self.mode === 'local') });   // 没预测到的：自己的动作不补顿帧（已经过去了）
       else if (crit || counter) fxHit(t.x, t.y, clamp(z, t.z + 10, t.z + t.hurtH() - 8), f, { col: col || '#bfe8ff', big, crit, kind: snd, counter });
       if (counter) fxText('COUNTER', t.x, t.y, t.z, { col: '#ff4a2a' });
       else if (fl & 4) fxText('BACK ATTACK', t.x, t.y, t.z, { col: '#ffb030', size: 11 });
@@ -222,7 +223,7 @@ const netDuel = {
       p.hp = hp; p.mp = mp; p.hpMax = hpMax; p.mpMax = mpMax; p.invul = inv ? 0.05 : 0; p.superArmor = sa ? 0.05 : 0; p.burning = !!burn; p.cmb.airDmg = ad; p.cmb.downDmg = dd; p.cmb.standDmg = sd; p.cmb.secDmg = scd;
       p.dead = !!dead; p.last = { x, y, z, f, t: now };
     }
-    V.timer = d.tm; V.round = d.r; V.wins = d.w; V.state = d.st; V.guardT = +d.gd || 0;
+    V.timer = d.tm; V.round = d.r; V.wins = d.w; if (d.st === 'ko' && V.state === 'fight' && V.timer > 0) { const L = d.a[14] ? V.a : V.b, K = L === V.a ? V.b : V.a; feelKO(L, L.x < K.x ? -1 : 1); } V.state = d.st; V.guardT = +d.gd || 0;
     const msg = this.flip(d.msg);
     if (msg !== V.msg || d.mt > V.msgT + 0.3) { V.msg = msg; V.msgT = d.mt; V.msgDur = d.md; }
     if (!local) { B.cool = {}; for (const k in d.cool) B.cool[k] = d.cool[k]; }

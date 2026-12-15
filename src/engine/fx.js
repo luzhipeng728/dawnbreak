@@ -6,14 +6,18 @@ const fxList = [];
 const numList = [];
 function addFx(f) { f.t = 0; fxList.push(f); return f; }
 // 同屏特效预算：冷却很短时两三个人一起放大范围技能，特效会堆到几百个——超出上限先去掉最早的；发光特效多了整体调暗，免得叠加成一片白、也免得卡
-const FX_CAP = 240, NUM_CAP = 110;
+// lite = 一闪而过的打击特效（火花 / 刀口 / 血 / 尘土）：单独有上限，超了先丢它们。dur >= 100 的是挂在场景里的东西（房间机制脚本、道具），里面带逻辑，从不丢——以前从最老的开始删，正好先删掉它们
+const FX_CAP = 240, FX_LITE_CAP = 90, NUM_CAP = 110;
+function fxDrop(n, ok) { for (let i = 0; i < fxList.length && n > 0;) if (ok(fxList[i])) { fxList.splice(i, 1); n--; } else i++; return n; }
 let FX_DIM = 1;
 function updateFx(dt) {
-  for (let i = fxList.length - 1; i >= 0; i--) { const f = fxList[i]; f.t += dt; if (f.update) f.update(dt); if (f.t >= f.dur) fxList.splice(i, 1); }
+  for (let i = fxList.length - 1; i >= 0; i--) { const f = fxList[i]; if (f.hold && f.hold.hitstop > 0 && f.t >= f.dur * f.holdK && (f.held = (f.held || 0) + dt) < 0.2) continue; f.t += dt; if (f.update) f.update(dt); if (f.t >= f.dur) fxList.splice(i, 1); }
   for (let i = numList.length - 1; i >= 0; i--) { const n = numList[i]; n.t += dt; if (n.t >= n.dur) numList.splice(i, 1); }
-  if (fxList.length > FX_CAP) fxList.splice(0, fxList.length - FX_CAP);
+  let lite = 0; for (const f of fxList) if (f.lite) lite++;
+  if (lite > FX_LITE_CAP) fxDrop(lite - FX_LITE_CAP, f => f.lite);
+  let over = fxList.length - FX_CAP; if (over > 0 && (over = fxDrop(over, f => f.lite)) > 0) fxDrop(over, f => !(f.dur >= 100));
   if (numList.length > NUM_CAP) numList.splice(0, numList.length - NUM_CAP);
-  FX_DIM = fxList.length > 70 ? Math.max(0.4, 70 / fxList.length) : 1;
+  const heavyN = fxList.length - lite * 0.7; FX_DIM = heavyN > 70 ? Math.max(0.4, 70 / heavyN) : 1;
 }
 
 /* ---- 手绘特效素材：fx/<名字>；发光类用“叠加”混合绘制，可按颜色换色 ---- */
@@ -36,12 +40,25 @@ function drawSpr(c, img, x, y, w, h, o = {}) {
   if (o.rot) c.rotate(o.rot); if (o.flip) c.scale(-1, 1);
   c.drawImage(img, -w * (o.ax ?? 0.5), -h * (o.ay ?? 0.5), w, h); c.restore();
 }
+// 普攻的刀光（thin）：细月牙，外缘白刃 + 内侧颜色渐隐，刀头宽、刀尾收成尖；盖不住打中的人
+function drawTrail(c, f, k) {
+  const g = easeOut(Math.min(1, k * 3.2)), a1 = f.a0 + (f.a1 - f.a0) * g, tail = f.a0 + (f.a1 - f.a0) * clamp((k - 0.18) / 0.82, 0, 1) * 0.9, span = a1 - tail, N = 18, R = f.r * (1.02 + k * 0.08), W = f.r * (f.heavy ? 0.4 : 0.3) * (1 - easeIn(k) * 0.7);
+  if (Math.abs(span) < 0.05) return;
+  c.save(); c.translate(sx(f.x + (f.off ? f.off[0] * f.face : 0)), sy(f.y, f.z + (f.off ? f.off[1] : 0))); c.scale(f.face, f.squash || 1); c.globalCompositeOperation = 'lighter';
+  const band = (w, al, col) => {
+    c.globalAlpha = al * (1 - easeIn(k)) * FX_DIM; c.fillStyle = col; c.beginPath();
+    for (let i = 0; i <= N; i++) { const a = tail + span * i / N; c.lineTo(Math.cos(a) * R, Math.sin(a) * R); }
+    for (let i = N; i >= 0; i--) { const q = i / N, a = tail + span * q, r = R - w * Math.pow(q, 1.5) * (q > 0.94 ? (1 - q) / 0.06 : 1); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    c.fill();
+  };
+  band(W * 1.35, 0.34, f.col || '#8fd8ff'); band(W * 0.75, 0.55, f.col || '#8fd8ff'); band(W * 0.22, 0.95, '#ffffff'); c.restore();
+}
 /* ---- 刀光：新月形刀光素材，沿 a0→a1（弧度，0 = 朝右）扫出来；扇形裁剪做出“挥过去”的过程 ---- */
 function fxSlash(o) {
   const img = fxTint('slash', o.col || '#8fd8ff');
-  return addFx({ ...o, y: o.y + 0.5, dur: (o.dur || 0.16) * 1.4, add: true, img,
+  return addFx({ ...o, thin: o.thin ?? o.r <= 90, y: o.y + 0.5, dur: (o.dur || 0.16) * 1.4, add: true, img,
     draw(c) {
-      const k = this.t / this.dur, img = this.img; if (!img) return;
+      const k = this.t / this.dur, img = this.img; if (this.thin) return drawTrail(c, this, k); if (!img) return;
       const cx = sx(this.x + (this.off ? this.off[0] * this.face : 0)), cy = sy(this.y, this.z + (this.off ? this.off[1] : 0));
       const a0 = this.a0, a1 = this.a1, sweep = a1 - a0, span = Math.min(Math.PI * 0.95, Math.abs(sweep)), R = this.r * (1 + k * 0.12);
       const cur = a0 + sweep * easeOut(Math.min(1, k * 3.2));
@@ -65,20 +82,23 @@ function fxStreak(o) {
     } });
 }
 /* ---- 打击火花：星形爆闪 + 染色外焰 + 斩击刀痕 / 钝击冲击环（暴击用更大的橙红十字爆闪） ---- */
-function fxHit(x, y, z, face = 1, { col = '#ffe7a0', big = 1, crit = false, kind = 'slash', heavy = false, counter = false } = {}) {
-  const S = (crit ? 74 : heavy ? 54 : 44) * big, jx = x + rnd(-6, 6), jz = z + rnd(-7, 7);
-  const tintSpark = fxTint('spark', col), slashAng = (face < 0 ? Math.PI : 0) + rnd(-0.45, 0.45);
-  const slashImg = (kind === 'slash' || kind === 'stab' || crit) ? fxTint('thrust', crit ? '#fff4b8' : col) : null;
-  const ringImg = (kind === 'blunt' || heavy || counter) ? fxTint('ring', counter ? '#ff6a3a' : col) : null;
-  addFx({ x: jx, y: y + 1, z: jz, dur: 0.16 + big * 0.04 + (crit ? 0.08 : 0), add: true, rot: rnd(0, TAU), S, crit, tintSpark, slashImg, slashAng, ringImg,
+// hold：被打的人——刀口 / 尖刺在顿帧里停在最亮的一刻；ang：刀口在画面上的角度（没给就按朝向斜着砍）
+function fxHit(x, y, z, face = 1, { col = '#ffe7a0', big = 1, crit = false, kind = 'slash', heavy = false, counter = false, hold = null, ang } = {}) {
+  const S = (crit ? 60 : heavy ? 50 : 38) * big, cut = kind === 'slash' || kind === 'stab', jx = x + frnd(-4, 4), jz = z + frnd(-5, 5);
+  const c1 = counter ? '#ff7a3a' : crit ? '#ffd070' : col;
+  const full = feelBudget();   // 同一帧打中一大片：前几个给全套，后面的只留火花和一道刀口
+  addFx({ lite: true, x: jx, y: y + 1, z: jz, dur: cut ? 0.12 : 0.17, add: true, rot: frnd(0, TAU), S: S * (cut ? 0.85 : 1.1), crit, tint: fxTint('spark', col),
     draw(c) {
-      const k = this.t / this.dur, e = easeOut(Math.min(1, k * 3.2)), s = this.S * (0.5 + e * 0.68), X = sx(this.x), Y = sy(this.y, this.z);
-      if (this.ringImg && k < 0.75) { const rs = this.S * (0.45 + e * 0.95); drawSpr(c, this.ringImg, X, Y, rs, rs * 0.65, { rot: this.rot, alpha: (1 - k / 0.75) * 0.75 }); }
-      if (this.slashImg && k < 0.65) { const sl = this.S * (1.15 + e * 0.75), sh = Math.max(6, this.S * 0.22 * (1 - k)); drawSpr(c, this.slashImg, X, Y, sl, sh, { rot: this.slashAng, alpha: (1 - k / 0.65) * 0.9 }); }
-      drawSpr(c, this.tintSpark, X, Y, s * 1.12, s * 1.12, { rot: this.rot + k * 0.5, alpha: (1 - k * k) * 0.85 });
-      drawSpr(c, this.crit ? 'crit' : 'spark', X, Y, s * 0.82, s * 0.82, { rot: -this.rot + k * 0.4, alpha: 1 - k * k });
-      if (this.crit && k < 0.55) drawSpr(c, 'spark', X, Y, s * 0.72, s * 0.72, { rot: -this.rot * 1.3, alpha: 1 - k / 0.55 });
+      const k = this.t / this.dur, e = easeOut(Math.min(1, k * 3.5)), s = this.S * (0.6 + e * 0.6), X = sx(this.x), Y = sy(this.y, this.z);
+      drawSpr(c, this.tint, X, Y, s * 1.15, s * 1.15, { rot: this.rot + k * 0.5, alpha: (1 - k) * 0.8 });
+      drawSpr(c, this.crit ? 'crit' : 'spark', X, Y, s * 0.8, s * 0.8, { rot: -this.rot + k * 0.4, alpha: 1 - k * k });
     } });
+  if (cut) {
+    const A = ang ?? (face < 0 ? Math.PI : 0) + frnd(-0.5, 0.5), st = kind === 'stab';
+    feelCut(jx, y, jz, A, S * (st ? 2.1 : heavy ? 3.3 : 2.9), S * 0.085, c1, hold);
+    if (full && (crit || counter)) feelCut(jx, y, jz, A + 1.2, S * 2.2, S * 0.07, c1, hold);
+  }
+  if (full && (!cut || heavy || counter)) { feelSpikes(jx, y, jz, S * (cut ? 1.2 : 1.35), c1, cut ? 7 : 9, hold); feelRing(jx, y, jz, S * (cut ? 0.95 : 1.05), c1, 0.16); }
 }
 /* ---- 迸射的小火星：n 颗从 (x,y,z) 向四周飞散（炫纹、元素突刺、扫把这类法术的余光） ---- */
 function spark(x, y, z, col, n = 5, speed = 120, dur = 0.25) {
@@ -94,17 +114,17 @@ function spark(x, y, z, col, n = 5, speed = 120, dur = 0.25) {
 function fxDust(x, y, n = 4, spread = 10, col = '#b8a48a') {
   for (let i = 0; i < n; i++) {
     const vx = rnd(-30, 30), vz = rnd(8, 30), r = rnd(3, 6);
-    addFx({ x: x + rnd(-spread, spread), y: y + rnd(-3, 3), z: 1, vx, vz, r, dur: rnd(0.35, 0.6), rot: rnd(-0.4, 0.4),
+    addFx({ lite: true, x: x + rnd(-spread, spread), y: y + rnd(-3, 3), z: 1, vx, vz, r, dur: rnd(0.35, 0.6), rot: rnd(-0.4, 0.4),
       update(dt) { this.x += this.vx * dt; this.z += this.vz * dt; this.vx *= 0.92; this.vz *= 0.9; },
       draw(c) { const k = this.t / this.dur, s = this.r * 3.6 * (0.7 + k * 0.8); drawSpr(c, 'dust', sx(this.x), sy(this.y, this.z), s, 0, { add: false, rot: this.rot, alpha: 0.85 * (1 - k) }); } });
   }
 }
 /* ---- 伤害数字（原作风格：黄橙渐变 + 深色描边，暴击更大更红；连续命中向上叠） ---- */
-let numStack = 0, numStackT = 0;
-function addNumber(n, x, y, z, { crit = false, player = false, heal = false, col } = {}) {
-  if (game.t - numStackT > 0.35) numStack = 0;
-  numStackT = game.t; const off = (numStack++ % 6) * 11;
-  numList.push({ n: Math.round(n), x: x + rnd(-6, 6), y, z: z + off, t: 0, dur: 0.85, crit, player, heal, col });
+const numTop = t => clamp(t.hurtH() + 4, 46, 130);
+function addNumber(n, x, y, z, { crit = false, player = false, heal = false, col, top = 70, vx = 0 } = {}) {
+  let lv = z + top + 15, k = 0;   // 新数字出来，同一个目标头上的旧数字往上让，不叠在一起
+  for (let i = numList.length - 1; i >= 0 && k < 6; i--) { const m = numList[i]; if (Math.abs(m.x - x) > 40 || Math.abs(m.y - y) > 14) continue; const now = m.z + m.top + easeOut(Math.min(1, m.t / 0.5)) * 18; if (now < lv) m.z += lv - now; else lv = now; lv += 15; k++; }
+  numList.push({ n: Math.round(n), x: x + rnd(-6, 6), y, z, t: 0, dur: 0.85, crit, player, heal, col, top, vx });
 }
 // 伤害数字的字形图集：每种（字号 × 描边色 × 填充）一张，0-9、逗号、负号；上一行是描边层、下一行是填充层（渐变按字高，和整串画时一样）。
 // 画一串数字 = 先把每个字的描边层贴上去，再贴填充层，效果同 strokeText + fillText；大范围技能一次几十上百个数字时不用每帧重新排版、描边、建渐变（docs/PERF.md）
@@ -129,7 +149,7 @@ function drawNumbers(c) {
   if (typeof uiPref === 'function' && !uiPref('dmgNum')) return;   // 设置里关闭了伤害数字
   for (const d of numList) {
     const k = d.t / d.dur, pop = d.t < 0.08 ? 1.7 - d.t / 0.08 * 0.7 : 1, rise = easeOut(Math.min(1, d.t / 0.5)) * 18;
-    const X = sx(d.x), Y = sy(d.y, d.z + rise + 70);
+    const X = sx(d.x + d.vx * easeOut(k)), Y = sy(d.y, d.z + rise + d.top);
     const txt = d.txt || (d.txt = fmtNum(d.n)), A = numAtlas(d.crit ? 21 : 15, d.player ? '#3a0008' : '#2a1400', d.col || (d.heal ? 'heal' : d.player ? 'player' : d.crit ? 'crit' : 'norm'));
     let w = 0; for (const g of txt) { const G = A.G[g]; if (!G) { w = -1; break; } w += G.adv; }
     if (w < 0) continue;

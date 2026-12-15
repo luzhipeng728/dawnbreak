@@ -26,6 +26,8 @@
 | [`JOB_VISUALS.md`](JOB_VISUALS.md) | 现行 | 转职外观：常驻外观与状态特效（运行时覆盖层） |
 | [`PVP.md`](PVP.md) | 现行 | 决斗场平衡：公正决斗、伤害修正、职业修正 |
 | [`PVP_HITSTUN.md`](PVP_HITSTUN.md) | 现行 | 平 A 与对敌僵直对照官方：原地平 A、武器停顿 / 僵直、狂战士、剑影 / 小魔女决斗数值、各职业实测秒数，标明官方数字 / 本作自定 |
+| [`HIT_FEEL.md`](HIT_FEEL.md) | 现行 | 打击感：命中当帧的受击姿势、刀口 / 血、镜头、重击停顿、命中音、K.O. 定格，以及特效上限的规矩 |
+| [`ITERATE_5.md`](ITERATE_5.md) | 进行中 | 连续 5 轮优化的计划、每轮规范、红线和进度 |
 | [`PVP_COMBO_SOURCES.md`](PVP_COMBO_SOURCES.md) | 现行 | 决斗连招考据：官方 / 社区资料、和本作的差距、67 套连招回归用例（`test/data/pk_combos.json`）的来源 |
 | [`dnf_reference.md`](dnf_reference.md) | 参考 | DNF 玩法机制参考（只描述机制，名称与美术须原创） |
 | [`skills/`](skills) | 现行 | 每个职业 / 转职的官方技能规格（`<职业>.json` 供 `skillaudit --compare` 对比，`*_final.md` 为逐项对照） |

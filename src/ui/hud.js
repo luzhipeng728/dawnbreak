@@ -237,7 +237,7 @@ const ui = {
     const shown = this.combo.shown; if (shown < 2 || this.combo.t > 0.6) return;
     const a = n >= 2 ? 1 : 1 - this.combo.t / 0.6, col = shown >= 20 ? '#ff4040' : shown >= 10 ? '#ffd23a' : '#ffffff';
     c.save(); c.globalAlpha = a;
-    const pop = game.comboT > 1.5 ? 1.15 : 1, dy = hudComboDy();
+    const pop = 1 + 0.55 * Math.pow(clamp((game.comboT - 1.44) / 0.16, 0, 1), 2), dy = hudComboDy();   // 每打中一下弹一下
     uiText(`${shown}`, 1780, 250 + dy, { size: 72 * pop, align: 'right', color: col, sw: 8, font: '"Arial Black",Impact,sans-serif', weight: 900 });
     uiText('Hit Combo!', 1790, 290 + dy, { size: 28, align: 'right', color: col, sw: 5, font: '"Arial Black",sans-serif', weight: 900 });
     c.restore();

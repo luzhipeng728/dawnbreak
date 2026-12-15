@@ -21,7 +21,7 @@ function step(dt) {
   if (touch.on) touch.tick();
   input.frame(game.t);
   if (game.cutin) { game.cutin.t += dt; if (game.cutin.t >= game.cutin.dur) game.cutin = null; }
-  if (game.timeStop > 0) { game.timeStop -= dt; if (MT_HOLD_T > game.t) MT_HOLD_T += dt;   /* 定格时 game.after 不走，“先别清房”也跟着停 */ updateCamera(dt); input.endFrame(); return; }
+  if (game.timeStop > 0) { game.timeStop -= dt; if (MT_HOLD_T > game.t) MT_HOLD_T += dt;   /* 定格时 game.after 不走，“先别清房”也跟着停 */ feelCam(dt); updateCamera(dt); input.endFrame(); return; }
   const p = game.player;
   if (p) {
     for (const k in p.cool) if (p.cool[k] > 0) p.cool[k] -= dt;
@@ -49,7 +49,7 @@ function step(dt) {
     if (game.duel) game.duel.update(dt);
   } else if (game.scene === 'town') { worldUpdate(dt); }
   for (let i = game.timers.length - 1; i >= 0; i--) { const T = game.timers[i]; T.t -= dt * (game.slowmo ? 1 / 0.35 : 1); if (T.t <= 0) { game.timers.splice(i, 1); T.fn(); } }
-  updateFx(dt);
+  updateFx(dt); updateFeel(dt);
   if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) { game.combo = 0; game.comboDmg = 0; } }
   for (let i = ents.length - 1; i >= 0; i--) { const e = ents[i]; if (e.remove || (e.dead && e.deadT > 1.1 && e.team !== 'p')) ents.splice(i, 1); }
   updateCamera(dt);
@@ -73,7 +73,8 @@ function updateCamera(dt) {
     cam.x = clamp(cam.x, R.x0, Math.max(R.x0, R.x1 - WW));
   }
   if (cam.shake > 0) { cam.shx = Math.round(rnd(-1, 1) * cam.shake); cam.shy = Math.round(rnd(-1, 1) * cam.shake * 0.6); cam.shake = Math.max(0, cam.shake - dt * 40); } else { cam.shx = cam.shy = 0; }
-  if (typeof uiPref === 'function' && !uiPref('shake')) cam.shx = cam.shy = 0;   // 设置里关掉了屏幕震动
+  cam.shx += cam.kx || 0; cam.shy += cam.kz || 0;   // 命中把镜头顶一下（engine/hitfeel.js）
+  if (typeof uiPref === 'function' && !uiPref('shake')) { cam.shx = cam.shy = 0; cam.zoom = 1; }   // 设置里关掉了屏幕震动
   if (cam.flash > 0) cam.flash -= dt;
 }
 function renderWorld() {
@@ -84,6 +85,7 @@ function renderWorld() {
   }
   if (game.scene === 'town') { renderScene(c); return; }
   const R = game.room; if (!R) { c.fillStyle = '#000'; c.fillRect(0, 0, WW, WH); return; }
+  const zoom = cam.zoom > 1.001; if (zoom) { c.save(); c.translate(cam.zx, cam.zy); c.scale(cam.zoom, cam.zoom); c.translate(-cam.zx, -cam.zy); }   // 重击 / K.O. 推近（engine/hitfeel.js），血条等叠加层不跟着放大
   drawRoomBack(c, R);
   if (game.dungeon) game.dungeon.drawDoors(c);
   drawGroundFx(c);
@@ -103,6 +105,7 @@ function renderWorld() {
   if (jugDbg.on) jugDbg.draw(c);   // ?jugdbg：头顶显示浮空保护（game/jugdbg.js）
   drawRoomFore(c, R);
   if (game.timeStop > 0) { c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 0, WW, WH); const p = game.player; if (p) p.draw(c); }
+  if (zoom) c.restore();
   if (cam.flash > 0) { c.globalAlpha = clamp(cam.flash * 5, 0, 0.85); c.fillStyle = cam.flashCol; c.fillRect(0, 0, WW, WH); c.globalAlpha = 1; }
   if (game.dungeon) game.dungeon.drawOverlay(c);
   if (game.duel) game.duel.drawOverlay(c);

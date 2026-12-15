@@ -143,6 +143,11 @@ function hitFeel(a, h, opt) {
   const M = C && C.hitFeel && C.hitFeel(a, h, opt.srcProj ? opt.srcProj.srcAct : A, opt); if (M) { st *= M.stun || 1; self = M.self || 1; }
   return { ...h, _feel: true, stunX: st, hs, selfHs: self };
 }
+// 命中停顿 [基础, 额外]。额外：单下的重击多停 0.03 秒，轻重才拉得开——双方加一样长，谁先动不变；0.4 秒内只加一次，多段 / 连着砸的招不会越打越卡
+function hitStopOf(t, h, crit, counter, proj) {
+  const hs = h.hs ?? 0.06, one = h.heavy && !proj && !h.rep && !(h.max > 1) && !(Math.abs(game.t - (t._hvT ?? -9)) < 0.4); if (one) t._hvT = game.t;
+  return [hs + (crit ? 0.02 : 0) + (counter ? 0.03 : 0), one ? clamp(0.12 - hs, 0, 0.03) : 0];
+}
 const ELEM_COL = { fire: '#ff9a50', ice: '#9fe6ff', light: '#fff38a', dark: '#c79aff' };
 const ELEM_SND = { fire: 'fire', ice: 'ice', light: 'elec', dark: 'dark' };
 function defaultHitSnd(a, h, elem) {
@@ -292,21 +297,21 @@ function applyHit(a, t, h, opt = {}) {
   if (t.st === 'down') c.downDmg += dmg;
   else if (t.st !== 'air' && t.z <= 2) c.standDmg = (c.standDmg || 0) + dmg;
   // ---- 表现 ----
-  const hx = (Math.max(Math.min(t.x + t.w, src.x + (h.box ? h.box[1] : 20) * src.face), t.x - t.w) + t.x) / 2;
-  const hz = clamp(src.z + (h.box ? (h.box[3] + h.box[4]) / 2 : 40), t.z + 10, t.z + t.hurtH() - 8);
+  const hz = clamp(src.z + (h.box ? (h.box[3] + h.box[4]) / 2 : src !== a && src.z > 25 ? 0 : 40), t.z + 10, t.z + t.hurtH() - 8);
+  const hx = (Math.max(Math.min(t.x + t.w, src.x + (h.box ? h.box[1] : 20) * src.face), t.x - t.w) + t.x) / 2 + (hasSA(t) ? 0 : src.face * clamp((hz - t.z) * 0.17, 0, 14));   // 上半身会被打得往后仰，火花跟过去
   const snd = defaultHitSnd(a, h, elem);
-  addNumber(dmg, t.x, t.y, t.z, { crit, player: t.team === 'p' && !t.summon });
-  fxHit(hx, t.y, hz, src.face, { col: h.col || (elem && ELEM_COL[elem]) || (a.team === 'p' ? '#bfe8ff' : '#ffd0a0'), big: h.big || 1, crit, kind: snd, heavy: !!h.heavy, counter });
+  addNumber(dmg, t.x, t.y, t.z, { crit, player: t.team === 'p' && !t.summon, top: numTop(t), vx: src.face * 26 });
+  fxHit(hx, t.y, hz, src.face, { col: h.col || (elem && ELEM_COL[elem]) || (a.team === 'p' ? '#bfe8ff' : '#ffd0a0'), big: (h.big || 1) * feelSize(t), crit, kind: snd, heavy: !!h.heavy, counter, hold: t, ang: opt.proj ? undefined : cutAngle(a, src.face) });
   if (counter) fxText('COUNTER', t.x, t.y, t.z, { col: '#ff4a2a' });
   else if (back && a.fighter) fxText('BACK ATTACK', t.x, t.y, t.z, { col: '#ffb030', size: 11 });
-  t.flash = h.heavy || crit ? 0.1 : 0.08;
-  const hs = (h.hs ?? 0.06) + (crit ? 0.02 : 0) + (counter ? 0.03 : 0);
-  if (game.hitSink) game.hitSink(a, t, h, { dmg, crit, counter, back, guard, hx, hz, face: src.face, snd, elem, hs, proj: !!opt.proj });
-  if (!opt.proj) a.hitstop = Math.max(a.hitstop, hs * (h.selfHs || 1));
-  t.hitstop = Math.max(t.hitstop, (hs + 0.01) / (1 + airProtLv(t)));   // 决斗进了浮空保护：顿帧越来越短，不能靠密集的小段把人“冻”在天上
+  const [hs, hx0] = hitStopOf(t, h, crit, counter, !!opt.proj); t._hsX = hx0;
+  if (game.hitSink) game.hitSink(a, t, h, { dmg, crit, counter, back, guard, hx, hz, face: src.face, snd, elem, hs, hsX: hx0, proj: !!opt.proj });
+  if (!opt.proj) a.hitstop = Math.max(a.hitstop, hs * (h.selfHs || 1) + hx0);
+  t.hitstop = Math.max(t.hitstop, (hs + 0.01) / (1 + airProtLv(t)) + hx0);   // 决斗进了浮空保护：顿帧越来越短，不能靠密集的小段把人“冻”在天上
   const shk = h.shake || (h.heavy ? 2.2 : crit || counter ? 1.3 : 0);
   if (shk) cam.shake = Math.max(cam.shake, shk * (crit ? 1.35 : 1) * (counter ? 1.15 : 1));
-  sfx.hit(snd, crit, !!h.heavy);
+  sfx.hit(snd, crit, !!h.heavy, !!h.launch);
+  const feel = { dir: h.radial ? Math.sign(t.x - src.x || src.face) : h.pull ? -src.face : src.face, heavy: !!h.heavy, crit, counter, launch: !!h.launch, spike: !!h.spike, down: !!h.down, guard: !!guard, kind: snd, hx, hz, proj: !!opt.proj };
   if (a.team === 'p') game.onPlayerHit(t, dmg, crit, counter, back);
   if (t.team === 'p' && !t.summon) game.onPlayerHurt(t, dmg, pvp && a.summon ? a.owner : a);   // 召唤物挨打不算玩家被击
   t._jInst = jugInst(a, opt);   // 组队：队员的命中包带上它（net/coop.js localHit），主机按同一招算追击额度
@@ -321,12 +326,13 @@ function applyHit(a, t, h, opt = {}) {
   if (t.hp <= 0) {
     t.hp = 0;
     if (dmg > t.hpMax * 0.3 && !t.fighter) fxText('OVER KILL', t.x, t.y, t.z + 14, { col: '#ffe070', size: 13 });
-    killEnt(t, a, h); return true;
+    killEnt(t, a, h); feelStruck(a, t, feel); return true;
   }
-  if (guard) { t.vx = -t.face * (h.knock ?? 80) * 0.8; fxGuard(t); if (t.onHurt) t.onHurt(a, h); return true; }
+  if (guard) { feelStruck(a, t, feel); t.vx = -t.face * (h.knock ?? 80) * 0.8; fxGuard(t); if (t.onHurt) t.onHurt(a, h); return true; }
   if ((bh && bh.noStun) || (statusRooted(t) && !h.grab)) t.flash = 0.1;   // 按霸体处理（钩子）/ 定身：只受伤，不击退、不浮空
   else if (pveDownBlock(t, h, opt)) t.flash = 0.1;                     // 刷图倒地规则的统一入口：不是追击判定只扣血（见 pveDownBlock）
   else react(a, t, h, src, counter, pvp, t._jInst);
+  feelStruck(a, t, feel);   // 受击姿势 / 身体晃动 / 血 / 镜头（engine/hitfeel.js）
   if (t.onHurt) t.onHurt(a, h);
   return true;
 }
@@ -385,7 +391,7 @@ function duelOtg(t, h, dir, kb, sw) {
 }
 // 决斗的挑空 / 空中受击（参数见 DUEL_JUG）。pl = 浮空保护等级；pvp = false 是召唤物 / 场地打的（浮空太久后挑不高、接不住）
 function duelAir(a, t, h, src, dir, kb, sw, airborne, pl, pvp) {
-  const J = DUEL_JUG, c = t.cmb, late = !pvp && (c.airT || 0) > JUGGLE.duelSumLateT, gap = game.t - (t._duelAirT ?? -9); t._duelAirT = game.t;
+  const J = DUEL_JUG, c = t.cmb, late = !pvp && (c.airT || 0) > JUGGLE.duelSumLateT, gap = game.t - (t._duelAirT ?? -9); t._duelAirT = game.t + (t._hsX || 0);
   const dot = !h.launch && !h.box && !h.airLift && !h.spike && !h.down && !(h.knock > 0);   // 无尽波动这类持续伤：只扣血，不把人托在天上
   if (c.landed && !t._pvpSec && !h.launch && !h.spike && !dot && t.st === 'air') { c.down++; duelOtg(t, h, dir, kb, sw); return; }   // 扫地弹起来的途中再挨打：还是扫地
   let vz;

@@ -75,7 +75,7 @@ function pageInit() {
     p.cool = {}; p.mp = p.mpMax;
     game.skillBar[1] = awk; A.tap('s1');
     let ok = false;
-    for (let i = 0; i < 15; i++) { A.step(1); if (p.act && p.act.skill === awk) { ok = true; break; } }
+    for (let i = 0, n = 0; i < 15 && n < 60; n++) { A.step(1); if (p.act && p.act.skill === awk) { ok = true; break; } if (!(p.hitstop > 0)) i++; }   // 命中停顿的帧不算：多段招连着暴击时停顿会长几帧，按下的觉醒等停完才切
     delete input.virt.s1;
     const dbg = ok ? null : { act: p.act && p.act.name, skill: p.act && p.act.skill, st: p.st, cd: p.cool[awk], buf: input.buf.map(b => b.k || b.key || b).slice(-4) };
     // 觉醒中再按一次别的觉醒（或同一个）：不能打断

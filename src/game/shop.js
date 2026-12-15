@@ -325,6 +325,7 @@ bus.on('jobChange', () => cashStat('job', 1, true));
 bus.on('awaken', () => cashStat('awaken', 1, true));
 // 金币兑换点券（每天上限）
 function cashExchGold(n) {
+  if (game.pvpNet) return { err: '决斗中不能兑换' };
   const S = cashData(), E = CASH_EARN.exch;
   n = Math.min(n | 0, E.cap - S.today.exch);
   if (n <= 0) return { err: `今天已经兑换了 ${E.cap} 点券，明天再来吧` };
@@ -352,7 +353,7 @@ function maxLvApply() {
 // 账号共享的满级券（save.acct.maxlv）：邮件领取 / 老存档背包里的券都收进这里，哪个角色都能用
 function acctMaxLvN() { return (save.acct && save.acct.maxlv) || 0; }
 function acctMaxLvUse() {
-  if (!game.player || !save.data) return false;
+  if (!game.player || !save.data || game.pvpNet) return false;
   if (game.lvl >= MAX_LVL) { toastMsg('已经是满级了', '#ff6a6a'); sfx.error(); return false; }
   if (acctMaxLvN() <= 0) { toastMsg('没有一键满级券了', '#ff6a6a'); sfx.error(); return false; }
   save.acct.maxlv--; return maxLvApply();

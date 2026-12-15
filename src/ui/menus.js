@@ -52,15 +52,20 @@ const menus = {
   hudHidden() { return this.stack.some(n => this.HUD_HIDE.has(n) || (this.wins[n] && this.wins[n].dataset.hud === 'hide')); },
   isOpen(n) { return this.stack.includes(n); },
   top() { return this.stack[this.stack.length - 1]; },
+  // 决斗里（排位 / 好友 / 闯塔 / 连招练习）存档是停写的：能动物品、金币、等级的窗口一律不开，不然用掉的券回城后不退、换来的点券却留着
+  DUEL_OK: new Set(['system', 'settings', 'keyconfig', 'ask', 'help', 'result', 'title', 'charselect', 'newgame', 'login']),
+  // 打开窗口时要不要停下来：地下城，还有一个人打的闯塔 / 连招练习
+  pauses() { return game.scene === 'dungeon' || (!!game.duel && (tower.on() || lab.on())); },
   open(name, arg) {
     if (this.isOpen(name)) { this.close(name); return null; }
+    if (game.pvpNet && !this.DUEL_OK.has(name)) { toastMsg('决斗中不能打开，先回城镇', '#ffd0a0'); return null; }
     const fn = this['w_' + name];
     if (typeof fn !== 'function') { toastMsg('该功能暂未开放', '#ffd0a0'); return null; }
     const el = fn.call(this, arg); if (!el) return null;
     if (el._arg === undefined) el._arg = arg;
     this.mount(name, el);
-    if (game.scene === 'dungeon') game.paused = true;
-    if (this.blocking(name) || game.scene === 'dungeon') input.clearAll();
+    if (this.pauses()) game.paused = true;
+    if (this.blocking(name) || this.pauses()) input.clearAll();
     return el;
   },
   // 已经开着就置顶，不会关掉
@@ -95,8 +100,8 @@ const menus = {
     if (el) el.remove(); delete this.wins[name];
     this.stack = this.stack.filter(n => n !== name); this.hideTip();
     if (this.wins.skills && this.wins.skills.classList.contains('compact')) this.pack();   // 技能窗口是紧凑版：别的窗口关了就看看能不能恢复完整版
-    if (!this.stack.length && game.scene === 'dungeon' && !(game.dungeon && game.dungeon.state === 'result')) game.paused = false;
-    if (wasBlocking || game.scene === 'dungeon') input.clearAll();
+    if (!this.stack.length && this.pauses() && !(game.dungeon && game.dungeon.state === 'result')) game.paused = false;
+    if (wasBlocking || this.pauses()) input.clearAll();
   },
   closeAll() { for (const n of [...this.stack]) this.close(n); },
   // Esc：先关最上层窗口；没有窗口时打开系统菜单（官方）

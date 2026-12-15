@@ -119,6 +119,7 @@ addStyle(`
 .wm-node .wm-aby{font-size:.58em;font-weight:900;color:#fff;background:#9a3ad0;border-radius:.3em;padding:0 .3em;line-height:1.3;margin-top:.1em;box-shadow:0 0 .4em #c070ff}
 `);
 function abyssNotice(msg, qid) {
+  if (game.pvpNet) { setTimeout(() => abyssNotice(msg, qid), 5000); return; }   // 决斗 / 闯塔里不弹（会挡住对手信息），回城再说
   document.getElementById('abynote')?.remove();
   const el = h('div', { id: 'abynote' }, h('b', {}, '深渊派对'), h('div', {}, msg),
     h('div', { class: 'row' },

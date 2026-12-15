@@ -11,7 +11,7 @@ const { browser, page, logs } = await launch({ width: 640, height: 360 });
 await page.goto(URL_BASE + '?duel=sword&vs=gun&auto&ai=3&mute&fighter=1&priest=1');
 await page.waitForFunction(() => window.__READY && game.duel, null, { timeout: 240000 });
 const jobs = await page.evaluate(async () => {
-  await loadBundles(openClasses().map(c => 'spr:' + c)); game.paused = true; window.toastMsg = () => {};
+  await loadBundles([...openClasses().map(c => 'spr:' + c), 'spr:pmsuit']); game.paused = true; window.toastMsg = () => {};
   const K = window.PK = { log: [], A: null, B: null };
   const ah = applyHit; applyHit = function (a, t, h, opt) {
     const st = t && t.st, z = t && t.z, hp = t && t.hp, r = ah.apply(this, arguments);

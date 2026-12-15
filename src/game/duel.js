@@ -23,7 +23,7 @@ function duelStats(p) {
   Object.assign(p, { hpMax: hp, hp, mpMax: mp, mp, atk: B.atk, matk: B.matk, indep: B.atk, def: B.def, mdef: B.mdef, crit: 0.12, mcrit: 0.12, baseCrit: 0.12, baseMcrit: 0.12, critDmg: 1.5,
     aspd: 1 + (WT.aspd || 0), cspd: 1 + (WT.cspd || 0), mspd: 1, hitRate: 0.05, evade: 0.03, hardness: 0, stagger: 0, elem: null, res: null, cdMul: 1, dmgUp: 0, dmgTaken: 1, atkElem: null, lvl: DUEL_CFG.lv,
     // 公正决斗：装备 / 强化 / 增幅 / 锻造 / 宝珠 / 附魔 / 套装 / 史诗特效 / 时装 / 宠物 / 称号 / 图鉴 / 公会 / 虚弱全部不带进来（这些都在 recalcStats 里，决斗角色不走它）
-    gearProcs: [], sets: {}, mastery: null, masteryN: 0, killHeal: 0, killMp: 0, mpRegen: 1, weak: false, goldUp: 0, expUp: 0 });
+    gearProcs: [], sets: [], mastery: null, masteryN: 0, killHeal: 0, killMp: 0, mpRegen: 1, weak: false, goldUp: 0, expUp: 0 });
   const J = C.jobs && p.kit && C.jobs[p.kit.job];
   const pj = PVP_JOB[p.cls + ':' + ((p.kit && p.kit.job) || '')] ?? 1;   // 职业平衡修正（docs/PVP.md，AI 循环赛调出来的）：造成伤害倍率 [, 受到伤害倍率]
   p.dmgUp = (Array.isArray(pj) ? pj[0] : pj) - 1; p.dmgTaken = Array.isArray(pj) ? pj[1] : 1;

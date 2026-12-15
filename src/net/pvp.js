@@ -52,7 +52,7 @@ const netDuel = {
     if (save.data && save.live) save.write();
     this.saved = { quick: inv.quick.slice(), cls: game.player.cls };
     save.live = false; inv.quick = [null, null, null, null, null, null];
-    game.pvpNet = true;
+    game.pvpNet = true; document.getElementById('abynote')?.remove();   // 城里的「深渊派对」提示会挡住对手信息
   },
   /* ---------------- 主机 ---------------- */
   onGuestKit(k0) {

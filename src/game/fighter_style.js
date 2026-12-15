@@ -27,19 +27,22 @@ class StyleBrain extends FighterBrain {
   }
   // 背后没地方退了（离墙 70 以内、对手在另一边）
   cornered(dir) { const R = game.room, p = this.p; return !!R && (dir > 0 ? p.x - R.x0 : R.x1 - p.x) < 70; }
+  // 站远处的打法：两秒半没出手（那个距离够得着的招都在冷却）就一点点往前压，别站着发呆
+  far() { const w = this.S.want; return w > 200 ? Math.max(95, w - Math.max(0, this.t - this.lastTouch - 2.5) * 80) : w; }
+  fleeAt() { return Math.min(this.S.flee, this.far() - 25); }
   move(o, dx, dy, adx, ady, dir) {
     const p = this.p, P = p.pad, S = this.S; if (!p.free) return;
-    const low = o.st === 'down' || o.st === 'getup', want = low ? S.wake || Math.max(110, Math.min(200, S.want)) : S.want + (S.sway ? Math.sin(this.t * 2.6) * S.sway : 0);
+    const low = o.st === 'down' || o.st === 'getup', far = this.far(), want = low ? S.wake || Math.max(110, Math.min(200, far)) : far + (S.sway ? Math.sin(this.t * 2.6) * S.sway : 0);
     if (this.yWob <= 0 || Math.random() < 0.01) this.yWob = rnd(-1, 1) * (S.want > 150 ? 30 : 8);
     const ex = o.x - dir * want - p.x, ey = clamp(o.y + (adx > 150 ? this.yWob : 0), 8, DEPTH - 8) - p.y;
-    if (Math.abs(ex) > 14) { const d = Math.sign(ex); P.hold(d > 0 ? 'right' : 'left'); if (Math.abs(ex) > 150 || (S.flee && d !== dir && adx < S.flee)) P.runDir = d; }
+    if (Math.abs(ex) > 14) { const d = Math.sign(ex); P.hold(d > 0 ? 'right' : 'left'); if (Math.abs(ex) > 150 || (S.flee && d !== dir && adx < this.fleeAt())) P.runDir = d; }
     else if (p.face !== dir && adx > 20) P.hold(dir > 0 ? 'right' : 'left');
     if (Math.abs(ey) > 5) P.hold(ey > 0 ? 'down' : 'up');
   }
   attack(o, dx, dy, adx, ady, dir) {
     const p = this.p, P = p.pad, S = this.S, hurt = o.st === 'hit' || o.st === 'air' || o.st === 'down' || o.st === 'held';
     if (hurt || p.st === 'act') this.lastTouch = this.t;
-    if (S.flee && p.free && !hurt && adx < S.flee && !this.cornered(dir) && Math.random() < 0.6) {   // 风筝：靠近了就退（能后跳就后跳，不能就转身跑）
+    if (S.flee && p.free && !hurt && adx < this.fleeAt() && !this.cornered(dir) && Math.random() < 0.6) {   // 风筝：靠近了就退（能后跳就后跳，不能就转身跑）
       if (canBackstep(p) && Math.random() < 0.5) { P.hold('down'); P.tap('jump'); } else { P.hold(dir > 0 ? 'left' : 'right'); P.runDir = -dir; }
       return;
     }

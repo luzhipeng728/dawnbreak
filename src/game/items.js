@@ -335,6 +335,7 @@ const inv = {
     return this.useItem(it);
   },
   useItem(it) {
+    if (game.pvpNet) { toastMsg('决斗中不能使用物品', '#ffd0a0'); return false; }   // 存档停写，用掉了不会退
     const p = game.player; if (!p || p.dead) return false;
     const D = ITEMS[it.key]; if (!D || D.kind !== 'use' || !D.use) { toastMsg('这个物品不能直接使用'); return false; }
     const U = D.use;

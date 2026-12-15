@@ -120,6 +120,7 @@ run juggle    node test/juggle.mjs
 run basicoff  node test/basic_official.mjs   # 普攻 / 对敌僵直对照官方：原地平 A、武器僵直、暴走、里鬼段数、剑影 / 弹药决斗改动、按时间衰减
 run hitfeel   node test/hit_feel.mjs         # 打击感：砍中当帧就是受击姿势、重击停顿双方对等、数字不叠、镜头回正、特效不挤掉房间机制
 run skillflow node test/skill_flow.mjs       # 技能连贯：全职业每招都有动作、不吞键、搓招放对、蓄力 / 抓取后能接、命中后能走能跳
+run skillui   node test/skill_ui.mjs         # 技能 / 决斗界面：冷却转好、缺蓝、连击伤害、保护条、技能窗标签和时间条
 run pkcombo   node test/pk_combo.mjs   # 决斗连招：官方常用连段能不能接上（普攻 → 技能 → 浮空 → 扫地）、连招上限
 run montraits node test/mon_traits.mjs   # 每只小怪的特色招式 / 特性、每张图的房间规则：数据、逐个触发、地图里真的出现
 run mobile    node test/mobile.mjs

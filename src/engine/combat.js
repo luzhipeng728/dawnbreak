@@ -300,10 +300,9 @@ function applyHit(a, t, h, opt = {}) {
   const hz = clamp(src.z + (h.box ? (h.box[3] + h.box[4]) / 2 : src !== a && src.z > 25 ? 0 : 40), t.z + 10, t.z + t.hurtH() - 8);
   const hx = (Math.max(Math.min(t.x + t.w, src.x + (h.box ? h.box[1] : 20) * src.face), t.x - t.w) + t.x) / 2 + (hasSA(t) ? 0 : src.face * clamp((hz - t.z) * 0.17, 0, 14));   // 上半身会被打得往后仰，火花跟过去
   const snd = defaultHitSnd(a, h, elem);
-  addNumber(dmg, t.x, t.y, t.z, { crit, player: t.team === 'p' && !t.summon, top: numTop(t), vx: src.face * 26 });
+  if (counter || (back && a.fighter)) fxHitLabel(t, counter);
+  addNumber(dmg, t.x, t.y, t.z, { crit, player: t.team === 'p' && !t.summon, top: numTop(t) + hitLabTop(t), vx: src.face * 26 });
   fxHit(hx, t.y, hz, src.face, { col: h.col || (elem && ELEM_COL[elem]) || (a.team === 'p' ? '#bfe8ff' : '#ffd0a0'), big: (h.big || 1) * feelSize(t), crit, kind: snd, heavy: !!h.heavy, counter, hold: t, ang: opt.proj ? undefined : cutAngle(a, src.face) });
-  if (counter) fxText('COUNTER', t.x, t.y, t.z, { col: '#ff4a2a' });
-  else if (back && a.fighter) fxText('BACK ATTACK', t.x, t.y, t.z, { col: '#ffb030', size: 11 });
   const [hs, hx0] = hitStopOf(t, h, crit, counter, !!opt.proj); t._hsX = hx0;
   if (game.hitSink) game.hitSink(a, t, h, { dmg, crit, counter, back, guard, hx, hz, face: src.face, snd, elem, hs, hsX: hx0, proj: !!opt.proj });
   if (!opt.proj) a.hitstop = Math.max(a.hitstop, hs * (h.selfHs || 1) + hx0);

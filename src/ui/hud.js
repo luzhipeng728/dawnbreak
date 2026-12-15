@@ -16,7 +16,7 @@ function skillIcon(id, size = 64) {
   c.strokeStyle = 'rgba(255,255,255,.95)'; c.fillStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 5;
   const arc = (x, y, r, a0, a1, w = 6) => { c.lineWidth = w; c.beginPath(); c.arc(x, y, r, a0, a1); c.stroke(); };
   c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 4;
-  const art = IMG[`icon/${id}`];
+  const art = IMG[`icon/${id}`] || IMG[`icon/${S.icon}`];   // 自己没有图的用 S.icon 指的那一招的图（双子沁盾 → 圣光沁盾、神圣琉璃球 → 圣光球）
   if (art) { c.shadowBlur = 0; c.drawImage(art, -2, -2, 68, 68); iconCache[key] = cv; return cv; }   // 手绘技能图标
   if (S.drawIcon) S.drawIcon(c, arc); else switch (S.icon) {
     case 'up': arc(40, 44, 26, Math.PI * 0.55, Math.PI * 1.45); c.beginPath(); c.moveTo(20, 22); c.lineTo(14, 32); c.lineTo(26, 30); c.fill(); break;
@@ -34,6 +34,14 @@ function skillIcon(id, size = 64) {
   c.shadowBlur = 0;
   c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 2; c.strokeRect(1, 1, 62, 62);
   iconCache[key] = cv; return cv;
+}
+// 缺蓝用的灰图标（缓存）：'saturation' 混合去色再压暗，不用 ctx.filter（Safari 不支持）
+const iconGrey = {};
+function skillIconGrey(id) {
+  const src = skillIcon(id, 64); if (iconGrey[id]) return iconGrey[id];
+  const [cv, c] = offCanvas(64, 64); c.drawImage(src, 0, 0); c.globalCompositeOperation = 'saturation'; c.fillStyle = '#777'; c.fillRect(0, 0, 64, 64);
+  c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(6,8,20,.5)'; c.fillRect(0, 0, 64, 64);
+  return (iconGrey[id] = cv);
 }
 /* ---- Buff 图标（64×64，按来源缓存）：技能 → 技能图标；装备特效 → 来源装备的物品图标（套装取第一件）；消耗品 → 物品图标；
    其余画矢量图标：护盾 / 燃斗 / 按增益属性（攻击 / 速度 / 暴击 / 伤害） ---- */
@@ -61,6 +69,11 @@ function buffIcon(k, b) {
   return (buffIconCache[ck] = cv);
 }
 /* ---- 底栏布局（逻辑坐标） ---- */
+const HUD_DUEL = {                                  // 决斗：没有消耗品 / 疲劳 / 金币 / 经验，技能栏放大居中，两个球靠近，眼睛不用在左右两头来回找
+  y0: 928, x0: 694, x1: 1226,
+  hp: { x: 606, y: 994, r: 78 }, mp: { x: 1314, y: 994, r: 78 },
+  skill: { x: 713, y: 940, s: 62, gap: 72, row: 70 },
+};
 const HUD = {
   y0: 940, x0: 452, x1: 1468,                      // 面板上沿 / 左右边
   hp: { x: 372, y: 994, r: 78 }, mp: { x: 1548, y: 994, r: 78 },
@@ -70,11 +83,12 @@ const HUD = {
 };
 // 右上角小地图有 4 行时比较高：连击数和地下城里的任务追踪栏跟着往下挪，不和小地图重叠（小地图见 dungeon.drawUI：y0=70，格子 34）
 const hudComboDy = () => { const L = game.dungeon && game.dungeon.layout; return L ? Math.max(0, 70 + L.rows * 34 + 22 - 186) : 0; };
+const hudL = () => (game.duel ? HUD_DUEL : HUD);   // 现在用的底栏布局（画、点、提示框都从这里取）
 const hudQuickRect = i => ({ x: HUD.quick.x + i * HUD.quick.gap, y: HUD.quick.y, s: HUD.quick.s });
-const hudSkillRect = i => { const col = i < 12 ? i % 6 : 6, row = i < 12 ? Math.floor(i / 6) : i - 12; return { x: HUD.skill.x + col * HUD.skill.gap, y: HUD.skill.y + row * HUD.skill.row, s: HUD.skill.s }; };
+const hudSkillRect = i => { const col = i < 12 ? i % 6 : 6, row = i < 12 ? Math.floor(i / 6) : i - 12, K = hudL().skill; return { x: K.x + col * K.gap, y: K.y + row * K.row, s: K.s }; };
 const hudInRect = (R, x, y, pad = 3) => x >= R.x - pad && x <= R.x + R.s + pad && y >= R.y - pad && y <= R.y + R.s + pad;
 function hudSkillSlotAt(x, y) { if (!ui.panelOn() || touch.on) return -1; for (let i = 0; i < SKILL_SLOTS; i++) if (hudInRect(hudSkillRect(i), x, y)) return i; return -1; }
-function hudQuickSlotAt(x, y) { if (!ui.panelOn() || touch.on) return -1; for (let i = 0; i < 6; i++) if (hudInRect(hudQuickRect(i), x, y)) return i; return -1; }
+function hudQuickSlotAt(x, y) { if (!ui.panelOn() || touch.on || game.duel) return -1; for (let i = 0; i < 6; i++) if (hudInRect(hudQuickRect(i), x, y)) return i; return -1; }
 /* ---- 技能栏 / 消耗品栏的写入（窗口和 HUD 共用） ---- */
 function skillBarPut(i, id, from) {
   const B = game.skillBar; if (i < 0 || i >= B.length || !id) return;
@@ -94,7 +108,21 @@ const quickIconSrc = key => { try { if (typeof itemIconSrc === 'function') retur
 /* ---- 伤害数字开关（设置 → 画面）：包一层兜底，战斗组在 fx.js 原生支持后这层不冲突；屏幕震动由主线程在 game.js 的 updateCamera 里原生判断 uiPref('shake') ---- */
 { const dn = drawNumbers; drawNumbers = function (c) { if (uiPref('dmgNum')) return dn.apply(this, arguments); }; }
 const ui = {
-  slotMsg: [], combo: { shown: 0, t: 0 }, log: [], lastNow: 0,
+  slotMsg: [], combo: { shown: 0, t: 9 }, foe: { shown: 0, t: 9 }, log: [], lastNow: 0,
+  cdPrev: {}, cdTop: {}, rdy: {}, rdyP: null, rdySnd: -9,
+  // 冷却转好：每帧比一次，刚转好的记下时刻（技能格白闪 + 金边，触屏按键也用）；冷却 8 秒以上的在战斗里再轻轻响一声
+  trackReady(p) {
+    if (this.rdyP !== p) { this.rdyP = p; this.cdPrev = {}; this.cdTop = {}; this.rdy = {}; }
+    const fight = game.scene === 'dungeon' || game.scene === 'test';
+    for (const id of game.skillBar) { if (!id || !SKILLS[id]) continue;
+      const cd = Math.max(0, p.cool[id] || 0), was = this.cdPrev[id] || 0; this.cdPrev[id] = cd;
+      if (cd > 0) { this.cdTop[id] = Math.max(this.cdTop[id] || 0, cd); continue; }
+      if (!(was > 0)) continue;
+      const top = this.cdTop[id] || 0; this.cdTop[id] = 0;
+      if (top < 1 || game.t - (this.rdy[id] ?? -9) < 0.5) continue;   // 联机时本地和主机的冷却差一点点，别闪两次
+      this.rdy[id] = game.t; if (top >= 8 && fight && !p.dead && game.t - this.rdySnd > 0.25) { this.rdySnd = game.t; sfx.ready(); }
+    }
+  },
   flashSlot(i, msg) { this.slotMsg[i] = { msg, t: 0.8 }; sfx.error(); },
   inGame() { return !!game.player && !!save.data && (game.scene === 'dungeon' || game.scene === 'test' || game.scene === 'town'); },   // 登出 / 切换角色的瞬间 save.data 为空，不画面板
   panelOn() { return this.inGame() && !menus.hudHidden(); },
@@ -105,6 +133,7 @@ const ui = {
     c.setTransform(uiScale, 0, 0, uiScale, 0, 0); toastBarFrame(false);
     if (save.data && game.player && game.scene !== 'title' && !game.paused) save.data.playTime = (save.data.playTime || 0) + rdt;   // 角色选择界面显示的游戏时间
     const fight = game.scene === 'dungeon' || game.scene === 'test';
+    if (this.inGame()) this.trackReady(game.player);
     if (this.panelOn()) { this.drawLog(c, rdt); this.drawPanel(c); }
     if (fight) { this.drawCombo(c); this.drawTarget(c); if (game.dungeon) game.dungeon.drawUI(c); if (typeof drawQuestTracker === 'function') drawQuestTracker(c); }
     if (game.scene === 'town' && world) worldUI(c);
@@ -151,24 +180,25 @@ const ui = {
   drawPanel(c) {
     const p = game.player; if (!p) return;
     if (touch.on) return this.drawTouchPanel(c, p);
-    const { y0, x0, x1 } = HUD, lite = uiPref('hudMode') === 'lite', hot = this.hot || {};
+    const L = hudL(), { y0, x0, x1 } = L, duelOn = L === HUD_DUEL, lite = uiPref('hudMode') === 'lite', hot = this.hot || {};
     if (!lite) {
       const g = c.createLinearGradient(0, y0, 0, 1080); g.addColorStop(0, 'rgba(34,26,22,.96)'); g.addColorStop(1, 'rgba(12,9,8,.98)');
       c.fillStyle = g; c.beginPath(); c.moveTo(x0 - 22, 1080); c.lineTo(x0, y0); c.lineTo(x1, y0); c.lineTo(x1 + 22, 1080); c.closePath(); c.fill();
       c.strokeStyle = '#b89450'; c.lineWidth = 3; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke();
     }
-    // 经验条（10 格）
+    if (!duelOn) {   // 经验条（10 格）
     const need = expNeed(game.lvl), ef = clamp(game.exp / need, 0, 1), ey = lite ? 1070 : y0 + 6, ew = x1 - x0 - 36;
     c.fillStyle = '#1a1210'; c.fillRect(x0 + 18, ey, ew, 9); c.fillStyle = '#ffd24a'; c.fillRect(x0 + 18, ey, ew * ef, 9);
     c.strokeStyle = '#5a4630'; c.lineWidth = 1.5; c.strokeRect(x0 + 18, ey, ew, 9);
     for (let i = 1; i < 10; i++) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(x0 + 18 + ew / 10 * i, ey, 2, 9); }
     uiText(`Lv.${game.lvl}`, x0 + 22, y0 - 12, { size: 26, color: '#ffe8a8' });
     uiText(`EXP ${(ef * 100).toFixed(1)}%`, x1 - 20, y0 - 12, { size: 18, align: 'right', color: '#ffe8a8', sw: 4 });
+    }
     // HP / MP 球
-    this.drawOrb(c, HUD.hp.x, HUD.hp.y, HUD.hp.r, p.hp / p.hpMax, '#ff5a5a', '#8a0a14', 'HP', `${fmtNum(Math.max(0, p.hp))}`);
-    this.drawOrb(c, HUD.mp.x, HUD.mp.y, HUD.mp.r, p.mp / p.mpMax, '#5ab0ff', '#0a2a8a', 'MP', `${fmtNum(Math.max(0, p.mp))}`);
+    this.drawOrb(c, L.hp.x, L.hp.y, L.hp.r, p.hp / p.hpMax, '#ff5a5a', '#8a0a14', 'HP', `${fmtNum(Math.max(0, p.hp))}`);
+    this.drawOrb(c, L.mp.x, L.mp.y, L.mp.r, p.mp / p.mpMax, '#5ab0ff', '#0a2a8a', 'MP', `${fmtNum(Math.max(0, p.mp))}`);
     // 消耗品栏 1~6
-    for (let i = 0; i < 6; i++) {
+    if (!duelOn) for (let i = 0; i < 6; i++) {
       const R = hudQuickRect(i); this.slotBox(c, R.x, R.y, R.s, hot.kind === 'quick' && hot.i === i);
       if (typeof drawQuickItem === 'function') drawQuickItem(c, i, R.x, R.y, R.s);
       uiText(keyName('i' + i), R.x + 2, R.y + 14, { size: 13, color: '#fff', sw: 3 });
@@ -177,22 +207,10 @@ const ui = {
     for (let i = 0; i < SKILL_SLOTS; i++) {
       const R = hudSkillRect(i), x = R.x, y = R.y, s = R.s, id = game.skillBar[i];
       this.slotBox(c, x, y, s, hot.kind === 'skill' && hot.i === i);
-      if (id && SKILLS[id]) {
-        const S = SKILLS[id], lv = game.skillLv[id] || 0, jobOk = !S.job || S.job === game.job;
-        c.globalAlpha = lv > 0 && jobOk ? 1 : 0.3; c.drawImage(skillIcon(id), x, y, s, s); c.globalAlpha = 1;
-        const cd = (p.cool[id] || 0), cdMax = skillCdMax(p, S);
-        if (cd > 0) {
-          const cx = x + s / 2, cy = y + s / 2;
-          c.save(); c.beginPath(); c.rect(x, y, s, s); c.clip(); c.fillStyle = 'rgba(0,0,0,.62)'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, s, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(cd / cdMax, 0, 1)); c.closePath(); c.fill(); c.restore();
-          uiText(cd >= 1 ? Math.ceil(cd) + '' : cd.toFixed(1), cx, cy + 8, { size: 20, align: 'center', color: '#fff', sw: 4 });
-        } else if (p.mp < (S.mp || 0)) { c.fillStyle = 'rgba(40,60,200,.45)'; c.fillRect(x, y, s, s); }
-        if (S.charges) { const q = p.charges && p.charges[id], n = q ? q.n : S.charges; uiText('×' + n, x + s - 3, y + s - 4, { size: 14, align: 'right', color: n > 0 ? '#ffe070' : '#ff8a7a', sw: 3 }); }   // 装填次数（G-14 手雷等）
-        if (S.recast && lv > 0 && S.recast.ok(p)) { c.strokeStyle = '#6aff6a'; c.lineWidth = 3; c.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3); }   // 召唤物在场，可以再按
-        if (typeof cmdLocked === 'function' && cmdLocked(id)) { c.fillStyle = '#a02020'; c.fillRect(x + s - 14, y, 14, 14); uiText('锁', x + s - 7, y + 12, { size: 11, align: 'center', color: '#fff', sw: 0 }); }
-        const m = this.slotMsg[i]; if (m && m.t > 0) { m.t -= 1 / 60; c.fillStyle = `rgba(200,30,30,${m.t})`; c.fillRect(x, y, s, s); if (m.msg) uiText(m.msg, x + s / 2, y - 6, { size: 15, align: 'center', color: '#ffb0a0', sw: 3 }); }
-      }
+      if (id && SKILLS[id]) this.skillCell(c, p, i, id, x, y, s);
       uiText(keyName('s' + i), x + 2, y + 14, { size: 13, color: '#fff', sw: 3 });
     }
+    if (duelOn) return this.drawBuffs(c, p, x0 + 10, y0 - 62);
     // 后跳-强化（↓+C：技能中强制后跳 / 受击中脱身，共用冷却）：学会后才亮（决斗场不能用，一直是暗的），冷却转圈
     { const { x, y, r } = HUD.dodge, has = (game.skillLv.c_bsup || 0) > 0 && !game.pvp, cd = Math.max(0, p.bsCd || 0), cdMax = p.bsCdMax || BSUP_CD_SKILL;
       c.globalAlpha = has ? 1 : 0.35;
@@ -215,11 +233,32 @@ const ui = {
     // BUFF 图标（剩余秒数）
     this.drawBuffs(c, p, x0 + 10, y0 - 84);
   },
+  /* ---- 一格技能（DNF：一眼看出能不能放）：
+     冷却 = 转圈 + 秒数，最后 3 秒数字变黄放大；刚转好 = 白闪 0.12 秒 + 金边往外扩；缺蓝 = 图标变灰 + 红字 MP（按实际消耗算，枪炮师的减耗也算进去）；放不出来的原因直接写在格子里 ---- */
+  skillCell(c, p, i, id, x, y, s) {
+    const S = SKILLS[id], k = s / 52, lv = game.skillLv[id] || 0, jobOk = !S.job || S.job === game.job, cx = x + s / 2, cy = y + s / 2;
+    const cd = p.cool[id] || 0, re = S.recast && lv > 0 && S.recast.ok(p), noMp = lv > 0 && jobOk && cd <= 0 && !re && p.mp < skillMpOf(p, id);
+    c.globalAlpha = lv > 0 && jobOk ? 1 : 0.3; c.drawImage(noMp ? skillIconGrey(id) : skillIcon(id), x, y, s, s); c.globalAlpha = 1;
+    if (cd > 0) {
+      c.save(); c.beginPath(); c.rect(x, y, s, s); c.clip(); c.fillStyle = 'rgba(0,0,0,.62)'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, s, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(cd / skillCdMax(p, S), 0, 1)); c.closePath(); c.fill(); c.restore();
+      const soon = cd <= 3, sz = (soon ? 26 : 20) * k; uiText(cd >= 1 ? Math.ceil(cd) + '' : cd.toFixed(1), cx, cy + sz * 0.37, { size: sz, align: 'center', color: soon ? '#ffe14a' : '#fff', sw: 4 * k, weight: 900 });
+    } else if (noMp) uiText('MP', cx, cy + 8 * k, { size: 20 * k, align: 'center', color: '#ff6a5a', sw: 4 * k, weight: 900 });
+    if (S.charges) { const q = p.charges && p.charges[id], n = q ? q.n : S.charges; uiText('×' + n, x + s - 3, y + s - 4, { size: 14 * k, align: 'right', color: n > 0 ? '#ffe070' : '#ff8a7a', sw: 3 }); }   // 装填次数（G-14 手雷等）
+    if (re) { c.strokeStyle = '#6aff6a'; c.lineWidth = 3; c.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3); }   // 召唤物在场，可以再按
+    const r = game.t - (this.rdy[id] ?? -9);
+    if (r >= 0 && r < 0.35) {
+      if (r < 0.12) { c.fillStyle = `rgba(255,255,255,${0.85 * (1 - r / 0.12)})`; c.fillRect(x, y, s, s); }
+      const g = 7 * easeOut(r / 0.35) * k; c.strokeStyle = `rgba(255,214,80,${1 - r / 0.35})`; c.lineWidth = 4 * k; c.strokeRect(x - g, y - g, s + g * 2, s + g * 2);
+    }
+    if (typeof cmdLocked === 'function' && cmdLocked(id)) { c.fillStyle = '#a02020'; c.fillRect(x + s - 14, y, 14, 14); uiText('锁', x + s - 7, y + 12, { size: 11, align: 'center', color: '#fff', sw: 0 }); }
+    const m = this.slotMsg[i]; if (m && m.t > 0) { m.t -= 1 / 60; const a = clamp(m.t * 2, 0, 1); c.fillStyle = `rgba(176,20,24,${0.78 * a})`; c.fillRect(x, y, s, s); c.globalAlpha = a; if (m.msg) { const z = clamp(s * 1.15 / m.msg.length, 11, 17 * k); uiText(m.msg, cx, cy + z * 0.36, { size: z, align: 'center', color: '#fff', sw: 3 }); } c.globalAlpha = 1; }
+  },
   drawBuffs(c, p, bx, by) {
-    if (p.buffs) for (const k in p.buffs) { const b = p.buffs[k]; if (!b || b.hide) continue; c.drawImage(buffIcon(k, b), bx, by, 34, 34); c.strokeStyle = b.hl || '#ffd23a'; c.lineWidth = b.hl ? 2.5 + Math.sin(game.t * 6) : 1.5; c.strokeRect(bx, by, 34, 34); if (b.n > 1) uiText('×' + b.n, bx + 33, by + 31, { size: 13, align: 'right', color: '#fff6c0', sw: 3 }); if (b.lab) uiText(b.lab, bx + 33, by + 31, { size: 13, align: 'right', color: '#fff6c0', sw: 3 }); if (b.t < 900) uiText(Math.ceil(b.t) + '', bx + 17, by + 46, { size: 14, align: 'center', sw: 3 }); bx += 40; }
+    if (p.buffs) for (const k in p.buffs) { const b = p.buffs[k]; if (!b || b.hide) continue; c.drawImage(buffIcon(k, b), bx, by, 34, 34); c.strokeStyle = b.hl || '#ffd23a'; c.lineWidth = b.hl ? 2.5 + Math.sin(game.t * 6) : 1.5; c.strokeRect(bx, by, 34, 34); if (b.n > 1) uiText('×' + b.n, bx + 33, by + 31, { size: 13, align: 'right', color: '#fff6c0', sw: 3 }); if (b.lab) uiText(b.lab, bx + 33, by + 31, { size: 13, align: 'right', color: '#fff6c0', sw: 3 }); b.tm = Math.max(b.tm || 0, b.t); if (b.t < 900 && b.tm > 2) uiText(Math.ceil(b.t) + '', bx + 17, by + 46, { size: 14, align: 'center', color: b.t < 3 ? '#ff8a6a' : '#fff', sw: 3 }); bx += 40; }   // 被动类每帧续 1 秒：不写倒计时（以前一直显示“1”）
   },
   // 触屏：左上角精简状态（等级 / HP / MP / 经验 / BUFF）；技能栏、消耗品栏、后跳由虚拟按键显示（engine/touch.js）
   drawTouchPanel(c, p) {
+    if (game.duel) return this.drawBuffs(c, p, 150, 168);   // 决斗：血条 / 蓝条在上方的决斗血条里，这里只放 BUFF（不然两套血条叠在一起）
     const X = touch.hudX || 30, x = X + 110, w = 400, bar = (y, hh, f, c1, c2, txt) => {
       c.fillStyle = 'rgba(10,8,8,.78)'; c.fillRect(x - 3, y - 3, w + 6, hh + 6);
       const g = c.createLinearGradient(0, y, 0, y + hh); g.addColorStop(0, c1); g.addColorStop(1, c2); c.fillStyle = g; c.fillRect(x, y, w * clamp(f, 0, 1), hh);
@@ -231,16 +270,26 @@ const ui = {
     bar(84, 6, game.exp / expNeed(game.lvl), '#ffe070', '#c89020');
     this.drawBuffs(c, p, x, 100);
   },
+  /* ---- 连击（DNF：段数 + 伤害）：决斗里写这一套打掉对手百分之几的血，刷图写总伤害；下面一条细线 = 还剩多久断；断了之后留 1.2 秒看清楚再淡出。
+     决斗里对手连我的时候，左边用红字显示同样的东西 ---- */
   drawCombo(c) {
-    const n = game.combo;
-    if (n >= 2) { this.combo.shown = n; this.combo.t = 0; } else this.combo.t += 1 / 60;
-    const shown = this.combo.shown; if (shown < 2 || this.combo.t > 0.6) return;
-    const a = n >= 2 ? 1 : 1 - this.combo.t / 0.6, col = shown >= 20 ? '#ff4040' : shown >= 10 ? '#ffd23a' : '#ffffff';
-    c.save(); c.globalAlpha = a;
-    const pop = 1 + 0.55 * Math.pow(clamp((game.comboT - 1.44) / 0.16, 0, 1), 2), dy = hudComboDy();   // 每打中一下弹一下
-    uiText(`${shown}`, 1780, 250 + dy, { size: 72 * pop, align: 'right', color: col, sw: 8, font: '"Arial Black",Impact,sans-serif', weight: 900 });
-    uiText('Hit Combo!', 1790, 290 + dy, { size: 28, align: 'right', color: col, sw: 5, font: '"Arial Black",sans-serif', weight: 900 });
-    c.restore();
+    const D = game.duel, dy = hudComboDy(), X = touch.on && D ? 1650 : 1790;
+    const one = (L, n, dmg, t, hp, x, right, big, head) => {
+      if (n >= 2) { L.shown = n; L.t = 0; L.dmg = dmg; L.hp = hp; } else L.t += 1 / 60;
+      const a = n >= 2 ? 1 : clamp((1.5 - L.t) / 0.3, 0, 1); if (!(L.shown >= 2) || a <= 0) return;
+      const m = L.shown, col = !right ? '#ff7a6a' : m >= 20 ? '#ff5a3a' : m >= 10 ? '#ffd23a' : '#fff', al = right ? 'right' : 'left', f = '"Arial Black",Impact,sans-serif';
+      const pop = 1 + 0.5 * Math.pow(clamp((t - 1.44) / 0.16, 0, 1), 2), sg = right ? -1 : 1, y = 250 + dy;
+      c.save(); c.globalAlpha = a;
+      if (right) { uiText('HIT', x, y, { size: big * 0.44, align: al, color: col, sw: 5, font: f, weight: 'italic 900' }); uiText(m + '', x - big * 1.02, y, { size: big * pop, align: al, color: col, sw: 8, font: f, weight: 'italic 900' }); }
+      else { uiText(head, x, y - big * 0.95, { size: 22, align: al, color: '#ffc0b0', sw: 4 }); uiText(m + ' HIT', x, y, { size: big * pop, align: al, color: col, sw: 7, font: f, weight: 'italic 900' }); }
+      const pc = L.dmg / (L.hp || 1) * 100;
+      uiText(D ? `伤害 ${pc >= 10 ? Math.round(pc) : pc.toFixed(1)}%` : `伤害 ${fmtNum(Math.round(L.dmg))}`, x, y + 42, { size: D ? 34 : 28, align: al, color: right ? '#ffe8a0' : '#ffc8b8', sw: 5, weight: 900 });
+      if (n >= 2) { const w = 170, f2 = clamp(t / 1.6, 0, 1); c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(right ? x - w : x, y + 54, w, 5); c.fillStyle = col; c.fillRect(right ? x - w * f2 : x, y + 54, w * f2, 5); }
+      c.restore();
+    };
+    const T = game.lastTarget;
+    one(this.combo, game.combo, game.comboDmg, game.comboT, D ? D.b && game.player === D.b ? D.a.hpMax : D.b.hpMax : T ? T.hpMax : 1, X, true, 72);
+    if (D) one(this.foe, game.foeCombo, game.foeComboDmg, game.foeComboT, game.player ? game.player.hpMax : 1, touch.on ? 260 : 130, false, 50, '对手连击');
   },
   // 目标血条：最近被玩家打中的怪物（领主多管血条颜色循环 紫→蓝→绿→黄→红，旁边显示剩余管数 ×N）
   drawTarget(c) {
@@ -285,13 +334,14 @@ const ui = {
   infoAt(x, y) {
     const p = game.player; if (!p || !this.panelOn()) return null;
     const inOrb = O => Math.hypot(x - O.x, y - O.y) < O.r + 6;
-    if (inOrb(HUD.hp)) return `<b style="color:#ff8a8a">HP</b> ${fmtNum(p.hp)} / ${fmtNum(p.hpMax)}<br><span class="small dim">4 秒没受伤会自动回复</span>`;
-    if (inOrb(HUD.mp)) return `<b style="color:#8ac8ff">MP</b> ${fmtNum(p.mp)} / ${fmtNum(p.mpMax)}<br><span class="small dim">释放技能消耗 MP，会随时间回复</span>`;
-    const { y0, x0, x1 } = HUD, lite = uiPref('hudMode') === 'lite', ey = lite ? 1070 : y0 + 6;
-    if (x > x0 + 18 && x < x1 - 18 && y > ey - 6 && y < ey + 15) { const need = expNeed(game.lvl); return `<b>Lv.${game.lvl}</b> 经验 ${fmtNum(game.exp)} / ${fmtNum(need)}（${(game.exp / need * 100).toFixed(2)}%）`; }
+    const L = hudL();
+    if (inOrb(L.hp)) return `<b style="color:#ff8a8a">HP</b> ${fmtNum(p.hp)} / ${fmtNum(p.hpMax)}<br><span class="small dim">4 秒没受伤会自动回复</span>`;
+    if (inOrb(L.mp)) return `<b style="color:#8ac8ff">MP</b> ${fmtNum(p.mp)} / ${fmtNum(p.mpMax)}<br><span class="small dim">释放技能消耗 MP，会随时间回复</span>`;
+    const { y0, x0, x1 } = L, by = L === HUD ? y0 - 84 : y0 - 62, lite = uiPref('hudMode') === 'lite', ey = lite ? 1070 : y0 + 6;
+    if (!game.duel && x > x0 + 18 && x < x1 - 18 && y > ey - 6 && y < ey + 15) { const need = expNeed(game.lvl); return `<b>Lv.${game.lvl}</b> 经验 ${fmtNum(game.exp)} / ${fmtNum(need)}（${(game.exp / need * 100).toFixed(2)}%）`; }
     const fw = HUD.quick.gap * 5 + HUD.quick.s;
-    if (!lite && save.data && x > HUD.quick.x && x < HUD.quick.x + fw && y > 1016 && y < 1044) return `<b>疲劳值</b> ${save.data.fatigue} / ${typeof fatigueMax === 'function' ? fatigueMax() : FATIGUE_MAX}<br><span class="small dim">进入新房间消耗 1 点，每天 06:00 恢复</span>`;
-    if (p.buffs) { let bx = x0 + 10; for (const k in p.buffs) { const b = p.buffs[k]; if (!b || b.hide) continue; if (x >= bx && x <= bx + 34 && y >= y0 - 84 && y <= y0 - 50) return `<b>${SKILLS[k] ? SKILLS[k].name : (b.name || k)}</b><br>剩余 ${Math.ceil(b.t)} 秒`; bx += 40; } }
+    if (!game.duel && !lite && save.data && x > HUD.quick.x && x < HUD.quick.x + fw && y > 1016 && y < 1044) return `<b>疲劳值</b> ${save.data.fatigue} / ${typeof fatigueMax === 'function' ? fatigueMax() : FATIGUE_MAX}<br><span class="small dim">进入新房间消耗 1 点，每天 06:00 恢复</span>`;
+    if (p.buffs) { let bx = x0 + 10; for (const k in p.buffs) { const b = p.buffs[k]; if (!b || b.hide) continue; if (x >= bx && x <= bx + 34 && y >= by && y <= by + 34) return `<b>${SKILLS[k] ? SKILLS[k].name : (b.name || k)}</b>${b.tm > 2 && b.t < 900 ? `<br>剩余 ${Math.ceil(b.t)} 秒` : ''}`; bx += 40; } }
     return null;
   },
   toUI(ev) { const r = stage.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * UW, (ev.clientY - r.top) / r.height * UH]; },
@@ -314,7 +364,7 @@ const ui = {
       const up = e => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (on) dnd.end(e); };
       addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     });
-    wcan.addEventListener('click', ev => { const [x, y] = this.toUI(ev); if (this.panelOn() && y > HUD.y0 - 20 && x > HUD.hp.x - 100 && x < HUD.mp.x + 100) ev.stopImmediatePropagation(); }, true);   // 点在底栏上不算点世界（NPC）
+    wcan.addEventListener('click', ev => { const [x, y] = this.toUI(ev); if (this.panelOn() && y > hudL().y0 - 20 && x > hudL().hp.x - 100 && x < hudL().mp.x + 100) ev.stopImmediatePropagation(); }, true);   // 点在底栏上不算点世界（NPC）
     wcan.addEventListener('contextmenu', ev => {
       ev.preventDefault();
       const s = this.slotAt(ev);

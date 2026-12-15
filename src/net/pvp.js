@@ -158,11 +158,10 @@ const netDuel = {
     for (const [w, dmg, fl, x, y, z, f, snd, col, big, hs, shake, selfHs, hsX = 0] of L) {
       const t = w ? V.b : V.a, a = w ? V.a : V.b, crit = !!(fl & 1), counter = !!(fl & 2);
       const pi = w ? -1 : this.preds.findIndex(p => p.p === !!(fl & 32)), seen = pi >= 0; if (seen) this.preds.splice(pi, 1);
-      addNumber(dmg, t.x, t.y, t.z, { crit, player: !!w, top: numTop(t), vx: f * 26 });
+      if (counter || fl & 4) fxHitLabel(t, counter);
+      addNumber(dmg, t.x, t.y, t.z, { crit, player: !!w, top: numTop(t) + hitLabTop(t), vx: f * 26 });
       if (!seen) this.hitFx(a, t, { hx: w ? x : t.x + clamp(x - t.x, -t.w, t.w), y: t.y, hz: w ? z : clamp(z, t.z + 10, t.z + t.hurtH() - 8), face: f, snd, col: col || (w ? '#ffd0a0' : '#bfe8ff'), big, crit, counter, heavy: !!(fl & 16), shake, hs, hsX, selfHs, guard: !!(fl & 8), launch: !!(fl & 64), spike: !!(fl & 128), proj: !!(fl & 32) || (!w && a.self.mode === 'local') });   // 没预测到的：自己的动作不补顿帧（已经过去了）
       else if (crit || counter) fxHit(t.x, t.y, clamp(z, t.z + 10, t.z + t.hurtH() - 8), f, { col: col || '#bfe8ff', big, crit, kind: snd, counter });
-      if (counter) fxText('COUNTER', t.x, t.y, t.z, { col: '#ff4a2a' });
-      else if (fl & 4) fxText('BACK ATTACK', t.x, t.y, t.z, { col: '#ffb030', size: 11 });
       if (fl & 8) fxGuard(t);
       else if (!w && t.act && t.netSt !== 'act') { const A = t.act; t.act = null; try { if (A.onEnd) A.onEnd(t, true); } catch (e) { /* */ } }   // 对手的招被我打断了：影子立刻停下，不再把剩下的动作播完
       if (w) game.onPlayerHurt(t, dmg, a); else game.onPlayerHit(t, dmg, crit, counter, !!(fl & 4));

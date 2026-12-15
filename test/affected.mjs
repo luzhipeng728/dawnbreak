@@ -54,6 +54,7 @@ function classTests(cls, job, raw) {
 // ---- 规则：路径 → 测试 ----
 const RULES = [
   [/^src\/(engine\/(core|pad|rig|entity|combat)|game\/(player|skill_cancel)|content\/sprites)\.js$/, [nodeT('skill_flow'), nodeT('skill_cancel')]],   // 技能连贯（docs/SKILL_FLOW.md）
+  [/^src\/(ui\/(hud|duel_hud|skillwin)|engine\/touch|content\/skill_facts)\.js$|^src\/shell_top\.html$|^tools\/gen_skill_facts\.mjs$/, [nodeT('skill_ui')]],   // 技能 / 决斗界面（docs/SKILL_UI.md）
   [/^src\/engine\/(hitfeel|fx|combat|entity)\.js$/, [nodeT('hit_feel')]],   // 打击感 / 特效上限（docs/HIT_FEEL.md）
   [/^src\/engine\/(combat|entity|proj)\.js$/, [nodeT('combat'), nodeT('juggle'), nodeT('skill_sa'), nodeT('pk_combo'), nodeT('basic_official')]],
   [/^src\/engine\/juggle_core\.js$|^test\/juggle_core\.mjs$/, [nodeT('juggle_core'), nodeT('juggle'), nodeT('combat')]],   // 刷图浮空保护核心：纯逻辑单元测试（毫秒级）+ 浏览器里的浮空定量

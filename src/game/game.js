@@ -5,10 +5,10 @@ const game = {
   t: 0, player: null, room: null, scene: 'none', paused: false,
   skillBar: ['upslash', 'triple', 'wave', 'slam', 'focus', 'iai', 'spin', 'awaken', 'flurry', 'rise', null, null],
   skillLv: { upslash: 1, triple: 1, wave: 1, slam: 1, focus: 1, iai: 1, spin: 1, awaken: 1, flurry: 1, rise: 1 },
-  combo: 0, comboT: 0, maxCombo: 0, comboDmg: 0, timeStop: 0, cutin: null, maxAttackers: 2,
+  combo: 0, comboT: 0, maxCombo: 0, comboDmg: 0, foeCombo: 0, foeComboT: 0, foeComboDmg: 0, timeStop: 0, cutin: null, maxAttackers: 2,
   gold: 0, exp: 0, lvl: 1,
   onPlayerHit(t, dmg, crit, counter, back) { this.combo++; this.comboT = 1.6; this.comboDmg += dmg; this.maxCombo = Math.max(this.maxCombo, this.combo); if (this.dungeon) this.dungeon.onHit(t, dmg, counter, back); bus.emit('playerHit', { target: t, dmg, crit, counter, back }); },
-  onPlayerHurt(p, dmg, a) { p.lastHurtT = this.t; if (!(a && a.fighter)) { if (!(p.invul > 0)) p.hitProtT = this.t; p.invul = Math.max(p.invul, 0.2); } if (this.dungeon) this.dungeon.hurt++; bus.emit('playerHurt', { dmg }); },   // 被怪物打中给 0.2 秒保护；决斗场里不给（否则连不上招）
+  onPlayerHurt(p, dmg, a) { p.lastHurtT = this.t; if (this.duel) { this.foeCombo++; this.foeComboT = 1.6; this.foeComboDmg += dmg; } if (!(a && a.fighter)) { if (!(p.invul > 0)) p.hitProtT = this.t; p.invul = Math.max(p.invul, 0.2); } if (this.dungeon) this.dungeon.hurt++; bus.emit('playerHurt', { dmg }); },   // 被怪物打中给 0.2 秒保护；决斗场里不给（否则连不上招）
   onKill(t, a) { if (this.duel) { this.duel.onKill(t, a); return; } if (t.team === 'p') return; for (const e of ents) if (e !== t && !e.dead && e.def_ && e.def_.coward) cowardDrop(e); if (this.dungeon) this.dungeon.onKill(t, a); else { spawnCoins(t, rndi(t.gold ? t.gold[0] : 5, t.gold ? t.gold[1] : 15)); } },
   onSkill(id) { },
   timers: [],
@@ -51,6 +51,7 @@ function step(dt) {
   for (let i = game.timers.length - 1; i >= 0; i--) { const T = game.timers[i]; T.t -= dt * (game.slowmo ? 1 / 0.35 : 1); if (T.t <= 0) { game.timers.splice(i, 1); T.fn(); } }
   updateFx(dt); updateFeel(dt);
   if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) { game.combo = 0; game.comboDmg = 0; } }
+  if (game.foeComboT > 0 && (game.foeComboT -= dt) <= 0) game.foeCombo = game.foeComboDmg = 0;
   for (let i = ents.length - 1; i >= 0; i--) { const e = ents[i]; if (e.remove || (e.dead && e.deadT > 1.1 && e.team !== 'p')) ents.splice(i, 1); }
   updateCamera(dt);
   input.endFrame();
@@ -95,13 +96,14 @@ function renderWorld() {
   for (const e of ents) list.push(e);
   for (const p of projs) list.push({ y: p.y, draw: (cc) => p.draw(cc, p) });
   for (const d of drops) list.push(d);
-  for (const f of fxList) list.push(f);
+  for (const f of fxList) if (!f.over) list.push(f);
   list.sort((a, b) => a.y - b.y);
   for (const o of list) o.draw(c);
   for (const e of ents) if (e.status && !e.dead) drawStatus(c, e);
   if (game.dungeon) game.dungeon.drawRule(c);
   drawBlind(c);
   drawNumbers(c);
+  for (const f of fxList) if (f.over) f.draw(c);   // COUNTER / BACK ATTACK 画在伤害数字上面
   if (jugDbg.on) jugDbg.draw(c);   // ?jugdbg：头顶显示浮空保护（game/jugdbg.js）
   drawRoomFore(c, R);
   if (game.timeStop > 0) { c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 0, WW, WH); const p = game.player; if (p) p.draw(c); }

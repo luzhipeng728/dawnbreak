@@ -185,7 +185,7 @@
 | [`test/vanity.mjs`](../test/vanity.mjs) | 面子系统测试：node test/vanity.mjs [shots]（先 node build.mjs） |
 | [`test/weapons.mjs`](../test/weapons.mjs) | 武器外观测试：node test/weapons.mjs（先 node build.mjs） |
 
-### 技能、战斗与动作手感（17）
+### 技能、战斗与动作手感（18）
 
 | 脚本 | 作用 |
 |---|---|
@@ -200,6 +200,7 @@
 | [`test/motion.mjs`](../test/motion.mjs) | 动作连拍：测试房间里依次做 走 / 跑 / 普攻连段 / 技能取消 / 浮空追击 / 被打（轻、重、浮空、倒地）/ 受身 / 被抓 / 后跳 / 闪避， |
 | [`test/skill_autolearn.mjs`](../test/skill_autolearn.mjs) | 一键加点 / 自动学前置 / 升级 SP 够把每个职业当前能学的技能加满（老角色补差额，只补一次；新角色不重复补） |
 | [`test/skill_cancel.mjs`](../test/skill_cancel.mjs) | 通用技能后摇取消（game/skill_cancel.js，docs/SKILLS_OFFICIAL_common.md §5.3）：逐帧推进、不渲染 |
+| [`test/skill_flow.mjs`](../test/skill_flow.mjs) | 技能连贯的单测（docs/SKILL_FLOW.md）：全职业每一招都画自己的动作（不画成站姿）、空中 / 冷却快好时按的键不吞、提前搓的招放对、蓄力点按和抓取松手后能接招、接招中间不闪站姿、命中后的后摇能跳能走 |
 | [`test/skill_layout.mjs`](../test/skill_layout.mjs) | 技能页签布局回归：转职技能较多时，每行不能被网格压扁，觉醒技能必须能滚动到并选中。 |
 | [`test/skill_sa.mjs`](../test/skill_sa.mjs) | 技能霸体：地下城里玩家放技能不会被怪物打断（普攻照常会被打断）；决斗场不受影响 |
 | [`test/skillaudit.mjs`](../test/skillaudit.mjs) | 技能机制体检（skill audit）：逐帧推进（暂停游戏循环、确定性），对着木桩逐个施放某职业 / 转职的全部主动技能，量出“手感数据”， |

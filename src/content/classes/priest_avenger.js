@@ -151,7 +151,7 @@ function paHudHook() {
 function paDrawGauge(c) {
   const p = game.player; if (!paOn(p) || !skLv(p, 'pa_devil')) return;
   const touchOn = typeof touch !== 'undefined' && touch.on, w = touchOn ? 400 : 200, h = 14;
-  const x = touchOn ? (touch.hudX || 30) + 110 : HUD.mp.x - w / 2, y = touchOn ? 172 : HUD.y0 - 40;
+  const x = touchOn ? (touch.hudX || 30) + 110 : hudL().mp.x - w / 2, y = touchOn ? (game.duel ? 236 : 172) : hudL().y0 - 40;
   const e = paE(p), f = e / PA_EMAX, D = p.buffs.pa_demon, H = p.buffs.pa_half;
   c.fillStyle = 'rgba(10,6,14,.85)'; c.fillRect(x - 3, y - 3, w + 6, h + 6);
   const g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#3a1060'); g.addColorStop(1, H ? '#101010' : '#c060ff');

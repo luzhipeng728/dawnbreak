@@ -227,7 +227,7 @@ const duel = {
     this.resetRound();
   },
   resetRound() {
-    projs.length = 0; groundFx.length = 0; game.timeStop = 0; game.cutin = null; game.slowmo = false;
+    projs.length = 0; groundFx.length = 0; game.timeStop = 0; game.cutin = null; game.slowmo = false; game.combo = game.comboDmg = game.foeCombo = game.foeComboDmg = 0;
     [[this.a, 330, 1], [this.b, 790, -1]].forEach(([p, x, f]) => {
       Object.assign(p, { x, y: DEPTH / 2, z: 0, vx: 0, vy: 0, vz: 0, face: f, dead: false, hp: p.hpMax, mp: p.mpMax, invul: 0, superArmor: 0, stun: 0, hitstop: 0, act: null, status: {}, buffs: {}, cool: {}, chasers: [], rot: 0, reboundCd: 0, bsCd: 0, charges: {}, burning: false, pvpLockT: 0, pvpDownT: 0, pvpImm: {}, techHold: false, _pvpAutoRecover: false });
       if (p.brain) p.brain.reset();
@@ -295,30 +295,8 @@ const duel = {
   // ---- 画面：双方血条 / MP / 保护条 / 回合 / 计时 / 中央提示 ----
   drawOverlay(c) {
     const A = this.a, B = this.b;
-    const bar = (p, x, w, right) => {
-      const f = clamp(p.hp / p.hpMax, 0, 1), y = 14, h = 16;
-      c.fillStyle = 'rgba(10,6,8,.75)'; c.fillRect(x - 3, y - 3, w + 6, h + 26);
-      c.fillStyle = '#3a0a0a'; c.fillRect(x, y, w, h);
-      p._hpShow = p._hpShow === undefined ? f : Math.max(f, p._hpShow - 0.004);
-      c.fillStyle = '#ffd070'; c.fillRect(right ? x + w * (1 - p._hpShow) : x, y, w * p._hpShow, h);
-      const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, p.burning ? '#ff9a3a' : '#ff5a5a'); g.addColorStop(1, p.burning ? '#c83a0a' : '#b0101a');
-      c.fillStyle = g; c.fillRect(right ? x + w * (1 - f) : x, y, w * f, h);
-      c.strokeStyle = '#e8c070'; c.lineWidth = 1.5; c.strokeRect(x, y, w, h);
-      // MP 与保护条（红 = 平推、蓝 = 浮空：刻度是一级保护，满 = 二级保护、黄 = 倒地 / 起身、紫 = 二次保护；阈值按原 HP，见 PVP_PROT）
-      const mp = clamp(p.mp / p.mpMax, 0, 1); c.fillStyle = '#1a3a8a'; c.fillRect(x, y + h + 2, w, 3); c.fillStyle = '#5ab0ff'; c.fillRect(right ? x + w * (1 - mp) : x, y + h + 2, w * mp, 3);
-      const ph = p.hpMax, bw = 80, bx = right ? x + w - bw : x;
-      const P3 = [[(p.cmb.standDmg || 0) / (ph * PVP_PROT.stand), '#c84a4a'], [p.cmb.airDmg / (ph * PVP_PROT.air2), '#4a8ae8'], [p.cmb.downDmg / (ph * PVP_PROT.down), '#c8a02a'], [(p.cmb.secDmg || 0) / (ph * PVP_PROT.sec), '#a060e0']];
-      P3.forEach(([v, col], i) => { const yy = y + h + 6 + i * 3; c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(bx, yy, bw, 2); c.fillStyle = col; c.fillRect(bx, yy, bw * clamp(v, 0, 1), 2); });
-      c.fillStyle = '#fff'; c.fillRect(bx + bw * PVP_PROT.air1 / PVP_PROT.air2 - 0.5, y + h + 8, 1, 4);
-      const J = jobOf(p) && CLASSES[p.cls].jobs[jobOf(p)];
-      c.font = 'bold 11px "PingFang SC","Microsoft YaHei",sans-serif'; c.textAlign = right ? 'right' : 'left'; c.fillStyle = '#fff';
-      c.fillText(`${p.name}${J ? ' · ' + J.name : ''}  ${Math.max(0, Math.round(p.hp))}`, right ? x + w : x, y + h + 24);
-      // 受身蹲伏：蹲伏中 / 冷却（双方都显示）
-      const rc = p.reboundCd || 0; c.font = 'bold 10px "PingFang SC","Microsoft YaHei",sans-serif';
-      c.fillStyle = p.techHold ? '#8fd8ff' : rc > 0 ? 'rgba(255,255,255,.45)' : '#9fe8b0';
-      c.fillText(p.techHold ? '受身蹲伏中（无敌）' : rc > 0 ? `受身蹲伏 ${Math.ceil(rc)}s` : '受身蹲伏 就绪', right ? x + w : x, y + h + 37);
-    };
-    bar(A, 20, 380, false); bar(B, WW - 400, 380, true);
+    c.textBaseline = 'alphabetic';
+    drawDuelTop(c, this);   // 头像 / 血条 / 蓝条 / 保护条 / 计时（ui/duel_hud.js）
     // 浮空保护画在头上：一段一个蓝箭头（下落变快），二段两个橙箭头（挑不起来了，落地不蹲就能被扫地）
     if (this.state === 'fight') for (const p of [A, B]) { const lv = !p.dead && (p.st === 'air' || p.st === 'down' || p.z > 2) ? duelAirLv(p) : 0; if (!lv) continue;
       const X = sx(p.x), Y = sy(p.y, p.z + (p.h || 100) + 16); c.fillStyle = lv > 1 ? '#ff8a5a' : '#6ab0ff'; c.strokeStyle = '#0a1020'; c.lineWidth = 1.5;
@@ -329,9 +307,7 @@ const duel = {
       c.save(); c.textAlign = 'center'; c.font = `900 ${Math.round(64 * sc)}px "Arial Black",sans-serif`; c.lineWidth = 8; c.strokeStyle = '#1a0806'; c.strokeText(n, WW / 2, 210); c.fillStyle = '#ffe070'; c.fillText(n, WW / 2, 210);
       c.font = 'bold 14px "PingFang SC","Microsoft YaHei",sans-serif'; c.lineWidth = 4; const s = '准备：可以移动、放 BUFF，倒计时结束才能攻击'; c.strokeText(s, WW / 2, 238); c.fillStyle = '#fff'; c.fillText(s, WW / 2, 238); c.restore();
     }
-    c.textAlign = 'center'; c.font = '900 26px "Arial Black",sans-serif'; c.lineWidth = 4; c.strokeStyle = '#1a0806';
-    const tm = Math.max(0, Math.ceil(this.timer)); c.strokeText(tm, WW / 2, 38); c.fillStyle = tm <= 10 ? '#ff6a4a' : '#ffe8a8'; c.fillText(tm, WW / 2, 38);
-    for (let i = 0; i < 2; i++) for (const [k, cx] of [[0, WW / 2 - 40 - i * 14], [1, WW / 2 + 40 + i * 14]]) { c.fillStyle = this.wins[k] > i ? '#ffd23a' : 'rgba(255,255,255,.25)'; c.beginPath(); c.arc(cx, 52, 5, 0, TAU); c.fill(); }
+    c.textAlign = 'center';
     if (this.msgT > 0 || this.state === 'result') {
       const k = this.state === 'result' ? 1 : clamp(this.msgT / this.msgDur, 0, 1), pop = 1 + Math.max(0, k - 0.8) * 2;
       c.save(); c.globalAlpha = Math.min(1, k * 4); c.font = `italic 900 ${Math.round(56 * pop)}px "Arial Black",sans-serif`; c.lineWidth = 8; c.strokeStyle = '#1a0806';

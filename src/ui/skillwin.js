@@ -1,5 +1,29 @@
-// 冷却显示：实际冷却（乘上角色的冷却倍率，刷图基准 ×0.6 + 装备冷却减少），和表里的原始数值不同时括号里写原始值
-function skCdText(S) { const p = game.player, c = S.cd ?? 0, m = p && p.cdMul || 1, v = Math.round(c * m * 10) / 10; return v !== c ? `${v} 秒（原 ${c} 秒）` : `${c} 秒`; }
+// 冷却显示：实际冷却（乘上角色的冷却倍率，刷图基准 ×0.6 + 装备冷却减少），和表里的原始数值不同时括号里写原始值；决斗有单独冷却的写出来（以前暴走写 5 秒、决斗实际 40 秒）
+const sk1 = v => Math.round(v * 10) / 10;
+function skCdText(S) {
+  const p = game.player, c = S.cd ?? 0, m = p && p.cdMul || 1, v = sk1(c * m), pv = c ? (S.id === 'gb_retrace' ? 20 : sk1(c * (S.pvpCd || 1))) : 0;
+  if (game.pvp && p) return `${sk1(skillCdMax(p, S))} 秒${S.awaken ? '（一局一次）' : ''}`;
+  return (v !== c ? `${v} 秒（原 ${c} 秒）` : `${c} 秒`) + (S.awaken ? ' · 决斗一局一次' : Math.abs(pv - c) > 0.5 ? ` · 决斗 ${pv} 秒` : '');
+}
+// MP：实际要花的（职业减耗算进去），和表里不同时括号写原始值
+const skMpText = S => { const p = game.player, c = S.mp || 0, v = p && SKILLS[S.id] && (!S.cls || S.cls === p.cls) ? skillMpOf(p, S.id) : c; return v !== c ? `${v}（原 ${c}）` : `${c}`; };
+/* ---- 技能标签：霸体 / 无敌 / 抓取 / 浮空……从实测表 SKILL_FACTS 来（tools/gen_skill_facts.mjs 在测试房间真放一次量的），不靠手写，和实际不会对不上 ---- */
+const SK_TAG = { S: ['霸体', '#ffd24a', '施放中被打不会断'], s: ['起手霸体', '#d8b460', '只有一小段时间是霸体'], I: ['无敌', '#ffffff', '施放中有一段时间打不到'], G: ['抓取', '#cf96ff', '抓住对方，霸体也抓得起来'], L: ['浮空', '#6ab8ff', '把敌人挑到空中'], D: ['击倒', '#ff9a5a', '直接打倒'] };
+function skillTags(id) {
+  const S = SKILLS[id], F = SKILL_FACTS[id], L = []; if (!S || S.passive) return L;
+  const noSA = typeof DUEL_OFFICIAL !== 'undefined' && DUEL_OFFICIAL[id] && DUEL_OFFICIAL[id].noSA;
+  if (F) for (const k of F[0]) { const [n, c, d] = SK_TAG[k]; if (/[Ss]/.test(k) && noSA) { if (!game.pvp) L.push([n + '（决斗无）', c, '决斗场里这一招没有霸体']); } else L.push([n, c, d]); }
+  if (F && F[5]) for (const k of F[5].split(',')) if (STATUS_NAME[k]) L.push([STATUS_NAME[k], STATUS_COL[k] === '#202030' ? '#9a9ac0' : STATUS_COL[k], '让敌人' + STATUS_NAME[k]]);
+  if (S.air || S.airOnly) L.push([S.airOnly ? '只能空中放' : '空中可放', '#9fe0ff', '跳起来也能放']);
+  if (S.whenHit) L.push(['受击可放', '#ff8a8a', '被打的时候也能放']);
+  if (S.charges) L.push([`可存 ${S.charges} 次`, '#ffe070', '存着的次数用完才进冷却']);
+  return L;
+}
+// 动作时间条：前摇（灰）→ 打出来（红）→ 打中后能接别的技能（绿）；数值同样来自实测表。没有命中段的（BUFF、召唤……）不画
+function skillTiming(id) {
+  const F = SKILL_FACTS[id], S = SKILLS[id]; if (!F || !S || S.passive || S.awaken || !F[1] || !F[2] || F[4] < 6 || F[2] > F[4]) return null;
+  const s = f => (f / 60).toFixed(2), can = F[3] && F[3] < F[4] ? Math.max(F[2], F[3]) : 0; return { hits: F[1], first: F[2], can, end: F[4], s };
+}
 /* =====================================================================
    技能窗口 K（官方式）
    - 页签：基础技能（SKILLS[id].job 为空）/ 转职技能（当前 game.job 的技能）
@@ -93,7 +117,7 @@ function skillDown(id) {
 // 技能数值（当前级 / 下一级）：优先 S.info(lv, p)，否则从 act(lv) 的判定里推算
 function skillInfo(id, lv) {
   const S = SKILLS[id]; if (!S || lv <= 0) return [];
-  try { if (typeof S.info === 'function') return (S.info(lv, game.player) || []).map(x => Array.isArray(x) ? x : [String(x), '']); } catch (e) { /* 回退 */ }
+  try { if (typeof S.info === 'function') return (S.info(lv, game.player) || []).map(x => Array.isArray(x) ? x : [String(x), '']).filter(x => x[0] !== 'MP 消耗' && x[0] !== '冷却时间'); /* MP / 冷却上面单独写实际值，不重复写原始值 */ } catch (e) { /* 回退 */ }
   const out = [];
   try {
     if (S.act && !S.passive) {
@@ -108,10 +132,12 @@ function skillTipHtml(id) {
   const lv = game.skillLv[id] || 0, max = skillMaxLv(S), cmd = skCmd(id), detail = uiPref('tipDetail');
   const kind = S.awaken ? '觉醒技能' : S.passive ? '被动技能' : '主动技能';
   let s = `<div class="nm" style="color:#ffe070">${S.name}</div><div class="dim small">${kind}${S.type ? ' · ' + (SK_TYPE[S.type] || S.type) : ''}${S.elem ? ' · ' + (SK_ELEM[S.elem] || S.elem) + '属性' : ''} · Lv.${lv}/${max}</div><hr>`;
-  if (!S.passive) s += `MP ${S.mp ?? 0} · 冷却 ${skCdText(S)}<br>`;
+  const tg = skillTags(id); if (tg.length) s += `<div class="sktg">${tg.map(([n, c]) => `<i style="--c:${c}">${n}</i>`).join('')}</div>`;
+  if (!S.passive) s += `MP ${skMpText(S)} · 冷却 ${skCdText(S)}<br>`;
   if (cmd) s += `<span class="gold">指令：${cmd}</span>${cmdLocked(id) ? ' <span style="color:#ff8a8a">（已锁定）</span>' : ''}<br>`;
   s += `<span class="small">${S.desc || ''}</span>`;
   if (detail) {
+    const T = skillTiming(id); if (T) s += `<br><span class="small dim">出手 ${T.s(T.first)} 秒${T.hits > 1 ? ` · ${T.hits} 段` : ''}${T.can ? ` · 打中后 ${T.s(T.can)} 秒能接技能` : ''} · 全程 ${T.s(T.end)} 秒</span>`;
     const cur = skillInfo(id, lv), nxt = lv < max ? skillInfo(id, lv + 1) : [];
     if (cur.length) s += `<hr><span class="small dim">当前等级 Lv.${lv}</span><br>` + cur.map(([k, v]) => `${k} <b>${v}</b>`).join('<br>');
     if (lv < max) s += `<hr><span class="small dim">下一等级 Lv.${lv + 1}</span><br>` + (nxt.length ? nxt.map(([k, v]) => `${k} <b style="color:#8aff9a">${v}</b>`).join('<br>') + '<br>' : '') + `<span class="small">需要等级 ${skLvReq(S, lv + 1)} · SP ${skCost(S, lv)}</span>`;
@@ -169,8 +195,12 @@ Object.assign(menus, {
       const kv = (arr, col) => arr.map(([k, v]) => h('div', { class: 'kv' }, h('span', {}, k), h('b', { style: col ? `color:${col}` : '' }, String(v))));
       const skBody = h('div', { class: 'skbody' }, ...[
         h('div', { class: 'row skhd' }, icon(sel, 64), h('div', { class: 'col', style: 'gap:.1em;min-width:0' }, h('b', { class: 'sknm' }, S.name), h('span', { class: 'small dim' }, `${S.awaken ? '觉醒技能' : S.passive ? '被动技能' : '主动技能'}${S.type ? ' · ' + (SK_TYPE[S.type] || S.type) : ''} · Lv.${lv}/${skillMaxLv(S)}`))),
+        skillTags(sel).length ? h('div', { class: 'sktg' }, skillTags(sel).map(([n, c, d]) => h('i', { style: `--c:${c}`, title: d }, n))) : null,
         h('div', { class: 'small skdesc' }, S.desc || ''),
-        !S.passive ? h('div', { class: 'kv' }, h('span', {}, 'MP / 冷却'), h('b', {}, `${S.mp ?? 0} / ${skCdText(S)}`)) : null,
+        (T => T ? h('div', { class: 'sktm', title: '从按下算起（一般攻速）；绿色 = 打中人之后这段时间可以直接接别的技能' },
+          h('div', { class: 'b' }, h('i', { class: 'w', style: `width:${T.first / T.end * 100}%` }), h('i', { class: 'h', style: `width:${((T.can || T.end) - T.first) / T.end * 100}%` }), T.can ? h('i', { class: 'c', style: `width:${(T.end - T.can) / T.end * 100}%` }) : null),
+          h('div', { class: 'small t' }, h('span', { style: 'color:#b8b0a8' }, `出手 ${T.s(T.first)}`), h('span', { style: 'color:#ff8a7a' }, T.hits > 1 ? `打 ${T.hits} 段` : '打 1 下'), h('span', { style: 'color:#8aff9a' }, T.can ? `${T.s(T.can)} 起能接` : ''), h('span', {}, `全程 ${T.s(T.end)} 秒`))) : null)(skillTiming(sel)),
+        !S.passive ? h('div', { class: 'kv' }, h('span', {}, 'MP / 冷却'), h('b', {}, `${skMpText(S)} / ${skCdText(S)}`)) : null,
         cmd ? h('div', { class: 'kv' }, h('span', {}, '指令'), h('b', { class: 'gold' }, cmd, cmdLocked(sel) ? h('span', { style: 'color:#ff8a8a' }, '（已锁定）') : null)) : null,
         Object.keys(S.pre || {}).length ? h('div', { class: 'kv' }, h('span', {}, '前置技能'), h('b', {}, Object.entries(S.pre).map(([p, l]) => `${SKILLS[p] ? SKILLS[p].name : p} Lv.${l}`).join('、'))) : null,
         cur.length ? h('div', { class: 'sksec' }, h('div', { class: 'small dim' }, `当前 Lv.${lv}`), kv(cur)) : null,
@@ -258,6 +288,9 @@ addStyle(`
 .skdetail .sknm{font-size:1.12em;color:#ffe070;line-height:1.35}
 .skdetail .skic{width:3.4em;height:3.4em}
 .skdesc{line-height:1.55}
+.sktg{display:flex;flex-wrap:wrap;gap:.28em;margin:.15em 0}.sktg i{font-style:normal;font-weight:800;font-size:.78em;line-height:1.45;padding:0 .5em;border-radius:.25em;color:var(--c);border:.08em solid var(--c);background:color-mix(in srgb,var(--c) 16%,#0c0a0e)}
+.sktm .b{display:flex;height:.5em;border-radius:.25em;overflow:hidden;background:#2a2430}.sktm .b i{display:block;height:100%}.sktm .b .w{background:#6a6468}.sktm .b .h{background:linear-gradient(#ff7a6a,#c8302a)}.sktm .b .c{background:linear-gradient(#9affaa,#2a9a4a)}
+.sktm .t{display:flex;justify-content:space-between;gap:.4em;margin-top:.2em;white-space:nowrap}
 .kv{display:flex;justify-content:space-between;gap:.6em;font-size:.88em;min-width:0}.kv b{color:#ffe8a8;text-align:right;min-width:0;overflow-wrap:anywhere}
 .skacts{display:flex;flex-wrap:wrap;gap:.4em;flex:none;align-items:center}
 .skacts>.btn{flex:0 0 auto;white-space:nowrap}

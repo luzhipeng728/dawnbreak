@@ -159,7 +159,7 @@ function drawNumbers(c) {
       let x = x0;
       for (const g of txt) { const G = A.G[g]; c.drawImage(A.cv, G.x * RS, row * A.ch * RS, G.w * RS, A.ch * RS, Math.round((x - A.pad * pop) * RS) / RS, y, G.w * pop, h); x += G.adv * pop; }
     }
-    if (d.crit) { c.fillStyle = '#fff'; c.font = '900 9px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; if (d.sw === undefined) d.sw = c.measureText(txt).width; c.fillText('★', X - d.sw * 0.5 - 22, Y - 6); }
+    if (d.crit) { c.fillStyle = '#fff'; c.font = '900 9px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText('★', X - w * pop / 2 - 7, Y - 3); }   // 星星贴在数字左边；基线要还原成 alphabetic，不然后面画的计时、名字都往下掉
   }
   c.globalAlpha = 1;
 }
@@ -175,6 +175,25 @@ function fxText(txt, x, y, z, { col = '#ff5a3a', size = 13, dur = 0.7 } = {}) {
       c.restore();
     } });
 }
+/* ---- 破招 / 背击提示：COUNTER、BACK ATTACK 写在头顶正上方、画在伤害数字上面（game.js renderWorld 的 over 层），数字从它上面开始叠；
+   同一个人身上只留一条：连着背击不重复弹，破招顶掉背击 ---- */
+const HIT_LAB = { h: 15 };
+function fxHitLabel(t, counter) {
+  const L = t._hitLab, live = L && L.t < L.dur && fxList.includes(L);
+  if (live && (L.counter || !counter)) { if (game.t - L.t0 < 0.8) L.t = Math.min(L.t, 0.12); return; }
+  if (!counter && L && game.t - L.t0 < 2) return;   // 一套连段全在背后打：提示一次就够，不一直挂着
+  if (live) L.dur = 0;
+  t._hitLab = addFx({ over: true, t0: game.t, x: t.x, y: t.y, z: t.z, dur: counter ? 0.85 : 0.6, counter, who: t, txt: counter ? 'COUNTER' : 'BACK ATTACK',
+    draw(c) {
+      if (this.t >= this.dur) return; const k = this.t / this.dur, e = this.who, pop = this.t < 0.08 ? 1.9 - this.t / 0.08 * 0.9 : 1, sz = (counter ? 21 : 11) * pop;
+      c.save(); c.globalAlpha = k > 0.65 ? 1 - (k - 0.65) / 0.35 : 1; c.font = `italic 900 ${sz.toFixed(1)}px "Arial Black",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+      const X = sx(e.x), Y = sy(e.y, e.z + numTop(e) + 7);
+      c.lineWidth = counter ? 6 : 4; c.strokeStyle = counter ? '#2a0004' : '#1a0806'; c.strokeText(this.txt, X, Y); c.fillStyle = counter ? '#ff3a24' : '#ffb030'; c.fillText(this.txt, X, Y);
+      if (counter) { c.lineWidth = 1; c.strokeStyle = '#ffd9a0'; c.strokeText(this.txt, X, Y); }
+      c.restore();
+    } });
+}
+const hitLabTop = t => (t._hitLab && t._hitLab.t < t._hitLab.dur ? HIT_LAB.h + (t._hitLab.counter ? 18 : 3) : 0);   // 有提示时数字往上让
 /* ---- 残影（技能突进 / 闪避时）：生成时把当前姿势画到离屏画布上，并蒙一层白色提亮成浅色剪影（只做一次）；
    逐帧只是 lighter 贴图——不用 c.filter（每帧滤镜会让 GPU 满载） ---- */
 const GHOST = { list: [], i: 0, W: 280, H: 300, FY: 280 };

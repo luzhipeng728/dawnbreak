@@ -76,9 +76,12 @@ game/world.js
 game/game.js
 game/jugdbg.js
 ui/hud.js
+ui/duel_hud.js
 ui/menus.js
 ui/npc.js
 ui/dnd.js
+# 技能实测表（自动生成：tools/gen_skill_facts.mjs）：技能窗的标签 / 动作时间条
+content/skill_facts.js
 ui/skillwin.js
 ui/settings.js
 ui/charselect.js

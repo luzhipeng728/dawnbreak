@@ -268,6 +268,8 @@ function skillUsable(p, id) {
 const recastInstant = (p, S) => !!(S.recast && S.recast.instant && S.recast.ok(p) && (typeof S.recast.instant !== 'function' || S.recast.instant(p)));
 // 冷却圈的分母：决斗里有单独冷却的技能按决斗的算
 const skillCdMax = (p, S) => (game.pvp && S.id === 'gb_retrace' ? 20 : (S.cd || 1) * (game.pvp && S.pvpCd ? S.pvpCd : 1)) * (p.cdMul || 1);
+// 实际要花的 MP（算上职业的消耗修正：枪炮师「重火器精通」、臂铠……）：施放、技能格变灰、技能说明都用它
+const skillMpOf = (p, id) => { const C = CLASSES[p.cls]; return Math.round((SKILLS[id].mp || 0) * (C && C.mpMul ? C.mpMul(p, id) : 1)); };
 function castSkill(p, id, viaCmd, key) {
   let S = SKILLS[id]; if (!S || !(S.act || S.instant) || S.passive) return false;
   const human = isHuman(p), slot = barOf(p).indexOf(id), flash = msg => { if (human && slot >= 0) ui.flashSlot(slot, msg); return true; };
@@ -294,7 +296,7 @@ function castSkill(p, id, viaCmd, key) {
   }
   if ((p.cool[id] || 0) > 0) return flash('冷却中');
   const Q = chargesOf(p, id); if (Q && Q.n < 1) return flash('装填中');
-  const Cp = CLASSES[p.cls], mp = Math.round(S.mp * (Cp.mpMul ? Cp.mpMul(p, id) : 1));   // 职业的 MP 消耗修正（枪炮师「重火器精通」）
+  const mp = skillMpOf(p, id);
   if (p.mp < mp) return flash('MP不足');
   if (!airOk(p, S)) return false;
   p.mp -= mp; p.cool[id] = S.cd * (p.cdMul || 1) * (game.pvp && S.pvpCd ? S.pvpCd : 1);

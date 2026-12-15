@@ -92,7 +92,7 @@ function slamImpact(e, dmg) {
   for (let i = 0; i < 3; i++) game.after(i * 0.07, () => { if (!e.dead) instantHit(e, { box: [-150, 190, 60, -5, 70], dmg, airLift: 120, launch: i < 2 ? 160 : 0, down: i === 2, knock: i === 2 ? 200 : 40, stun: 0.4, hs: i === 2 ? 0.08 : 0.05, shake: i === 2 ? 4 : 1.5, big: 1.2 + i * 0.2, col: '#ffcf8a', downHit: i === 2 }); });
 }
 defSkill('rip', { name: '裂波斩', cls: 'sword', lvReq: 10, mp: 30, cd: 8, type: 'mag', col: '#3a9ae0',
-  desc: '向上刺出带抓取判定的一剑（可以抓住霸体和格挡中的敌人），随后释放 3 段裂波攻击周围的敌人并把它们击飞。', pow: lv => skillDmg(4.2, 0.42, lv), ai: { kind: 'grab', r: [0, 70], dy: 20 },
+  desc: '向上刺出带抓取判定的一剑（可以抓住霸体和格挡中的敌人），向下砸回地面，再释放 3 段裂波攻击周围的敌人并把它们击飞。', pow: lv => skillDmg(5.4, 0.54, lv), ai: { kind: 'grab', r: [0, 70], dy: 20 },
   act: (lv) => ({ name: 'rip', clip: 'rip', dur: 1.1, noCounter: true, superArmor: [0.1, 1.0], move: [[0.1, 0.18, 140]],
     hits: [HB(0.16, 0.26, [0, 72, 26, 10, 120], skillDmg(1.0, 0.1, lv), { grab: true, stun: 0.4, hs: 0.06 })],
     grabAt: [48, 58],

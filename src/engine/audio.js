@@ -74,6 +74,7 @@ const sfx = {
   },
   ko() { this.noise('highpass', 5200, 2400, 0.08, 0.6, 0.7); this.tone('sine', 150, 26, 1.1, 0.8); this.noise('lowpass', 1800, 90, 0.8, 0.5, 0.7); this.noise('bandpass', 3000, 450, 0.5, 0.28, 1, 0.02); },
   thud(v = 1) { this.tone('sine', 110, 42, 0.28, 0.58 * v); this.noise('lowpass', 560, 160, 0.22, 0.36 * v, 0.7); },
+  ready() { this.tone('sine', 1180, 1180, 0.1, 0.05); this.tone('sine', 1770, 1770, 0.22, 0.045, { delay: 0.06 }); },   // 大技能冷却好了：两声轻的叮
   jump() { this.noise('bandpass', 380, 900, 0.1, 0.1, 1.2); },
   step() { this.tone('sine', 140, 90, 0.04, 0.06); },
   boom(v = 1) { this.tone('sine', 95, 32, 0.55, 0.6 * v); this.noise('lowpass', 900, 120, 0.45, 0.35 * v, 0.7); },

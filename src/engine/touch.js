@@ -244,11 +244,14 @@ const touch = {
     if (b._id !== id) { b._id = id; b.style.backgroundImage = S ? `url(${skillIcon(id, 64).toDataURL()})` : 'none'; b.classList.toggle('empty', !S); }
     const cd = S ? p.cool[id] || 0 : 0, f = cd > 0 ? Math.round(clamp(cd / skillCdMax(p, S), 0, 1) * 100) : 0;
     if (b._f !== f) { b._f = f; b.style.setProperty('--cd', f + '%'); }
+    const soon = cd > 0 && cd <= 3, rd = S ? ui.rdy[id] : undefined;
+    if (b._soon !== soon) { b._soon = soon; b.classList.toggle('soon', soon); }
+    if (rd !== undefined && b._rd !== rd) { const first = b._rd === undefined && game.t - rd > 0.4; b._rd = rd; if (!first) { b.classList.remove('rdy'); void b.offsetWidth; b.classList.add('rdy'); } }   // 刚转好：白闪 + 金圈外扩（CSS 动画重新播）
     const txt = cd > 0 ? (cd >= 1 ? Math.ceil(cd) + '' : cd.toFixed(1)) : '';
     if (b._t !== txt) { b._t = txt; b._cn.textContent = txt; }
     const lv = S ? game.skillLv[id] || 0 : 0, q = S && S.charges ? (p.charges && p.charges[id] ? p.charges[id].n : S.charges) : null, ch = q == null ? '' : '×' + q;
     if (b._q !== ch) { b._q = ch; b._ch.textContent = ch; }
-    const st = !S ? '' : lv <= 0 || (S.job && S.job !== game.job) ? 'lock' : cd <= 0 && p.mp < (S.mp || 0) ? 'nomp' : S.recast && S.recast.ok(p) ? 'recast' : '';
+    const st = !S ? '' : lv <= 0 || (S.job && S.job !== game.job) ? 'lock' : cd <= 0 && p.mp < skillMpOf(p, id) ? 'nomp' : S.recast && S.recast.ok(p) ? 'recast' : '';
     if (b._st !== st) { if (b._st) b.classList.remove(b._st); if (st) b.classList.add(st); b._st = st; }
   },
 };

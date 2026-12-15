@@ -52,13 +52,13 @@ const menus = {
   hudHidden() { return this.stack.some(n => this.HUD_HIDE.has(n) || (this.wins[n] && this.wins[n].dataset.hud === 'hide')); },
   isOpen(n) { return this.stack.includes(n); },
   top() { return this.stack[this.stack.length - 1]; },
-  // 决斗里（排位 / 好友 / 闯塔 / 连招练习）存档是停写的：能动物品、金币、等级的窗口一律不开，不然用掉的券回城后不退、换来的点券却留着
+  // 决斗里（排位 / 好友 / 闯塔 / 连招练习）存档是停写的：能动物品、金币、等级的窗口一律不开，不然用掉的券回城后不退、换来的点券却留着；联机提示（nd_：被顶号、组队邀请、立即更新……）照常弹
   DUEL_OK: new Set(['system', 'settings', 'keyconfig', 'ask', 'help', 'result', 'title', 'charselect', 'newgame', 'login']),
   // 打开窗口时要不要停下来：地下城，还有一个人打的闯塔 / 连招练习
   pauses() { return game.scene === 'dungeon' || (!!game.duel && (tower.on() || lab.on())); },
   open(name, arg) {
     if (this.isOpen(name)) { this.close(name); return null; }
-    if (game.pvpNet && !this.DUEL_OK.has(name)) { toastMsg('决斗中不能打开，先回城镇', '#ffd0a0'); return null; }
+    if (game.pvpNet && !this.DUEL_OK.has(name) && !name.startsWith('nd_')) { toastMsg('决斗中不能打开，先回城镇', '#ffd0a0'); return null; }
     const fn = this['w_' + name];
     if (typeof fn !== 'function') { toastMsg('该功能暂未开放', '#ffd0a0'); return null; }
     const el = fn.call(this, arg); if (!el) return null;

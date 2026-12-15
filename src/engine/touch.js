@@ -227,8 +227,8 @@ const touch = {
   refresh() {
     const p = game.player; if (!p || !this.el) return;
     const town = game.scene === 'town' && !this.editing; if (town !== this.town) { this.town = town; this.el.classList.toggle('town', town); }
+    const cut = !town && !!game.cutin && uiPref('cutin') && !this.editing; if (cut !== this.cut) { this.cut = cut; this.el.classList.toggle('cut', cut); }   // 出觉醒插图时按钮变淡，不挡技能名
     if (town) return;
-    const cut = !!game.cutin && uiPref('cutin') && !this.editing; if (cut !== this.cut) { this.cut = cut; this.el.classList.toggle('cut', cut); }   // 出觉醒插图时按钮变淡，不挡技能名
     const bar = game.skillBar, aw = [];
     bar.forEach((id, i) => { if (id && SKILLS[id] && SKILLS[id].awaken) aw.push(i); });
     aw.sort((a, b) => tierOf(SKILLS[bar[b]]) - tierOf(SKILLS[bar[a]]) || a - b); this.awSlots = aw.slice(0, 2);

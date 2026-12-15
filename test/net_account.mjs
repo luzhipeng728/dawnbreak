@@ -74,8 +74,13 @@ try {
   await B.click('#charsel button:has-text("开始游戏")'); await until(B, () => game.scene === 'town' && game.player);
   await B.evaluate(() => { game.gold = 33333; save.write(); }); await sleep(300); await until(B, () => !cloudSave.dirty && !cloudSave.busy, null, UP);
   await waitSrv(() => goldOf(cloud(1), '云端剑士') === 33333);
-  await A.evaluate(() => { game.gold = 44444; save.write(); });
-  ok(await until(A, () => menus.isOpen('nd_conflict'), null, UP), '第二次冲突', await stateOf(A));
+  // 决斗 / 闯塔 / 练习里碰上冲突：先不问，回城再弹；框被别的流程关掉会再弹（以前被“决斗中不能打开”挡住以后就再也不上传了）
+  await A.evaluate(() => { game.gold = 44444; save.write(); game.pvpNet = true; });
+  ok(await until(A, () => cloudSave.conflictOpen, null, UP) && !await A.evaluate(() => menus.isOpen('nd_conflict')), '决斗里发现冲突：先不弹框', await stateOf(A));
+  ok(await A.evaluate(() => { netNotice('测试', '被顶号'); const o = menus.isOpen('nd_notice'); menus.close('nd_notice'); const inv = menus.open('inv'); return o && !inv; }), '决斗里联机提示照常弹，背包打不开');
+  await A.evaluate(() => { game.pvpNet = false; });
+  ok(await until(A, () => menus.isOpen('nd_conflict'), null, UP), '回城以后弹出来', await stateOf(A));
+  await A.evaluate(() => menus.closeAll()); ok(await until(A, () => menus.isOpen('nd_conflict'), null, UP), '没选就被关掉：会再弹', await stateOf(A));
   await A.click('.netask button:has-text("用本机覆盖云端")');
   await waitSrv(() => goldOf(cloud(1), '云端剑士') === 44444);
   ok(goldOf(cloud(1), '云端剑士') === 44444, 'A 选“用本机覆盖云端” → 云端 = 44444', goldOf(cloud(1), '云端剑士'));

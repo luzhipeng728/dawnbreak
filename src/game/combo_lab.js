@@ -22,7 +22,7 @@ const lab = {
     const K = this.kit = netDuel.kit(); this.equip = { ...inv.equip }; this.bar0 = K.bar.slice(); this.L = this.list(K.cls, K.job);
     menus.closeAll(); input.clearAll(); this.state = 'load'; const tk = ++this.tk;
     const B = ['spr:' + K.cls, 'spr:sword', 'bg:ruinsDark']; if (K.look && K.look.set) B.push(`spr:${K.cls}@${K.look.set}`); if (K.job === 'paramedic') B.push('spr:pmsuit');   // 战斗服穿上以后普攻是近身的刀，不等它在场上慢慢换
-    return withLoading(B, () => { if (this.state !== 'load' || tk !== this.tk) return; menus.closeAll(); if (game.scene !== 'town' || !save.live) { this.state = 'none'; return; } netDuel.freeze.call(this); this.open(C); });
+    return withLoading(B, () => { if (this.state !== 'load' || tk !== this.tk) return; if (game.scene !== 'town' || !save.live) { this.state = 'none'; return; } menus.closeAll(); netDuel.freeze.call(this); this.open(C); });
   },
   // 换一套连招：要用到的技能不在技能栏上就补进空格，没有空格就从最后一格往前换
   open(C) {

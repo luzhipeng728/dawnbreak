@@ -6,7 +6,7 @@
    ===================================================================== */
 const ULT = { dim: 0.7, up: 9, down: 3, hold: 0.45, linger: 8, gap: 0.5, max: 4, shake: 9, zoom: 0.055, punch: 0.13, flash: 2, mate: 7 };
 const ult = {
-  L: [], c: null, star: null, dim: 0, sh: 0, fl: 0, flT: 9, flOk: true, fls: [], inv: 0, ray: null, zx: undefined, zy: 0, at: null,   // L：每个人正在放 / 刚放完的那一招，各算各的；c：画面跟着谁；star：最近开场的那个
+  L: [], c: null, star: null, dim: 0, sh: 0, fl: 0, flT: 9, flOk: true, fls: [], inv: 0, ray: null, zx: undefined, zy: 0, at: null, mine: -9,   // L：每个人正在放 / 刚放完的那一招，各算各的；c：画面跟着谁；star：最近开场的那个
   get live() { return !!this.c && this.c.live; }, get e() { return this.c ? this.c.e : null; }, get id() { return this.c ? this.c.id : null; }, get n() { return this.c ? this.c.n : 0; }, get w() { return this.c ? this.c.w : 1; },
   reset() { this.L = []; this.c = this.star = this.ray = null; this.dim = this.inv = 0; this.zx = undefined; this.sh = cam.shake; },
   start(e, id) {
@@ -27,8 +27,9 @@ const ult = {
     this.L = this.L.filter(q => q.live || q.off < ULT.linger); this.pick(); const C = this.c, want = C && (C.live || game.t - C.boomT < ULT.hold) ? ULT.dim * C.w : 0;
     this.dim = Math.abs(want - this.dim) < 0.004 ? want : damp(this.dim, want, want > this.dim ? ULT.up : ULT.down, dt);
     if (cam.flash > this.fl + 0.01) { this.flT = 0; this.fls = this.fls.filter(t => game.t - t < 1); this.flOk = this.fls.length < ULT.flash; if (this.flOk) this.fls.push(game.t); } this.flT += dt; this.fl = cam.flash;   // 一秒里最多亮两次，再多就只亮一点（光敏安全）
-    if (this.inv > 0) this.inv -= dt; if (this.ray && (this.ray.t += dt) >= this.ray.dur) this.ray = null;
-    if (cam.shake > ULT.mate && cam.shake > this.sh && !this.L.some(q => q.w === 1 && q.live) && this.L.some(q => q.w < 1 && (q.live || q.off < 1.5))) cam.shake = Math.max(this.sh, ULT.mate);   // 队友的大招不让我的画面猛震
+    if (this.inv > 0) this.inv -= dt / (game.slowmo ? 0.35 : 1) / (game.speedMul || 1);   // 慢放里也只闪 2 帧
+    if (this.ray && (this.ray.t += dt) >= this.ray.dur) this.ray = null;
+    if (cam.shake > ULT.mate && cam.shake > this.sh && game.t - this.mine > 0.2 && !this.L.some(q => q.w === 1 && q.live) && this.L.some(q => q.w < 1 && (q.live || q.off < 1.5))) cam.shake = Math.max(this.sh, ULT.mate);   // 队友的大招不让我的画面猛震（我自己刚打中的照常）
     const k = cam.shake / 15; if (cam.shake >= ULT.shake && cam.shake > this.sh + 3) {
       const hot = q => q.hit && game.t - q.hit.t < 0.3 ? 1 : 0, q = this.L.filter(x => x.w === 1 && x.t > 0.1 && x.n < ULT.max && (x.live || hot(x)) && (game.t - x.boomT > ULT.gap || k > x.k0 + 0.25)).sort((a, b) => hot(b) - hot(a) || b.live - a.live || (b.e === game.player) - (a.e === game.player))[0]; if (q) this.boom(q, clamp(k, 0.6, 1.4));   // 两个人同时在放：算给刚打中人的那个
     }
@@ -62,5 +63,5 @@ const ult = {
   },
 };
 { const d0 = Ent.prototype.doAct; Ent.prototype.doAct = function (def, ex) { const r = d0.call(this, def, ex), id = this.act && this.act.skill; if (this.fighter && id && SKILLS[id] && SKILLS[id].awaken && game.scene !== 'town') ult.start(this, id); return r; }; }
-{ const h0 = applyHit; applyHit = function (a, t, h, o) { const r = h0.call(this, a, t, h, o); if (r && t && a && ult.L.length) { const q = ult.L.find(x => x.e === a || x.e === a.owner); if (q) q.hit = { x: t.x, y: t.y, z: t.z + (t.h || 100) * 0.5, t: game.t }; } return r; }; }
+{ const h0 = applyHit; applyHit = function (a, t, h, o) { const r = h0.call(this, a, t, h, o); if (r && t && a && ult.L.length) { if (a === game.player || a.owner === game.player) ult.mine = game.t; const q = ult.L.find(x => x.e === a || x.e === a.owner); if (q) q.hit = { x: t.x, y: t.y, z: t.z + (t.h || 100) * 0.5, t: game.t }; } return r; }; }
 { const u0 = updateFeel; updateFeel = function (dt) { u0(dt); ult.tick(dt); }; }

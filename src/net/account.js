@@ -108,17 +108,19 @@ const cloudSave = {
   // 冲突：玩家选择
   conflict(cloudAt, got) {
     if (this.conflictOpen) return; this.conflictOpen = true; clearTimeout(this.timer);
-    const when = t => t ? new Date(t).toLocaleString('zh-CN', { hour12: false }) : '未知';
+    let done = false; const when = t => t ? new Date(t).toLocaleString('zh-CN', { hour12: false }) : '未知';
     const local = this.payload(), desc = d => (d.chars || []).map(c => `${escHtml(c.name || '')} Lv.${c.lvl || 1}`).join('、') || '（没有角色）';
     const show = cloud => netAsk('conflict', {
       title: '云存档冲突', noEsc: true,
       text: `账号的云端存档在别的地方（另一台设备或另一个标签页）更新过，和这台电脑上的进度不一致。<br><br>` +
         `<b>云端</b>（${when(cloudAt)}）：${cloud ? desc(cloud) : '读取中…'}<br><b>本机</b>（未上传的进度）：${desc(local)}<br><br>请选择保留哪一份（另一份会被覆盖）：`,
       okText: '使用云端存档', cancelText: '用本机覆盖云端',
-      ok: () => { this.conflictOpen = false; this.useCloud(); },
-      cancel: () => { this.conflictOpen = false; this.flush(true).then(ok => toastMsg(ok ? '已用本机进度覆盖云端存档' : '上传失败，稍后会自动重试', ok ? '#8aff9a' : '#ff9a6a')); },
+      ok: () => { done = true; this.conflictOpen = false; this.useCloud(); },
+      cancel: () => { done = true; this.conflictOpen = false; this.flush(true).then(ok => toastMsg(ok ? '已用本机进度覆盖云端存档' : '上传失败，稍后会自动重试', ok ? '#8aff9a' : '#ff9a6a')); },
     });
-    if (got) show(got.data); else net.api('GET', '/api/saves').then(r => show(r.data), () => show(null));
+    // 决斗 / 闯塔 / 练习里先不问（存档停写，选云端会把对局拆掉），回城再弹；框被别的流程关掉了就再弹——不选完，后面的进度都不上传
+    const ask = c => { if (done) return; if (!this.active()) { this.conflictOpen = false; return; } if (!game.pvpNet && !menus.isOpen('nd_conflict')) show(c); setTimeout(() => ask(c), 1500); };
+    if (got) ask(got.data); else net.api('GET', '/api/saves').then(r => ask(r.data), () => ask(null));
   },
   async useCloud() {
     let r; try { r = await net.api('GET', '/api/saves'); } catch (e) { toastMsg('读取云端存档失败：' + e.message, '#ff6a6a'); return; }

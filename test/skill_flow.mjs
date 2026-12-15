@@ -52,5 +52,34 @@ chk(R.slam.hit && R.slam.into === 'upslash' && R.slam.next < R.slam.dur + 2 && R
 chk(R.rip.hit && R.rip.into === 'upslash', '裂波斩把人扔出去以后能接招', R.rip);
 chk(!R.flash[0] && !R.flash[1] && R.flash[2] === 'triple', '接招中间不闪站姿', R.flash);
 chk(R.move.hit[0] < R.move.miss[0] && R.move.jump[0] < R.move.jumpMiss[0] && R.move.jump[1] === 'jump', '打中后的后摇能走、能跳；放空不行', R.move);
+// ---- 三、收招不丢伤害（SETTLE_K，game/skill_cancel.js）：在“刚好能取消”的那一刻掐断，总伤害和放完一样 ----
+{ const lost = []; let cnt = 0; cur = '';
+  for (const J of want) { const [cls, job] = J.split(':'); await go(cls); await page.evaluate(init); await page.evaluate(job => { T.setup(job);
+      const p = game.player, ah = applyHit; T.dmg = 0; applyHit = function (a, t, h, o) { const r = ah(a, t, h, o); if (r && t === T.m && !(p.act && p.act.basic && !(o && o.proj))) T.dmg += (h.dmg ?? 1) * ((o && o.mul) || 1); return r; };
+      const seed = T.seed = () => { let s = T.sd || 7; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647; };
+      T.one = (id, boss, cut) => { const S = SKILLS[id]; T.reset(60); seed(); if (boss) { const m = T.m; m.boss = true; m.noGrab = true; m.weight = 5; const u = m.update; m.update = function (dt) { this.superArmor = 99; u.call(this, dt); }; } if (S.airOnly) { p.vz = 420; p.z = 1; p.setState('jump'); T.run(8); } if (S.req && S.req(p) !== true) return null;
+        game.skillBar[0] = id; T.dmg = 0; T.tap('s0'); if (!p.act || p.act.skill !== id) return null; let done = null;
+        for (let i = 0; i < 300; i++) { const a = p.act; if (cut && !done && a && a.skill && !a.airOnly && p.z <= 0 && skillCancelBasicOk(p)) { done = [a.name, +p.actT.toFixed(2), +a.dur.toFixed(2)]; input.buf.length = 0; p.endAct(); } if (cut && !done && !a && i > 200) break; T.run(1); } return { dmg: T.dmg, done }; }; }, job);
+    const r = await page.evaluate(() => { const out = []; let n = 0; for (const id of T.all) { const S = SKILLS[id]; if (!S || !S.act || S.passive || S.instant || S.whenHit || S.awaken || S.buff || (S.recast && S.recast.instant)) continue;
+        for (const boss of [true, false]) { const c = T.one(id, boss, true); if (!c || !c.done) continue; n++; const full = T.one(id, boss, false), less = (f, c) => f.dmg - c.dmg > Math.max(0.5, f.dmg * 0.1);
+          if (less(full, c) && [11, 23, 41].every(s => { T.sd = s; const k = less(T.one(id, boss, false), T.one(id, boss, true)); T.sd = 7; return k; })) out.push([S.name, boss ? '领主' : '小怪', full.dmg.toFixed(1) + '→' + c.dmg.toFixed(1), ...c.done].join(' ')); } } return { n, out }; });
+    cnt += r.n; for (const x of r.out) lost.push(J + ' ' + x); }
+  chk(!lost.length, `${cnt} 次在后摇一开始就取消：一下伤害都不丢`, lost.slice(0, 12)); }
+// ---- 四、按着方向不误事：走不断自己的招、不放错指令、不缩短追加段 ----
+const keys = () => { const p = game.player; T.press = k => { input.virt[k] = 2; T.run(1); delete input.virt[k]; }; T.cast = []; const da = p.doAct; p.doAct = function (d, e) { da.call(this, d, e); if (e && e.skill) T.cast.push(e.skill); }; };
+await go('mage'); await page.evaluate(init); await page.evaluate(() => T.setup('elemental')); await page.evaluate(keys);
+const R4 = await page.evaluate(() => { const p = game.player, out = {}; out.back = []; for (const src of ['mg_sky', 'mg_whip', 'mg_palm']) for (const cd of [0, 0.15]) for (const at of [12, 16, 20, 24]) { T.reset(60); game.skillBar[0] = src; T.press('s0'); T.cast.length = 0; T.run(at); input.virt.down = 2; T.run(2); input.virt.left = 2; T.run(1); delete input.virt.down; p.cool.mg_keepaway = cd; T.press('cmd'); T.run(25); delete input.virt.left; if (T.cast[0] !== 'mg_keepaway') out.back.push([src, at, cd, T.cast[0] || '没出'].join(' ')); } return out; });
+chk(!R4.back.length, '后摇里搓 ↓←+Z、← 一直按着：放出来的还是 ↓←+Z 那一招', R4.back);
+await go('sword'); await page.evaluate(init); await page.evaluate(() => T.setup('blade')); await page.evaluate(keys);
+const R5 = await page.evaluate(() => { const p = game.player, out = { win: {} };
+  for (const id of ['cross', 'moon']) { const w = dir => { let ok = 0; for (let d = 4; d < 50; d++) { T.reset(60); game.skillBar[0] = id; T.press('s0'); const a = p.act; if (dir) input.virt[dir] = 1; T.run(d); T.press('s0'); let hit = false; for (let i = 0; i < 13 && !hit; i++) { hit = !!(p.act && p.act !== a && p.act.skill === id); T.run(1); } if (hit) ok++; } return ok; }; out.win[id] = [w(''), w('right')]; }
+  T.reset(0); p.vz = 300; p.z = 1; p.setState('jump'); for (let k = 0; k < 200 && landIn(p) * 60 > 8; k++) T.run(1); T.cast.length = 0; T.press('down'); T.press('right'); T.press('cmd'); T.run(30); out.air = T.cast[0];
+  T.reset(0); p.cool.upslash = 0.15; T.cast.length = 0; T.press('cmd'); T.run(20); out.cdZ = T.cast[0];
+  return out; });
+chk(Object.values(R5.win).every(([a, b]) => b >= a - 2), '按着方向，十字刃 / 月光斩的第二段一样好接', R5.win);
+chk(R5.air === 'wave' && R5.cdZ === 'upslash', '快落地时搓 ↓→+Z、上挑冷却快好时单按 Z：都不吞、不放错', R5);
+const dup = []; for (const J of ['sword:blade', 'fighter:striker', 'fighter:grappler', 'priest:monk']) { const [cls, job] = J.split(':'); await go(cls); await page.evaluate(init); await page.evaluate(job => T.setup(job), job);
+  for (const x of await page.evaluate(() => { const L = []; let mark = null; const fw = feelWhiff; feelWhiff = (e, h) => { fw(e, h); mark = sfx.n; }; for (const id of T.all) { const S = SKILLS[id]; if (!S || !S.act || S.passive || S.instant || S.whenHit || S.airOnly) continue; T.reset(0); if (S.req && S.req(game.player) !== true) continue; mark = null; game.skillBar[0] = id; T.tap('s0'); for (let i = 0; i < 90; i++) { T.run(1); if (mark !== null) { T.run(1); if (sfx.n > mark) L.push(S.name); break; } } } return L; })) dup.push(x); }
+chk(!dup.length, '自动补的挥空声不和招式自己的声音叠在一起', dup);
 const errs = logs.filter(l => l.type === 'pageerror' || l.type === 'error'); chk(!errs.length, '无报错', errs.slice(0, 3));
 await browser.close(); console.log(bad.length ? `\n${bad.length} 项失败` : '\n全部通过'); process.exit(bad.length ? 1 : 0);

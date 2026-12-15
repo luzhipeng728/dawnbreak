@@ -5,7 +5,7 @@
    规则（canCancelInto 里，在 links 白名单 / 模式动作之后、职业柔化 cancelHook 之前）：
      从：当前是技能动作（不是普攻 / 觉醒 / 抓取中 / 蓄力中 / 3 秒以上的持续动作），而且这一招已经打中过（近身判定 hitsDone，或这一招放出的投射物 / 直接 applyHit 打中）
      时机：actT ≥ 取消点。默认 = 最后一个攻击判定结束 / 最后一个事件（事件里出手：instantHit、放子弹、换一组判定）里更晚的那个 + 0.05 秒；
-           都没有取 60%；不超过动作时长的 80%（动作中途改 hits 的每帧现算）
+           都没有取 60%；不超过动作时长的 80%（动作中途改 hits 的每帧现算）；伤害写在 update 里的招另有实测表 SETTLE_K
      到：别的攻击技能（不是同一个、不是 BUFF / 姿态 / 被动 / 无动作施放；觉醒另有 awkCancelOk）
        命中确认后也可以桥接回一段普攻，形成“普攻 → 技能 → 普攻”的自然循环；觉醒 / 抓取 / 蓄力动作不开放这条桥接。
    数据字段（写在 SKILLS[id] 或动作上，动作上的优先）：
@@ -16,7 +16,24 @@
    决斗：通过通用取消放出来的技能冷却 ×pvpCdMul（官方：决斗场连携取消加冷却）。AI 判断“忙不忙”的 canSkillCancel 不变，AI 打法和决斗平衡不受影响
    关掉：网址加 ?nocancel（对比手感用）
    ===================================================================== */
-const SKILL_CANCEL = { on: !PARAMS.has('nocancel'), pvp: true, after: 0.05, grabAfter: 0.12, maxK: 0.8, noHitK: 0.6, longDur: 3, pvpCdMul: 1.2, moveK: 0.4 };
+const SKILL_CANCEL = { on: !PARAMS.has('nocancel'), pvp: true, after: 0.05, grabAfter: 0.12, maxK: 0.8, noHitK: 0.6, longDur: 3, pvpCdMul: 1.2, moveK: 0.4, moveHold: 0.12 };
+// 伤害写在动作的 update 里、或者最后一下晚于 80% 的招：上面的默认算法看不到，取消点会落在中间，后面的伤害就丢了。
+// 这里写实测的“最后一下打完”占动作时长的比例（按比例写，蓄力 / 加长的版本也对得上），取消点不早于它。怎么量、怎么查漏见 docs/SKILL_FLOW.md；test/skill_flow.mjs 会逐招检查
+const SETTLE_K = {
+  phantom: 0.99, wm_meteor: 0.84, wm_mukei: 0.85, sb_tomb: 0.92,
+  g_gatling: 0.85, g_m3: 0.91, g_dust: 0.66, g_chain1: 0.84, g_rapid: 0.91, g_multi: 0.78, g_suppress: 0.89, g_ruin: 0.63,
+  gl_flame: 0.96, gl_plasma: 0.91,
+  pm_breakout: 0.83, en_lovesting: 0.97,
+  mg_eel: 0.82,
+  el_quake: 0.91, el_symphony: 0.87,
+  bm_double: 0.96, bm_press: 1, bm_light: 1,
+  fn_pillar: 0.92, fn_moon: 0.86,
+  fg_blacktornado: 0.75, fg_basalt: 0.73,
+  pc_judge: 0.83,
+  pi_cork: 0.76, pi_hurricane: 0.78,
+  pe_star: 0.49, pe_chaos: 0.76, pe_spin: 0.86, pe_seven: 0.8,
+  pa_render: 0.77, pa_wheel: 0.8, pa_fist: 0.72, pa_howl: 0.63, pa_stream: 0.7,
+};
 const holdAct = a => !!a.hold && typeof a.hold !== 'function';   // hold: true = 按住型招式；抓取招的 hold 是“被抓的人摆在哪”的函数，不算
 const scVal = (a, A, k) => a[k] !== undefined ? a[k] : A ? A[k] : undefined;
 // 这一招的取消点（动作时间，和 actT 同单位）；null = 不能通用取消
@@ -26,13 +43,13 @@ function skillCancelAt(a, A) {
   const dur = a.dur || 0, at = scVal(a, A, 'cancelAt');
   if (typeof at === 'number') return at;
   if (!(dur > 0) || dur >= SKILL_CANCEL.longDur || holdAct(a) || (a.charge && !a.chargeDone)) return null;   // 蓄力：松开以后和普通技能一样
-  const grab = a.gotGrab;   // 抓到了人：松手（扔出去）以后才算后摇（gotGrab / relT 由 combat.js startGrab / ungrab 记）；没抓到、但后面的打击打中了：和普通技能一样
+  const grab = a.gotGrab || a.netGrab;   // 抓到了人：松手（扔出去）以后才算后摇（gotGrab / relT 由 combat.js startGrab / ungrab 记；netGrab = 联机决斗里抓的是对手的影子，net/pvp.js）；没抓到、但后面的打击打中了：和普通技能一样
   if (grab && a.relT === undefined) return null;
   let t = -1;   // 判定和事件都算（事件里常有 instantHit / 放子弹 / 中途换一组判定），取最晚的；动作里中途改 hits 的，每次现算
   if (a.hits) for (const h of a.hits) t = Math.max(t, h.t1);
   if (a.events) for (const ev of a.events) if (ev.t <= dur) t = Math.max(t, ev.t);
   if (t < 0) t = dur * SKILL_CANCEL.noHitK - SKILL_CANCEL.after;
-  t = Math.min(t + SKILL_CANCEL.after, dur * SKILL_CANCEL.maxK);
+  const k = SETTLE_K[a.name]; t = k ? Math.max(t + SKILL_CANCEL.after, dur * k) : Math.min(t + SKILL_CANCEL.after, dur * SKILL_CANCEL.maxK);
   return grab ? Math.max(t, a.relT + SKILL_CANCEL.grabAfter) : t;
 }
 // 能当“取消进去”的技能：攻击技能
@@ -62,9 +79,13 @@ function skillCancelBasicOk(p) {
 }
 // 命中后的后摇里也能跳 / 走（官方 2024-03 平衡：「施放后的僵直可以通过移动或攻击强制中断」）。走比接技能晚一点，留出看得见的收招动作
 function skillMoveCancel(p, dx, dy) {
-  const a = p.act; if (!a || !a.skill || a.basic || a.airOnly || p.z > 0 || !skillCancelBasicOk(p)) return false;
+  const a = p.act; if (!a || !a.skill || a.basic || a.airOnly || p.z > 0 || p.brain) return false;   // AI 不走：追人时一直按着方向，会把自己的收招全走断（联机对手没有 brain，和真人一样，两边结果才一致）
+  const dir = dx + dy * 3; if (a._mvD !== dir) { a._mvD = dir; a._mvT = p.actT; }   // 同一个方向从什么时候开始按的
+  if (!skillCancelBasicOk(p)) return false;
   if (p.pad.buffered('jump')) return !p.pad.is('down');   // ↓+C 是后跳，留给后跳自己判断
-  const at = skillCancelAt(a, SKILLS[a.skill]); return !!(dx || dy) && p.actT >= at + (a.dur - at) * SKILL_CANCEL.moveK;
+  if (!dir || p.actT - a._mvT < SKILL_CANCEL.moveHold * (a.spd || 1)) return false;   // 按住一会儿才算要走：搓 ↓←+Z 时点的那一下 ← 不能先走动、转身，把指令搓反
+  if (a.follow && p.actT <= a.followWin[1]) return false;   // 还能按追加段：不走
+  const at = skillCancelAt(a, SKILLS[a.skill]); return p.actT >= at + (a.dur - at) * SKILL_CANCEL.moveK;
 }
 function tryBasicCancel(p) {
   if (!skillCancelBasicOk(p) || !p.pad.buffered('attack')) return false;

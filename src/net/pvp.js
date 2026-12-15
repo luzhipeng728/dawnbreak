@@ -130,7 +130,9 @@ const netDuel = {
   // 我的攻击在本地碰到了对手的影子：火花 / 音效 / 顿帧 / 闪白当帧就出（伤害数字等主机确认）。返回 true = 这一招算打中过（后摇取消按它放行，和主机一致）
   hitGhost(a, t, h, opt = {}) {
     const V = this.view; if (this.role !== 'guest' || this.state !== 'fight' || !V || V.state !== 'fight' || V.guardT > 0) return false;
-    const own = a === V.b || (a && a.summon && a.owner === V.b); if (!own || t !== V.a || h.grab || t.invul > 0 || t.netSt === 'getup' || (t.netSt === 'down' && !pvpOtg(h))) return false;
+    const own = a === V.b || (a && a.summon && a.owner === V.b);
+    if (own && t === V.a && h.grab && a.act && !a.act.netGrab) { a.act.netGrab = true; a.act.relT = undefined; }   // 抓取由主机判定，本地不知道抓没抓住：先当抓住了，松手之前不提前收招（game/skill_cancel.js），免得两边不一样
+    if (!own || t !== V.a || h.grab || t.invul > 0 || t.netSt === 'getup' || (t.netSt === 'down' && !pvpOtg(h))) return false;
     const src = opt.src || a, elem = h.elem || opt.elem || (a.act && a.act.elem) || a.atkElem || null, snd = defaultHitSnd(a, h, elem), now = performance.now();
     const hx = (Math.max(Math.min(t.x + t.w, src.x + (h.box ? h.box[1] : 20) * src.face), t.x - t.w) + t.x) / 2, hz = clamp((src.z || 0) + (h.box ? (h.box[3] + h.box[4]) / 2 : 40), t.z + 10, t.z + t.hurtH() - 8);
     const guard = t.act && t.act.guard && !h.unblockable && Math.sign(src.x - t.x || 1) === t.face;

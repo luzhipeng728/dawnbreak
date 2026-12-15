@@ -81,6 +81,7 @@ const chargesOf = (p, id) => { const S = SKILLS[id]; if (!S || !S.charges) retur
 function playerControl(p, dt) {
   if (p.dead) return;
   const I = p.pad, dx = I.dx(), dy = I.dy();
+  for (const b of I.buf) b.face ??= p.face;
   tickPassives(p, dt);
   tickCharges(p, dt);
   if (p._cmdQ && ((p._cmdQ.t -= dt) <= 0 || (!p.free && p.st !== 'act'))) p._cmdQ = null;   // 普攻里打出来、等着放的指令：过期 / 被打断就作废
@@ -329,6 +330,7 @@ function tryLongCmd(p) {
 }
 // 现在放不了、但马上就能放：在空中按了地面技能（落地就放）、冷却剩不到 0.3 秒。按键先留在缓冲里，不吞掉
 const SOON_CD = 0.3;
+const landIn = p => p.z > 0 ? (p.vz + Math.sqrt(p.vz * p.vz + 2 * GRAV * p.z)) / GRAV : 0;   // 还有多久落地
 function skillSoon(p, id) {
   let S = SKILLS[id]; if (!S) return false;
   if (S.morph) { const m = S.morph(p); if (m && SKILLS[m]) { id = m; S = SKILLS[m]; } }
@@ -374,10 +376,10 @@ function trySkill(p) {
       const kk = CMD_KEY_OF[k2 || 'cmd'];
       if (kk !== key || !SKILLS[id] || !cmdMatch(I, seq, p.face, p, key)) continue;
       const sig = seq + '|' + kk; if (claimed.has(sig)) continue;
-      if (!skillUsable(p, id) || !airOk(p, SKILLS[id])) continue;
-      if (seq !== '' && cmdLockedFor(p, id)) continue;
+      if (!skillUsable(p, id) || (seq !== '' && cmdLockedFor(p, id))) continue;
+      if (!airOk(p, SKILLS[id])) { if (cmdRank(seq) >= 2 && !SKILLS[id].airOnly && landIn(p) <= SOON_CD) { blocked = true; break; } continue; }   // 快落地时搓的地面招：留着，落地就放，不往下落到空中单按的招
       claimed.add(sig);
-      if ((p.cool[id] || 0) > 0 && !(SKILLS[id].recast && SKILLS[id].recast.ok(p))) { if (seq !== '' && p.cool[id] <= SOON_CD) { blocked = true; break; } continue; }   // 冷却快好了：留着按键等它，不往下落到“单按”的招
+      if ((p.cool[id] || 0) > 0 && !(SKILLS[id].recast && SKILLS[id].recast.ok(p))) { if (p.cool[id] <= SOON_CD) { blocked = true; if (seq !== '') break; } continue; }   // 冷却快好了：留着按键等它，不往下落到“单按”的招
       if (!canCancelInto(p, id)) { if (p.act && p.act.basic && cmdRank(seq) >= 2) { I.consume(key); p._cmdQ = { id, key, face: I.dx() || p.face, t: clamp((p.act.dur - p.actT) / (p.act.spd || 1) + 0.1, CMD_HOLD, 0.8) }; return false; } blocked = true; continue; }
       I.consume(key);
       if (castSkill(p, id, seq !== '', key === 'cmdB' ? 'cmdB' : key)) return true;
@@ -418,7 +420,7 @@ const HIT_WIN = 1;   // 「(被击时) Z」：受击 / 倒地中，或受击后 
 const HOLD_MIN = 0.18;   // 「按住 ↓ + Z」/「按住 ↑ + Z」（holdd / holdu，格斗家 前踢）：方向键要先按住这么久（避免和 ↓+Z / ↑+Z 抢指令）
 function cmdMatch(I, seq, face, p, key) {   // key：哪个按键触发的；按它按下那一刻的方向判（engine/core.js frame）
   if (seq === '') return true;
-  const b = key && I.pressOf(key);
+  const b = key && I.pressOf(key); if (b && b.face) face = b.face;   // 前 / 后也按按下那一刻的朝向算：等的时候走动、转身了，↓← 不能变成 ↓→
   if (seq === 'hit') return !!p && (p.st === 'hit' || p.st === 'down' || game.t - (p.hurtT ?? -9) < HIT_WIN);
   const fw = face > 0 ? 'right' : 'left', bw = face > 0 ? 'left' : 'right';
   if (seq === 'hold') return b ? b.on[fw] : I.is(fw);

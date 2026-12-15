@@ -149,9 +149,9 @@ class Ent {
       } else { this.actT += dt * spd; if (a.recMul && this.actT > a.counterEnd) this.actT += dt * spd * (1 / a.recMul - 1); }   // recMul：最后一个判定结束后的后摇按 recMul 倍时长（暴走 0.5 = 后摇减半）
       if (this.act === a) {
         if (a.move && !atkInPlace(this, a)) for (const m of a.move) if (this.actT >= m[0] && this.actT < m[1]) { this.vx = duelBlocked(this, m[2], a.body) ? 0 : m[2] * this.face * spd; if (m[3] !== undefined) this.vz = m[3]; if (m[4] !== undefined) this.vy = m[4]; }
-        if (a.skill && this.fighter && !a._wh && a.hits && a.hits.length && this.actT >= a.hits[0].t0) { a._wh = true; if (sfx.n === a._sn) feelWhiff(this, a.hits[0]); }
         if (a.update) a.update(this, dt);
         if (a.events && this.act === a) for (const ev of a.events) if (!ev.done && this.actT >= ev.t) { ev.done = true; ev.fn(this); if (this.act !== a) break; }
+        if (this.act === a && a.skill && this.fighter && !a._wh && a.hits && a.hits.length && this.actT >= a.hits[0].t0 + 0.035) { a._wh = true; if (sfx.n === a._sn) feelWhiff(this, a.hits[0]); }
         if (this.act === a && this.actT >= a.dur) this.endAct();
       }
     }

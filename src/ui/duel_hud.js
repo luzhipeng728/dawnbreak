@@ -9,7 +9,7 @@ const DTOP = { face: 50, fx: 12, fy: 8, x: 70, y: 10, w: 336, h: 18, sk: 9 };
 /* ---- 头像：直接画这个人现在的样子（时装 / 发型 / 转职外观都在），裁头部；素材是边打边加载的，开局头几秒每 1.2 秒重画一次 ---- */
 function duelFace(p) {
   const now = performance.now(), F = p._dface || (p._dface = { t: -1e9, n: 0, cv: null });
-  if (F.cv && (F.n > 5 || now - F.t < 1200)) return F.cv;
+  if (F.cv && (F.n > 5 || now - F.t < 1200 || p.st !== 'idle' || p.stT < 0.3)) return F.cv;   // 站稳了才画：刚挨打 / 起身时人是歪的，头会画到框外面
   F.t = now; F.n++;
   const R = DTOP.face * RS, M = p.model; if (!M) return null;
   if (!F.cv) [F.cv] = offCanvas(R, R);

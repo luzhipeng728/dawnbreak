@@ -13,8 +13,9 @@ import { execFileSync, spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(ROOT);
 const argv = process.argv.slice(2), flag = k => argv.includes(k), opt = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
 const run = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 }).trim(); } catch (e) { return ''; } };
@@ -34,7 +35,7 @@ const nodeT = n => T(n, `test/${n}.mjs`);
 const srvT = n => T(`srv_${n}`, '--disable-warning=ExperimentalWarning', `server/test/${n}.mjs`);
 
 // 职业文件 → [职业, 转职]
-const JOB_OF = { nen: 'nenmaster', infighter: 'monk' };
+const JOB_OF = { nen: 'nenmaster', infighter: 'monk', battle: 'battlemage', ghost: 'ghostblade', soul: 'soulbender' };
 function classOf(f) {
   const m = f.match(/^src\/content\/classes\/([a-z]+?)(?:_([a-z]+?))?(?:_p\d)?\.js$/); if (!m || m[1] === 'common') return null;   // common.js 不是职业（见 RULES）
   if (!fs.existsSync(`src/content/classes/${m[1]}.js`)) return null;   // 职业的基础文件（sword.js / gunner.js / mage.js / fighter.js / 以后的新职业）
@@ -52,11 +53,12 @@ function classTests(cls, job, raw) {
 
 // ---- 规则：路径 → 测试 ----
 const RULES = [
-  [/^src\/engine\/(combat|entity|proj)\.js$/, [nodeT('combat'), nodeT('juggle'), nodeT('skill_sa')]],
+  [/^src\/engine\/(combat|entity|proj)\.js$/, [nodeT('combat'), nodeT('juggle'), nodeT('skill_sa'), nodeT('pk_combo'), nodeT('basic_official')]],
   [/^src\/engine\/juggle_core\.js$|^test\/juggle_core\.mjs$/, [nodeT('juggle_core'), nodeT('juggle'), nodeT('combat')]],   // 刷图浮空保护核心：纯逻辑单元测试（毫秒级）+ 浏览器里的浮空定量
   [/^src\/content\/classes\/common\.js$/, [T('fighter_open', 'test/fighter.mjs', 'save,switch'), T('classes_base', 'test/classes.mjs', 'sword,fighter')]],   // 职业公共件：开放开关 / 技能登记 / 指令
   [/^src\/game\/player\.js$/, [nodeT('combat'), T('awk_sample', 'test/awkcancel.mjs', 'sword:berserker,fighter:striker')]],
-  [/^src\/(game\/duel|net\/pvp|net\/arena)\.js$|^server\/modules\/arena\.js$/, [nodeT('duel_rules'), T('duel_wakeup', 'test/duel_wakeup.mjs', 'asura,aura'), nodeT('fighter_pvp'), srvT('arena')]],
+  [/^src\/(game\/duel|net\/pvp|net\/arena)\.js$|^server\/modules\/arena\.js$/, [nodeT('duel_rules'), nodeT('pk_combo'), nodeT('basic_official'), T('duel_wakeup', 'test/duel_wakeup.mjs', 'asura,aura'), nodeT('fighter_pvp'), srvT('arena')]],
+  [/^src\/net\/pvp\.js$/, [nodeT('mp_duel_feel'), nodeT('mp_duel_lag')]],
   [/^src\/game\/(items|gear|drops|shop|save)\.js$|^src\/content\/items\//, [nodeT('enh_nocap'), nodeT('items'), nodeT('gear'), nodeT('compare'), T('gear60', 'test/gear60.mjs', 'core'), nodeT('cdr60'), nodeT('shop'), nodeT('contract_rules'), nodeT('contract')]],
   [/^src\/ui\/items\//, [nodeT('bag'), nodeT('items'), nodeT('bulk'), nodeT('compare'), nodeT('shop')]],
   [/^src\/ui\/cash\/|^src\/content\/cash\//, [nodeT('shop_econ'), nodeT('vanity'), nodeT('shop_synth'), nodeT('contract_rules'), nodeT('contract')]],
@@ -75,6 +77,8 @@ const RULES = [
   [/^src\/game\/ozma_core\.js$|^src\/content\/regions\/ozma\.js$/, [nodeT('ozma_core'), nodeT('ozma_maps'), nodeT('ozma_runtime'), nodeT('ozma_raid'), nodeT('ozma_content'), nodeT('ozma_ui')]],
   [/^src\/ui\/raid_ozma\.js$|^src\/content\/(raids\/ozma_raid|items\/raid_ozma)\.js$|^test\/ozma_ui\.mjs$/, [nodeT('ozma_ui')]],   // 奥兹玛理智 HUD / 内容注册（浏览器冒烟）
   [/^server\/(modules\/admin|admin\/)|^src\/ui\/social\/gm\.js$/, [srvT('admin'), nodeT('admin_console')]],
+  [/^src\/game\/(mon_traits|room_rules|mon_skills|mon_skills_ext|region|dungeon)\.js$|^src\/content\/(monsters|regions)\/|^tools\/gen_identity\.mjs$/, [nodeT('mon_traits')]],   // 小怪特性 / 地图规则（docs/MONSTER_TRAITS.md）
+  [/^src\/game\/(mon_traits|room_rules)\.js$|^src\/net\/coop_mech\.js$/, [nodeT('mp_traits')]],
   [/^src\/game\/(mon_skills|mon_skills_ext|region)\.js$|^src\/content\/regions\/siroco/, [T('region_siroco', 'test/region.mjs', 'siroco', 'data,skills,mechs')]],
   [/^src\/content\/abyss\.js$/, [T('region_abyss', 'test/region.mjs', 'siroco', 'abyss'), T('mp_abyss', 'test/mp_abyss.mjs', 'A')]],
   [/^src\/(content\/music_bosses|engine\/music)\.js$/, [nodeT('music_bosses')]],

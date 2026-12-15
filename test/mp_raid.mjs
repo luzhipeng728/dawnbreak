@@ -44,11 +44,16 @@ const claim = async (P, ph) => {
   if (!(await until(P, n => document.querySelectorAll('[data-win="raidres"] .card').length >= n, limit, 8000))) return false;
   let picked = await P.evaluate(p => raidNet.flipState && raidNet.flipState.phase === p && raidNet.flipState.picks ? raidNet.flipState.picks.length : 0, ph);
   while (picked < limit) {
-    const card = P.locator('[data-win="raidres"] .card:not(.flip)').first();
-    if (!(await card.count())) return false;
-    await card.click({ force: true });
-    if (!(await until(P, o => raidNet.flipState && raidNet.flipState.phase === o.phase && raidNet.flipState.picks && raidNet.flipState.picks.length >= o.n, { phase: ph, n: picked + 1 }, 8000))) return false;
+    let hit = false;
+    for (let k = 0; k < 3 && !hit; k++) {   // 界面正好在重绘时点击会丢：没翻开就再点一次
+      const card = P.locator('[data-win="raidres"] .card:not(.flip)').first();
+      if (!(await card.count())) return false;
+      await card.click({ force: true });
+      hit = await until(P, o => raidNet.flipState && raidNet.flipState.phase === o.phase && raidNet.flipState.picks && raidNet.flipState.picks.length >= o.n, { phase: ph, n: picked + 1 }, 4000);
+    }
+    if (!hit) return false;
     picked++;
+    if (!(await until(P, n => document.querySelectorAll('[data-win="raidres"] .card.flip').length >= n, picked, 8000))) return false;   // 等这张牌在界面上翻过去，否则下一次会点到同一张
   }
   await sleep(500);
   await P.click('[data-win="raidres"] [data-act="close"]').catch(() => {});

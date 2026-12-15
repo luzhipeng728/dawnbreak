@@ -34,13 +34,14 @@
 | [`tools/admin/remote.js`](../tools/admin/remote.js) | 在服务器上跑的数据库小工具（由 tools/admin/*.sh 通过 ssh 调用，用服务端自带的 node 运行）。 |
 | [`tools/admin/verify_save.mjs`](../tools/admin/verify_save.mjs) | 校验 maxout 的结果：把 maxed.json 里每个角色进城一次、截个人信息图，确认存档能正常加载 |
 
-### 数据与资源体检（7）
+### 数据与资源体检（8）
 
 | 脚本 | 作用 |
 |---|---|
 | [`tools/asset_audit.mjs`](../tools/asset_audit.mjs) | 素材盘点：找出 art/final 里游戏从来不用的文件（docs/ASSET_AUDIT.md）。先 node build.mjs（data / trace 要用构建好的页面） |
 | [`tools/boss_inventory.mjs`](../tools/boss_inventory.mjs) | 领主清单 + 查重（docs/BOSS_PLAN.md §4.2 P0-C）：在 Node 的 vm 里把 src/ 跑一遍（照 tools/item_catalog.mjs 的做法，浏览器接口换成替身）， |
 | [`tools/dup_globals.mjs`](../tools/dup_globals.mjs) | 同名全局函数检查：src/ 按 src/ORDER 拼成一个全局作用域，顶层 function 重名不会报错，后加载的悄悄覆盖前面的 |
+| [`tools/gen_identity.mjs`](../tools/gen_identity.mjs) | 把小怪 / 地图特色设计稿（docs/data/monster_traits.json）归一化成游戏数据 src/content/monsters/identity.js；改设计稿后重跑：node tools/gen_identity.mjs |
 | [`tools/gen_scripts_index.mjs`](../tools/gen_scripts_index.mjs) | 脚本索引生成器：扫描 build.mjs / tools / test / server/test / art/tools 里每个脚本的文件头注释，按文件名规则分类，写成 docs/SCRIPTS.md |
 | [`tools/item_catalog.mjs`](../tools/item_catalog.mjs) | 物品 / 职业目录（给后台管理 /admin 的物品选择器和服务端的物品 key 校验用）： |
 | [`tools/skillgrid.mjs`](../tools/skillgrid.mjs) | 技能范围格子体检：人物站在 x=300，木桩摆成 17 列（身后 400 到身前 900）× 5 行（纵深 ±90），每个技能放一次，记下打到了哪些格子， |
@@ -66,7 +67,7 @@
 | [`test/quick.sh`](../test/quick.sh) | 快速回归（主线程合并一批后用，约 9 分钟；平时开发只跑受影响的测试：node test/affected.mjs）：只挑一分钟以内的核心测试，分 6 组并行跑。 |
 | [`test/testlock.mjs`](../test/testlock.mjs) | 测试并发名额（2026-10-01 用户：电脑全给你用，可以同时跑 3 套测试）：test/affected.mjs、test/boss.mjs、test/quick.sh 共用 |
 
-### 联机与服务端（28）
+### 联机与服务端（30）
 
 | 脚本 | 作用 |
 |---|---|
@@ -84,6 +85,7 @@
 | [`test/mp_coop_drop.mjs`](../test/mp_coop_drop.mjs) | 联机 M3/M5：组队刷图里的断线（2 个玩家；测试服务器的掉线宽限期是 4 秒） |
 | [`test/mp_coop_more.mjs`](../test/mp_coop_more.mjs) | 联机：组队刷图的手感与规则（2 个玩家，默认模拟 80ms 下行延迟） |
 | [`test/mp_duel.mjs`](../test/mp_duel.mjs) | 联机 M4：好友决斗（2 个玩家）：点玩家发起 → 对方接受 → 双方进决斗场 → 对方的键盘输入驱动主机上的角色 → 打完三局两胜 → 各自回城 + pvpResult |
+| [`test/mp_duel_feel.mjs`](../test/mp_duel_feel.mjs) | 好友决斗的“跟手 / 打击感”测量（docs/NETWORK.md「决斗的打击反馈」）：非主机一方（对方）打中 / 挨打时的反馈是否齐全、快照节奏、对手移动是否平滑、本地先出的招被收回几次。 |
 | [`test/mp_duel_lag.mjs`](../test/mp_duel_lag.mjs) | 好友决斗的操作延迟（docs/NETWORK.md「决斗的操作延迟」）：对方（队员）按下攻击 / 技能 → 自己屏幕上自己的角色开始出招，隔了多少毫秒。 |
 | [`test/mp_fighter.mjs`](../test/mp_fighter.mjs) | 组队刷图 · 男格斗家（B9）：鬼剑士当队长（主机）+ 柔道家当队员，一起进地下城 |
 | [`test/mp_party_hud.mjs`](../test/mp_party_hud.mjs) | 组队：按角色名邀请 → 对方接受 → 城镇左侧队伍面板显示 → 点队员移交队长 / 请离；提示走屏幕横幅 |
@@ -92,6 +94,7 @@
 | [`test/mp_restart.mjs`](../test/mp_restart.mjs) | 联机：服务器重启（kill -9 再拉起，同端口同数据库）后，组队刷图和好友决斗都接着玩，不回城（2 个玩家） |
 | [`test/mp_smooth.mjs`](../test/mp_smooth.mjs) | 组队刷图：网络抖动下队友 / 怪物动得顺不顺（docs/PERF.md）。服务端下行加 LAG 延迟 + 0~JITTER 的随机抖动， |
 | [`test/mp_town.mjs`](../test/mp_town.mjs) | 联机 M2：城镇同屏 + 聊天 + 好友 + 组队邀请（3 个玩家页面） |
+| [`test/mp_traits.mjs`](../test/mp_traits.mjs) | 联机：地图规则 + 小怪特性在队员那边也对得上（2 个真实客户端组队，每类规则进一张图打十几秒） |
 | [`test/net_account.mjs`](../test/net_account.mjs) | 联机 M1：账号与云存档（2 个玩家页面） |
 | [`test/svc_api.mjs`](../test/svc_api.mjs) | 社交服务接口测试（不开浏览器）：拍卖（上架 / 幂等 / 购买 / 邮件交割 / 到期退回 / 下架）、邮件（领取幂等 / 好友寄信 / 删除）、 |
 | [`test/svc_guild.mjs`](../test/svc_guild.mjs) | 公会 + 成就 端到端测试：本机真实服务端 + 临时数据库，1 个 Chrome 里同时最多 2 个玩家（alice / bob），全部走真实界面 |
@@ -282,14 +285,18 @@
 | [`test/ui.mjs`](../test/ui.mjs) | 界面与操作测试：角色创建 / 选择 / 删除 / 切换（各自存档）、快捷键 → 窗口、改键生效并持久化、技能拖到技能栏、 |
 | [`test/walk.mjs`](../test/walk.mjs) | 以玩家视角把联机和新玩法走一遍（本机临时服务端，不连线上；1 个浏览器里 2 个玩家）： |
 
-### 其他（4）
+### 其他（8）
 
 | 脚本 | 作用 |
 |---|---|
 | [`test/anton_bosses.mjs`](../test/anton_bosses.mjs) | 安徒恩团本领主 / 精英逐个测试（浏览器）：领主 = 出场无敌 → 虚弱池逐项按解法解开 → 不操作 = 灭团 → 定时机制招按解法没事 → AI 开着正常打； |
 | [`test/anton_rules.mjs`](../test/anton_rules.mjs) | 安徒恩攻坚战规则测试（纯规则核心，不开浏览器）：节点图 / 引导削弱 / 震颤倒计时回退 / 精英解锁孵化所 / 擎天之柱 ×2 / 火山 → 心脏 → 通关 / 奖励表 / 服务端同款 vm 加载 |
 | [`test/anton_ui.mjs`](../test/anton_ui.mjs) | 安徒恩团本 UI 冒烟（浏览器，离线本地规则核心，不登录）： |
+| [`test/basic_official.mjs`](../test/basic_official.mjs) | 普攻对照官方的单测（docs/PVP_HITSTUN.md）：原地平 A、武器僵直排序、狂战士暴走、第 3 刀打倒、里·鬼剑术各武器段数、剑影决斗改动、弹药推进器、僵直按时间衰减、武器类型校验 |
+| [`test/hitstun.mjs`](../test/hitstun.mjs) | 决斗平 A 体检：逐职业、逐武器量普攻每一下给对手的僵直、双方停顿、击倒 / 浮空，用来和官方排序、倍率对照（docs/PVP_HITSTUN.md）。 |
 | [`test/issue4.mjs`](../test/issue4.mjs) | Issue #4：尼尔巴斯护送对象卡深渊、第二波权重与房间池、复活上限显示、图鉴跨分类搜索回归。 |
+| [`test/mon_traits.mjs`](../test/mon_traits.mjs) | 小怪特色 + 地图特色（docs/MONSTER_TRAITS.md）：数据体检、每种小怪每一招都能放、13 种特性和 15 类房间规则真的生效、每张图能清完房。用法：node test/mon_traits.mjs [data,natural,skills,traits,edge,rules,… |
+| [`test/pk_combo.mjs`](../test/pk_combo.mjs) | 决斗连招体检：模拟真人连按（不渲染、直接跑 step），逐职业量“A 接 B 连不连得上”，断在哪（对手先恢复 / 打空 / 技能没放出来），也能跑 test/data/pk_combos.json 里的官方经典连招。 |
 
 ## 服务端测试（`server/test/`）
 
@@ -433,4 +440,11 @@
 | [`art/tools/witch_strip.py`](../art/tools/witch_strip.py) | 魔道学者的机械 / 召唤物：游戏内比例连拍（复用 summon_strip.py，帧顺序按各自的帧名），最左边放魔法师站姿做对照。 |
 | [`art/tools/witch_wpn.py`](../art/tools/witch_wpn.py) | 魔道学者骑扫把帧的武器轨迹修正（切帧之后跑一次；重复跑没有影响）。 |
 | [`art/tools/witch_wpncheck.py`](../art/tools/witch_wpncheck.py) | 按 spr.json 的武器轨迹把扫把合成到魔道学者的帧上（和 models/avatar.js 的长杆画法一致），基础造型 + 6 套时装各一行。 |
+
+### 其他（2）
+
+| 脚本 | 作用 |
+|---|---|
+| [`art/tools/raid_art.py`](../art/tools/raid_art.py) | 团本专属美术流水线（希洛克 / 安徒恩 / 奥兹玛）：读 raid_art_spec.py 的角色 / 背景 / 图标设定，复用 region_art.py 的各阶段出图。 |
+| [`art/tools/raid_art_spec.py`](../art/tools/raid_art_spec.py) | 团本专属美术设定（希洛克 / 安徒恩 / 奥兹玛）：角色 / 背景 / 图标的数据，供 raid_art.py 使用。 |
 

@@ -34,7 +34,7 @@ async function runJob(job, n, opps) {
           step(1 / 60);
           if (duel.state !== 'fight' || game.timeStop > 0) continue;   // 觉醒定格（双方都停）不算
           const h = V.st === 'held' && V.heldBy === F;
-          if (h && !wasHeld) { G.grabs++; if (game.t - relT < PVP.grabProt - 0.05) G.regrabFast++; }
+          if (h && !wasHeld) { G.grabs++; if (game.t - relT < PVP.throwProt - 0.05) G.regrabFast++; }
           if (!h && wasHeld) relT = game.t;
           wasHeld = h; held = h ? held + 1 / 60 : 0; G.maxHeld = Math.max(G.maxHeld, held);
           const locked = !V.dead && !(V.free || V.st === 'act' || V.techHold);
@@ -73,7 +73,7 @@ for (const job of JOBS) {
 if (parts.includes('grab')) for (const job of ['grappler', 'brawler']) {
   const G = grabStats[job]; console.log(`  ${job} 抓取：${JSON.stringify(G)}`);
   ok(G.grabs >= (job === 'grappler' ? N : N / 4), `${job}：决斗里 AI 会抓人（${G.grabs} 次 / ${N} 场）`, G);
-  ok(G.regrabFast === 0, `${job}：放开后 ${'1.5'} 秒内（抓取保护）没有再被抓住`, G);
+  ok(G.regrabFast === 0, `${job}：放开后 0.5 秒内（投掷保护 PVP.throwProt）没有再被抓住`, G);
   ok(G.maxHeld < 4.2, `${job}：一次最多被抓 ${G.maxHeld.toFixed(2)} 秒（上限 4 秒）`, G);
   ok(G.maxHold <= 1.05, `${job}：决斗里强制硬直（hold）最长 ${G.maxHold.toFixed(2)} 秒（≤1 秒）`, G);
   ok(G.maxLock <= 8.1, `${job}：对手连续不能行动最长 ${G.maxLock.toFixed(1)} 秒（时间保护 7.5 秒内脱出）`, G);

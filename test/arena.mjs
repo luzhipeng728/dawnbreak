@@ -45,7 +45,9 @@ try {
   ok(meta && meta.arena && await G.evaluate(() => netDuel.role === 'guest'), '决斗房间带排位对局 id（先排队的当主机）', meta);
   // ---- 公正决斗：两端算出的 4 份属性完全一样（同职业）----
   const host = await H.evaluate(() => [duelFairSnap(duel.a), duelFairSnap(duel.b)]), guest = await G.evaluate(() => [duelFairSnap(game.duel.a), duelFairSnap(game.duel.b)]);
-  const same = [host[1], guest[0], guest[1]].every(x => JSON.stringify(x) === JSON.stringify(host[0]));
+  const wtBase = await H.evaluate(() => Object.fromEntries(Object.entries(WTYPES).map(([k, w]) => [k, [1 + (w.aspd || 0), 1 + (w.cspd || 0)]])));
+  const fair = x => { const [as, cs] = wtBase[x.wtype] || [1, 1]; return JSON.stringify({ ...x, wtype: null, aspd: +(x.aspd - as).toFixed(3), cspd: +(x.cspd - cs).toFixed(3) }); };   // 武器只带类型进决斗：攻速 / 施放速度等于该类型的基础值
+  const same = [host[1], guest[0], guest[1]].every(x => fair(x) === fair(host[0])) && JSON.stringify(host) === JSON.stringify(guest);
   ok(same, '公正决斗：+12 史诗和新手装在决斗里的 HP / 攻击 / 防御 / 暴击 / 攻速 / 技能等级 / 装备特效完全一样（两端一致）', { host, guest });
   const wantHp = await H.evaluate(() => Math.round(DUEL_BASE.sword.hp * DUEL_CFG.hpMul));
   ok(host[0].procs === 0 && host[0].sets === 0 && host[0].hpMax === wantHp && host[0].lvl === 30, '决斗里没有装备特效 / 套装，属性是天平值', host[0]);

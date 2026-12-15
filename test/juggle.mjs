@@ -146,12 +146,12 @@ try {
     // 落地后（倒地 / 受身）继续追击：应该很快站起来并短暂无敌
     let otgHits = 0; for (let i = 0; i < 20 && t.st === 'down'; i++) { if (J.hit(a, t, { dmg: 2, downHit: true })) otgHits++; J.run(t, 0.1); }
     R.afterLand = t.st; R.otgAfter = otgHits;
-    // 15 秒不停地挑 + 空中攻击（落地后立刻再挑）：统计浮空时间占比和最长一段
-    fresh(); let cur = 0, longest = 0, air = 0, relaunch = 0;
+    // 15 秒不停地挑 + 空中攻击（落地后立刻再挑）：统计浮空时间占比和最长一段。占比只算完整的轮次（挑起 → 落地 → 起身 → 蓝条清空后重新挑起），不然 15 秒刚好截在半空会多算一截
+    fresh(); let cur = 0, longest = 0, air = 0, relaunch = 0, full = { T: 15, air: 0 };
     J.run(t, 15, (T, i) => { const inAir = t.st === 'air' || t.z > 0.5; if (inAir) { cur += J.dt; air += J.dt; longest = Math.max(longest, cur); } else cur = 0;
-      if (i % 6 === 0) { if (inAir) J.hit(a, t, { dmg: 2, airLift: 150 }); else if (t.st === 'idle' || t.st === 'hit' || t.st === 'down') { if (J.hit(a, t, { dmg: 2, launch: 520, downHit: true })) relaunch++; } }
+      if (i % 6 === 0) { if (inAir) J.hit(a, t, { dmg: 2, airLift: 150 }); else if (t.st === 'idle' || t.st === 'hit' || t.st === 'down') { const free = t.st !== 'down' && !(t.cmb.airDmg > 0); if (J.hit(a, t, { dmg: 2, launch: 520, downHit: true })) { relaunch++; if (free && air > 0) full = { T, air }; } } }
       if (t.hp < t.hpMax * 0.3) t.hp = t.hpMax; });
-    R.longest = +longest.toFixed(2); R.airShare = Math.round(air / 15 * 100); R.relaunches = relaunch;
+    R.longest = +longest.toFixed(2); R.airShare = Math.round((full.air || air) / full.T * 100); R.fullT = +full.T.toFixed(1); R.relaunches = relaunch;
     // ---- 受身蹲伏（被打倒的一方用手柄按 C）----
     const want = { tap: false, hold: false };
     const knock = () => { fresh(); t.pad = new Pad(); t.control = (e, dt) => { if (want.tap) { e.pad.tap('jump'); want.tap = false; } else if (want.hold) e.pad.hold('jump'); e.pad.frame(game.t); playerControl(e, dt); }; J.hit(a, t, { dmg: 0.5, launch: 300 }); for (let i = 0; i < 300 && t.st !== 'down'; i++) step(J.dt); };
@@ -175,7 +175,7 @@ try {
   });
   console.log('受身蹲伏', JSON.stringify({ tap: pvp.tap, hold: pvp.hold, otgWhiff: pvp.otgWhiff, cdLeft: pvp.cdLeft, cdBlocked: pvp.cdBlocked, ai }));
   console.log('决斗', JSON.stringify(pvp));
-  ok(pvp.hang520.hang >= 0.85 && pvp.hang520.hang <= 1.35, '决斗里挑空的滞空和刷图一致', pvp.hang520);
+  ok(pvp.hang520.hang >= 0.85 && pvp.hang520.hang <= 1.38 /* 暴击多停 0.02 秒 */, '决斗里挑空的滞空和刷图一致', pvp.hang520);
   ok(pvp.prot && pvp.firstLand > 0 && pvp.firstLand <= 4.5, '决斗浮空保护：满连也会在 4.5 秒内掉下来', pvp);
   ok(pvp.lostPct <= 45, '一套浮空连不会打掉太多血（≤45%）', pvp.lostPct);
   ok(pvp.afterLand !== 'down' && pvp.otgAfter <= 3, '保护掉下来后强制起身，不能一直追击', { st: pvp.afterLand, otg: pvp.otgAfter });

@@ -186,7 +186,7 @@ async function open(q) {
     A.invul = 0; A.setState('idle'); applyHit(B, A, { dmg: 0.1, sure: true }, { proj: true }); out.noMercyInvul = A.invul <= 0;
     return out;
   });
-  report('决斗场判定 + 伤害修正', R.pvp && Math.abs(R.pvpRatio - 0.35) < 0.05, { pvp: R.pvp, ratio: R.pvpRatio });
+  report('决斗场判定 + 伤害修正', R.pvp && Math.abs(R.pvpRatio - 0.45) < 0.05, { pvp: R.pvp, ratio: R.pvpRatio });
   report('浮空保护（20% 后加速下落）', R.air.lv >= 2 && R.air.g2 > R.air.g1 * 1.5, R.air);
   report('倒地保护（扫地再掉 15% 后强制起身 + 无敌）', R.down.st === 'getup' && R.down.invul >= 0.6 && R.down.shown >= 0.15 && R.down.shown < 0.26, R.down);
   report('抓取保护', R.grab.first === 'held' && R.grab.second !== 'held' && R.grab.prot > 1, R.grab);

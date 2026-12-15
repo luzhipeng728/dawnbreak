@@ -33,10 +33,10 @@ const R = await page.evaluate(() => {
   T.reset(); p.doAct(p.acts.dash); T.run(8); T.tap('cmd'); T.run(1); const r1 = p.act && p.act.name; T.run(12); T.tap('cmd'); T.run(1); out.rush = [r1, p.act && p.act.name]; T.run(60);
   T.reset(); castSkill(p, 'g_spin'); T.run(10); T.tap('cmd'); T.run(1); out.spinZ = T.act(); T.run(60);
   T.reset(); castSkill(p, 'g_spin'); T.run(10); T.tap('attack'); T.run(1); out.spinX = T.act(); T.run(60);
-  // 2) 花式枪术：技能 → 技能 可以柔化（扣次数）；次数用完不行；刺踢 → 上旋踢 免费
+  // 2) 花式枪术：技能 → 技能 可以柔化（扣次数）；次数用完不行；上旋踢 → 刺踢 免费
   T.reset(); const s0 = stylishOf(p).n; castSkill(p, 'g_head'); T.run(8); game.skillBar[0] = 'g_launch'; T.tap('s0'); T.run(1); out.soft1 = { act: T.act(), before: s0, after: stylishOf(p).n };
   p._sty.n = 0; p._sty.last = game.t; p.cool = {}; castSkill(p, 'g_head'); T.run(8); T.tap('s0'); T.run(1); out.softEmpty = T.act(); T.run(60);
-  T.reset(); p._sty = { n: 0, last: game.t }; castSkill(p, 'g_flash'); T.run(10); game.skillBar[1] = 'g_spin'; T.tap('s1'); T.run(1); out.softFree = T.act(); T.run(60);
+  T.reset(); p._sty = { n: 0, last: game.t }; castSkill(p, 'g_spin'); T.run(10); game.skillBar[1] = 'g_flash'; T.tap('s1'); T.run(1); out.softFree = T.act(); T.run(60);
   // 3) 心灵反击：被打中后 1 秒内按 Z
   T.reset(); const g = T.mob(360, 100); g.face = -1; applyHit(g, p, { dmg: 0.1, stun: 0.5, sure: true }, {}); T.run(2); T.tap('cmd'); T.run(6); out.revenge = T.act(); T.run(60);   // 按键先缓冲，受击的顿帧（hitstop）过了才放出来
   T.reset(); T.tap('cmd'); T.run(1); out.plainZ = T.act(); T.run(60); T.clear();
@@ -97,7 +97,7 @@ const R = await page.evaluate(() => {
 });
 report('双枪极舞刃：转职自动学会；C C 飞燕射击；空中 Z 俯冲斩', R.auto === 1 && R.flip === 'g_bl_flip' && R.dive === 'g_bl_dive', { auto: R.auto, flip: R.flip, dive: R.dive });
 report('滑铲中 Z 起身斩 → 再按 Z 挑飞；上旋踢中 Z 翻腾攻击、X 音速劫击', R.rush[0] === 'g_bl_rush' && R.rush[1] === 'g_bl_rush2' && R.spinZ === 'g_bl_up' && R.spinX === 'g_sonic', { rush: R.rush, spinZ: R.spinZ, spinX: R.spinX });
-report('花式枪术：柔化扣 1 次；次数用完不能柔化；刺踢 → 上旋踢免费', R.soft1.act === 'g_launch' && R.soft1.after === R.soft1.before - 1 && R.softEmpty === 'g_head' && R.softFree === 'g_spin', { soft1: R.soft1, empty: R.softEmpty, free: R.softFree });
+report('花式枪术：柔化扣 1 次；次数用完不能柔化；上旋踢 → 刺踢免费', R.soft1.act === 'g_launch' && R.soft1.after === R.soft1.before - 1 && R.softEmpty === 'g_head' && R.softFree === 'g_flash', { soft1: R.soft1, empty: R.softEmpty, free: R.softFree });
 report('心灵反击：被打中后按 Z；平时按 Z 是后撩踢', R.revenge === 'g_revenge' && R.plainZ === 'g_knee', { revenge: R.revenge, plainZ: R.plainZ });
 report('锁链截击：3 段（聚 / 推 / 拉）', R.chain[1] === 'g_chain2' && R.chain[3] === 'g_chain3', R.chain);
 report('双鹰回旋：接枪后再掷，最多 3 掷', R.hawk[0] === 'g_hawk1' && R.hawk[1] === 'g_hawk2' && R.hawk[2] === 'g_hawk3' && R.hawk[3] !== 'g_hawk4', R.hawk);

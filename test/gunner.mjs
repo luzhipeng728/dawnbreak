@@ -74,7 +74,7 @@ const R = await page.evaluate(() => {
   T.reset(); castSkill(p, 'g_silver'); T.run(30); const s0 = p.buffs.g_silver && p.buffs.g_silver.n; T.press('attack'); for (let i = 0; i < 90 && !(p.act && p.act.name === 'holster'); i++) T.run(1); T.release('attack'); T.run(30); out.silver = { start: s0, after: p.buffs.g_silver && p.buffs.g_silver.n }; T.run(40);
   // 12) 格林机枪：每秒 7 发
   T.reset(); window.__shots = 0; castSkill(p, 'g_gatling'); T.run(12 + 60); out.gatling1s = window.__shots; T.run(120);
-  // 13) 通用技能：后跳-强化在技能表里，10 级学、50 SP
+  // 13) 通用技能：后跳-强化在技能表里，10 级自动学会、不花 SP
   out.common = { inList: classSkills('gun', null).includes('c_bsup'), lvReq: SKILLS.c_bsup.lvReq, sp: SKILLS.c_bsup.spCost(0) };
   out.lvStep = { knee: skLvReqOf('g_knee', 4), gat: skLvReqOf('g_gatling', 3) };
   // 14) v4 → v5 迁移：技能重置、SP 全额返还、技能栏 14 格且保留原来的位置
@@ -99,7 +99,7 @@ report('起身上旋踢：倒地时 X / 滑铲中 X', R.getupSpin === 'g_spin' &
 report('G-14：装填 3 颗、第 4 次没弹、2 秒补 1 颗', R.grenade.casts.join() === 'true,true,true,false' && R.grenade.left === 0 && R.grenade.after2s === 1, R.grenade);
 report('银弹按发数：25 发，普攻一轮扣 4 发', R.silver.start === 25 && R.silver.after === 21, R.silver);
 report('格林机枪每秒 7 发', R.gatling1s >= 6 && R.gatling1s <= 8, { shots: R.gatling1s });
-report('通用技能 后跳-强化（10 级 / 50 SP）在技能表里；学习间隔 lvStep', R.common.inList && R.common.lvReq === 10 && R.common.sp === 50 && R.lvStep.knee === 10 && R.lvStep.gat === 9, { ...R.common, ...R.lvStep });
+report('通用技能 后跳-强化（10 级 / 不花 SP）在技能表里；学习间隔 lvStep', R.common.inList && R.common.lvReq === 10 && R.common.sp === 0 && R.lvStep.knee === 10 && R.lvStep.gat === 9, { ...R.common, ...R.lvStep });
 report('v4 → v5 迁移：技能重置、SP 全额返还、技能栏 14 格保留位置、清指令锁定', R.migrate.v === 5 && R.migrate.sp === R.migrate.want && R.migrate.lv.g_knee === 1 && !R.migrate.lv.g_spin && R.migrate.len === 14 && R.migrate.bar[0] === 'g_spin' && R.migrate.bar[1] === 'g_knee' && R.migrate.bar[4] === null && R.migrate.bar[11] === 'g_launch' && !R.migrate.lock.g_knee, R.migrate);
 const errs = logs.filter(l => l.type !== 'warning'); report('无报错', errs.length === 0, errs.slice(0, 3));
 await browser.close();

@@ -15,10 +15,9 @@ try {
   await page.goto(`${URL_BASE}?dungeon=abyss_timegate&lv=60&bot&abyssLord=nilbas&mute&offline`);
   await page.waitForFunction(() => window.__READY && game.dungeon);
   await page.evaluate(() => { bot.on = false; game.player.invul = 1e9; game.dungeon.enter(game.dungeon.abyssRoom, 'left'); });
-  await killWave();
-  await page.waitForFunction(() => game.dungeon.abyssRun.round === 1);
-  await killWave();
-  await page.waitForFunction(() => game.dungeon.abyssRun.round === 2);
+  const killUntil = async round => { for (let i = 0; i < 40; i++) { if (await page.evaluate(r => game.dungeon.abyssRun.round === r, round)) return; await killWave(); await page.waitForTimeout(250); } throw new Error('深渊没有进到第 ' + round + ' 轮'); };   // 有的小怪死后会分裂 / 重组：反复清到下一轮
+  await killUntil(1);
+  await killUntil(2);
   check(await page.evaluate(() => ents.some(e => e.kind === 'graciaAcolyte' && !e.dead && e.invul > 1000)), '复现真实时空深渊：尼尔巴斯护送草人仍存活且无敌');
   await killWave();
   await page.waitForFunction(() => game.dungeon.abyssRun.phase === 'done' && game.dungeon.doorsOpen, null, { timeout: 4000 });
@@ -131,15 +130,16 @@ if (process.argv.includes('--coop')) {
       await H.waitForFunction(() => !game.dungeon.transition);
     }
     for (const P of [H, G]) await P.waitForFunction(() => game.dungeon.room === game.dungeon.abyssRoom && !game.dungeon.transition);
-    const clear = () => H.evaluate(() => {
+    const clearUntil = done => H.waitForFunction(done => {   // 有的小怪死后会分裂 / 召唤：反复清到条件成立
+      const R = game.dungeon.abyssRun; if (done === 'done' ? R.phase === 'done' && game.dungeon.doorsOpen : R.round === done) return true;
       for (const e of [...ents]) if (e.team === 'e' && !e.dead && e !== game.dungeon.abyssRun.block && !e.msProtect) { e.invul = 0; e.hp = 0; killEnt(e, game.player, {}); }
-    });
-    await clear(); await H.waitForFunction(() => game.dungeon.abyssRun.round === 1);
-    await clear(); await H.waitForFunction(() => game.dungeon.abyssRun.round === 2);
+      return false;
+    }, done, { polling: 250 });
+    await clearUntil(1);
+    await clearUntil(2);
     await G.waitForFunction(() => ents.some(e => e.kind === 'graciaAcolyte' && !e.dead));
     check(true, '联机队员看到尼尔巴斯护送草人');
-    await clear();
-    await H.waitForFunction(() => game.dungeon.abyssRun.phase === 'done' && game.dungeon.doorsOpen);
+    await clearUntil('done');
     await G.waitForFunction(() => !ents.some(e => e.kind === 'graciaAcolyte' && !e.dead && !e.remove) && game.dungeon.doorsOpen, null, { timeout: 10000 });
     check(true, '两人联机：主机击杀尼尔巴斯后双方清理草人并开门');
     check(session.players.every(p => !p.logs.some(e => e.type === 'pageerror')), '两人联机没有页面异常');

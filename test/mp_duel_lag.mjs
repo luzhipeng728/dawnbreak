@@ -86,7 +86,7 @@ try {
   let hitAt = -1;   // 一直按键，挨打之后再打 6 下
   for (let i = 0; i < 60 && (hitAt < 0 || i < hitAt + 6); i++) { await B.keyboard.press(i % 3 ? 'KeyX' : 'KeyA'); await sleep(250); if (hitAt < 0 && await B.evaluate(() => window.__mode.sw >= 1)) hitAt = i; }
   await A.evaluate(() => { const a = duel.a; a.control = (e, dt) => e.pad.frame(game.t); });
-  await sleep(2500 + lag * 2);
+  await sleep(1000 + lag * 2); await until(B, () => game.player.self.mode === 'local' && !game.player.act, null, 6000); await sleep(600 + lag * 2);   // 最后一下可能正好把人打倒：等他起身、回到本地操作再量
   const hit = await B.evaluate(() => ({ sw: window.__mode.sw, mode: game.player.self.mode, hp: Math.round(game.player.hp), hpMax: game.player.hpMax }));
   const pos3 = [await A.evaluate(() => [Math.round(duel.b.x), Math.round(duel.b.y), duel.b.st]), await B.evaluate(() => [Math.round(game.player.x), Math.round(game.player.y), game.player.st])];
   console.log(`对手 AI 贴身进攻：${JSON.stringify(hit)}，之后 主机 ${JSON.stringify(pos3[0])} / 本地 ${JSON.stringify(pos3[1])}`);

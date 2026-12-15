@@ -106,6 +106,8 @@ run skyroute  node test/sky_route.mjs
 run behemoth  node test/behemoth.mjs
 run bhmroute  node test/behemoth_route.mjs
 run region    node test/region.mjs siroco   # 区域流水线：数据 / 技能库 / 机制库 / 怪物 / 场景 / 任务 / 机器人通关（约 25 分钟）
+run anton     node test/region.mjs anton   # 第八章安徒恩：数据 / 技能 / 场景 / 任务链 / 四张图机器人通关
+run ozmastory node test/region.mjs ozma quest   # 第九章奥兹玛的任务链
 run bossprims node test/boss_prims.mjs   # 领主差异化 P0 原语（docs/BOSS_SPEC.md）：每个技能的挨打 / 生路、机制的解开 / 失败、特性、defineBossKit、领主房
 run skasa     node test/skasa_s1.mjs   # S1 样板斯卡萨之巢：逐招总览图 + 实机 40 秒（test/shots/skasa_s1/）
 run boss      node test/boss.mjs all   # 领主专项：59 个领主逐阶段 / 逐招 / 逐机制 + 机器人打领主房（每图一个职业轮换，约 40 分钟；总览图 test/shots/boss/）
@@ -115,6 +117,9 @@ run duelwake  node test/duel_wakeup.mjs   # 决斗一定站得起来：阿修罗
 run duelrules node test/duel_rules.mjs   # 决斗规则单测：HP 倍率、开局 3 秒倒计时、开局冷却、追加浮空 / 一级·二级保护 / 倒地·二次浮空 / 平推 / 硬直 / 时间保护 / 错位、指令缓冲
 run duelstats node test/duel_stats.mjs 2 all   # 决斗节奏：一局用时、连招段数 / 时长 / 伤害占比（只打印，不判失败）
 run juggle    node test/juggle.mjs
+run basicoff  node test/basic_official.mjs   # 普攻 / 对敌僵直对照官方：原地平 A、武器僵直、暴走、里鬼段数、剑影 / 弹药决斗改动、按时间衰减
+run pkcombo   node test/pk_combo.mjs   # 决斗连招：官方常用连段能不能接上（普攻 → 技能 → 浮空 → 扫地）、连招上限
+run montraits node test/mon_traits.mjs   # 每只小怪的特色招式 / 特性、每张图的房间规则：数据、逐个触发、地图里真的出现
 run mobile    node test/mobile.mjs
 run mobilef   node test/mobile_fighter.mjs   # 格斗家手机操作：4 个转职的按键布局 / 状态键、空中 C、蹲伏、前踢、鹰踏、跑攻中 X、装填角标、风雷能量条
 run botrun    env SPEED=3 node test/botrun.mjs lorien:3:0:sword,lorien_deep:4:0:gun,dark_woods:6:0:mage,dark_woods_deep:8:0:sword,thunder_ruins:10:0:gun,venom_ruins:11:0:mage,graca:14:0:sword,blazing_graca:16:0:gun,frozen_woods:12:0:mage,dark_thunder:19:0:sword,dragon_tower:15:0:gun,puppet_hall:16:0:mage,golem_tower:17:0:sword,dark_corridor:19:0:gun,lord_palace:21:0:mage,floating_castle:22:0:sword
@@ -140,6 +145,8 @@ run mpduel    node test/mp_duel.mjs
 run duellag   env MAXMS=33 node test/mp_duel_lag.mjs 4 0,120   # 决斗：对方按键到自己出招（本地模拟，往返 120ms 下 ≤ 33ms）、不重播、位置一致
 run arena     node test/arena.mjs
 run mpmore    node test/mp_coop_more.mjs
+run mptraits  node test/mp_traits.mjs   # 组队：小怪特性 / 房间规则两边一致
+run mpfeel    env ASSERT=1 node test/mp_duel_feel.mjs   # 联机决斗手感：连招在两边画面里一致、不回拉
 run mpbossprim node test/mp_bossprims.mjs   # 组队：新原语的 hook / 机制镜像两边一致、队员按自己的位置结算
 run bosscoop  node test/boss.mjs graca,floating_castle,second_spine,darkcity_gate,skasa_nest,bilmark,arden,siroco_coffin coop   # 组队领主：8 个代表领主逐招 / 逐阶段，队员的预警 / 机制 / 钩子事件一一对应、队员挨打
 run mpabyss   node test/mp_abyss.mjs   # 组队深渊：满级狂战士 + 冷却 ×0.34 打完两轮和三种深渊领主，两边不报错、每帧都画；队员逐招重播领主出招、会被打到；逐帧出错安全网

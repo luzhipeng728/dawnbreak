@@ -69,13 +69,13 @@ const C = await page.evaluate(() => {
   reset(); const e3 = mob(70); const r0 = Math.random; Math.random = () => 0.1; castSkill(p, 'pi_gorgeous'); run(2); const h1 = p.hp; applyHit(e3, p, { dmg: 5, knock: 0 }); Math.random = r0; o.parry = { dodged: p.hp === h1, buff: !!p.buffs.pi_parry }; idle();
   // 干涸之泉：圣拳连击 → 神圣组合拳（取消，3.5 秒一次）；不能取消进俯冲直拳；仲裁怒击放出来后不能取消
   reset(); mob(80); castSkill(p, 'pi_gorgeous'); run(6); o.dry = { toHeav: canCancelInto(p, 'pi_heavenly'), toDuckAtk: canCancelInto(p, 'pi_dstraight') }; castSkill(p, 'pi_heavenly'); run(6); o.dry.again = canCancelInto(p, 'pi_mgjab'); idle();
-  reset(); mob(80); castSkill(p, 'pi_nuke'); run(6); o.dry.nukeOut = canCancelInto(p, 'pi_gorgeous'); idle();
+  reset(); mob(80); castSkill(p, 'pi_nuke'); run(6); p._piDryT = -99; o.dry.nukeOut = canCancelInto(p, 'pi_gorgeous'); idle();
   return o;
 });
 report('神圣反击：祈祷中正面挨打受到的伤害 −90% 并冲出反击；技巧精通：再按技能键主动冲出', C.counter.taken <= C.counter.dmgUnit * 0.2 && C.counter.hit && C.manual, { counter: C.counter, manual: C.manual });
 report('幻影化身：直接打中时分身追加打击；双重幻影再多一个分身', C.shadow.one > C.shadow.base && C.shadow.two > C.shadow.one, C.shadow);
 report('急速闪避：神击技能起手时回避攻击并得到暴击 BUFF', C.parry.dodged && C.parry.buff, C.parry);
-report('干涸之泉：神击技能互相取消（3.5 秒一次）；俯冲系不能被取消进去；仲裁怒击放出后不能取消', C.dry.toHeav && !C.dry.toDuckAtk && !C.dry.again && !C.dry.nukeOut, C.dry);
+report('干涸之泉：神击技能互相取消（3.5 秒一次）；俯冲系不能被取消进去；仲裁怒击放出后也能取消（国服 2024-09）', C.dry.toHeav && !C.dry.toDuckAtk && !C.dry.again && C.dry.nukeOut, C.dry);
 // 4) 攻击技能机制
 const D = await page.evaluate(() => {
   const { p, run, reset, mob, dmg, idle, tap } = T, o = {};

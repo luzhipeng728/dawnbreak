@@ -2,12 +2,14 @@
 //   hp      决斗 HP 倍率（所有职业 + AI）、保护阈值按原 HP 算、地下城不受影响
 //   guard   开局 3 秒倒计时：能走、能放 BUFF；普攻 / 伤害技能 / 命中 / 异常状态无效；AI 也守规矩；计时器倒计时结束才走；联机主机快照带 gd
 //   startcd 开局冷却：觉醒 30 / 40 / 45 秒、决斗冷却 ≥14 秒的大技能整段冷却（最多 42 秒）、8~14 秒的一半、小技能 / BUFF 没有；技能栏直接显示
-//   juggle  追加浮空（下落中再挑起、一次比一次低）、一级 / 二级保护（重力变大、二级挑不起来、不强制空中受身）、落地后还能追击直到倒地保护（强制起身 + 无敌）、
+//   juggle  追加浮空（20% 之前再挑不递减、保护后变矮）、平 X 循环高度稳定、一级 / 二级保护（重力变大、二级挑不起来、不强制空中受身）、扫地弹起逐次变低直到倒地保护（强制起身 + 无敌）、
 //           二次浮空（落地后再挑起的伤害也算倒地保护）、平推保护、硬直衰减、时间保护（连续不能行动 3.2 秒）、错位（纵深超出判定打不到，击退不改纵深）、受击状态修正
 //   buffer  指令缓冲各职业一致：动作结束前 0.3 秒内按的技能键会在动作结束后放出，更早按的作废
-// 用法：node test/duel_rules.mjs [hp,guard,startcd,juggle,buffer]
+//   edge    保护的边角（2026-12-15 审查修的）：二段后普通托力 / 强制弹地也上不去、起身后蓝条还在就挑不起来、落地同帧被扫起照样记第一次落地、自动起身不能免费蹲、
+//           无敌中挂不上的硬控不算免疫、扔出去 0.5 秒后能再抓、召唤物打两边伤害一样且有单下上限、补打不重复累计、同帧互打都算、向后摔不被推回身前、感电打死只结算一次
+// 用法：node test/duel_rules.mjs [hp,guard,startcd,juggle,buffer,edge]
 import { launch, URL_BASE } from './lib.mjs';
-const parts = (process.argv[2] || 'hp,guard,startcd,juggle,buffer').split(',');
+const parts = (process.argv[2] || 'hp,guard,startcd,juggle,buffer,edge').split(',');
 const { browser, page, logs } = await launch({ width: 640, height: 360 });
 await page.goto(`${URL_BASE}?duel=sword&vs=gun&auto&ai=3&mute&fighter=1`);
 await page.waitForFunction(() => window.__READY && game.duel, null, { timeout: 60000 });
@@ -38,7 +40,7 @@ if (parts.includes('hp')) {
   });
   ok(['sword', 'gun', 'mage', 'fighter'].every(c => r[c].hp === Math.round(r[c].base * r.mul)) && r.sword.ai === Math.round(DUEL_BASE_SWORD() * r.mul), `决斗 HP ×${r.mul}（4 个职业、AI 一样）`, r);
   function DUEL_BASE_SWORD() { return r.sword.base; }
-  ok(r.air === 0.2 && r.air2 === 0.3 && r.down === 0.15 && r.sec === 0.15 && r.stand === 0.25 && r.reset === 3 && r.cap === 0.05, '保护按血条（官方 90 版）：一段 20% 加速下落，二段 30% 砸地，起身 15%，二次保护 15%，平推 25%，第一次落地 3 秒后清零，单下不超过 5%', r);
+  ok(r.air === 0.2 && r.air2 === 0.3 && r.down === 0.15 && r.sec === 0.15 && r.stand === 0.25 && r.reset === 3 && r.cap === 0.05, '保护按血条（官方 90 版）：一段 20% 加速下落，二段 30% 挑不起来，起身 15%，二次保护 15%，平推 25%，第一次落地 3 秒后清零，单下不超过 5%', r);
   const pve = await ev(async () => { const P = makePlayer('sword'); game.lvl = 30; const pvp0 = game.pvp; game.pvp = false; game.duel = null; recalcStats(P); const hp = P.hpMax; game.pvp = pvp0; game.duel = duel; return { hp, isPvp: isPvp(P, duel.b) }; });
   ok(pve.hp > 0 && pve.hp < 21000 * 1.5, `地下城不受影响：Lv30 鬼剑士 recalcStats 的 HP ${pve.hp}（不乘决斗倍率）`, pve);
 }
@@ -114,11 +116,21 @@ if (parts.includes('juggle')) {
     const fresh = () => { const { A, B } = __T.start('sword', null, 'gun'); __T.toFight(true); B.x = A.x + 60; B.y = A.y; B.face = -1; A.face = 1; A.atk = A.matk = 2000; A.crit = A.mcrit = 0; A.critDmg = 1; A.dmgUp = 0; B.dmgTaken = 1; B.evade = 0; resetCmb(B); return { A, B }; };
     const base = B => B.hpMax;   // 保护百分比是血条上能看到的最大 HP
     const fall = (B, n = 400) => { for (let i = 0; i < n && (B.z > 0.5 || B.st === 'air'); i++) __T.run(1); };
-    // 追加浮空：挑空 → 下落中再挑 ×3，每次挑起的初速度一次比一次小（同一轮连招里递减）
+    // 追加浮空：挑空 → 下落中再挑 ×3，20% 保护之前每次都挑到差不多高（不递减）；进了一段保护再挑就明显变矮
     { const { A, B } = fresh(); const vz = [];
       applyHit(A, B, { dmg: 0.05, launch: 600, sure: true }); vz.push(Math.round(B.vz));
       for (let k = 0; k < 3; k++) { let top = 0, falling = false; for (let i = 0; i < 300; i++) { __T.run(1); top = Math.max(top, B.z); if (B.vz < 0 && B.z < top * 0.7) { falling = true; break; } } if (!falling) break; applyHit(A, B, { dmg: 0.05, launch: 600, sure: true }); vz.push(Math.round(B.vz)); }
-      out.relaunch = { vz, lv: duelAirLv(B) }; }
+      const peak = () => { let top = 0; for (let i = 0; i < 300 && B.vz > 0; i++) { __T.run(1); top = Math.max(top, B.z); } return Math.round(top); };
+      const free = peak(), lv0 = duelAirLv(B); B.z = 46; B.vz = -50; B.cmb.airDmg = B.hpMax * 0.26; applyHit(A, B, { dmg: 0.05, launch: 600, sure: true });
+      out.relaunch = { vz, lv: lv0, free, prot: peak(), lvProt: duelAirLv(B) }; }
+    // 平 X 循环：空中每 0.2 / 0.3 / 0.4 秒挨一下，人稳在够得着的高度，不会越打越高也不会掉下来；近身打不会越飘越远
+    { out.hold = [0.2, 0.3, 0.4].map(gap => { const { A, B } = fresh(); applyHit(A, B, { dmg: 0.05, launch: 526, knock: 40, box: [0, 100, 34, 0, 125], sure: true }); __T.run(20);
+      const hi = []; let low = 999, dropped = false; for (let k = 0; k < 10; k++) { applyHit(A, B, { dmg: 0.05, box: [0, 92, 32, 18, 100], stun: 0.3, knock: 50, hs: 0, sure: true }); let top = 0; for (let i = 0; i < Math.round(gap * 60); i++) { __T.run(1); top = Math.max(top, B.z); low = Math.min(low, B.z); if (B.st !== 'air') dropped = true; } hi.push(Math.round(top)); }
+      return { gap, hi, low: Math.round(low), dropped, dx: Math.round(B.x - A.x) }; }); }
+    // 扫地：弹起一次比一次低，满 15% 强制起身
+    { const { A, B } = fresh(); applyHit(A, B, { dmg: 0.05, launch: 400, sure: true }); fall(B); for (let i = 0; i < 60 && B.st !== 'down'; i++) __T.run(1); const vz = [];
+      for (let k = 0; k < 40 && (B.st === 'down' || B.st === 'air'); k++) { B.z = 0; B.vz = 0; B.setState('down'); B.stT = 0.2; B.downTime = 9; applyHit(A, B, { dmg: 1.2, downHit: true, sure: true }); if (B.st === 'air') vz.push(Math.round(B.vz)); }
+      out.otg = { vz, st: B.st, invul: +B.invul.toFixed(2), pct: +(B.cmb.downDmg / base(B)).toFixed(3) }; }
     // 上挑按正常重力飞起来。下落途中普攻和技能打中会把人重新打上去；无尽波动那种没判定的持续伤不会托人
     { const { A, B } = fresh(); const lv = A.kit.lv.upslash || 1;
       applyHit(A, B, { dmg: skillDmg(1.8, 0.18, lv), launch: 520 + lv * 6, knock: 40, box: [0, 100, 34, 0, 125], sure: true });
@@ -141,7 +153,7 @@ if (parts.includes('juggle')) {
       const lv1 = { n, air: +(B.cmb.airDmg / base(B)).toFixed(3), g: +(airGravity(B) / g0).toFixed(2) };
       while (duelAirLv(B) < 2 && n < 120) { B.z = Math.max(B.z, 80); B.vz = Math.max(B.vz, 50); hitAir(); }
       const lv2 = { n, air: +(B.cmb.airDmg / base(B)).toFixed(3), g: +(airGravity(B) / g0).toFixed(2) };
-      B.vz = -10; applyHit(A, B, { dmg: 0.02, launch: 700, sure: true }); lv2.relaunchVz = Math.round(B.vz); lv2.recover = !!B.recoverLand;
+      B.vz = -200; applyHit(A, B, { dmg: 0.02, launch: 700, knock: 40, box: [0, 100, 34, 0, 125], sure: true }); lv2.relaunchVz = Math.round(B.vz); lv2.recover = !!B.recoverLand;
       fall(B); lv2.landSt = B.st;
       let otg = 0; const d0 = B.cmb.downDmg; for (let i = 0; i < 40 && B.st === 'down'; i++) { if (applyHit(A, B, { dmg: 2, downHit: true, sure: true, stun: 0.3 }) !== false) otg++; __T.run(1); if (B.st !== 'down' && B.st !== 'air') break; if (B.st === 'air') { B.z = 0; B.vz = 0; B.bounced = true; B.setState('down'); B.cmb.landed = true; B.downTime = 9; B.stT = 0.2; } }
       out.prot = { lv1, lv2, otg, downPct: +((B.cmb.downDmg || 0) / base(B)).toFixed(3), afterSt: B.st, invul: +B.invul.toFixed(2), fullDown: +(PVP.downProt * B.hpMax / base(B)).toFixed(2) }; }
@@ -176,15 +188,17 @@ if (parts.includes('juggle')) {
       out.dbg = { idle, lines: I && I.lines, air: I && I.raw.air, err }; }
     // 平推保护：站着挨打累计血条的 25% → 强制击倒（官方 90 版）
     { const { A, B } = fresh(); let n = 0, d = 0; while (B.st !== 'air' && n < 80) { B.stun = 0; B.setState('idle'); d = B.cmb.dmg; applyHit(A, B, { dmg: 2, stun: 0.3, sure: true }); n++; } out.stand = { n, st: B.st, pct: +(d / base(B)).toFixed(3), pctAfter: +(B.cmb.dmg / base(B)).toFixed(3), below: d < base(B) * PVP.standProt, above: B.cmb.dmg >= base(B) * PVP.standProt }; }
-    // 硬直衰减：同一轮每多挨一下硬直 −2.5%，最低 60%
-    { const { A, B } = fresh(); const S = []; for (let k = 0; k < 20; k++) { B.setState('idle'); applyHit(A, B, { dmg: 0.001, stun: 0.4, sure: true }); S.push(+B.stun.toFixed(3)); } out.stun = { first: S[0], tenth: S[9], last: S[19], min: +(S[0] * PVP.stunMin / (1 - PVP.stunDecay)).toFixed(3) }; }
+    // 硬直衰减：连续不能行动每多 1 秒硬直 −8%，最低 60%（官方按受击时间，不按命中数）
+    { const { A, B } = fresh(); const S = []; for (let k = 0; k < 20; k++) { B.setState('idle'); B.pvpLockT = k * 0.35; applyHit(A, B, { dmg: 0.001, stun: 0.4, sure: true }); S.push(+B.stun.toFixed(3)); } out.stun = { first: S[0], tenth: S[9], last: S[19], min: +(S[0] * PVP.stunMin).toFixed(3) }; }
+    // 同一件事按真实时间走：连续硬直 3 秒 / 6 秒 / 恢复行动之后
+    { const { A, B } = fresh(); const jab = () => { applyHit(A, B, { dmg: 0.001, stun: 0.4, sure: true }); return B.stun; }, s0 = jab(); B.stun = 9; __T.run(180); const t3 = jab() / s0; B.stun = 9; __T.run(180); const t6 = jab() / s0; B.stun = 0.01; __T.run(60); out.stunClock = [t3, t6, jab() / s0].map(v => +v.toFixed(2)); }
     // 时间保护：连续不能行动超过 lockMax，下一下直接脱出
     { const { A, B } = fresh(); let t = 0, esc = null; for (let i = 0; i < 60 * 12; i++) { if (i % 12 === 0) { const r = applyHit(A, B, { dmg: 0.0005, stun: 0.5, sure: true }); if (r === false && !esc) { esc = { t: +t.toFixed(2), lock: +(B.pvpLockT || 0).toFixed(2), invul: +B.invul.toFixed(2) }; break; } } __T.run(1); t += 1 / 60; } out.lock = esc; }
     // 错位：判定纵深 ±20 → 对方偏 30 打不到、偏 10 打得到；击退不改纵深
     { const { A, B } = fresh(); A.face = 1; B.x = A.x + 50; B.y = A.y + 20 + B.d + 6; const hb = { t0: 0, t1: 1, box: [0, 90, 20, 0, 120], dmg: 1, stun: 0.3, knock: 200 }; const box = atkBox(A, hb);
       const far = overlaps(box, B); B.y = A.y + 10; const near = overlaps(atkBox(A, hb), B); const y0 = B.y; applyHit(A, B, { dmg: 0.01, stun: 0.3, knock: 300, sure: true }); __T.run(20);
       out.z = { far, near, dy: +(B.y - y0).toFixed(2), dx: Math.round(B.x - (A.x + 50)) }; }
-    // 受击状态修正：同一下，浮空中 ×0.85、倒地 ×0.9
+    // 受击状态修正：同一下，浮空中 ×0.85、倒地 ×1
     { const one = st => { const { A, B } = fresh(); A.crit = 0; if (st === 'air') { B.z = 60; B.setState('air'); } if (st === 'down') B.setState('down'); const hp = B.hp; const orig = Math.random; Math.random = () => 0.5; try { applyHit(A, B, { dmg: 1, sure: true, downHit: true }); } finally { Math.random = orig; } return hp - B.hp; };
       const s = one('stand'), a = one('air'), d = one('down'); out.state = { s, a: +(a / s).toFixed(3), d: +(d / s).toFixed(3) }; }
     // 扫地：低段打得到倒地的人并托起来；高段打空；受身蹲伏之后打不中
@@ -199,27 +213,31 @@ if (parts.includes('juggle')) {
     return out;
   });
   const t = r.relaunch.vz;
-  ok(t.length >= 4 && t.slice(1).every((v, i) => v > 0 && v < t[i]), `追加浮空：下落中再挑起来 ${t.length - 1} 次，挑起的初速度一次比一次小（${t.join(' → ')}）`, r.relaunch);
+  const Rl = r.relaunch;
+  ok(t.length >= 4 && t.slice(1).every((v, i, a) => !i || v >= a[i - 1] - 5) && Rl.lv === 0 && Rl.free > 105 && Rl.free < 140 && Rl.lvProt === 1 && Rl.prot < Rl.free * 0.8, `追加浮空：20% 之前再挑 ${t.length - 1} 次不递减（vz ${t.slice(1).join(' / ')}，挑到 ${Rl.free}px）；进了一段保护只能挑到 ${Rl.prot}px`, Rl);
+  for (const H of r.hold) ok(!H.dropped && H.low > 8 && H.hi.every(z => z < 112) && H.hi[9] - H.hi[4] < 8 && H.dx > 10 && H.dx < 100, `平 X 循环：每 ${H.gap} 秒一下连打 10 下，高度稳在 ${H.low}~${Math.max(...H.hi)}px，离自己 ${H.dx}px`, H);
+  const O = r.otg; ok(O.vz.length >= 4 && O.vz.every((v, i) => !i || v <= O.vz[i - 1]) && O.vz[O.vz.length - 1] < O.vz[0] * 0.5 && O.st === 'getup' && O.invul > 0 && O.pct >= 0.15, `扫地：弹起一次比一次低（${O.vz.join(' → ')}），扣满 ${(O.pct * 100).toFixed(0)}% 强制起身 + 无敌`, O);
   const F = r.float;
-  ok(F && F.launchVz >= 400 && F.maxZ >= 90 && F.maxZ <= 180 && F.frames < 100 && F.fallVz < 0 && F.atkVz >= 300 && F.skVz >= 300 && F.auraVz < 150 && F.auraVz < F.atkVz - 100, `上挑初速 ${F && F.launchVz}、最高 ${F && F.maxZ}px、${F && F.frames} 帧后开始落（vz ${F && F.fallVz}）；普攻把人打回 vz ${F && F.atkVz}，技能 vz ${F && F.skVz}；持续伤不托人（vz ${F && F.auraVz}）`, F);
+  ok(F && F.launchVz >= 400 && F.maxZ >= 90 && F.maxZ <= 180 && F.frames < 100 && F.fallVz < 0 && F.atkVz > 40 && F.atkVz < 265 && F.skVz > 0 && F.skVz < 265 && F.auraVz <= F.before, `上挑初速 ${F && F.launchVz}、最高 ${F && F.maxZ}px、${F && F.frames} 帧后开始落（vz ${F && F.fallVz}）；普攻把人接住 vz ${F && F.atkVz}，技能 vz ${F && F.skVz}；持续伤不托人（vz ${F && F.auraVz}）`, F);
   const P = r.prot;
   ok(P.lv1.air >= 0.2 && P.lv1.air < 0.27 && P.lv1.g > 1.3, `一段保护：浮空累计血条的 ${(P.lv1.air * 100).toFixed(1)}% 开始加速下落，重力 ×${P.lv1.g}`, P.lv1);
-  ok(P.lv2.air >= 0.3 && P.lv2.air < 0.4 && P.lv2.g > P.lv1.g && P.lv2.relaunchVz < 0 && !P.lv2.recover, `二段保护：累计 ${(P.lv2.air * 100).toFixed(1)}% 直接砸地（vz ${P.lv2.relaunchVz}），重力 ×${P.lv2.g}，不在空中受身`, P.lv2);
-  ok(P.lv2.landSt === 'down' && P.otg >= 2 && P.downPct >= 0.15 && (P.afterSt === 'getup' || P.afterSt === 'idle') && P.invul > 0, `砸地之后还能扫地 ${P.otg} 下，再掉血条的 ${(P.downPct * 100).toFixed(0)}% 才强制起身 + 无敌 ${P.invul} 秒`, P);
+  ok(P.lv2.air >= 0.3 && P.lv2.air < 0.4 && P.lv2.g > P.lv1.g && P.lv2.relaunchVz < 0 && !P.lv2.recover, `二段保护：累计 ${(P.lv2.air * 100).toFixed(1)}% 挑不起来（vz ${P.lv2.relaunchVz}），重力 ×${P.lv2.g}，不在空中受身`, P.lv2);
+  ok(P.lv2.landSt === 'down' && P.otg >= 2 && P.downPct >= 0.15 && (P.afterSt === 'getup' || P.afterSt === 'idle') && P.invul > 0, `落地之后还能扫地 ${P.otg} 下，再掉血条的 ${(P.downPct * 100).toFixed(0)}% 才强制起身 + 无敌 ${P.invul} 秒`, P);
   ok(r.second.landed && r.second.recover && r.second.sec >= 0.15 && r.second.sec < 0.2 && r.second.down < 0.05, `二次保护：落地后再挑起来的伤害单独算（${(r.second.sec * 100).toFixed(0)}%，扫地 / 起身条 ${(r.second.down * 100).toFixed(0)}%），到 15% 落地起身`, r.second);
   ok(r.dbg.idle === null && r.dbg.lines && r.dbg.lines.length === 3 && /二次/.test(r.dbg.lines[1]) && r.dbg.air > 0 && !r.dbg.err, '?jugdbg：决斗玩家头顶显示平推 / 浮空 / 起身 / 二次保护百分比和落地计时，画面不报错', r.dbg);
   const Rs = r.reset;
-  ok(Rs.airSweep > Rs.air0 && Rs.keep.air > 0 && Rs.keep.landed && Rs.upT < 2.9 && Rs.at29 > 0 && Rs.at31.air === 0 && Rs.at31.hits === 0, `清零：起身（落地后 ${Rs.upT} 秒）时保护还在，第一次落地 3 秒后才清；扫地伤害也算一次浮空条（${Rs.air0} → ${Rs.airSweep}）`, Rs);
+  ok(Rs.airSweep > Rs.air0 && Rs.keep.air > 0 && Rs.keep.down === 0 && !Rs.keep.landed && Rs.upT < 2.9 && Rs.at29 > 0 && Rs.at31.air === 0 && Rs.at31.hits === 0, `清零：起身（落地后 ${Rs.upT} 秒）时黄条立刻清、蓝条还在，第一次落地 3 秒后才清；扫地伤害也算一次浮空条（${Rs.air0} → ${Rs.airSweep}）`, Rs);
   const E = r.extend;
   ok(E.held.st === 'down' && E.held.t > 3.2 && E.held.air > 0 && E.after.hits === 0 && E.after.air === 0, `清零：落地后一直被扫（${E.held.t} 秒、${E.held.n} 下）保护一直保留，起身后才清`, E);
   const SR = r.standReset;
   ok(SR.s0 && SR.s25 && SR.s31 === 0 && SR.s1 && SR.afterLaunch === 0, '平推条：3 秒没再挨站立攻击就清，被挑起来立即清', SR);
   ok(r.free.h25 > 0 && r.free.h32 === 0, `没落过地：能行动 3 秒清零（2.5 秒时还在：${r.free.h25} 下）`, r.free);
   ok(r.stand.st === 'air' && r.stand.below && r.stand.above, `平推保护：站着挨打到血条的 25% 强制击倒（${r.stand.n} 下）`, r.stand);
-  ok(r.stun.tenth < r.stun.first && r.stun.last >= r.stun.min - 0.005 && r.stun.last < r.stun.tenth, `硬直衰减：第 1 下 ${r.stun.first}s → 第 10 下 ${r.stun.tenth}s → 第 20 下 ${r.stun.last}s（最低 60%）`, r.stun);
+  ok(r.stun.tenth < r.stun.first && r.stun.last >= r.stun.min - 0.005 && r.stun.last < r.stun.tenth, `硬直衰减：刚开始 ${r.stun.first}s → 连续挨打 3.15 秒 ${r.stun.tenth}s → 6.65 秒 ${r.stun.last}s（最低 60%）`, r.stun);
+  ok([0.76, 0.6, 1].every((v, i) => Math.abs(r.stunClock[i] - v) < 0.02), `硬直衰减按时间走：连续硬直 3 秒 ×${r.stunClock[0]}、6 秒 ×${r.stunClock[1]}，能行动之后恢复 ×${r.stunClock[2]}`, r.stunClock);
   ok(r.lock && r.lock.t >= 7.2 && r.lock.t < 8.3 && r.lock.invul > 0, `时间保护：连续不能行动 ${r.lock && r.lock.t} 秒就脱出（上限 7.5 秒，一整套浮空加扫地放得下）`, r.lock);
   ok(!r.z.far && r.z.near && Math.abs(r.z.dy) < 1 && r.z.dx > 20, `错位：纵深超出判定（±20 + 身体厚度）打不到、偏 10 打得到，击退只沿横向（横移 ${r.z.dx}px、纵深变化 ${r.z.dy}）`, r.z);
-  ok(Math.abs(r.state.a - 0.85) < 0.02 && Math.abs(r.state.d - 0.9) < 0.02, `受击状态修正：浮空 ×${r.state.a}、倒地 ×${r.state.d}`, r.state);
+  ok(Math.abs(r.state.a - 0.85) < 0.02 && Math.abs(r.state.d - 1) < 0.02, `受击状态修正：浮空 ×${r.state.a}、倒地 ×${r.state.d}`, r.state);
   const S = r.sweep;
   ok(S && S.low && S.lowDmg > 0 && S.lowSt === 'air' && !S.high && S.tech && S.techSt === 'getup' && S.techInv && !S.techHit, `扫地：低段打得中并托起（${S && S.lowSt}），高段打空，受身蹲伏后无敌打不中`, S);
 }
@@ -251,6 +269,67 @@ if (parts.includes('buffer')) {
     if (a.skip) { ok(true, `${c}：没有合适的不可取消技能，跳过`); continue; }
     ok(a.got && !b.got, `${c}：${a.first}（${a.dur}s）结束前 0.2 秒按的 ${a.second} 接着放出，0.5 秒前按的作废（指令缓冲 0.3 秒，各职业同一套）`, L);
   }
+}
+
+if (parts.includes('edge')) {
+  const r = await ev(() => {
+    const out = {}, box = [0, 100, 34, 0, 125];
+    const fresh = (a = 'sword', ja = null) => { const { A, B } = __T.start(a, ja, 'gun'); __T.toFight(true); B.x = A.x + 60; B.y = A.y; B.face = -1; A.face = 1; A.crit = A.mcrit = 0; B.evade = 0; resetCmb(B); return { A, B }; };
+    const fall = B => { for (let i = 0; i < 400 && (B.z > 0.5 || B.st === 'air'); i++) __T.run(1); };
+    // 二段之后：普通托力接不住，强制弹地也不弹
+    { const { A, B } = fresh(); applyHit(A, B, { dmg: 0.01, launch: 600, sure: true }); __T.run(6); B.cmb.airDmg = B.hpMax * 0.31; B.z = 70; B.vz = -200;
+      applyHit(A, B, { dmg: 0.01, knock: 40, box, stun: 0.3, sure: true }); const v1 = Math.round(B.vz); B.hitstop = 0;
+      applyHit(A, B, { dmg: 0.01, spike: 380, bounce: 0.5, box, sure: true }); const b0 = B.cmb.bounce || 0; fall(B); out.lv2 = { v1, bounce: (B.cmb.bounce || 0) - b0, st: B.st };
+      // 起身后蓝条还在（第一次落地不到 3 秒）：照样挑不起来；满 3 秒蓝条清掉，期间新攒的平推条不跟着清
+      for (let i = 0; i < 400 && B.st !== 'idle'; i++) __T.run(1); __T.run(1); B.invul = 0; const t0 = B.cmb.landT;
+      out.wake = { since: +(game.t - t0).toFixed(2), lv: duelAirLv(B), drop: !!B._pvpDrop }; applyHit(A, B, { dmg: 0.01, launch: 520, box, stun: 0.3, sure: true }); out.wake.st = B.st;
+      applyHit(A, B, { dmg: 3, box, stun: 0.3, sure: true }); const s0 = B.cmb.standDmg; for (let i = 0; i < 400 && game.t - t0 < 3.1; i++) { if (B.st === 'hit') B.stun = 0.3; B.cmb.standT = game.t; __T.run(1); } out.wake.stand = [s0 > 0, B.cmb.standDmg === s0, B.cmb.airDmg]; }
+    // 落地那一帧就被扫起来：第一次落地照样记上，二次浮空照样结束
+    { const { A, B } = fresh(); applyHit(A, B, { dmg: 0.01, launch: 500, sure: true }); B.bounced = true; B._pvpSec = true; for (let i = 0; i < 300 && B.st === 'air'; i++) { B.z > 0 && B.vz < 0 && B.z + B.vz / 60 <= 0 && (game.__sw = 1); __T.run(1); if (B.st === 'down') break; }
+      applyHit(A, B, { dmg: 0.01, down: true, box, sure: true }); out.land = { landT: B.cmb.landT > 0, sec: !!B._pvpSec, st: B.st }; }
+    // 自己爬起来的时候按住跳：不能接着蹲
+    { const { A, B } = fresh(); A.reboundCd = 99; A.mp = 0; applyHit(B, A, { dmg: 0.01, launch: 300, sure: true }); const hold = A.control; let n = 0; for (let i = 0; i < 400 && A.st !== 'getup'; i++) __T.run(1);
+      const c0 = A.control; A.control = (e, dt) => { e.pad.hold('jump'); c0(e, dt); }; for (let i = 0; i < 120 && A.st === 'getup'; i++) { __T.run(1); n++; } A.control = hold; out.wakeHold = { n, st: A.st }; }
+    // 无敌中挂的冰冻没挂上：不算用掉一次免疫
+    { const { A, B } = fresh(); B.invul = 1; addStatus(B, 'freeze', 1, { src: A }); const a = !!(B.status && B.status.freeze); B.invul = 0; addStatus(B, 'freeze', 1, { src: A }); const b = !!(B.status && B.status.freeze); delete B.status.freeze; addStatus(B, 'freeze', 1, { src: A }); out.imm = { a, b, c: !!(B.status && B.status.freeze) }; }
+    // 扔出去（弧线投掷）：0.5 秒后能再抓；被打断放开的 1.5 秒
+    { const { A, B } = fresh(); A.doAct({ name: 'x', clip: 'idle', dur: 2 }); startGrab(A, B, {}); throwArc(A, B, {}); const t1 = B.grabProt; B.thrown = null; B.grabProt = 0; B.setState('idle'); B.z = 0; startGrab(A, B, {}); releaseHeld(B); out.grab = { throw: t1, release: B.grabProt }; }
+    // 跟随型召唤物：打两边伤害一样，单下不超过上限，算进保护条
+    { const one = side => { const { A, B } = fresh('mage', 'summoner'); const C = __T, o = side ? B : A, t = side ? A : B; t.evade = 0; t.dmgTaken = 1; o.dmgUp = 0;
+        const s = new Ent({ team: o.team, name: 's', model: o.model, clips: o.clips, x: t.x, y: t.y, w: 10, d: 10, h: 60 }); Object.assign(s, { summon: true, owner: o, atk: 2000, matk: 2000, crit: 0, mcrit: 0 });
+        const L = []; for (let k = 0; k < 2; k++) { const h0 = t.hp; applyHit(s, t, { dmg: 60, stun: 0.2, sure: true, noCounterBonus: true }, { type: 'phys' }); L.push(+((h0 - t.hp) / t.hpMax).toFixed(4)); t.hitstop = 0; } return { L, stand: +((t.cmb.standDmg || 0) / t.hpMax).toFixed(3), invul: t.invul }; };
+      out.sum = [one(0), one(1)]; }
+    // 命中回调里再补打一下：各算各的，不重复累计
+    { const { A, B } = fresh(); applyHit(A, B, { dmg: 0.01, launch: 600, sure: true }); __T.run(4); B.cmb.landed = true; B._pvpSec = true; const h0 = B.hp, s0 = B.cmb.secDmg || 0; applyHit(A, B, { dmg: 0.5, box, sure: true, onHit: (a, t) => applyHit(a, t, { dmg: 0.5, box, sure: true }) }); out.nest = { hp: h0 - B.hp, sec: (B.cmb.secDmg || 0) - s0 }; }
+    // 同一帧互相打中：都掉血，谁先谁后都一样；抓取对打击，抓取赢
+    { const hit = () => ({ name: 'c', clip: 'idle', dur: 0.5, hits: [{ t0: 0, t1: 0.2, box, dmg: 0.3, stun: 0.3, sure: true }] }), grab = () => ({ name: 'g', clip: 'idle', dur: 0.5, hits: [{ t0: 0, t1: 0.2, box, dmg: 0.01, grab: true }] });
+      const go = (ma, mb) => { const { A, B } = fresh(); A.evade = 0; B.x = A.x + 50; A.doAct(ma()); B.doAct(mb()); A.actT = B.actT = 0.05; resolveHits(); return { a: A.hp < A.hpMax, b: B.hp < B.hpMax, as: A.st, bs: B.st }; };
+      out.clash = go(hit, hit); out.clashGrab = [go(hit, grab), go(grab, hit)]; }
+    // 往身后摔（负击退）：不被“别冲到身后”那条推回身前
+    { const { A, B } = fresh(); B.x = A.x - 46; B.z = 30; B.setState('air'); applyHit(A, B, { dmg: 0.01, launch: 200, knock: -60, sure: true, throwHit: true }); out.back = Math.round(B.vx * A.face); }
+    // 感电把人电死：只结算一次
+    { const { A, B } = fresh(); let n = 0; B.onDeath = () => n++; B.hp = 5; B.status = { shock: { t: 3, dps: 0, tick: 1, hitDmg: 500, src: A } }; B._shockT = -9; applyHit(A, B, { dmg: 0.0001, sure: true }); out.shock = { n, dead: B.dead }; }
+    // 撞到人就停的突进：位移窗口结束后的余速也不穿身
+    { const { A, B } = fresh(); B.x = A.x + 150; A.doAct({ name: 'r', clip: 'idle', dur: 0.8, body: true, move: [[0, 0.12, 900]] }); for (let i = 0; i < 40; i++) __T.run(1); out.body = Math.round(B.x - A.x); }
+    // 联机主机：丢掉多余的“按住”帧时，确认的帧号是真处理过的那一帧
+    { const N = netDuel, bak = { inQ: N.inQ, inDone: N.inDone, inGot: N.inGot, qLow: N.qLow, qN: N.qN, lastHeld: N.lastHeld }; N.inQ = []; N.inDone = 0; N.inGot = 0; N.qLow = 9; N.qN = 29; N.onInput([[0, 16, 1], [8, 0, 2], [8, 0, 3], [0, 0, 4], [0, 0, 5]]); N.onInput([[1, 0, 3], ['x', 0, 'y'], null]); const P = new Pad(); N.feed({ pad: P }); out.net = { done: N.inDone, left: N.inQ.map(q => q[2]), bad: duelKitSafe({ cls: 'constructor' }), ok: duelKitSafe({ cls: 'sword', job: 'nope', bar: ['upslash', 'zzz', 5], name: 'a'.repeat(99) }) }; Object.assign(N, bak); }
+    return out;
+  });
+  ok(r.lv2.v1 <= -200 && r.lv2.bounce === 0 && r.lv2.st === 'down', `二段之后普通托力托不住（vz ${r.lv2.v1}），强制弹地也不弹`, r.lv2);
+  ok(r.wake.since < 3 && r.wake.lv >= 2 && r.wake.drop && r.wake.st === 'hit', `落地 ${r.wake.since} 秒站起来，蓝条还满着：挑不起来（${r.wake.st}）`, r.wake);
+  ok(r.wake.stand[0] && r.wake.stand[1] && r.wake.stand[2] === 0, '满 3 秒只清旧的蓝条，新攒的平推条不动', r.wake);
+  ok(r.land.landT && !r.land.sec, '落地同一帧被扫起来：第一次落地照样计时，二次浮空照样结束', r.land);
+  ok(r.wakeHold.n < 30 && r.wakeHold.st !== 'getup', `自己爬起来时按住跳：${r.wakeHold.n} 帧就站起来了，不能免费蹲`, r.wakeHold);
+  ok(!r.imm.a && r.imm.b && !r.imm.c, '无敌中没挂上的冰冻不算免疫；真挂上过的才算', r.imm);
+  ok(r.grab.throw === 0.5 && r.grab.release === 1.5, '弧线投掷 0.5 秒后能再抓，被打断放开 1.5 秒', r.grab);
+  ok(r.sum[0].L.every((v, i) => Math.abs(v - r.sum[1].L[i]) < 0.001 && v > 0 && v <= 0.0501) && r.sum.every(x => x.stand > 0), `召唤物打两边一样：${r.sum.map(x => x.L.join('/')).join(' vs ')}，单下不超过 5%，算平推条`, r.sum);
+  ok(r.nest.hp > 0 && Math.abs(r.nest.hp - r.nest.sec) <= 2, `命中里补打一下：扣血 ${r.nest.hp} = 紫条 ${r.nest.sec}`, r.nest);
+  ok(r.clash.a && r.clash.b, '同一帧互相打中：两边都掉血', r.clash);
+  ok(r.clashGrab[0].as === 'held' && r.clashGrab[1].bs === 'held', '同一帧抓取对打击：抓取优先，跟谁是主机无关', r.clashGrab);
+  ok(r.back < 0, `往身后摔：横向速度 ${r.back}，不被推回身前`, r.back);
+  ok(r.shock.n === 1 && r.shock.dead, '感电电死只结算一次', r.shock);
+  ok(r.body >= 24, `突进撞到人停在身前（还差 ${r.body} 像素），余速不穿身`, r.body);
+  ok(r.net.done === 1 && r.net.left.length === 3 && !r.net.bad && r.net.ok.job === null && r.net.ok.name.length === 24 && r.net.ok.bar[1] === null, `联机输入：丢帧追上时确认的是真处理过的第 ${r.net.done} 帧；坏数据挡掉`, r.net);
 }
 
 const errs = logs.filter(l => l.type === 'pageerror');

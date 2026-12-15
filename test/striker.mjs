@@ -57,13 +57,13 @@ if (MODES.includes('mech')) {
     reset(); castSkill(p, 'fs_sa'); run(50); p._psvT = 0; tickPassives(p, 0.3); o.saT = +(p.buffs.fs_sa ? p.buffs.fs_sa.t : 0).toFixed(1); o.saArmor = p.superArmor > 0;
     p.buffs.fs_sa.t = 10; const m = mob(70); castSkill(p, 'fs_elbow'); run(12); const t1 = p.buffs.fs_sa.t; canCancelInto(p, 'fs_pusher'); castSkill(p, 'fs_pusher'); run(20); o.saExt = +(p.buffs.fs_sa.t - t1).toFixed(2); o.saHit = m.hpMax - m.hp > 0;
     // 强拳：永久暴击伤害 + 硬直
-    reset(); castSkill(p, 'fs_power'); run(40); o.power = p.buffs.fs_power ? { crit: p.buffs.fs_power.critDmg, stagger: p.buffs.fs_power.stagger, perm: p.buffs.fs_power.t > 1e5 } : null;
+    reset(); castSkill(p, 'fs_power'); run(40); o.power = p.buffs.fs_power ? { crit: p.buffs.fs_power.critDmg, stunUp: p.buffs.fs_power.stunUp, perm: p.buffs.fs_power.t > 1e5 } : null;
     return o;
   });
   report('柔化肌肉：武术技能之间能中断并扣 1 次（5+Lv 次），BUFF 技能不能，次数用完不能，觉醒随时能切', S.toPusher && S.act === 'fs_pusher' && S.soft && S.n1 === S.n0 - 1 && S.max === 10 && !S.toPower && !S.zero && S.awk, S);
   report('柔化肌肉：定时恢复 1 次、烈火支配 +4 次、常驻增伤（HUD 显示次数）、普攻不扣次数', S.rec === 1 && S.maxFire === 14 && S.dmg > 0.09 && /^×\d+$/.test(S.lab || '') && S.basicNoCost, { per: S.per, rec: S.rec, maxFire: S.maxFire, dmg: S.dmg, lab: S.lab, basic: S.basicNoCost });
   report('霸体护甲：60 秒霸体，柔化施放的技能打中 +2 秒', S.saT > 55 && S.saArmor && S.saHit && Math.abs(S.saExt - 2) < 0.4, { t: S.saT, armor: S.saArmor, ext: S.saExt });
-  report('强拳：永久暴击伤害提高、硬直 130%', !!S.power && S.power.crit > 0.1 && S.power.stagger === 75 && S.power.perm, S.power);
+  report('强拳：永久暴击伤害提高、硬直 130%', !!S.power && S.power.crit > 0.1 && S.power.stunUp === 0.3 && S.power.perm, S.power);
 
   // 2) 冷却：拳套掌握 / 拳套武器 / 焚步；焚步后摇、双脚火焰、地面火
   const B = await page.evaluate(() => {

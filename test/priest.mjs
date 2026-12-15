@@ -257,7 +257,7 @@ if (MODES.includes('base')) {
     // namu：武器距离只有驱魔师在意（别的职业没意义）→ 基础普攻最后一击（唯一挥巨兵）的距离不随武器变；硬直：镰刀小、战斧大
     const reach = w => { inv.equip.weapon = w ? { key: 'x', slot: 'weapon', wtype: w, lvl: 1, rar: 0 } : null; recalcStats(p); T.run(16); return p.acts.atk4.hits[0].box[1]; };
     out.reach = { none: reach(null), cross: reach('cross'), rosary: reach('rosary'), totem: reach('totem'), scythe: reach('scythe'), battleaxe: reach('battleaxe') }; inv.equip.weapon = null; recalcStats(p);
-    const stun = w => { inv.equip.weapon = { key: 'x', slot: 'weapon', wtype: w, lvl: 1, rar: 0 }; recalcStats(p); T.run(16); return p.acts.atk4.hits[0].stun; };
+    const stun = w => { inv.equip.weapon = { key: 'x', slot: 'weapon', wtype: w, lvl: 1, rar: 0 }; recalcStats(p); T.run(16); const act0 = p.act; p.act = p.acts.atk4; const s = hitFeel(p, p.acts.atk4.hits[0], {}).stunX; p.act = act0; return s; };   // 武器的僵直倍率（WTYPE_HIT），不再写死在动作表里
     out.stun = { scythe: stun('scythe'), cross: stun('cross'), battleaxe: stun('battleaxe') }; inv.equip.weapon = null; recalcStats(p);
     out.exo = ['cross', 'rosary', 'scythe', 'battleaxe'].map(w => pFeelFor(w, 'exorcist').reach); out.crus = pFeelFor('scythe', 'crusader').reach;
     out.n = Object.keys(p.acts).filter(k => /^atk\d$/.test(k)).length;

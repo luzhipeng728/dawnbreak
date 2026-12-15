@@ -121,10 +121,12 @@ if (MODES.includes('feel')) {
   const R = await page.evaluate(() => {
     game.paused = true; const p = game.player, run = n => { for (let i = 0; i < n; i++) step(1 / 60); };
     const wear = key => { inv.equip.weapon = makeItem(key); recalcStats(p); run(20); };
+    const stunX = () => { const act0 = p.act; p.act = p.acts.atk1; const s = hitFeel(p, p.acts.atk1.hits[0], {}).stunX; p.act = act0; return s; };   // 武器给对方的僵直倍率
     const out = { res: p.res, str: classBase4('fighter', 1, null).str };
     wear('knuckle_1_0'); out.knuckle = { reach: p.acts.atk1.hits[0].box[1], aspd: +p.aspd.toFixed(2), cspd: +p.cspd.toFixed(2) };
-    wear('claw_1_0'); out.claw = { reach: p.acts.atk1.hits[0].box[1], stun: p.acts.atk1.hits[0].stun, aspd: +p.aspd.toFixed(2), cspd: +p.cspd.toFixed(2) };
+    wear('claw_1_0'); out.claw = { reach: p.acts.atk1.hits[0].box[1], stun: stunX(), aspd: +p.aspd.toFixed(2), cspd: +p.cspd.toFixed(2) };
     wear('tonfa_1_0'); const defT = p.def; wear('claw_1_0'); out.tonfaDef = +(defT / p.def).toFixed(3);
+    wear('gauntlet_1_0'); out.gStun = stunX(); wear('claw_1_0'); inv.equip.weapon = makeItem('claw_1_0'); out.clawCrit = WTYPES.claw.crit;
     // 臂铠：物理技能 MP / 冷却 ×1.2 / ×1.1，抓取技能不受影响；其他武器不变
     defSkill('_t_phys', { name: '物理', cls: 'fighter', lvReq: 1, mp: 100, cd: 10, type: 'phys', act: () => ({ name: 't', dur: 0.1, hits: [] }) });
     defSkill('_t_grab', { name: '抓取', cls: 'fighter', lvReq: 1, mp: 100, cd: 10, type: 'phys', grab: true, act: () => ({ name: 't', dur: 0.1, hits: [] }) });
@@ -140,7 +142,7 @@ if (MODES.includes('feel')) {
     return out;
   });
   report('光抗 +20 / 暗抗 -20、初始力量 7', R.res.light === 20 && R.res.dark === -20 && R.str === 7, { res: R.res, str: R.str });
-  report('武器手感：爪的判定更远、硬直更长；手套攻速 / 施放最快', R.claw.reach > R.knuckle.reach * 1.25 && R.claw.stun > 0.33 && Math.abs(R.knuckle.aspd - R.claw.aspd - 0.14) < 0.005 && Math.abs(R.knuckle.cspd - R.claw.cspd - 0.05) < 0.005, { knuckle: R.knuckle, claw: R.claw });
+  report('武器手感：爪的判定更远、斩击僵直短（学爪精通才变长）、附暴击 +3%；臂铠僵直最长；手套攻速 / 施放最快', R.claw.reach > R.knuckle.reach * 1.25 && R.claw.stun < 1 && R.gStun > 1.1 && R.clawCrit === 0.03 && Math.abs(R.knuckle.aspd - R.claw.aspd - 0.14) < 0.005 && Math.abs(R.knuckle.cspd - R.claw.cspd - 0.05) < 0.005, { knuckle: R.knuckle, claw: R.claw, gStun: R.gStun, clawCrit: R.clawCrit });
   report('东方棍附带物防 +5%', Math.abs(R.tonfaDef - 1.05) < 0.01, { ratio: R.tonfaDef });
   report('臂铠：物理技能 MP ×1.2 / 冷却 ×1.1，抓取不受影响；手套不变', R.gPhys.mp === 120 && Math.abs(R.gPhys.cd - 11) < 0.01 && R.gGrab.mp === 100 && Math.abs(R.gGrab.cd - 10) < 0.01 && R.kPhys.mp === 100 && Math.abs(R.kPhys.cd - 10) < 0.01, { g: R.gPhys, grab: R.gGrab, k: R.kPhys });
   report('拳套只有散打能装', !R.boxNone && !R.boxGrap && R.boxStr && R.tip === '散打', { none: R.boxNone, grappler: R.boxGrap, striker: R.boxStr, tip: R.tip });

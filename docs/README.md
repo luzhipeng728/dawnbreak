@@ -25,6 +25,8 @@
 | [`ANIMATION.md`](ANIMATION.md) | 现行 | 动作手感（跑动 / 攻击）的调整依据 |
 | [`JOB_VISUALS.md`](JOB_VISUALS.md) | 现行 | 转职外观：常驻外观与状态特效（运行时覆盖层） |
 | [`PVP.md`](PVP.md) | 现行 | 决斗场平衡：公正决斗、伤害修正、职业修正 |
+| [`PVP_HITSTUN.md`](PVP_HITSTUN.md) | 现行 | 平 A 与对敌僵直对照官方：原地平 A、武器停顿 / 僵直、狂战士、剑影 / 小魔女决斗数值、各职业实测秒数，标明官方数字 / 本作自定 |
+| [`PVP_COMBO_SOURCES.md`](PVP_COMBO_SOURCES.md) | 现行 | 决斗连招考据：官方 / 社区资料、和本作的差距、67 套连招回归用例（`test/data/pk_combos.json`）的来源 |
 | [`dnf_reference.md`](dnf_reference.md) | 参考 | DNF 玩法机制参考（只描述机制，名称与美术须原创） |
 | [`skills/`](skills) | 现行 | 每个职业 / 转职的官方技能规格（`<职业>.json` 供 `skillaudit --compare` 对比，`*_final.md` 为逐项对照） |
 | [`SKILLS_OFFICIAL_*.md`](SKILLS_OFFICIAL_common.md) · [`SKILL_ALIGN_FINAL.md`](SKILL_ALIGN_FINAL.md) | 过程记录 | 各职业技能对齐官方的调研与要求（common / sword / gun / mage / fighter / priest） |
@@ -50,6 +52,7 @@
 |---|---|---|
 | [`CONTENT_GUIDE.md`](CONTENT_GUIDE.md) | 现行 | 新增城镇、场景、NPC、地下城门 |
 | [`REGION_PIPELINE.md`](REGION_PIPELINE.md) | 现行 | 区域生产线：写 spec → 跑美术命令 → 跑测试 → 审图 |
+| [`MONSTER_TRAITS.md`](MONSTER_TRAITS.md) | 现行 | 小怪与地图特色：每种怪的招牌招式 / 特性、每张图的房间规则，标明有来源 / 原创；数据 [`data/monster_traits.json`](data/monster_traits.json) 生成游戏用的 `identity.js` |
 | [`BOSS_SPEC.md`](BOSS_SPEC.md) | 现行 | 领主 spec 写法与原语速查 |
 | [`BOSS_PLAN.md`](BOSS_PLAN.md) · [`boss_inventory.json`](boss_inventory.json) | 过程记录 | 领主差异化规划与盘点数据（`tools/boss_inventory.mjs` 生成） |
 | [`RAID_PLAN.md`](RAID_PLAN.md) | 过程记录 | 团本规划（文件内标明了已接入与待实现的部分） |

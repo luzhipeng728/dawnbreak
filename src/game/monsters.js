@@ -110,6 +110,7 @@ function monsterAI(m, dt) {
 // 胆小哥布林（原作机制）：进房时等级很高、只会逃跑；场上每死一只别的怪它就掉 1 级（血量防御随之下降），经验仍按进房时的等级结算
 function cowardAI(m, dt, dx, spd) {
   const R = game.room;
+  if (m.def_.mtSteal && m.free && (m.stealCd = (m.stealCd ?? 2) - dt) <= 0 && !m.mtBag && Math.abs(dx) < 56 && Math.abs(game.player.y - m.y) < 18) { m.stealCd = rnd(6, 9); m.face = dx >= 0 ? 1 : -1; msStart(m, m.def_.mtSteal); return; }   // 被追上 / 擦肩而过时顺手偷一把就跑
   if (m.think <= 0 || Math.abs(m.goalX - m.x) < 10) {
     m.think = rnd(0.5, 1);
     const away = -Math.sign(dx || 1), wall = away > 0 ? R.x1 - m.x : m.x - R.x0;

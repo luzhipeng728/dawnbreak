@@ -14,6 +14,7 @@ coop.stats.mechEv = 0; coop.stats.mechHurt = {};
 // 主机：发机制事件（先把排队的生成信息发出去：机制刷的水晶 / 暗影 / 搭档要先于机制事件到）
 msNet = (m, st, ev, d) => {
   if (coop.role !== 'host' || coop.state !== 'play' || game.dungeon !== coop.dg) return;
+  if (ev === 'room') { coop.flushSpawns(); coop.send({ k: 'mech', e: 'room', d }); coop.stats.mechEv++; return; }   // 地图规则（game/room_rules.js rrNet）：不挂在某只怪身上
   if (ev === 'hook') {   // 领主钩子（REGION_HOOKS）的一次性事件：目标换成玩家编号（主机本人 = 主机的编号，队员那边是主机的影子）
     const { tgE, ...o } = d || {}; if (tgE) o.tg = tgE.uid || coop.me();
     coop.flushSpawns(); coop.send({ k: 'mech', id: m.nid, e: 'hook', d: o }); coop.stats.mechEv++; return;
@@ -60,6 +61,8 @@ function coopMechTag(g, id) {
 }
 function coopMechRecv(d) {
   if (d.e === 'all') { coopMechClear(); for (const o of d.l || []) coopMechRecv(o); return; }
+  if ((d.e === 'room' || d.e === 'hook') && coop.dg && coop.dg.transition) { const Q = coop.mechWait ??= []; if (Q.length < 80) Q.push(d); return; }   // 还在换房间：傀儡没建好，进房后再放
+  if (d.e === 'room') { const D = d.d || {}, fn = MS_MIRROR[D.h]; if (fn) fn(null, D); return; }
   if (d.e === 'hook') {
     const m = coop.puppets.get(d.id), D = d.d || {}, H = m && m.def_ && m.def_.hook && REGION_HOOKS[m.def_.hook], fn = (H && H.mirror && H.mirror[D.h]) || MS_MIRROR[D.h]; if (!fn || !m || m.dead) return;
     const tgE = D.tg === coop.me() ? game.player : coop.mates.get(D.tg) || game.player, n0 = groundFx.length, s0 = msNetSrc; msNetSrc = 'hook:' + D.h;
@@ -118,7 +121,10 @@ coop.onKill = function (d) {
   if (X) { const n0 = groundFx.length; msExplodeAt(m0, m0.x, m0.y, X, null); for (let i = n0; i < groundFx.length; i++) coopMechTag(groundFx[i], 'explode'); }
 };
 const _cmRoom = coop.onRoom;
-coop.onRoom = function (d) { const r0 = this.dg && this.dg.room; _cmRoom.call(this, d); if (this.dg && this.dg.transition && this.dg.room === r0) coopMechClear(); };
+coop.onRoom = function (d) {
+  const r0 = this.dg && this.dg.room, ae0 = this.afterEnter; _cmRoom.call(this, d); if (this.dg && this.dg.transition && this.dg.room === r0) coopMechClear();
+  if (this.afterEnter && this.afterEnter !== ae0) { const ae = this.afterEnter; this.mechWait = []; this.afterEnter = () => { ae(); const Q = this.mechWait || []; this.mechWait = []; for (const e of Q) { try { coopMechRecv(e); } catch (err) { console.error('领主机制同步出错', err); } } }; }
+};
 const _cmClean = coop.cleanup;
 coop.cleanup = function () { coopMechClear(); return _cmClean.apply(this, arguments); };
 // 主机：出场就带的机制（破招槽、狂暴计时……）在编号之前就启动了，登记编号后补发
@@ -148,7 +154,7 @@ COOP_HIT_KEYS.push('mel', 'grb');
 const _cmLocal = coop.localHit;
 coop.localHit = function (t, a, dmg, crit, h) {
   const n = this.hitQ.length, r = _cmLocal.call(this, t, a, dmg, crit, h), q = this.hitQ[this.hitQ.length - 1];
-  if (this.hitQ.length > n && q && q.h && h) { if (h.box) q.h.mel = 1; if (h.grab) q.h.grb = 1; }
+  if (this.hitQ.length > n && q && q.h && h) { if (h.box) q.h.mel = 1; if (h.grab) q.h.grb = 1; const el = h.elem || (a && a.act && a.act.elem); if (typeof el === 'string' && ELEM_COL[el]) q.h.elem = el; }
   return r;
 };
 const _cmPuppet2 = coop.makePuppet;

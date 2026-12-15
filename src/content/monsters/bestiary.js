@@ -38,18 +38,20 @@ const BEAST_CLIPS = { ...GOB_CLIPS,
      bind    束缚：不能移动，但还能攻击（领主改为减速）
      taunt   挑衅：怪物的攻击目标强制切到施加者 src
      confuse 混乱：怪物乱走、不出招；玩家方向键反转（player.js 读 statusConfused(e)）
+     silence 沉默：不能放技能（普攻、走位照常；小怪的沉默光环）
      hold    强制硬直（格斗家组 B0-E，官方 Hold）：无视霸体直接打断、原地硬直 dur 秒；领主时长 ×0.3（抓轰炮 / 罗网 / 念之战矛 / 折颈等）
    免疫：t.statusImmune = { kind: true }；受击前钩子返回 noStatus 时，同一帧内不附加任何状态 */
 const STATUS_COL = { burn: '#ff7a2a', poison: '#b05aff', bleed: '#e02a2a', freeze: '#8ae0ff', stun: '#ffe070', slow: '#6ab0ff', blind: '#202030',
-  shock: '#fff38a', curse: '#9a4ad0', sleep: '#a8b0ff', root: '#d0a060', bind: '#7aa05a', taunt: '#ff5a3a', confuse: '#ff8ae0', hold: '#ffb04a' };
+  shock: '#fff38a', curse: '#9a4ad0', sleep: '#a8b0ff', root: '#d0a060', bind: '#7aa05a', taunt: '#ff5a3a', confuse: '#ff8ae0', hold: '#ffb04a', silence: '#c080ff' };
 const STATUS_NAME = { burn: '灼烧', poison: '中毒', bleed: '出血', freeze: '冰冻', stun: '眩晕', slow: '减速', blind: '失明',
-  shock: '感电', curse: '诅咒', sleep: '睡眠', root: '定身', bind: '束缚', taunt: '挑衅', confuse: '混乱', hold: '强制硬直' };
+  shock: '感电', curse: '诅咒', sleep: '睡眠', root: '定身', bind: '束缚', taunt: '挑衅', confuse: '混乱', hold: '强制硬直', silence: '沉默' };
 const STATUS_HARD = { stun: 1, freeze: 1, sleep: 1, root: 1, hold: 1 };   // 硬控：不能行动（进入 hit 状态）
 function addStatus(t, kind, dur, o = {}) {
-  if (t.dead || t.invul > 0 || t.remove) return;
+  if (t.dead || t.invul > 0 && t.hitProtT !== game.t || t.remove) return;   // 这一帧刚挨打给的 0.2 秒保护不挡同一下带的异常（hitProtT，game.js onPlayerHurt）
   if (t.statusImmune && t.statusImmune[kind]) return;
   if (t._noStatusT === game.t && !o.force) return;   // 受击前钩子 noStatus：这一帧不附加状态
   if ((kind === 'root' || kind === 'bind') && t.boss && !o.force) kind = 'slow';   // 领主：定身 / 束缚改为减速
+  if (STATUS_HARD[kind] && t.team === 'p' && !game.pvp && !o.force && o.src && o.src.team === 'e') { if (t.ccFreeT > game.t) return; t.ccFreeT = game.t + dur + 1.5; }   // 怪的硬控不能一个接一个：解除后 1.5 秒内不再吃（领主机制用 force 的照常）
   const sa = t.superArmor > 0 || (t.act && t.act.superArmor), hard = !!STATUS_HARD[kind], hold = kind === 'hold';
   if (hold ? t.boss : hard && (t.boss || sa) && !o.force) dur *= 0.3;   // 强制硬直：霸体照样打断，只有领主缩短
   t.status = t.status || {};
@@ -118,6 +120,7 @@ function drawStatus(c, t) {
   if (S.curse) { c.fillStyle = 'rgba(120,40,170,.55)'; for (let i = 0; i < 3; i++) { const a = game.t * 2 + i * TAU / 3; c.beginPath(); c.arc(X + Math.cos(a) * 11, top + 4 + Math.sin(a) * 3, 2.5, 0, TAU); c.fill(); } }
   if (S.root || S.bind) { c.strokeStyle = S.root ? 'rgba(210,160,90,.8)' : 'rgba(122,160,90,.8)'; c.lineWidth = 2; const Y0 = sy(t.y, 0); for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(X + i * 8, Y0); c.quadraticCurveTo(X + i * 12, Y0 - 12, X + i * 4, Y0 - 22); c.stroke(); } }
   if (S.hold) { c.strokeStyle = STATUS_COL.hold; c.lineWidth = 1.5; c.globalAlpha = 0.6 + 0.4 * Math.sin(game.t * 12); c.beginPath(); c.ellipse(X, top + 4, 12, 4, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; }
+  if (S.silence) { c.save(); c.strokeStyle = STATUS_COL.silence; c.lineWidth = 2.5; c.beginPath(); c.arc(X, top - 2, 7, 0, TAU); c.moveTo(X - 5, top + 3); c.lineTo(X + 5, top - 7); c.stroke(); c.restore(); }
   if (S.taunt) { c.fillStyle = '#ff5a3a'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillText('!', X, top - 6 + Math.sin(game.t * 10) * 2); }
   if (S.confuse) { c.fillStyle = '#ff8ae0'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; for (let i = 0; i < 2; i++) { const a = game.t * 4 + i * Math.PI; c.fillText('?', X + Math.cos(a) * 10, top + Math.sin(a) * 3); } }
 }

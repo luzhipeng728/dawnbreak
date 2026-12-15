@@ -82,7 +82,7 @@ export async function regionMonsterTest({ name, normal, boss, dungeons, scenes, 
     await page.screenshot({ path: `${out}/${kind}.png` });
     const r = await page.evaluate(() => {
       const m = __m, acts = __acts.filter(a => a.kind === m.kind);
-      const sprite = !!(m.model && m.model.constructor && m.model.constructor.name === 'SpriteModel');
+      const M0 = m.msDisg ? m.msDisg.model : m.model, sprite = !!(M0 && M0.constructor && M0.constructor.name === 'SpriteModel');   // 伪装中的小怪（石像 / 箱子）看它本来的模型
       const used = [...new Set(acts.map(a => a.i))].sort();
       const p = __G.player; m.invul = 0; if (m.act && m.act.name === 'statue') m.endAct();
       m.hp = 1; applyHit(p, m, { dmg: 50, knock: 50, stun: 0.2, hs: 0.02, sure: true }, { proj: true });

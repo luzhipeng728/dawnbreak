@@ -52,7 +52,7 @@ for (const g of gates) {
   await wait(1200);
   const r = await page.evaluate(() => {
     const D = game.dungeon.def, mons = ents.filter(e => e.team === 'e');
-    return { art: !!game.room.art, theme: game.room.theme, mons: mons.length, spr: mons.filter(m => m.model.constructor.name === 'SpriteModel').length };
+    return { art: !!game.room.art, theme: game.room.theme, mons: mons.length, spr: mons.filter(m => m.def_.msObj || (m.msDisg ? m.msDisg.model : m.model).constructor.name === 'SpriteModel').length };
   });
   ok(r.art && r.theme.startsWith('sky'), `${g.id}：手绘背景 ${r.theme}`);
   ok(r.mons > 0 && r.spr === r.mons, `${g.id}：怪物 ${r.mons} 只，逐帧精灵 ${r.spr} 只`);

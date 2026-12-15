@@ -104,7 +104,7 @@ class Dungeon {
     game.dungeon = this; game.scene = 'dungeon';
     ents.length = 0; projs.length = 0; drops.length = 0; fxList.length = 0; numList.length = 0; groundFx.length = 0;
     game.paused = false; game.timers.length = 0; game.slowmo = false; save.daily();
-    const p = game.player; p.hp = p.hpMax; p.mp = p.mpMax; p.cool = {}; p.buffs = {}; p.status = {}; p.dead = false; p.setState('idle'); p.act = null;
+    const p = game.player; p.hp = p.hpMax; p.mp = p.mpMax; p.cool = {}; p.buffs = {}; p.status = {}; p.dead = false; p.setState('idle'); p.act = null; clearCombatCarry(p);
     ents.push(p);
     this.enter(this.layout.start, null);
     music.play(this.def.bgm || 'dungeon');
@@ -132,7 +132,7 @@ class Dungeon {
     const carry = p.st === 'act' && actKeepsRoom(p);
     p.x = px; p.y = py; p.z = carry ? p.z : 0; p.vx = p.vy = p.vz = 0; p.face = fromDir === 'right' ? -1 : 1;
     if (carry) { const a = p.act; if (a.onRoom) a.onRoom(p); if (a.charge && a.charge.onRoom) a.charge.onRoom(p); } else { if (p.act) p.endAct(); p.setState('idle'); }
-    p.juggle = 0; p.downHits = 0; p.bounced = false; p.stun = 0; p.drawFlip = false;
+    p.juggle = 0; p.downHits = 0; p.bounced = false; p.stun = 0; p.drawFlip = false; p._cmdQ = null;
     cam.x = clamp(p.x - WW / 2, 0, W - WW);
     this.startRoomRule(room, W, first);
     if (room.type === 'boss' && this.def.bossProps) bossPropsFx(this.def.bossProps, W);
@@ -147,14 +147,16 @@ class Dungeon {
     const R = mulberry(((room.seed || 1) ^ 0x9e3779b9) >>> 0);
     this.roomRule = { ...P, W, t: 0, next: P.first ?? 2.5, rng: R,
       source: { name: `环境·${P.label || P.id}`, team: 'e', face: 1, fighter: false, atk: Math.max(80, Math.round((game.player && game.player.atk || 100) * 0.35)), def: 0, lvl: game.lvl || 1, hp: 1, hpMax: 1 } };
-    if (first && P.label) toastMsg(`${P.label}：${P.counter || '注意预警'}`, P.col || '#ffe070');
+    if (P.kind) rrStart(this, this.roomRule, room, first);   // 每张图自己的玩法（game/room_rules.js）
+    if (first && P.label && this.ruleTold !== P.label) { this.ruleTold = P.label; toastMsg(`${P.label}：${this.roomRule.counter || '注意预警'}`, P.col || '#ffe070'); }
   }
   updateRoomRule(dt) {
     const P = this.roomRule;
     if (!P || !this.room || this.room.cleared || this.transition || this.state !== 'play') return;
-    P.t += dt; P.next -= dt; if (P.next > 0) return; P.next = P.every;
     const e = P.source, L = [];
     e.atk = Math.max(80, Math.round((game.player && game.player.atk || 100) * 0.35));
+    P.t += dt; if (P.kind) { const K = ROOM_RULES[P.kind]; if (K.update) K.update(this, P, dt); return; }
+    P.next -= dt; if (P.next > 0) return; P.next = P.every;
     for (let i = 0; i < (P.n || 1); i++) L.push([Math.round(clamp(70 + P.rng() * Math.max(1, P.W - 140), 70, P.W - 70)), Math.round(12 + P.rng() * (DEPTH - 24))]);
     for (const [x, y] of L) telegraph({ x, y, r: P.r, dur: P.windup, jump: !!P.jump, col: P.col, fire: g => {
       if (!this.roomRule || this.roomRule !== P || this.room.cleared) return;
@@ -169,8 +171,10 @@ class Dungeon {
     const lv = def.lvl[0] + Math.floor(R() * (def.lvl[1] - def.lvl[0] + 1));
     const o = { lvl: lv, mul: D.hp * this.hpMul, atkMul: D.atk, expMul: D.exp };
     const RS = room.spec || {}, pool = RS.mobs || def.mobs;   // 固定房间（genFixedLayout）可以单独写这个房间的小怪池 / 数量 / 准备房
-    const pick = () => dungeonMob(pool, R);
-    const count = RS.prep ? 0 : RS.n ?? (room.type === 'start' ? 3 + Math.floor(R() * 2) : room.type === 'boss' ? def.bossAdds || 2 : room.type === 'elite' && RS.elite ? 0 : 4 + Math.floor(R() * 4));
+    const pick = () => dungeonMob(pool, R), RK = this.roomRule && ROOM_RULES[this.roomRule.kind];
+    this.rrO = o; this.rrPool = pool;   // 地图规则刷援军 / 伏击用同样的等级和怪表
+    let count = RS.prep ? 0 : RS.n ?? (room.type === 'start' ? 3 + Math.floor(R() * 2) : room.type === 'boss' ? def.bossAdds ?? 2 : room.type === 'elite' && RS.elite ? 0 : 4 + Math.floor(R() * 4));
+    if (RK && RK.mobK && count > 2) count = Math.max(2, Math.round(count * RK.mobK));   // 规则自己还会刷怪：开场少放几只
     for (let i = 0; i < count; i++) { const kind = pick(); if (kind) spawnMonster(kind, 380 + R() * (W - 480), 20 + R() * (DEPTH - 40), o); }
     if (room.type === 'elite') {
       const em = spawnMonster(RS.elite || def.elite || pick(), W * 0.6, DEPTH / 2, { ...o, elite: true, lvl: lv + 1 });
@@ -185,6 +189,7 @@ class Dungeon {
     }
     // 第二波（大房间）
     this.waves = room.type === 'normal' && W > 1500 && !RS.prep ? [{ n: 3 + Math.floor(R() * 2), o, pool }] : [];
+    if (RK && RK.spawned && !RS.prep) RK.spawned(this, this.roomRule, o, pool);
   }
   update(dt) {
     this.t += dt;
@@ -204,9 +209,9 @@ class Dungeon {
     if (game.combo >= 5 && game.combo > this.lastComboCounted) this.pendingCombo = game.combo;
     if (game.combo === 0 && this.pendingCombo) { this.combos5++; this.pendingCombo = 0; }
     this.lastComboCounted = game.combo;
-    const alive = ents.filter(e => e.team === 'e' && !e.dead).length;
-    if (!this.guest && !this.room.cleared && alive === 0) {
-      if (this.waves && this.waves.length) { const w = this.waves.shift(); for (let i = 0; i < w.n; i++) { const kind = dungeonMob(w.pool || this.room.spec?.mobs || this.def.mobs); if (kind) spawnMonster(kind, cam.x + rnd(80, WW - 80), rnd(20, DEPTH - 20), { ...w.o, drop: true }); } }
+    const alive = ents.filter(e => e.team === 'e' && !e.dead && !rrProp(e)).length;
+    if (!this.guest && !this.room.cleared && alive === 0 && !rrHolding(this)) {
+      if (this.waves && this.waves.length) this.nextWave();
       else if (this.room.type !== 'boss') { this.room.cleared = true; this.onCleared(false); }
     }
     // 门
@@ -220,6 +225,12 @@ class Dungeon {
       }
     }
   }
+  nextWave() {
+    const w = this.waves.shift();
+    for (let i = 0; i < w.n; i++) { const kind = dungeonMob(w.pool || this.room.spec?.mobs || this.def.mobs); if (kind) spawnMonster(kind, cam.x + rnd(80, WW - 80), rnd(20, DEPTH - 20), { ...w.o, elite: !i && !!w.o.rrElite, drop: true }); }
+  }
+  // 地图规则画在怪物上面的那一层（黑暗、阵风、影子……），伤害数字下面
+  drawRule(c) { const P = this.roomRule, K = P && !this.room.cleared && ROOM_RULES[P.kind]; if (K && K.over) K.over(c, P); }
   go(dir) {
     const next = this.room.doors[dir]; if (!next) return;
     if (!next.visited && save.data.fatigue <= 0) { toastMsg('疲劳值不足，无法进入新的房间', '#ff6a6a'); return; }
@@ -227,11 +238,13 @@ class Dungeon {
     this.transition = { phase: 'out', t: 0, room: next, from: OPP[dir] }; sfx.door();
   }
   onCleared(silent) {
-    this.doorsOpen = true;
+    this.doorsOpen = true; rrCleanup(this);
     if (!silent) { sfx.clear(); for (const d of drops) if (d.kind === 'gold') d.t = Math.max(d.t, 0.8); game.autoLoot = true; game.after(1.5, () => { game.autoLoot = false; }); }
   }
-  onHit(t, dmg, counter, back) { if (t.st === 'air' || t.z > 4) this.aerial++; if (counter) this.counter++; if (back) this.back++; game.lastTarget = t; game.lastTargetT = game.t; }
+  onHit(t, dmg, counter, back) { rrStruck(t); if (t.st === 'air' || t.z > 4) this.aerial++; if (counter) this.counter++; if (back) this.back++; game.lastTarget = t; game.lastTargetT = game.t; }
   onKill(t, a) {
+    if (rrProp(t)) return;   // 掩体、灯台这类摆设不算击杀
+    rrDied(t); if (t.mtKid || t.msOver || t.def_ && t.def_.mtObj) return;   // 分裂 / 召来的帮手、残骸图腾：不算击杀（评分、任务、掉落都不给）
     this.kills++;
     const left = t.boss && !t.abyssLord ? this.bossLeft(t) : [];   // 多领主同场（duo / gauntlet，game/mon_skills.js）：还有别的领主活着 = 只倒下一个，不结算
     bus.emit('kill', { kind: t.kind, lvl: t.lvl, boss: !!t.boss, elite: !!t.elite, dungeon: this.def.id, x: t.x, y: t.y });
@@ -255,7 +268,7 @@ class Dungeon {
     // 击杀领主：慢动作 + 白闪，其余怪物一并消灭
     game.slowmo = true; cam.flash = 0.25; cam.flashCol = '#fff'; cam.shake = 10; sfx.boom(1.3); fxBurst(b.x, b.y, b.z + 60, 360); fxShock(b.x, b.y, 220, '#ffe070');
     game.after(1.4, () => { game.slowmo = false; });
-    for (const e of ents) if (e.team === 'e' && !e.dead) { e.hp = 0; killEnt(e, game.player, {}); }
+    this.sweeping = true; for (const e of ents) if (e.team === 'e' && !e.dead) { e.hp = 0; killEnt(e, game.player, {}); } this.sweeping = false;
     // 领主常常是被投射物打死的（此时正处在 updateProjs 的遍历中），清理敌方投射物要推到下一帧，否则会删乱遍历中的数组
     game.after(0, () => { for (let i = projs.length - 1; i >= 0; i--) if (projs[i].team !== 'p') projs.splice(i, 1); });
     groundFx.length = 0; const p = game.player; p.status = {}; p.invul = Math.max(p.invul, 4);
@@ -325,6 +338,7 @@ class Dungeon {
     c.fillStyle = 'rgba(8,6,10,.72)'; c.fillRect(x0 - 12, y0 - 52, L.cols * cs + 24, L.rows * cs + 64);
     uiText(this.def.name, 1880, y0 - 26, { size: 22, align: 'right', color: '#ffe8a8', sw: 4 });
     uiText(this.D.name, x0 - 4, y0 - 26, { size: 18, color: this.D.col, sw: 4 });
+    { const P = this.roomRule, K = P && !this.room.cleared && ROOM_RULES[P.kind], s = K && K.hud && K.hud(P); if (s) uiText(s, 1880, y0 + L.rows * cs + 44, { size: 20, align: 'right', color: '#ffe8a8', sw: 4 }); }
     for (const r of L.rooms) {
       const x = x0 + r.gx * cs, y = y0 + r.gy * cs;
       for (const d of ['right', 'down']) if (r.doors[d]) { c.fillStyle = r.visited || r.doors[d].visited ? '#c8b080' : '#4a4038'; if (d === 'right') c.fillRect(x + cs - 6, y + cs / 2 - 2, 12, 4); else c.fillRect(x + cs / 2 - 2, y + cs - 6, 4, 12); }

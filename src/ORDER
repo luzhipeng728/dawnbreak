@@ -155,6 +155,9 @@ game/raid_anton.js
 game/mon_skills.js
 # 领主差异化 P0（docs/BOSS_SPEC.md）：技能库第二批（leap cone lanes mark plant pool pull、冲刺变体）+ 特性钩子；要在 region.js 前面（样品怪 msLab 放全部技能）
 game/mon_skills_ext.js
+# 小怪特色原语 + 地图特色规则（docs/MONSTER_TRAITS.md）：要在 region.js 前面（样品怪 msLab 放全部技能）；数据 content/monsters/identity.js 在所有区域之后
+game/mon_traits.js
+game/room_rules.js
 # 团本领主机制运行时：BOSS_MECHS.raidScript，把 raid_mech 的事件翻译成物件 / 地面标记 / 挨打 / 状态（用到 msObjDef，要在 mon_skills_ext 后面）
 game/raid_mech_rt.js
 # 奥兹玛专属谜题（次元之门，往 RAID_MECH.PUZ 登记，docs/RAID_OZMA.md §6）
@@ -185,6 +188,8 @@ content/raids/siroco_raid.js
 content/raids/anton_raid.js
 # 装备深化：深渊派对（深渊地下城、深渊柱与两轮派对、额外掉落、资格 / 每日任务、NPC 功能入口）；要在 ui/worldmap.js 的内容校验之前
 content/abyss.js
+# 小怪 / 地图特色数据（tools/gen_identity.mjs 生成）：改 MON / DUNGEONS，要在所有区域、团本、深渊之后
+content/monsters/identity.js
 content/music_bosses.js
 content/items/gear60_apply.js
 # 31~60 区域的每日 / 支线 / 区域制霸链 + 里程碑（defineRegionQuests，game/region.js）：要在 content/abyss.js 后面（用到深渊地下城和资格任务）

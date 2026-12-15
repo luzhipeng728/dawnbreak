@@ -54,7 +54,7 @@ function skyPetrify(t, dur, src) {
 function skyLineHit(e, x0, x1, y, hw, h, o = {}) {
   const a = Math.min(x0, x1), b = Math.max(x0, x1);
   for (const t of ents) {
-    if (t.team === e.team || t.team === 'n' || t.dead || t.invul > 0 || t.remove) continue;
+    if (t.team === e.team && !rival(e, t) || t.team === 'n' || t.dead || t.invul > 0 || t.remove) continue;
     if (t.x + t.w < a || t.x - t.w > b || Math.abs(t.y - y) > hw + 4 || t.z > (o.zMax ?? 50)) continue;
     applyHit(e, t, { ...h, box: null }, { proj: true, src: { x: t.x - e.face * 10, y, z: 0, face: e.face } });
     if (o.status) addStatus(t, o.status, o.sdur || 2, { src: e });

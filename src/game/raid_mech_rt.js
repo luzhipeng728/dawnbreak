@@ -113,7 +113,7 @@ function rmTether(st) {
   return null;
 }
 const gdistXY = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / GR);
-function rmRaidMode() { return typeof raidNet !== 'undefined' && raidNet.S && raidNet.S.graph === 'guide' ? 'guide' : 'normal'; }
+function rmRaidMode() { const D = game.dungeon; return D && (D.storySolo || D.raid && D.raid.scale && D.raid.scale.guide) ? 'guide' : 'normal'; }   // storySolo：一个人为了主线进团本图（regions/ozma.js）
 
 defineBossMech('raidScript', { defaults: {},
   start(m, st, p) {
@@ -242,7 +242,8 @@ function rmApply(m, st, out) {
       case 'break': st.brk = o.dur; m.msMul.raidBreak = o.mul; if (m.act) m.endAct(); m.superArmor = 0; m.setState('hit'); msGroggyFx(m); break;
       case 'unbreak': st.brk = 0; delete m.msMul.raidBreak; msSay(m, '虚弱结束', '#ffd8a0', 12); break;
       case 'wipe': cam.flash = 0.35; cam.flashCol = '#ff4a4a'; cam.shake = Math.max(cam.shake, 14); sfx.boom(1.4); rmWipeAll(m, o.frac, o.down); toastMsg('没能解开——灭团攻击！', '#ff6a6a'); msNetEv(m, st, 'wipe', {}); break;
-      case 'hurt': rmHurtWho(m, o.who, o.frac * msPunishK(), o.down); break;
+      case 'hurt': if (game.dungeon && game.dungeon.storySolo && out.some(x => x.k === 'wipe')) break;   // 单人剧情：同一次失败只挨灭团那一下，不重复扣
+        rmHurtWho(m, o.who, o.frac * msPunishK(), o.down); break;
       case 'status': if (o.who === 'me') rmStatusOn(st, o.id, o); else if (rmEnt(o.who)) msNetEv(m, st, 'stOn', { w: o.who, id: o.id, n: o.n, dur: o.dur }); break;
       case 'unstatus': if (o.who === 'me') { RAID_MECH.stDel(st.ps, o.id); rmStatusOff(st, o.id); } else if (rmEnt(o.who)) msNetEv(m, st, 'stOff', { w: o.who, id: o.id }); break;
       case 'tp': if (o.who !== 'me') { if (rmEnt(o.who)) msNetEv(m, st, 'tp', { w: o.who, x: Math.round(o.x), y: Math.round(o.y) }); } else if (P) { if (P.act) P.endAct(); P.x = clamp(o.x, 30, msRoomW() - 30); P.y = clamp(o.y, 0, DEPTH); P.vx = P.vy = 0; fxBurst(P.x, P.y, 30, 120, '#7affd0'); } break;

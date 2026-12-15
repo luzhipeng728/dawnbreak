@@ -119,7 +119,7 @@ function ancCircleDraw(c, R) {
 }
 // 公共：戮蛊幼虫互相吞噬 —— 两只贴在一起 1.6 秒，一只吃掉另一只；吃满两只长成戮蛊成虫
 function ancLarvaDevour(dt, skip) {
-  const L = ents.filter(e => e.kind === 'larva' && ancAlive(e) && !e.ancFeed && !(skip && skip(e)));
+  const L = ents.filter(e => e.kind === 'larva' && !e.mtKid && ancAlive(e) && !e.ancFeed && !(skip && skip(e)));
   for (const a of L) {
     if (!ancAlive(a)) continue;
     let near = null, nd = 36;

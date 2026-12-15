@@ -72,13 +72,14 @@ siroco: { ...怪物字段, tier: 'raid', hook: 'siroco',
 
 **场景 / NPC**：和 `defineScene` / `defineNpc` 一样；区域地图（`kind: 'field'`）的门按 `dungeons[*].gate.x` 自动摆。NPC 立绘固定是 `world/npc_<id>`，`look` 是给美术的描述。
 
-**主线** `story: { chapter, prefix, pre, npc, scene, steps }`，每一步 `t`：`arrive`（`scene`）| `talk`（`with`, `lines`）| `clear`（`dungeon`, `diff`）| `boss` / `raid`（`dungeon`，可带 `collect: { key, item, icon, desc }`）| `handin`。都可以写 `name desc talk lvl npc to reward: { exp, gold, items, coins }`。任务 id 自动是 `<prefix>01…`，前后串成一条链。
+**主线** `story: { chapter, prefix, pre, npc, scene, steps }`，每一步 `t`：`arrive`（`scene`）| `talk`（`with`, `lines`）| `clear`（`dungeon`, `diff`）| `boss` / `raid`（`dungeon`，可带 `collect: { key, item, icon, desc }`）| `handin`。都可以写 `name desc talk lvl npc to reward: { exp, gold, items, coins }`。任务 id 自动是 `<prefix>01…`，前后串成一条链。台词前缀：`我：` = 玩家说的（NPC 立绘变暗），`@npcId：` = 另一个 NPC 说的（立绘和名字换成那个 NPC）；这两种前缀只在接 / 交任务的对话里用。
+剧情用到团本图时（第九章用奥兹玛的图），单人做主线进图会带 `game.dungeon.storySolo`：受到的伤害少 35%，灭团机制按引导模式算；组队和攻坚战里不生效（`content/regions/ozma.js` 末尾）。
 
 **史诗**：`epics: [{ key, slot, lvl, name, fx, st, proc, desc, look }]`；`sets: [{ id, name, lvl, bonus, pieces: [{ key, slot, name, look }] }]`；`quest: [{ key, look }]`（任务道具图标 `icon/<key>`）。
 史诗 / 套装写 `abyss: true` = 本区域的**深渊专属**（只在本区域的深渊派对掉落、宇宙灵魂兑换；图标照样由 `region_art.py <id> icons` 出，只出还没有的）。
 
 ### 2.1 深渊派对（`abyss` 块，由 `content/abyss.js` 展开）
-每个区域都应该有自己的深渊。写法（希洛克的见 `siroco.js`；老区域格兰之森 / 天空之城 / 天帷巨兽写在 `content/abyss.js` 的 `ABYSS_LEGACY`，格式相同）：
+每个区域都应该有自己的深渊；后面直接接团本、装备从团本出的（第八章安徒恩）写 `abyss: null`，测试跳过。写法（希洛克的见 `siroco.js`；老区域格兰之森 / 天空之城 / 天帷巨兽写在 `content/abyss.js` 的 `ABYSS_LEGACY`，格式相同）：
 ```js
 abyss: {
   abyss_<id>: { name, lvl: [30, 31], lordLvl: 33, lords: [领主 / 已有怪物],       // 深渊领主每次随机
@@ -103,6 +104,10 @@ abyss: {
   领主的专属机制照样用 `REGION_HOOKS`。机关物件（召唤柱、路障、法阵核心）是 `msObj` 怪物：它们活着房间就不算清完（门不开）。
 - 约定：`e.botSkip = true` 的目标机器人不打（机关物件、暂时打不动的领主），这样机器人能“按机制”打；`D.customModel` = 手画模型（没有逐帧精灵也算合格）；`ANC.stats` 记录每种机制触发了几次。
 - 测试：`node test/ancient.mjs [bilmark,wailing]` 每个机关都要触发、也要能解开（例如伊凡超时自爆 / 清完才开路障、保护模式超时变牛头统帅 / 清完才解除、幼虫吞噬变成虫、爬到洞口给虫王回血）。
+
+### 2.2.1 房间规则（每张图自己的玩法）
+地下城的 `roomRule: { use: 'roomRule', kind, …参数, label, counter }` 让普通 / 精英房多一条玩法：`kind` 有 15 种（掩体、黑暗、危险区、阵风、伏击、内讧、连线、波次、诅咒、顺序、牵引、护壳、影子、法阵、封印门），实现在 `src/game/room_rules.js`，参数与每张图的取值见 [`MONSTER_TRAITS.md`](MONSTER_TRAITS.md)。
+新区域：在 `docs/data/monster_traits.json` 里给每只小怪写 `skills` / `traits`、给每张图写 `rule` / `mobs`，跑 `node tools/gen_identity.mjs`；同一张图里不要有两种怪的招式集合相同（`node test/mon_traits.mjs data` 会查）。
 
 ### 2.3 每日 / 支线 / 区域制霸链（`content/quests/regions.js`）
 主线之外，每个区域还要有 1~2 个每日、2~4 个跟剧情走的支线、一条制霸链（官方 60~70 版的重复任务 / 支线思路）。统一写在 `src/content/quests/regions.js`（放在 `content/abyss.js` 后面，能引用深渊地下城和资格任务），新区域照抄一段：
@@ -154,6 +159,7 @@ defineRegionQuests('<区域 id>', { chapter: '<篇名> · 支线', scene: '<城�
 | `explode` | 自爆（`suicide`）；死亡爆炸用特性 `onDeath` | `r 110, windup 0.9, dmg 1.6, suicide true` |
 | `seq` | 连招：依次放出 `steps` 里的技能（领主的“剧本招式”） | `steps: [spec, ...]` |
 | `mech` | 启动一个领主机制（比如隔段时间重新架盾） | `mech: 机制 spec`（同种机制还在时不会放） |
+| `retreatShot` `tether` `steal` `burrow` `raise` `chain` | 小怪特色招式（`game/mon_traits.js`）：边打边退、召唤傀儡（本体死了就散）、偷钱逃跑、钻地突袭、复活同伴、两怪之间连线 | 见 [`MONSTER_TRAITS.md`](MONSTER_TRAITS.md)；`shot` 另有 `mode roll / bounce`（滚石、弹射） |
 
 **领主的招牌招式**（docs/BOSS_PLAN.md §4.1，`tools/boss_inventory.mjs` 查“招牌 ≥ 2”，`test/boss.mjs` 的 data 部分也数）：满足任意一条就算一个招牌，按名字去重——
 - 技能写了 `sig: true | '名字'`，或动作片段是招牌动作 `clip: 'sigA' / 'sigB'`（帧由 `region_art.py sig` 出，见 §5）；

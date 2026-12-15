@@ -258,7 +258,7 @@ function abyssTick(dg, chain) {
     R.phase = 'round'; cam.shake = 10; sfx.boom(1.2); toastMsg('深渊柱被打破了！深渊派对开始！', '#ff6ad8');
     abyssRound(dg, 1); return;
   }
-  if (ents.some(e => e.team === 'e' && !e.dead && !e.remove && e !== R.block)) return;
+  if (ents.some(e => e.team === 'e' && !e.dead && !e.remove && e !== R.block && !rrProp(e)) || rrHolding(dg)) return;   // 火盆、石柱这类摆设不算怪；分裂 / 伏击正要冒出来的先等
   if (R.round === 1) { abyssRound(dg, 2); return; }
   R.phase = 'done'; R.block.invul = 0; R.block.hp = 0; killEnt(R.block, game.player || R.block, {});
   toastMsg('深渊派对结束——翻开一张深渊宝藏吧！', '#e0a0ff'); gearSfx.abyssOpen();

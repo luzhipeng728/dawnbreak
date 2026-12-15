@@ -21,14 +21,14 @@ const MS_PUNISH = [0.6, 0.8, 1, 1];
 const msPunishK = () => (game.dungeon ? MS_PUNISH[game.dungeon.diff || 0] ?? 1 : 1);
 const msCol = p => p.col || MS_ELEM_COL[p.elem] || '#ff5a3a';
 const msRoomW = () => (game.room ? game.room.x1 : 1400);
-const msFoes = e => ents.filter(t => t.team !== e.team && t.team !== 'n' && !t.dead && !t.remove);
+const msFoes = e => ents.filter(t => (t.team !== e.team || rival(e, t)) && t.team !== 'n' && !t.dead && !t.remove);
 // 命中参数：伤害倍率 / 硬直 / 击退 / 浮空 / 倒地 / 属性 / 异常状态
 function msHit(p, o = {}) {
   const h = { dmg: (p.dmg ?? 1) * (p.punish ? msPunishK() : 1), stun: p.stun ?? 0.4, knock: p.knock ?? 120, hs: 0.07, snd: p.snd || 'blunt', shake: p.shake ?? 2, ...o };
   if (p.elem) h.elem = p.elem;
   if (p.down) h.down = true;
   if (p.launch) h.launch = p.launch;
-  if (p.status) { const st = p.status, sd = p.sdur || 2.5; h.onHit = (a, t) => addStatus(t, st, sd, { dps: MS_DOT[st] ? a.atk * 0.06 : 0, src: a }); }
+  if (p.status) { const st = p.status, sd = p.sdur || (STATUS_HARD[st] ? 1.2 : 2.5); h.onHit = (a, t) => addStatus(t, st, sd, { dps: MS_DOT[st] ? a.atk * 0.06 : 0, src: a }); }
   return h;
 }
 // 圆形范围伤害；r0 > 0 时圆环内圈安全；jump = 跳起来可以躲
@@ -54,7 +54,8 @@ function msTrueHit(m, t, frac) {
   const d = Math.max(1, Math.round(t.hpMax * frac)); t.hp -= d; addNumber(d, t.x, t.y, t.z, { player: t.team === 'p' }); cam.shake = Math.max(cam.shake, 7);
   if (t.team === 'p' && !t.summon) game.onPlayerHurt(t, d, m);
   if (t.hp <= 0) { t.hp = 0; killEnt(t, m, {}); return; }
-  applyHit(m, t, { dmg: 0.01, sure: true, down: true, knock: 200, hs: 0.08, snd: 'crit' }, { proj: true });
+  sfx.hit('crit', false); t.flash = 0.1; t.hitstop = Math.max(t.hitstop, 0.09);
+  if (t.st !== 'down' && !statusRooted(t) && !(t.act && t.act.guard)) react(m, t, { down: true, knock: 200 }, m, false, false, null);   // 只做倒地反应：再调一次 applyHit 会多扣血、多算一次被击
 }
 const msSay = (e, txt, col = '#ffe070', size = 13) => txt && fxText(txt, e.x, e.y, e.z + e.h * (e.scale || 1) + 18, { col, size, dur: 1.4 });
 // 运行时特效（帧里不画特效，全部在这里）：fx: 'slash' | 'shock' | 'burst' | 'dust' | 'charge' | 'aura' | 'afterimage' | 'pillar'
@@ -104,6 +105,7 @@ defineMonSkill('shot', { clip: 'throw', desc: '投射物', defaults: { mode: 'st
 function msShoot(e, p) {
   const pl = game.player; if (!pl) return;
   if (p.mode === 'arc') { for (let i = 0; i < p.n; i++) bhLob(e, { r: p.r, dmg: p.dmg, col: msCol(p), status: p.status, x: pl.x + (i ? rnd(-p.spread * 2, p.spread * 2) : 0), y: pl.y + (i ? rnd(-40, 40) : 0) }); return; }
+  if (p.mode === 'roll' || p.mode === 'bounce') { msRollShot(e, p, pl); return; }   // 滚地 / 弹墙（game/mon_traits.js）
   sfx.swing(false);
   const img = fxTint('orb', msCol(p)), vy0 = clamp((pl.y - e.y) * 1.2, -60, 60);
   for (let i = 0; i < p.n; i++) {
@@ -127,7 +129,7 @@ defineMonSkill('aoe', { clip: 'cast', sa: true, desc: '地面范围（预警）'
 function msAoe(e, p) {
   const pl = game.player; if (!pl) return;
   const col = msCol(p), ax = p.at === 'self' ? e.x : p.at === 'front' ? e.x + e.face * p.r : pl.x, ay = p.at === 'target' ? pl.y : e.y;
-  const boom = (x, y, r) => { cam.shake = Math.max(cam.shake, 4); sfx.boom(0.5); fxShock(x, y, r * 1.1, col); };
+  const boom = (x, y, r) => { if (p.spike) skyRockFx(x, y, r, p.spike); cam.shake = Math.max(cam.shake, 4); sfx.boom(0.5); fxShock(x, y, r * 1.1, col); };
   if (p.shape === 'circle' || p.shape === 'ring') {
     for (let i = 0; i < p.n; i++) {
       const x = i ? ax + rnd(-p.scatter, p.scatter) : ax, y = clamp(i ? ay + rnd(-50, 50) : ay, 8, DEPTH - 8);
@@ -137,7 +139,7 @@ function msAoe(e, p) {
     }
     return;
   }
-  const W = msRoomW(), x0 = p.at === 'self' || p.at === 'front' ? e.x : 20, x1 = p.at === 'self' || p.at === 'front' ? skyWall(e, e.face) : W - 20;
+  const W = msRoomW(), x0 = p.at === 'self' || p.at === 'front' ? e.x : 20, wx = skyWall(e, e.face), x1 = p.at === 'self' || p.at === 'front' ? (p.maxLen ? e.x + e.face * Math.min(p.maxLen, Math.abs(wx - e.x)) : wx) : W - 20;
   const kS = (sy(DEPTH, 0) - sy(0, 0)) / DEPTH, vert = p.shape === 'cross', hwS = DEPTH * kS / 2;
   telegraph({ x: x0, y: ay, kind: 'line', len: x1 - x0, face: 1, hw: p.hw * kS, dur: p.windup, col });
   if (vert) telegraph({ x: ax - p.hw, y: DEPTH / 2, kind: 'line', len: p.hw * 2, face: 1, hw: hwS, dur: p.windup, col });
@@ -166,7 +168,8 @@ function msRain(e, p) {
 // 抓取 → 投掷：抓住后 hold 秒再扔出去（抓取判定能抓住霸体目标）
 defineMonSkill('grab', { clip: 'club', sa: true, desc: '抓取 / 投掷', defaults: { reach: 62, hold: 0.8, dmg: 0.5, throwDmg: 1.5, windup: 0.5 }, range: p => [0, p.reach - 6], cd: [6, 8],
   act: p => ({ dur: p.windup + p.hold + 0.55,
-    hits: [{ t0: p.windup, t1: p.windup + 0.12, box: [0, p.reach, 20, 0, 110], grab: true, grabMaxW: 4, dmg: p.dmg, stun: 0.2, knock: 0, hs: 0.05, snd: 'blunt' }],
+    hits: [{ t0: p.windup, t1: p.windup + 0.12, box: [0, p.reach, 20, 0, 110], grab: true, grabMaxW: 4, dmg: p.dmg, stun: 0.2, knock: 0, hs: 0.05, snd: 'blunt',
+      ...(p.status || p.drain ? { onHit: (a, t) => { if (p.status) addStatus(t, p.status, p.sdur || (STATUS_HARD[p.status] ? 1.2 : 2), { src: a, dps: MS_DOT[p.status] ? a.atk * 0.06 : 0 }); if (p.drain && !a.puppet) { const h = Math.round(a.hpMax * 0.08); a.hp = Math.min(a.hpMax, a.hp + h); addNumber(h, a.x, a.y, a.z + 30, { heal: true }); } } } : {}) }],
     events: [evAt(p.windup + p.hold, e => { if (!e.grabbed) return; e.play(p.clip || 'slam', true); throwGrab(e, { dmg: p.throwDmg, launch: 320, knock: 220, down: true, snd: 'blunt', shake: 5, ...(p.elem ? { elem: p.elem } : {}) }); })] }) });
 // 召唤小怪：kind 怪物 id，n 只，场上同种少于 max 才会放
 defineMonSkill('summon', { clip: 'roar', sa: true, desc: '召唤', defaults: { kind: null, n: 2, max: 3, lvlOff: -1 }, range: [0, 900], dy: 900, cd: [16, 22],
@@ -175,6 +178,8 @@ defineMonSkill('summon', { clip: 'roar', sa: true, desc: '召唤', defaults: { k
 function msSummon(e, kind, n, lvlOff = -1) {
   const W = msRoomW(), L = [];
   for (let i = 0; i < n; i++) L.push(spawnMonster(kind, clamp(e.x + (i % 2 ? 1 : -1) * rnd(110, 230), 80, W - 80), rnd(20, DEPTH - 20), { lvl: e.lvl + lvlOff, drop: true, ...skyMul() }));
+  if (!e.boss && MON_IDENTITY[e.kind]) for (const k of L) { k.noLoot = k.mtKid = true; k.mtSeen = true; if (k.msDisg) mtDisgOff(k); }   // 小怪叫来的帮手：不给经验掉落（不然反复打能一直刷）
+  if (e.boss) for (const k of L) if ((e.msSumN = (e.msSumN || 0) + 1) > 8) k.noLoot = k.msOver = true;   // 领主反复叫来的小怪：一场只有前 8 只给经验掉落（放着领主不打、一直刷小怪没有收益）
   fxBurst(e.x, e.y, 60, 120, '#b890ff'); sfx.buff();
   return L;
 }
@@ -196,7 +201,7 @@ defineMonSkill('buff', { clip: 'roar', sa: true, desc: '强化自己 / 同伴', 
   cond: p => m => p.kind !== 'heal' || ents.some(t => t.team === m.team && !t.dead && t.hp < t.hpMax * 0.7 && Math.abs(t.x - m.x) < p.r),
   act: p => ({ dur: 1.1, events: [evAt(0.5, e => msBuff(e, p))] }) });
 function msBuff(e, p) {
-  const L = p.target === 'self' ? [e] : ents.filter(t => t.team === e.team && !t.dead && !t.remove && Math.abs(t.x - e.x) < p.r && Math.abs(t.y - e.y) < p.r * GR * 2);
+  const L = p.target === 'self' ? [e] : ents.filter(t => t.team === e.team && !rival(e, t) && !t.dead && !t.remove && Math.abs(t.x - e.x) < p.r && Math.abs(t.y - e.y) < p.r * GR * 2);
   const col = { enrage: '#ff5a3a', shield: '#8ad8ff', haste: '#ffe070', heal: '#9affc0' }[p.kind] || '#ffffff';
   sfx.buff();
   for (const t of L) {
@@ -207,7 +212,7 @@ function msBuff(e, p) {
     const atk = t.atk, spd = t.speed; t[k] = true;
     if (p.kind === 'enrage') { t.atk = Math.round(atk * (1 + p.amt)); t.speed = spd * 1.2; } else t.speed = spd * (1 + p.amt);
     fxText(p.kind === 'enrage' ? '狂暴' : '加速', t.x, t.y, t.z + t.h * (t.scale || 1), { col, size: 11 });
-    game.after(p.dur, () => { if (t.dead) return; t.atk = atk; t.speed = spd; t[k] = false; });
+    const ka = atk ? t.atk / atk : 1, ks = spd ? t.speed / spd : 1; game.after(p.dur, () => { if (t.dead) return; t.atk /= ka; t.speed /= ks; t[k] = false; });   // 只撤掉自己加的倍率：期间可能还叠了残血加速 / 光环
   }
 }
 function msBuffShieldFx(t) {   // 怪物给同伴加的护盾（buff kind shield）；和下面领主机制的 msShieldFx 同名会被覆盖，所以单独起名
@@ -217,13 +222,14 @@ function msBuffShieldFx(t) {   // 怪物给同伴加的护盾（buff kind shield
 // 激光扫射：先出细线（windup 秒），再射出光束 dur 秒；sweep > 0 时光束以每秒 sweep 的速度沿纵深扫过去（跳起来能躲 zMax 以上）
 defineMonSkill('laser', { clip: 'cast', sa: true, desc: '激光扫射', defaults: { windup: 1.1, dur: 1.2, hw: 16, sweep: 0, dmg: 0.45, tick: 0.2, zMax: 34 }, range: [80, 900], dy: 70, cd: [6, 8], ranged: true,
   act: p => ({ dur: p.windup + p.dur + 0.3,
-    onStart: e => { const pl = game.player; e.msLz = { y: e.y, dir: pl && pl.y < e.y ? -1 : 1, tick: 0, x0: e.x + e.face * 20, x1: skyWall(e, e.face) }; telegraph({ x: e.msLz.x0, y: e.y, kind: 'line', len: e.msLz.x1 - e.msLz.x0, face: 1, hw: 4, dur: p.windup, col: msCol(p) }); },
+    onStart: e => { const pl = game.player; const xw = skyWall(e, e.face); e.msLz = { y: e.y, dir: pl && pl.y < e.y ? -1 : 1, tick: 0, x0: e.x + e.face * 20, x1: xw, xw }; telegraph({ x: e.msLz.x0, y: e.y, kind: 'line', len: e.msLz.x1 - e.msLz.x0, face: 1, hw: 4, dur: p.windup, col: msCol(p) }); },
     update: (e, dt) => {
       const L = e.msLz; if (!L || e.actT < p.windup || e.actT > p.windup + p.dur) return;
       if (!L.on) { L.on = true; sfx.boom(0.5); cam.shake = Math.max(cam.shake, 4); L.fx = addFx({ x: (L.x0 + L.x1) / 2, y: L.y, z: 0, dur: p.dur, add: true, L, draw(c) { const k = this.t / this.dur, X0 = sx(Math.min(this.L.x0, this.L.x1)), X1 = sx(Math.max(this.L.x0, this.L.x1)), Y = sy(this.L.y, 34), h = p.hw * (1 - k * 0.3);
         c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = shade(msCol(p), 0.2, 0.55); c.fillRect(X0, Y - h, X1 - X0, h * 2); c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(X0, Y - h * 0.3, X1 - X0, h * 0.6); c.restore(); } }); }
       if (p.sweep) L.y = clamp(L.y + L.dir * p.sweep * dt, 6, DEPTH - 6);
       if (L.fx) L.fx.y = L.y;
+      L.x1 = rrBeamClip(L.x0, L.xw, L.y, p.hw);   // 被掩体挡住（地图规则 cover）
       L.tick -= dt; if (L.tick > 0) return; L.tick = p.tick;
       skyLineHit(e, L.x0, L.x1, L.y, p.hw, msHit(p, { stun: 0.25, knock: 40, hs: 0.03, snd: 'fire' }), { zMax: p.zMax });
     },
@@ -240,6 +246,7 @@ function msExplodeAt(e, x, y, p, follow) {
   const col = msCol({ ...p, col: p.col || '#ff7a3a' });
   telegraph({ x, y, r: p.r, dur: p.windup, col, follow: follow || null, fire: g => {
     meteorImpact(g, 0.6); msArea(e, g.x, g.y, p.r, p);
+    if (p.linger && p.zone) msPoolAt(e, g.x, g.y, { ...MON_SKILLS.pool.defaults, ...p });   // 炸完留一滩
     if (p.suicide && follow && !follow.dead) { follow.hp = 0; killEnt(follow, game.player || follow, {}); }
   } });
 }
@@ -254,7 +261,7 @@ defineMonSkill('mech', { clip: 'roar', sa: true, desc: '启动领主机制', def
 // 编译：spec → monsterAI 的招式。公共参数：clip range dy cd w sa say fx fxCol then + 条件 hp phase adds crowd once
 function msCond(p, S) {
   const L = [];
-  if (p.hp) L.push(m => m.hp >= m.hpMax * p.hp[0] && m.hp <= m.hpMax * p.hp[1]);
+  if (Array.isArray(p.hp)) L.push(m => m.hp >= m.hpMax * p.hp[0] && m.hp <= m.hpMax * p.hp[1]);
   if (p.phase != null) { const ph = [].concat(p.phase); L.push(m => ph.includes(m.msPhase || 0)); }
   if (p.adds != null) L.push(() => aliveAdds() < p.adds);
   if (p.crowd) L.push(m => msFoes(m).filter(t => Math.abs(t.x - m.x) < 260).length >= p.crowd);
@@ -267,8 +274,9 @@ function monSkill(spec, D = {}) {
   const p = { elem: D.elem, ...S.defaults, ...spec };
   const act = S.act(p, D), ranged = (p.ranged ?? S.ranged) && !D.boss_;
   if (p.sa ?? S.sa ?? (D.msSa === 'cast' && S.clip !== 'club')) act.superArmor = true;
-  const os = act.onStart;
+  const os = act.onStart, used = p.once === true ? new WeakSet() : null;   // once：每只怪只放一次
   act.onStart = e => {
+    if (used) used.add(e);
     MS_STATS.cast[p.use] = (MS_STATS.cast[p.use] || 0) + 1;
     msLog('cast', e, { id: p.use, sid: p.id, i: act.msIdx });
     if (ranged) skyRangedUse();
@@ -279,7 +287,8 @@ function monSkill(spec, D = {}) {
   if (spec.then) { const T = monSkill(spec.then, D), oe = act.onEnd; act.onEnd = (e, broke) => { if (oe) oe(e, broke); if (!broke && !e.dead) (e.msQueue ??= []).push(T); }; }
   const val = (v, dflt) => (typeof v === 'function' ? v(p) : v ?? dflt);
   const A = { clip: p.clip || S.clip, range: p.range || val(S.range, [0, 80]), dy: p.dy ?? val(S.dy, 18), cd: p.cd || S.cd, w: p.w ?? 1, cond: msCond({ ...p, ranged }, S), act, ms: spec.use, msId: spec.id, p };
-  const c0 = A.cond; A.cond = m => msGateOk(m, A) && (!c0 || c0(m));
+  if (typeof A.cd === 'number') A.cd = [A.cd, A.cd];
+  const c0 = A.cond; A.cond = m => !(used && used.has(m)) && msGateOk(m, A) && (!c0 || c0(m));
   // 编号：这只怪编译出来的每一招（招式表 + 连招的每一步 / 反击 / then）按编译顺序编号（都在定义时编译，每个客户端顺序一样）；
   // 组队时主机发编号（net/coop.js monAct 的 mi），队员按编号原样重播同一招（判定、事件都一样），不用猜
   const L = D.msAll ??= []; act.msIdx = L.length; L.push(A);
@@ -391,6 +400,7 @@ function msOnDamaged(m, a, dmg, crit, h) {
   if (m.msGuard && !m.msGuard.fired && m.act && m.act.msGuard) { m.msGuard.fired = true; m.msCounterNow = true; }
   if (T.reflect && a && a.team === 'p' && h && h.box && !a.dead) { const r = Math.round(dmg * T.reflect); if (r > 0 && a.hp > r) { a.hp -= r; addNumber(r, a.x, a.y, a.z, { player: true }); } }
   msTraitCall(m, 'damaged', a, dmg, crit, h || {});
+  if (m.rrShell) rrShellHit(m);   // 地图规则「护壳」（game/room_rules.js）
   if (m.msReflect && typeof msReflectHit === 'function') msReflectHit(m, a, dmg, h || {}, m.msReflect);   // stance 的反伤模式
   if (m.msMechs) for (const st of m.msMechs) { const M = BOSS_MECHS[st.id]; if (!st.done && !st.mirror && M.onHit) M.onHit(m, st, dmg, a, h); }   // 镜像（组队队员）：结果以主机为准
   // 倍率 0 在 applyHit 里会被当成 1（dmgTakenMul || 1）：无敌、车轮战观战（gauntlet watch）都在这里把血补回去
@@ -410,11 +420,12 @@ function msTick(m, dt) {
   if (m.msCdMul) m.aiCd -= dt * (1 / m.msCdMul - 1);
   if (m.msCounterNow) { m.msCounterNow = false; const C = m.msGuard && m.msGuard.counter; m.msGuard = null; if (C) { msStart(m, C); return true; } }
   if (m.msQueue && m.msQueue.length && !m.busy && !(m.stun > 0)) { msStart(m, m.msQueue.shift()); return true; }
+  if ((m.mtBag || m.mtFleeT > game.t) && mtRunaway(m, dt)) return true;   // 偷了东西 / 被吓到：只顾着跑（game/mon_traits.js）
   if (m.msIdle && !m.busy) { m.aiCd = Math.max(m.aiCd, 0.3); if (m.msIdle === 'still' && m.free) { m.vx = m.vy = 0; m.setState('idle'); return true; } }   // gauntlet 观战 / 机制接管：不出招
   return false;
 }
 // AI 之后：定身特性 / 形态悬浮
-function msPostAI(m) { if (m.msRooted && !m.dead) { m.vx = m.vy = 0; } }
+function msPostAI(m) { if (m.msRooted && !m.dead) { m.vx = m.vy = 0; } msTraitCall(m, 'post'); }
 function regionAI(m, dt) {
   const D = m.def_;
   if (!m.dead && msTick(m, dt)) return;
@@ -759,7 +770,7 @@ function msTetherFx(m, st, p) {
    不挂在特效列表上：特效太多时会按 FX_CAP 从最早的删掉，挂在上面的逻辑会被一起删（领主藏起来就再也出不来）。换房间时清空（game/dungeon.js enter） */
 const MS_TICKS = [];
 function msTicker(fn) { MS_TICKS.push(fn); return fn; }
-function msRoomReset() { MS_TICKS.length = 0; if (typeof MS_POOLS !== 'undefined') MS_POOLS.length = 0; }
+function msRoomReset() { MS_TICKS.length = 0; MT_CORPSES.length = 0; MT_HOLD_T = 0; if (typeof MS_POOLS !== 'undefined') MS_POOLS.length = 0; }
 {
   const ug0 = updateGroundFx;
   updateGroundFx = function (dt) { ug0(dt); for (let i = MS_TICKS.length - 1; i >= 0; i--) { let done = true; try { done = MS_TICKS[i](dt); } catch (e) { frameErr('msTick', e); } if (done) MS_TICKS.splice(i, 1); } };

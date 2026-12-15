@@ -31,7 +31,8 @@ const bot = {
     }
     // 2) 打怪
     let tgt = typeof msBotTarget === 'function' ? msBotTarget(p) : null, best = 1e9;   // 引信在走的物件 / 冲着保护目标的小怪 / 读条的领主优先
-    if (!tgt) for (const e of ents) if (e.team === 'e' && !e.dead && !e.remove && !e.botSkip) { const d = Math.abs(e.x - p.x) + Math.abs(e.y - p.y) * 2 + (e.boss ? -200 : 0); if (d < best) { best = d; tgt = e; } }
+    if (tgt && tgt.boss && tgt.dmgTakenMul === 0) tgt = null;   // 无敌的领主留到最后：先清掉别的
+    if (!tgt) for (const e of ents) if (e.team === 'e' && !e.dead && !e.remove && !e.botSkip) { const d = Math.abs(e.x - p.x) + Math.abs(e.y - p.y) * 2 + (e.boss ? e.dmgTakenMul === 0 ? 1e5 : -200 : 0); if (d < best) { best = d; tgt = e; } }
     if (tgt) {
       const side = p.x < tgt.x ? -1 : 1, reach = 50 + tgt.w;
       const ax = Math.abs(tgt.x - p.x), ay = Math.abs(tgt.y - p.y);

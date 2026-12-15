@@ -531,12 +531,12 @@ Dungeon.prototype.bossDown = function (b) { _raidBossDown.call(this, b); if (thi
 // 换房间的疲劳检查：团本节点不看疲劳
 const _raidDgGo = Dungeon.prototype.go;
 Dungeon.prototype.go = function (dir) {
-  if (!this.def.raid || save.data.fatigue > 0) return _raidDgGo.call(this, dir);
+  if (!this.raid || save.data.fatigue > 0) return _raidDgGo.call(this, dir);
   const f = save.data.fatigue; save.data.fatigue = 1;
   try { return _raidDgGo.call(this, dir); } finally { save.data.fatigue = f; }
 };
 const _raidUseFatigue = save.useFatigue;
-save.useFatigue = function (n) { if (game.dungeon && game.dungeon.def && game.dungeon.def.raid) return; return _raidUseFatigue.call(this, n); };
+save.useFatigue = function (n) { if (game.dungeon && game.dungeon.raid) return; return _raidUseFatigue.call(this, n); };
 // 复活：先向会话要一次（全团每阶段的次数 + 每人每节点 2 次），批下来才用复活币
 const _raidRevive = Dungeon.prototype.revive;
 Dungeon.prototype.revive = function () {

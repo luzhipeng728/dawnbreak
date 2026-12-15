@@ -329,9 +329,9 @@ MS_MIRROR.msUnroot = (m, d) => { const t = d.tgE; if (t && t === msSelf() && t.s
 
 /* ================= pool 地面残留区（毒 / 油 / 冰 / 减速 / 失明 / 火） ================= */
 // 落点预警 windup 秒 → 落地（dmg > 0 时有一下冲击）→ 地上留 linger 秒的区域；站在里面每 tick 秒按 zone 生效（各自判定自己）：
-// poison 中毒 | oil 减速、会被火点燃连环爆炸 | ice 减速 | slow 减速 | blind 失明 | fire 灼烧 + frac 真实伤害
+// poison 中毒 | oil 减速、会被火点燃连环爆炸 | ice 减速 | slow 减速 | blind 失明 | fire 灼烧 + frac 真实伤害 | thorn 流血 + 减速 | steam 真实伤害 | lightning 感电 + 真实伤害
 // trail: true = 这招变成“接下来 dur 秒走过的地方留下区域”（每 every 秒一块）；特性 traits.trail 是一直留
-const MS_POOL_COL = { poison: '#b05aff', oil: '#3a3028', ice: '#bfe6ff', slow: '#6ab0ff', blind: '#2a1a3a', fire: '#ff6a2a' };
+const MS_POOL_COL = { poison: '#b05aff', oil: '#3a3028', ice: '#bfe6ff', slow: '#6ab0ff', blind: '#2a1a3a', fire: '#ff6a2a', thorn: '#5a9a3a', steam: '#dfe8f0', lightning: '#ffe070' };
 const MS_POOLS = [];
 defineMonSkill('pool', { clip: 'cast', sa: true, desc: '地面残留区', defaults: { at: 'target', n: 1, r: 70, windup: 0.9, linger: 6, zone: 'poison', dmg: 0, tick: 0.5, frac: 0.02, scatter: 120, trail: false, dur: 6, every: 0.45, boom: 1.4 },
   range: [0, 800], dy: 800, cd: [9, 12],
@@ -366,6 +366,9 @@ function msPoolTick(P) {
     if (P.zone === 'poison') addStatus(t, 'poison', 2, { src: P.owner, dps: P.owner.atk * 0.06 });
     else if (P.zone === 'oil' || P.zone === 'ice' || P.zone === 'slow') addStatus(t, 'slow', 1, { src: P.owner });
     else if (P.zone === 'blind') addStatus(t, 'blind', 1.2, { src: P.owner });
+    else if (P.zone === 'thorn') { addStatus(t, 'bleed', 1.2, { src: P.owner, dps: P.owner.atk * 0.04 }); addStatus(t, 'slow', 0.5, { src: P.owner }); }
+    else if (P.zone === 'steam') msTrueHit(P.owner, t, p.frac * msPunishK());
+    else if (P.zone === 'lightning') { addStatus(t, 'shock', 1.2, { src: P.owner }); msTrueHit(P.owner, t, p.frac * 0.6 * msPunishK()); }
     else if (P.zone === 'fire') { addStatus(t, 'burn', 1.5, { src: P.owner, dps: P.owner.atk * 0.06 }); msTrueHit(P.owner, t, p.frac * msPunishK()); }
   } finally { msNetSrc = s0; }
 }

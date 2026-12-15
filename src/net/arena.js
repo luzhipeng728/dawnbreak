@@ -44,7 +44,7 @@ const arena = {
       const C = this.cur; if (!C || C.id !== m.id || C.state !== 'load') return;
       if (game.scene !== 'town' || !save.live) { net.send({ t: 'arena:end', id: m.id, abort: 1 }); this.cur = null; return; }
       netDuel.freeze.call(this);   // 和好友决斗一样：先存档、停写、清空消耗品快捷栏
-      duel.start({ a: mine.cls, b: cls, ja: mine.job, jb: job, lv: DUEL_CFG.lv, ai: V.lvl || 2, auto: false, theme: DUEL_THEME, nameA: mine.name, nameB: V.name + '「AI」', me: { skillBar: mine.bar } });
+      duel.start({ a: mine.cls, b: cls, ja: mine.job, jb: job, wa: mine.wt, lv: DUEL_CFG.lv, ai: V.lvl || 2, auto: false, theme: DUEL_THEME, nameA: mine.name, nameB: V.name + '「AI」', me: { skillBar: mine.bar } });
       if (typeof avatarSetLook === 'function' && mine.look) avatarSetLook(duel.a.model, mine.look);
       C.state = 'fight';
       chatSys(`排位赛开始：你 vs ${V.name}（${V.tier} · ${arenaJobName(cls, job)}）「AI」`);

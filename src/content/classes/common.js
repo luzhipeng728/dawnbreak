@@ -4,7 +4,7 @@
    技能定义 defSkill(id, { name, cls, job?, lvReq, maxLv, mp, cd, desc, type('phys'|'mag'|'indep'), elem?, air?, airOnly?,
      passive?(被动，没有 act), buff?, awaken?, pvp?(决斗场伤害修正), pvpCd?, speed?, cast?,
      lvStep?(学到第 n 级需要 lvReq + (n−1)×lvStep 级；默认基础技能 2、转职 / 觉醒技能 1), sp?(每级固定 SP), pre?({ 技能id: 等级 } 前置),
-     noForce?(不能强制中断普攻；Buff 默认 true), links?([技能id...] 本技能动作中可以接的技能白名单), linkFrom?(秒),
+     noForce?(不能强制中断普攻；Buff 默认 true), forceJob?([转职id...] 转职后只有这些转职能用它取消普攻；[] = 都不行), links?([技能id...] 本技能动作中可以接的技能白名单), linkFrom?(秒),
      charges?(装填次数上限), reload?(每颗补充秒数), noWtype?([武器类型...] 不能用), jobs?([转职...] 基础技能只有这些转职能用),
      recast?({ ok(p), act(lv,p), cd, mp }：召唤物在场时再按), instant?(fn(lv,p,extra)：无动作施放，不打断当前动作),
      pow(lv)（技能攻击力合计，用于提示）, ai:{ kind, r:[近,远], dy }（AI 用）, act(lv, p) → 动作定义 })
@@ -61,10 +61,12 @@ function cmdLabel(cls) { for (const id of classSkills(cls, null).concat(...Objec
 /* ---- 通用技能（所有职业）：后跳-强化（官方 2022 通用被动，替代本作以前的闪避翻滚）。
    后跳（↓+C）和受身蹲伏（倒地时 C）是自带的动作，见 game/player.js ---- */
 const COMMON_SKILLS = ['c_bsup'];
-defSkill('c_bsup', { name: '后跳-强化', cls: null, lvReq: 10, maxLv: 1, sp: 50, mp: 0, cd: 0, passive: true, col: '#4a9ad8', cmdNote: '技能中 / 受击中 ↓+C',
-  desc: '【被动】放技能的过程中（觉醒除外）可以按 ↓+C 强制后跳，冷却 40 秒；被击中、倒地、被击退时也可以按 ↓+C 后跳脱身，冷却 30 秒。两种用法共用冷却，不受冷却缩减影响。后跳过程中无敌，落地后 1 秒内也无敌。',
+defSkill('c_bsup', { name: '后跳-强化', cls: null, lvReq: 10, maxLv: 1, sp: 0, mp: 0, cd: 0, passive: true, col: '#4a9ad8', cmdNote: '技能中 / 受击中 ↓+C',
+  desc: '【被动】到 10 级自动学会，不花 SP。放技能的过程中（觉醒除外，空中技能也行，跳得太高的不行）可以按 ↓+C 强制后跳，冷却 40 秒；被击中、倒地、被击退时也可以按 ↓+C 后跳脱身，冷却 30 秒。两种用法共用冷却，不受冷却缩减影响。后跳过程中无敌，落地后 1 秒内也无敌，放别的技能时无敌马上解除。决斗场里不能用。',
   infoExtra: () => [['技能中后跳冷却', BSUP_CD_SKILL + ' 秒'], ['受击中后跳冷却', BSUP_CD_HIT + ' 秒']] });
 // 把通用技能挂到每个职业的技能表最前面（职业文件都加载完之后调用一次，见 content/sprites.js）
+const commonFree = lvl => COMMON_SKILLS.filter(id => lvl >= SKILLS[id].lvReq);   // 到等级自动学会、不花 SP（韩服 2026-11-05 起）：读档 / 升级 / 满级券后补上
+function learnCommon() { for (const id of commonFree(game.lvl)) { if (!(game.skillLv[id] > 0)) game.skillLv[id] = 1; if (id === 'c_bsup' && save.data) save.data.bsupFree = 1; } }   // bsupFree：这一级是白送的（save.js migrate 按它算要不要退 / 扣 SP）
 function addCommonSkills() { for (const c in CLASSES) { const L = CLASSES[c].skills; if (L) for (const id of [...COMMON_SKILLS].reverse()) if (!L.includes(id)) L.unshift(id); } }
 // 是否学会（被动 / 转职技能要求转职一致）
 const hasSkill = (p, id) => { const S = SKILLS[id]; return !!S && skillLvOf(p, id) > 0 && (!S.job || S.job === jobOf(p)) && skillAllowed(id, jobOf(p)); };
@@ -72,6 +74,7 @@ const skLv = (p, id) => hasSkill(p, id) ? skillLvOf(p, id) : 0;
 // 转职完成后调用（任务组的转职流程）：重算属性、刷新指令文字、被动
 function onJobChange(p, job) {
   p = p || game.player; if (!p) return;
+  p._cmdQ = null;
   learnAutoSkills(p, job);
   cmdLabel(p.cls); if (!p.kit && typeof recalcStats === 'function') recalcStats(p);
   // 转职后学不了的基础技能（例如战斗法师的杰克爆弹）：返还 SP、从技能栏移除
@@ -120,12 +123,12 @@ const HB = (t0, t1, box, dmg, o) => ({ t0, t1, box, dmg, ...o });
 // 找前方最近的敌人（没有就取前方固定距离）
 function aimAhead(e, def, range, dyMax = 90) {
   let best = null, bd = 1e9;
-  for (const o of ents) if (foe(e, o) && (o.x - e.x) * e.face > -10 && Math.abs(o.x - e.x) < range && Math.abs(o.y - e.y) < dyMax) { const d = Math.abs(o.x - e.x); if (d < bd) { bd = d; best = o; } }
+  for (const o of ents) if (foe(e, o) && !rrProp(o) && (o.x - e.x) * e.face > -10 && Math.abs(o.x - e.x) < range && Math.abs(o.y - e.y) < dyMax) { const d = Math.abs(o.x - e.x); if (d < bd) { bd = d; best = o; } }
   return best ? { x: best.x, y: best.y, t: best } : { x: e.x + e.face * def, y: e.y, t: null };
 }
 function nearestFoe(e, range = 9999, filter) {
   let best = null, bd = range;
-  for (const o of ents) if (foe(e, o) && (!filter || filter(o))) { const d = Math.abs(o.x - e.x) + Math.abs(o.y - e.y) * 1.5; if (d < bd) { bd = d; best = o; } }
+  for (const o of ents) if (foe(e, o) && !rrProp(o) && (!filter || filter(o))) { const d = Math.abs(o.x - e.x) + Math.abs(o.y - e.y) * 1.5; if (d < bd) { bd = d; best = o; } }
   return best;
 }
 // 以 (x,y) 为圆心的地面范围攻击（z < zMax 的目标）；h.radial = 从中心向外击退

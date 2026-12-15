@@ -26,7 +26,7 @@ function cannonShell(e, o) {
   return shootProj(e, { img: 'shell', w: 46, h: 18, speed: o.speed || 700, life: o.life || 0.7, z: 62, dx: 46, bw: 12, bh: 24, pierce: false, trail: '#ffb060',
     hit: { dmg: o.dmg, knock: 60, stun: 0.4, hs: 0.06, snd: 'blunt', unblockable: o.unblock, ...o.hit },
     onHitT: (pr, t) => { hitT = t; if (o.behind) { fxSpr('spark', t.x, t.y, t.z + 48, { w: 72, dur: 0.16, col: '#ffd080' }); fxBurst(t.x, t.y, t.z + 48, 36, '#ff9a50'); } },
-    update: o.homing ? (pr, dt) => { if (game.pvp) return; let bt = null, bd = 480; for (const t of ents) if (foe(e, t) && !t.dead && (t.x - pr.x) * pr.face > 0 && Math.abs(t.x - pr.x) < bd && Math.abs(t.y - pr.y) < 85) { bd = Math.abs(t.x - pr.x); bt = t; } if (bt) pr.y = clamp(damp(pr.y, bt.y, 4, dt), 4, DEPTH - 4); } : undefined,
+    update: o.homing ? (pr, dt) => { if (game.pvp) return; let bt = null, bd = 480; for (const t of ents) if (foe(e, t) && !rrProp(t) && !t.dead && (t.x - pr.x) * pr.face > 0 && Math.abs(t.x - pr.x) < bd && Math.abs(t.y - pr.y) < 85) { bd = Math.abs(t.x - pr.x); bt = t; } if (bt) pr.y = clamp(damp(pr.y, bt.y, 4, dt), 4, DEPTH - 4); } : undefined,
     onEnd: pr => { const x = o.behind && hitT ? hitT.x + pr.face * 55 : pr.x, y = hitT ? hitT.y : pr.y;
       const boom = k => { meteorImpact({ x, y }, o.big || 0.85); lblast(e, x, y, o.r || 110, { dmg: o.boom, launch: k === (o.n || 1) - 1 ? o.launch ?? 380 : 120, knock: 120 * (o.behind ? -1 : 1), hs: 0.08, snd: 'fire', col: '#ffb060', elem: o.elem, unblockable: o.unblock, onHit: o.onHit }, { zMax: 160 }); };
       for (let k = 0; k < (o.n || 1); k++) game.after(k * (o.gap ?? 0.14), () => { if (!e.dead) boom(k); }); } });
@@ -160,7 +160,7 @@ defSkill('gl_awaken', { name: '远古粒子炮', cls: 'gun', job: 'launcher', ti
       if (e.actT > 0.3 && !a.rise) { a.rise = true; const x = e.x + e.face * 70; cam.shake = 9; sfx.boom(0.9); fxShock(x, e.y, 300, '#ffd070'); fxDust(x, e.y, 16, 40, '#8a7a5a');
         for (let i = 0; i < 7; i++) { const vx = rnd(-160, 160), vz = rnd(260, 480); addFx({ x: x + rnd(-30, 30), y: e.y + 0.5, z: 4, vx, vz, dur: 0.6, rot: rnd(0, TAU), add: false, update(dt) { this.x += this.vx * dt; this.vz -= 1300 * dt; this.z = Math.max(0, this.z + this.vz * dt); this.rot += dt * 8; },   // 巨炮破土：碎石飞溅
           draw(c) { drawSpr(c, 'rock', sx(this.x), sy(this.y, this.z), 22, 0, { rot: this.rot, add: false, alpha: 1 - Math.max(0, this.t / this.dur - 0.7) / 0.3 }); } }); }
-        for (const t of ents) if (foe(e, t) && !t.dead && inGround(t, x, e.y, 300) && !t.boss && !hasSA(t) && t.st !== 'held') { if (t.act) t.interrupt(); t.setState('hit'); t.stun = Math.max(t.stun || 0, 1.2); t.vx = e.face * 90; } }
+        for (const t of ents) if (foe(e, t) && !t.dead && inGround(t, x, e.y, 300) && !t.boss && !hasSA(t) && t.st !== 'held' && !duelNoTouch(e, t)) { if (t.act) t.interrupt(); t.setState('hit'); t.stun = Math.max(t.stun || 0, 1.2); t.vx = e.face * 90; } }
       if (e.actT > 0.95 && e.actT < 1.3 && Math.random() < 0.8) fxCharge(e, '#ffd070', 2);
       if (e.actT >= 1.3 && !a.fire) { a.fire = true; a.full = a.pips >= 3; e.play('lAwkFire', true); cam.flash = 0.25; cam.flashCol = '#fff0c0'; sfx.cannon(1.5); sfx.iai(); e.vx = -e.face * 420;   // 后坐力：向后推开
         fxBeam(e.x + e.face * 70, e.y, e.z + 48, 1400, e.face, { w: a.full ? 210 : 150, dur: 4.1, col: a.full ? '#fff0a0' : '#ffe090' }); }
@@ -187,7 +187,7 @@ defSkill('gl_fm92sw', { name: 'FM-92 mk2 SW 榴弹', cls: 'gun', job: 'launcher'
   act: (lv) => ({ name: 'gl_fm92sw', clip: 'lancerUp', dur: 0.8, superArmor: true, noCounter: true,
     events: [evAt(0.18, e => { sfx.cannon(1); cam.shake = Math.max(cam.shake, 4); const room = game.room, key = e.act.key || 'cmd', x0 = e.x, face0 = e.face;
       // 锁定：追踪范围 680 × 200，领主优先，其次最近
-      const pickT = () => ents.filter(t => foe(e, t) && !t.dead && (t.x - x0) * face0 > -60 && Math.abs(t.x - x0) < 800 && Math.abs(t.y - e.y) < 200).sort((a, b) => (b.boss ? 1 : 0) - (a.boss ? 1 : 0) || Math.abs(a.x - x0) - Math.abs(b.x - x0))[0] || null;
+      const pickT = () => ents.filter(t => foe(e, t) && !rrProp(t) && !t.dead && (t.x - x0) * face0 > -60 && Math.abs(t.x - x0) < 800 && Math.abs(t.y - e.y) < 200).sort((a, b) => (b.boss ? 1 : 0) - (a.boss ? 1 : 0) || Math.abs(a.x - x0) - Math.abs(b.x - x0))[0] || null;
       const L = { t: null, x: e.x + e.face * 300, y: e.y, on: false };
       addFx({ x: 0, y: 0, z: 0, dur: 3, L, draw(c) { const A = this.L; if (!A.on) return; const T = A.t, X = sx(T && !T.dead ? T.x : A.x), Y = sy(T && !T.dead ? T.y : A.y, 0), k = Math.min(1, (this.t - A.on) / 0.3), r = 44 - 16 * easeOut(k);
         if (A.done && this.t > A.done + 0.3) { this.t = this.dur; return; } if (T && !T.dead) this.y = T.y;

@@ -11,7 +11,7 @@ function loadBundles(names) {
   const want = new Set(names.filter(Boolean)), jobs = [];
   for (const k in ASSET_SRC) {
     if (!want.has(ASSET_BUNDLE[k]) || IMG[k]) continue;
-    jobs.push(bundleLoads[k] || (bundleLoads[k] = new Promise(res => { const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = () => { console.warn('素材加载失败', k); res(); }; im.src = ASSET_SRC[k]; })));
+    jobs.push(bundleLoads[k] || (bundleLoads[k] = new Promise(res => { const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = () => { delete bundleLoads[k]; console.warn('素材加载失败', k); res(); }; im.src = ASSET_SRC[k]; })));
   }
   return Promise.all(jobs);
 }

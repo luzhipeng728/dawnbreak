@@ -44,6 +44,7 @@ function fbArea(e, x, y, r, h, o = {}) {
 }
 // 前方盒子的立即判定（带逐目标倍率）
 function fbBox(e, box, h, o = {}) {
+  if (game.pvp) h = { box, ...h };   // 决斗里贴地的判定能扫地（pvpOtg 看判定框）
   const B = atkBox(e, { box }), out = [];
   for (const t of ents.slice()) { if (!canHit(e, t, h) || !overlaps(B, t)) continue; const m = o.mul ? o.mul(t) : 1; if (!m) continue; applyHit(e, t, { type: 'mag', ...h, dmg: (h.dmg ?? 1) * m }, { proj: true, src: e }); out.push(t); }
   return out;
@@ -471,7 +472,7 @@ defSkill('fb_tackle', { name: '螺旋滑铲', cls: 'fighter', job: FB_JOB, lvReq
     // 3 段：每段判定从身后 130px 到身前（滑过去的敌人都算），抓不住的敌人（领主 / noGrab）伤害 ×1.2
     const seg = e => { sfx.hit('blunt', false); fbBox(e, [-130, 76, 36, 0, 64], { dmg: skillDmg(2.6, 0.26, lv), stun: 0.45, knock: 90, airLift: 140, hs: 0.04, col: '#e8d0a0', snd: 'blunt',
       onHit: (a, t) => { if (Math.random() < 0.5) fbAbn(a, t, 'blind', 5); } }, { mul: t => t.noGrab || t.boss ? 1.2 : 1 }); };
-    return { name: 'fb_tackle', clip: 'fbSlide', dur: 0.72, superArmor: true, noCounter: true, cancelFrom: 0.62, move: [[0.06, 0.52, sp]], counterEnd: 0.56,
+    return { name: 'fb_tackle', clip: 'fbSlide', dur: 0.72, superArmor: true, body: true, noCounter: true, cancelFrom: 0.62, move: [[0.06, 0.52, sp]], counterEnd: 0.56,
       onStart: () => sfx.swing(true), events: [evAt(0.16, seg), evAt(0.34, seg), evAt(0.52, seg)],
       update: e => { if (e.actT < 0.54 && Math.random() < 0.7) { fxDust(e.x - e.face * 6, e.y, 1, 6, '#c8b090'); if (Math.random() < 0.3) fxSpr('dust', e.x + e.face * 30, e.y, 14, { w: 40, dur: 0.3, add: false, alpha: 0.7 }); } } }; } });
 
@@ -558,7 +559,7 @@ CLASSES.fighter.passives.push(p => {
     if (S.str > S.int) p.matk = S.matk * (1 + S.str * 0.004) / (1 + S.int * 0.004);
     p.mcrit = Math.max(S.mcrit ?? 0, S.crit ?? 0); }
   // 爪精通（装爪时）
-  const cl = skLv(p, 'fb_claw'); setPassive(p, 'fb_claw', cl > 0 && wtypeOf(p) === 'claw', { atk: 0.03 + 0.01 * cl, stagger: 25 });
+  const cl = skLv(p, 'fb_claw'); setPassive(p, 'fb_claw', cl > 0 && wtypeOf(p) === 'claw', { atk: 0.03 + 0.01 * cl, stunUp: 0.5 });
   // 后街战术：每秒 1.6 MP；红色气息
   if (p.buffs.fb_backstreet) { p.mp = Math.max(0, p.mp - 0.4); if (Math.random() < 0.5) fxSpr('spark', p.x + rnd(-12, 12), p.y + 1, p.z + rnd(20, 90), { w: 16, dur: 0.2, col: '#ff5a3a' }); }
   // 挑衅光环

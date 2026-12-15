@@ -20,7 +20,7 @@ function skillPages(cls = game.player && game.player.cls, job = game.job) {
   }
   return { base, job: jobs };
 }
-const skMin = id => { const C = game.player && CLASSES[game.player.cls], J = C && C.jobs && game.job && C.jobs[game.job]; return C && ((C.start || []).includes(id) || (J && J.auto && J.auto.includes(id))) ? 1 : 0; };
+const skMin = id => { if (commonFree(game.lvl).includes(id)) return 1; const C = game.player && CLASSES[game.player.cls], J = C && C.jobs && game.job && C.jobs[game.job]; return C && ((C.start || []).includes(id) || (J && J.auto && J.auto.includes(id))) ? 1 : 0; };
 const skCost = (S, lv) => { try { if (typeof S.spCost === 'function') return Math.max(0, Math.round(S.spCost(lv))); } catch (e) { /* 回退 */ } return skillCost(S, lv); };
 const skLvReq = (S, lv) => skillLvReq(S, lv);   // 学到第 lv 级需要的角色等级（规则在 game/progress.js：Lv30 以后普通主动技能上限继续涨）
 const skCmd = id => { if (typeof cmdTextOf === 'function') return cmdTextOf(id) || ''; const C = game.player && CLASSES[game.player.cls], c = C && (C.cmds || []).find(x => x[1] === id); if (!c) return ''; const k = keyName({ attack: 'attack', buff: 'cmdB', jump: 'jump' }[c[2]] || 'cmd'); return c[0] === '' ? k : cmdText(c[0]) + '+' + k; };

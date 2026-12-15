@@ -95,17 +95,18 @@ pePatchBase();
 
 /* ---- 普攻：驱魔震慑（战斧 3 段 + 跑攻 + 跳攻；每一下出招前短霸体、把敌人往身前带；第 3 段可以蓄力）---- */
 const peGather = (dx = 90, k = 0.35) => (a, t) => pePull(t, a.x + a.face * dx, a.y, k);
+// 三刀都能打到贴身背后（namu 퇴마사/스킬）
 const PE_ACTS = {
   atk1: { name: 'atk1', clip: 'peA1', dur: 0.4, basic: true, speed: 'aspd', chain: [0.16, 0.4], next: 'atk2', superArmor: [0, 0.12], move: [[0.02, 0.1, 110]],
-    hits: [HB(0.1, 0.17, [0, 150, 46, 20, 125], 1.05, { stun: 0.34, knock: 20, hs: 0.06, snd: 'blunt', onHit: peGather() })],
+    hits: [HB(0.1, 0.17, [-24, 150, 46, 20, 125], 1.05, { stun: 0.34, knock: 20, hs: 0.06, snd: 'blunt', onHit: peGather() })],
     events: [slashAt(0.09, { a0: -0.4, a1: 0.9, r: 110, w: 24, off: [16, 60], col: PE_COL.axe, heavy: true })] },
   atk2: { name: 'atk2', clip: 'peA2', dur: 0.42, basic: true, speed: 'aspd', chain: [0.17, 0.42], next: 'atk3', superArmor: [0, 0.12], move: [[0.02, 0.08, 80]],
-    hits: [HB(0.1, 0.18, [0, 150, 46, 0, 110], 1.15, { launch: 430, knock: 10, hs: 0.06, snd: 'blunt', onHit: peGather(80) })],
+    hits: [HB(0.1, 0.18, [-24, 150, 46, 0, 110], 1.15, { launch: 430, knock: 10, hs: 0.06, snd: 'blunt', onHit: peGather(80) })],
     events: [slashAt(0.09, { a0: 1.3, a1: -1.4, r: 112, w: 24, off: [16, 44], col: PE_COL.axe, heavy: true })] },
   // 过顶重砸：按住 X 蓄力（最多 0.8 秒，伤害 +50%），砸地出冲击波
   atk3: { name: 'atk3', clip: 'peA3', dur: 0.6, basic: true, speed: 'aspd', key: 'attack', superArmor: [0, 0.26], move: [[0.04, 0.14, 120]],
     charge: { at: 0.1, max: 0.8, min: 0, dmg: 0.5, update: e => { if (Math.random() < 0.35) fxCharge(e, PE_COL.fire, 1); } },
-    hits: [HB(0.2, 0.27, [0, 150, 48, 0, 140], 1.4, { stun: 0.55, knock: 60, hs: 0.09, shake: 3, heavy: true, big: 1.3, snd: 'blunt', onHit: peGather(100, 0.5) })],
+    hits: [HB(0.2, 0.27, [-24, 150, 48, 0, 140], 1.4, { stun: 0.55, knock: 60, hs: 0.09, shake: 3, heavy: true, big: 1.3, snd: 'blunt', onHit: peGather(100, 0.5) })],
     events: [slashAt(0.18, { a0: -2.6, a1: 1.1, r: 120, w: 28, off: [14, 64], col: PE_COL.axe, heavy: true, squash: 0.85 }),
       evAt(0.24, e => { const x = e.x + e.face * 110, k = (e.act && e.act.chargeK) || 0; peSlamFx(x, e.y, 150 + 60 * k, PE_COL.fire, 0.8 + k);
         blast(e, x, e.y, 120 + 50 * k, { dmg: 0.6 * (1 + k * 0.5), knock: 110, launch: 260, hs: 0.05, downHit: true, snd: 'blunt' }, { zMax: 90 }); })] },
@@ -159,7 +160,7 @@ defSkill('pe_lotus', { name: '封魔莲华', cls: 'priest', job: PE, lvReq: 16, 
   infoExtra: lv => [['攻击力', '+' + pct(0.03 + 0.01 * lv)], ['硬直', '+' + pct(0.03 * lv)], ['武器属性', '火 + 光（双属性）'], ['施放时间', '0.7 秒']], ai: { kind: 'buff' },
   act: lv => ({ name: 'pe_lotus', clip: 'peSeal', dur: 0.7, noCounter: true,
     events: [evAt(0.05, e => { fxCharge(e, PE_COL.fire, 3); fxCharge(e, PE_COL.gold, 2); peTalisman(e, 4); sfx.charge(); }),
-      evAt(0.55, e => { e.buffs.pe_lotus = { t: game.pvp ? 30 : 1e6, atk: 0.03 + 0.01 * lv, stagger: 8 * lv, elem: 'fire', elems: ['fire', 'light'], lv, name: '封魔莲华', col: '#ff8a3a' };
+      evAt(0.55, e => { e.buffs.pe_lotus = { t: game.pvp ? 30 : 1e6, atk: 0.03 + 0.01 * lv, stunUp: 0.03 * lv, elem: 'fire', elems: ['fire', 'light'], lv, name: '封魔莲华', col: '#ff8a3a' };
         fxSpr('petal', e.x, e.y, e.z + 60, { w: 170, dur: 0.65, col: '#ff6a2a', grow: [0.35, 1.3] }); fxSpr('petal', e.x, e.y, e.z + 68, { w: 135, dur: 0.6, col: '#ffe070', rot: 0.6, grow: [0.4, 1.15] });
         fxSpr('rune', e.x, e.y, 2, { w: 200, h: 78, dur: 0.75, col: '#ff6a2a', grow: [0.4, 1.05] }); fxSpr('hexagram', e.x, e.y, 3, { w: 160, h: 62, dur: 0.7, col: '#ffe070', grow: [0.3, 1] });
         fxSpr('pillar', e.x, e.y, 0, { h: 200, w: 90, ay: 1, dur: 0.45, col: '#ffb04a', grow: [0.4, 1.1] }); fxShock(e.x, e.y, 170, '#ffb04a');

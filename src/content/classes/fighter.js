@@ -34,14 +34,14 @@ const FIGHTER_IDS = {
 };
 
 /* ---- 武器手感（官方：5 种武器只改速度 / 距离 / 数值，不改普攻动作；攻速 / 施放速度本身在 WTYPES.aspd / cspd 里）----
-   reach 普攻 / 跑攻 / 跳攻判定前沿的倍率，stun 硬直倍率，physMp / physCd 物理技能的 MP / 冷却倍率（臂铠；抓取技能 S.grab 和觉醒不受影响），
+   reach 普攻 / 跑攻 / 跳攻判定前沿的倍率（给对方的僵直和停顿在 game/items.js 的 WTYPE_HIT），physMp / physCd 物理技能的 MP / 冷却倍率（臂铠；抓取技能 S.grab 和觉醒不受影响），
    jobCd 某个转职自己技能的冷却倍率（拳套：散打技能冷却 -10%）。没装武器按手套算 */
 const FIGHTER_FEEL = {
-  knuckle: { reach: 0.9, stun: 0.95, physMp: 1, physCd: 1 },
-  boxing: { reach: 0.95, stun: 1, physMp: 1, physCd: 1, jobCd: { striker: 0.9 } },
-  claw: { reach: 1.2, stun: 1.25, physMp: 1, physCd: 1 },
-  tonfa: { reach: 1.1, stun: 1, physMp: 1, physCd: 1 },
-  gauntlet: { reach: 1.0, stun: 1.1, physMp: 1.2, physCd: 1.1 },
+  knuckle: { reach: 0.9, physMp: 1, physCd: 1 },
+  boxing: { reach: 0.95, physMp: 1, physCd: 1, jobCd: { striker: 0.9 } },
+  claw: { reach: 1.2, physMp: 1, physCd: 1 },
+  tonfa: { reach: 1.1, physMp: 1, physCd: 1 },
+  gauntlet: { reach: 1.0, physMp: 1.2, physCd: 1.1 },
 };
 const fFeelOf = p => FIGHTER_FEEL[wtypeOf(p)] || FIGHTER_FEEL.knuckle;
 // 这个技能吃不吃臂铠的物理惩罚：物理、不是抓取、不是觉醒
@@ -129,31 +129,31 @@ function fWind(e, n) {
   if (n % 2 === 0) fxSpr('wave', e.x, e.y, e.z + 14, { w: 190, h: 34, dur: 0.22, col: F_COL.wind, alpha: 0.7, grow: [0.8, 1.1] });
 }
 
-/* ---- 普攻：按武器手感生成（判定前沿 × reach、硬直 × stun），每种武器一张，passives 每 0.25 秒按武器 / BUFF 挑表 ----
+/* ---- 普攻：按武器手感生成（判定前沿 × reach），每种武器一张，passives 每 0.25 秒按武器 / BUFF 挑表 ----
    普攻 4 段：快拳（距离短）→ 下段踢（出招极快、贴地）→ 中段踢（= 前踢的动作）→ 下劈（击倒）；跑攻 肩撞；跳攻 空中踢；fchain1~4 = 疾风追击 / 疾风连击的追加击（算普攻） */
 const F_CHAIN_MP = 8;   // 疾风追击：每一击都耗 MP（官方 Lv1 8）
 function fighterActsFor(F) {
-  const R = b => [b[0], Math.round(b[1] * F.reach), b[2], b[3], b[4]], S = s => +(s * F.stun).toFixed(3);
-  const dashKeep = [HB(0.04, 0.24, R([0, 82, 34, 20, 100]), 1.3, { stun: S(0.55), knock: 70, hs: 0.07, shake: 2, snd: 'blunt' })];   // 学了疾风追击：肩撞不再击倒（敌人站着，方便追加）
+  const R = b => [b[0], Math.round(b[1] * F.reach), b[2], b[3], b[4]];
+  const dashKeep = [HB(0.04, 0.24, R([0, 82, 34, 20, 100]), 1.3, { stun: 0.55, knock: 70, hs: 0.07, shake: 2, snd: 'blunt' })];   // 学了疾风追击：肩撞不再击倒（敌人站着，方便追加）
   // 疾风追击的第 k 击：k = 1、2（基础），3、4（疾风连击）；没学疾风连击时第 2 击就是收尾（击退）
   const chainNext = k => p => { const nx = 'fchain' + (k + 1); return p.acts[nx] && p.mp >= F_CHAIN_MP && (k < 2 || hasSkill(p, 'f_chain2')) ? nx : null; };
   const chainAct = (k, clip, dmg, o) => ({ name: 'fchain' + k, clip, dur: 0.32, basic: true, speed: 'aspd', chain: [0.13, 0.32], next: k < 4 ? chainNext(k) : null, noCounter: true, move: [[0.02, 0.08, 130]],
     // 官方：追加击按 X 或疾风追击的技能键都行（技能键只在这里当 X 用，Z 等其他键照常取消到别的技能）
     onInput: (e, I) => { const s = barOf(e).indexOf('f_chain'), a = e.act; if (s < 0 || !a.next || e.actT < a.chain[0] || !I.buffered('s' + s)) return false;
       const nx = a.next(e); if (!nx) return false; I.consume('s' + s); faceInput(e, I.dx()); e.doAct(e.acts[nx]); return true; },
-    onStart: e => { if (k > 1) e.mp = Math.max(0, e.mp - F_CHAIN_MP); if (k === 2 && !hasSkill(e, 'f_chain2')) e.act.hits = [HB(0.05, 0.12, R([0, 96, 36, 20, 105]), dmg, { stun: S(0.5), knock: 260, heavy: true, hs: 0.08, shake: 2, big: 1.3, snd: 'blunt', dmgKey: 'f_chain' })];
+    onStart: e => { if (k > 1) e.mp = Math.max(0, e.mp - F_CHAIN_MP); if (k === 2 && !hasSkill(e, 'f_chain2')) e.act.hits = [HB(0.05, 0.12, R([0, 96, 36, 20, 105]), dmg, { stun: 0.5, knock: 260, heavy: true, hs: 0.08, shake: 2, big: 1.3, snd: 'blunt', dmgKey: 'f_chain' })];
       fxStreak({ x: e.x + e.face * 16, y: e.y, z: e.z + 64, face: e.face, len: 70, w: 8, col: F_COL.wind, dur: 0.14 }); sfx.swing(k === 4); },
-    hits: [HB(0.05, 0.12, R([0, 96, 36, 20, 105]), dmg, { stun: S(0.42), knock: 40, hs: 0.06, snd: 'blunt', dmgKey: 'f_chain', ...o })] });
+    hits: [HB(0.05, 0.12, R([0, 96, 36, 20, 105]), dmg, { stun: 0.42, knock: 40, hs: 0.06, snd: 'blunt', dmgKey: 'f_chain', ...o })] });
   return {
     atk1: { name: 'atk1', dur: 0.26, basic: true, speed: 'aspd', chain: [0.1, 0.26], next: 'atk2', move: [[0.02, 0.06, 90]],
-      hits: [HB(0.05, 0.09, R([0, 86, 32, 40, 100]), 0.85, { stun: S(0.28), knock: 40, hs: 0.05, snd: 'blunt' })],
+      hits: [HB(0.05, 0.09, R([0, 86, 32, 40, 100]), 0.85, { stun: 0.28, knock: 40, hs: 0.05, snd: 'blunt' })],
       events: [evAt(0.04, e => { fxStreak({ x: e.x + e.face * 18, y: e.y, z: e.z + 66, face: e.face, len: 56, w: 6, col: F_COL.kick, dur: 0.1 }); sfx.swing(false); })] },
     // 下段踢：判定贴地（官方下段攻击；蹲伏的敌人也打得到）
     atk2: { name: 'atk2', dur: 0.28, basic: true, speed: 'aspd', chain: [0.1, 0.28], next: 'atk3', move: [[0.02, 0.06, 80]],
-      hits: [HB(0.04, 0.08, R([0, 94, 32, 0, 42]), 0.9, { stun: S(0.3), knock: 40, hs: 0.05, snd: 'blunt' })],
+      hits: [HB(0.04, 0.08, R([0, 94, 32, 0, 50]), 0.9, { stun: 0.3, knock: 40, hs: 0.05, snd: 'blunt' })],
       events: [fKick(0.03, { a0: 0.75, a1: -0.45, r: 62, w: 9, off: [8, 16], squash: 0.5, dur: 0.12 })] },
     atk3: { name: 'atk3', dur: 0.34, basic: true, speed: 'aspd', chain: [0.13, 0.34], next: 'atk4', move: [[0.03, 0.08, 110]],
-      hits: [HB(0.07, 0.12, R([0, 104, 34, 20, 92]), 1.1, { stun: S(0.36), knock: 70, hs: 0.06, snd: 'blunt' })],
+      hits: [HB(0.07, 0.12, R([0, 104, 34, 20, 92]), 1.1, { stun: 0.36, knock: 70, hs: 0.06, snd: 'blunt' })],
       events: [fKick(0.06, { a0: 1.25, a1: -0.35, r: 70, w: 11, off: [12, 40], squash: 0.7 })] },
     // 下劈：击倒
     atk4: { name: 'atk4', dur: 0.46, basic: true, speed: 'aspd', move: [[0.04, 0.12, 120]],
@@ -166,22 +166,22 @@ function fighterActsFor(F) {
       events: [evAt(0.03, e => { fxStreak({ x: e.x - e.face * 10, y: e.y, z: e.z + 60, face: e.face, len: 90, w: 12, col: F_COL.kick, dur: 0.2 }); fxDust(e.x - e.face * 12, e.y, 2, 6); sfx.swing(true); })] },
     // 跳攻 空中踢：踢过之后这次跳跃不能再用鹰踏（官方）
     jatk: { name: 'jatk', dur: 0.34, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75, onStart: e => { e._fNoAW = true; },
-      hits: [HB(0.06, 0.16, R([0, 84, 32, -30, 72]), 0.95, { stun: S(0.32), knock: 50, hs: 0.05, airLift: 160, snd: 'blunt' })],
+      hits: [HB(0.06, 0.16, R([0, 84, 32, -30, 72]), 0.95, { stun: 0.32, knock: 50, hs: 0.05, airLift: 160, snd: 'blunt' })],
       events: [fKick(0.05, { a0: 1.1, a1: -0.2, r: 62, w: 10, off: [10, 26], squash: 0.7 })] },
-    fchain1: chainAct(1, 'atk1', 0.9), fchain2: chainAct(2, 'palm', 1.0), fchain3: chainAct(3, 'atk1', 1.0), fchain4: chainAct(4, 'palm2', 1.25, { knock: 280, heavy: true, stun: S(0.5), hs: 0.09, shake: 3, big: 1.3 }),
+    fchain1: chainAct(1, 'atk1', 0.9), fchain2: chainAct(2, 'palm', 1.0), fchain3: chainAct(3, 'atk1', 1.0), fchain4: chainAct(4, 'palm2', 1.25, { knock: 280, heavy: true, stun: 0.5, hs: 0.09, shake: 3, big: 1.3 }),
   };
 }
 const FIGHTER_ACTS_BY_W = {}; for (const w in FIGHTER_FEEL) FIGHTER_ACTS_BY_W[w] = fighterActsFor(FIGHTER_FEEL[w]);
-// 臂铠：重甲重拳，普攻 / 跑攻 / 疾风终结的顿帧与震屏更沉重，第 3、4 段与跑攻带震地气浪（数值与动作不变）
+// 臂铠：重甲重拳，普攻 / 跑攻 / 疾风终结的震屏更沉重（停顿在 WTYPE_HIT），第 3、4 段与跑攻带震地气浪（数值与动作不变）
 { const G = FIGHTER_ACTS_BY_W.gauntlet;
-  Object.assign(G.atk1.hits[0], { hs: 0.07, big: 1.15 });
-  Object.assign(G.atk2.hits[0], { hs: 0.07, big: 1.15 });
-  Object.assign(G.atk3.hits[0], { hs: 0.09, shake: 2, big: 1.3 });
+  Object.assign(G.atk1.hits[0], { big: 1.15 });
+  Object.assign(G.atk2.hits[0], { big: 1.15 });
+  Object.assign(G.atk3.hits[0], { shake: 2, big: 1.3 });
   G.atk3.events = G.atk3.events.concat(evAt(0.08, e => fxDust(e.x + e.face * 50, e.y, 3, 12)));
-  Object.assign(G.atk4.hits[0], { shake: 6, hs: 0.15, big: 1.7 });
+  Object.assign(G.atk4.hits[0], { shake: 6, big: 1.7 });
   G.atk4.events = G.atk4.events.concat(evAt(0.17, e => { fxShock(e.x + e.face * 70, e.y, 90, '#c8d0e0'); fxDust(e.x + e.face * 70, e.y, 5, 18); }));
-  Object.assign(G.dash.hits[0], { hs: 0.1, shake: 4, big: 1.4 });
-  Object.assign(G.fchain4.hits[0], { hs: 0.13, shake: 5, big: 1.55 }); }
+  Object.assign(G.dash.hits[0], { shake: 4, big: 1.4 });
+  Object.assign(G.fchain4.hits[0], { shake: 5, big: 1.55 }); }
 // 拳套：出招衔接更紧凑，直拳与踢击带凌厉破风流光
 { const B = FIGHTER_ACTS_BY_W.boxing;
   B.atk1.chain = [0.09, 0.26]; B.atk2.chain = [0.09, 0.28]; B.atk3.chain = [0.11, 0.34];
@@ -393,7 +393,7 @@ defSkill('f_seismic', { name: '金刚碎', cls: 'fighter', lvReq: 15, mp: 20, cd
       for (let i = 0; i < 6; i++) { const ang = i / 6 * TAU; fxSpr('rock', x + Math.cos(ang) * r * 0.45, e.y + Math.sin(ang) * r * 0.15, 10 + rnd(0, 20), { w: rnd(16, 26), dur: 0.5, add: false, spin: rnd(-6, 6), grow: [1, 0.6] }); }
       const B = atkBox(e, { box: [-24, 64, 30, 0, 70] });
       for (const t of ents) if (canHit(e, t, { downHit: true }) && overlaps(B, t)) applyHit(e, t, { box: [-24, 64, 30, 0, 70], dmg: skillDmg(0.9, 0.09, lv) * (t.st === 'down' ? dm : 1), launch: 480, knock: 40, hs: gp ? 0.08 : 0.06, snd: 'blunt', downHit: true });
-      fRing(e, x, e.y, r, t => ({ dmg: skillDmg(2.2, 0.22, lv) * (t.st === 'down' ? dm : 1), launch: 600, knock: 60, hs: gp ? 0.08 : 0.07, downHit: true, snd: 'blunt', big: gp ? 1.35 : 1.2 }), { zMax: 60 }); } }) });
+      fRing(e, x, e.y, r, t => ({ dmg: skillDmg(2.2, 0.22, lv) * (a.dmgMul || 1) * (t.st === 'down' ? dm : 1), launch: 600, knock: 60, hs: gp ? 0.08 : 0.07, downHit: true, snd: 'blunt', big: gp ? 1.35 : 1.2 }), { zMax: 60 }); } }) });
 // 旋风腿：原地高速旋转踢（男版不能移动），把打到的敌人往自己身前拉；地面 / 空中 / 后跳中都能用；身体稍微离地（最下段没有受击判定）；按跳跃取消，之后可以接空中技能。只有散打能在普攻中取消施放
 const fTornadoN = lv => Math.min(9, 4 + Math.floor((lv - 1) / 2));
 defSkill('f_tornado', { name: '旋风腿', cls: 'fighter', lvReq: 18, mp: 50, cd: 8, type: 'phys', air: true, col: '#4a9ad8', noForce: p => jobOf(p) !== 'striker',
@@ -403,7 +403,7 @@ defSkill('f_tornado', { name: '旋风腿', cls: 'fighter', lvReq: 18, mp: 50, cd
     return { name: 'f_tornado', clip: 'spinkick', dur: 0.16 + n * 0.1 + 0.18, noCounter: true, lowGrav: 0.001,
       onStart: e => { e.vz = 0; e.z = Math.max(e.z, 12); e.vx = e.vy = 0; sfx.swing(true); },
       onInput: (e, I) => { if (e.actT > 0.12 && I.buffered('jump')) { while (I.consume('jump')); e.endAct(); e.vz = e.jumpV * 0.85; e.z = Math.max(e.z, 1); e.jumpRun = false; e.setState('jump'); sfx.jump(); return true; } return false; },
-      update: e => { e.vz = 0; e.vx = 0; e.vy = 0; const i = Math.floor(e.actT / 0.1); if (i !== e.act.ti && e.actT < 0.16 + n * 0.1) { e.act.ti = i; e.drawFlip = i % 2 === 1; fWind(e, i); if (i % 2) sfx.swing(false); } },
+      update: e => { e.vz = 0; e.vx = 0; e.vy = 0; if (e.actT > 0.16 + n * 0.1 && e.z < 20) e.z = 0; const i = Math.floor(e.actT / 0.1); if (i !== e.act.ti && e.actT < 0.16 + n * 0.1) { e.act.ti = i; e.drawFlip = i % 2 === 1; fWind(e, i); if (i % 2) sfx.swing(false); } },
       onEnd: e => { e.drawFlip = false; },
       hits: [HB(0.12, 0.16 + n * 0.1, [-96, 108, 38, -12, 118], skillDmg(1.15, 0.06, lv), { rep: 0.1, max: n, radial: true, knock: -90, airLift: 200, stun: 0.35, hs: 0.035, snd: 'blunt' })] }; } });
 

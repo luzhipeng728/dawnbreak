@@ -18,22 +18,32 @@ const JUGGLE = {
   grav: 1150,                // 浮空状态的重力（跳跃等其他状态还是 GRAV 1500）
   apexV: 80, apexFloat: 0.75,     // 最高点附近（|vz| < 80）重力 ×0.75：顶点停一下，方便追击
   weightExp: 0.5, bossRes: 0.7,   // 浮空力 ÷ 重量^0.5；领主再 ×0.7
-  // 下面三项递减只用于决斗（从第一下就开始叠）。刷图改成按浮空点数的一级 / 二级保护（engine/juggle_core.js 的 JUGGLE_PROT）：保护线之前不递减
-  relaunch: 0.87, relaunchMin: 0.4,  // 决斗：追加浮空同一轮连击第 n 次挑空 × 0.87^n（最低 40%）
-  airLift: 160, airDecay: 0.93, airMin: 0.2,   // 空中普通受击：接住下落，托力 160；决斗里力度 k = 0.93^空中受击次数（最低 20%），刷图 k 由保护等级决定（自由段 1）
+  airLift: 160,              // 刷图空中普通受击：接住下落，托力 160 × k（k 由 engine/juggle_core.js 的 JUGGLE_PROT 保护等级决定，自由段 1）
   riseKeep: 0.96,            // 上升中被普通攻击打到：保留 96% 上升速度（不会把挑空打断）
   pveCeil: 230,              // 刷图高度上限（我们自己加的，官方资料没有）：保护线之前不衰减，密集的空中攻击 + 再挑会把怪越顶越高、顶出屏幕。
                              // 空中再挑最多挑到约 230 像素；空中受击的托力在 170 像素以上逐渐减到 20%（只托住、不再往上顶）
-  gravStep: 0.03, gravMax: 0.9,   // 决斗：每次空中受击重力 +3%，最多 +90%（越连越沉）
   // 刷图没有浮空时限（官方也没有）：以前“同一轮浮空超过 5 秒 → 重力 ×2、挑空 ×0.3、不再接住”的断崖已取消，连招长度只由浮空保护决定
   duelSumLateT: 5, duelSumLate: 0.3,   // 只剩决斗里召唤物 / 场地打决斗玩家（不按玩家对玩家结算）沿用的旧时限：浮空超过 5 秒后挑空 ×0.3、不再接住
   slamBounce: 0.4,                // 刷图扣地打站着的目标：砸倒后强制弹地的倍率（技能写了 bounce 就用技能的）
   bounceImp: 330, bounceK: 0.32,  // 落地速度 > 330 且这轮没弹过 → 弹地一次（速度 × 0.32）；bounce: k 强制弹（速度 × k，至少 260）
   otgLift: 110,                   // 倒地追击把目标轻轻托起（刷图：越打托得越低，额度按“招”算，见 JUGGLE_PROT 的 otgMax / otgSegMax / otgLiftStep）
-  pvpGrav: 0.6, pvpLaunch: 0.55, pvpRecover: 4,   // 决斗一段保护每级：重力 +60%、浮空力 ×0.55。二段（30%）不在这里强制受身，由 duel.js 直接砸地
-  pvpHitPop: 320,             // 决斗未进保护：空中被普攻或技能打中，这一下把人重新打上去。下落不另放慢，停手就正常落地。一段保护之后取消
-  pvpAirT: 3, pvpAirRamp: 0.8,    // 决斗：同一轮浮空超过 3 秒，重力每秒再 +80%
-  pvpOtgPop: 240, pvpSweepPop: 210,   // 倒地被扫地托起的高度；二段保护之后再托，只给一小节，马上落回地上
+};
+/* 决斗（玩家对玩家）的浮空 / 扫地：docs/COMBAT_JUGGLE.md「决斗」
+   浮空保护（20%）之前：重力固定、再挑不递减；空中每挨一下都把人“稳”在够得着的高度（低了托高、高了压回来），所以平 X + 上挑能一直连；
+   保护之后：每 5% 重一级，托得低、挑得低、落得快，到二段（30%）挑不起来，自己掉到地上；没有空中砸地、没有空中无敌；
+   倒地：扫地把人弹离地面一小节，扣的倒地条越多弹得越低，满 15% 强制起身（duel.js） */
+const DUEL_JUG = {
+  hold: 46, holdAir: 0.7, holdMax: 112,   // 稳住的高度（脚底离地）；攻击者自己在空中时跟着抬高（× 攻击者高度，封顶 holdMax）
+  lift: 185, liftFast: 95, liftK: 1.9, liftMin: 40, liftMax: 265,   // 受击后的竖直速度 = lift + (hold − 高度) × liftK；打得越密 lift 越小（间隔 gapFast → gapSlow 秒对应 liftFast → lift），一串小段不会把人顶上天
+  gapFast: 0.1, gapSlow: 0.36,
+  hurtLow: 24, hurtLowX: 40,   // 浮空时受击判定往下多算这么多（普攻多一点：连按 X 时下段踢、刚挑到最高点的那一下也接得住）
+  launch: 0.94, ceil: 124, launchMin: 150,   // 从地上挑起 × launch（上挑约 105 像素高）；空中再挑：最高点到 ceil 为止，至少给 launchMin
+  bounceImp: 200, bounceK: 0.42, bounceMin: 125, bounceMax: 200,   // 第一次落地弹起一下（速度 × bounceK，限制在 min..max）：这一下还算在空中，能接上；进了二段就不弹
+  grav: 0.5, liftLv: 0.82, launchLv: 0.8,   // 保护每一级：重力 +50%、托力 ×0.82、挑空力 ×0.8
+  airT: 5, airRamp: 0.6,       // 同一轮浮空超过 5 秒：重力每秒再 +60%（伤害很低的连段也会掉下来）
+  drift: 0.6, driftLaunch: 0.35, near: 55, far: 100, bigKnock: 200, front: 42, frontK: 5,   // 近身攻击的空中击退：离攻击者 near 以内照常，到 far 减到 0（不会越打越远）；击退 ≥ bigKnock 的重击照常打飞；贴得比 front 还近就往前推开一点（不会被冲到身后）
+  otg: 235, otgDmgK: 0.65, otgHitK: 0.9, otgMin: 70, otgDrift: 0.25,   // 扫地弹起：× (1 − otgDmgK × 倒地条进度) × otgHitK^第几下
+  relaunchDown: 0.78,          // 倒地再挑起（二次浮空）× 0.78：只挑到腰间，接普攻 / 抓取（官方：倒地的人只能轻微浮空）
 };
 const COMBAT = {
   protReset: 1.0,            // 刷图：可行动这么久后本轮连击统计清零（决斗用 PVP.protReset）
@@ -42,26 +52,30 @@ const COMBAT = {
 };
 // 决斗场（玩家对玩家）规则
 const PVP = {
-  dmg: 0.35,                 // 全局伤害修正（技能可用 pvp 字段单独修正）
+  dmg: 0.45,                 // 全局伤害修正（2026-12 连招能接满以后 0.35 → 0.45：一局仍在一分钟上下）（技能可用 pvp 字段单独修正）
   stun: 0.85,                // 硬直修正
+  stunBase: 0.5, stunProj: 0.47, stunK: 0.45,   // 站立受击的硬直下限（近身 / 远程）= base + (招式硬直 − 0.3) × K，再乘上面的修正和连击衰减：普攻 / 小技能打中后接得上起手慢的技能，重的一下仍比轻的久；持续伤那种 0.18 秒以下的碎硬直不动
   airProt: 0.2, airStep: 0.05,     // 浮空保护：本轮浮空累计伤害 ≥20% 最大 HP 开始加速下落，之后每 +5% 加重一级
   downProt: 0.2,             // 倒地保护：倒地后累计伤害 ≥20% → 强制起身
   standProt: 0.25,           // 平推保护：站立挨打累计伤害 ≥25% → 强制击倒（官方 90 版红条 25%，duel.js 的 PVP_PROT.stand 覆盖）
   secProt: 0.15,             // 二次保护：落地后被重新挑成正常浮空，这一段再累计 15% → 强制落地站起 + 无敌（duel.js）
   protReset: 3,              // 保护清零：第一次落地 3 秒后、并且已经脱离浮空 / 倒地；没落过地的按能行动 3 秒（官方，duel.js）
   getupInvul: 0.7, techInvul: 0.6,
-  grabProt: 1.5,             // 被抓取释放后这段时间不能再被抓
+  grabProt: 1.5, throwProt: 0.5,   // 挣脱 / 打断抓取之后这段时间不能再被抓；被扔出去的只有 0.5 秒（官方“虎袭接星落打”：抛起来还能再抓，次数由浮空 / 倒地保护限制）
   downTime: 1.35,            // 决斗被砸倒后先躺这么久：够对手扫地，也够自己按跳跃受身蹲伏。连着被扫时 duel.js 会把起身再往后推
   hitCap: 0,                 // 决斗单下伤害上限（占最大 HP 的比例）。0 = 不封顶；duel.js 设成 0.09，避免一发大技能跨过两段保护
-  stunDecay: 0.025, stunMin: 0.6,   // 连击硬直衰减：同一轮连击每多挨一下，硬直 −2.5%，最低 60%（官方“连招越长硬直越短”）
+  stunDecay: 0.08, stunMin: 0.6,   // 连击硬直衰减：连续不能行动每多 1 秒，硬直 −8%，最低 60%（官方 2009-04-08：“受击时间越长，硬直恢复加得越多”——按时间，不按命中数，多段的招不吃亏）
 };
 const isPvp = (a, t) => !!(a && t && a.fighter && t.fighter && a.team !== t.team);
+// 决斗：技能直接改对方状态 / 位置（磁场吸附、钉住、拖行）之前先问一下：无敌 / 起身 / 受身落地中的不能动；对方客户端的影子也不动（以主机为准）
+const duelNoTouch = (o, t) => !!(game.pvp && t.fighter && (t.invul > 0 || t.st === 'getup' || t.recoverLand || t.ghost || (o && o.ghost)));
 // 地下城里玩家的技能释放期间自带霸体（后来的官方版本也是大部分技能有霸体；用户反馈技能总被打断）。
 // 普攻 / 跳跃攻击 / 冲刺攻击不带；决斗场保持技能原本的霸体设定；技能定义里写 noSA: true 可以单独关掉。
 const skillSA = e => !game.pvp && e.team === 'p' && e.st === 'act' && !!e.act && !!e.act.skill && !e.act.noSA && !(SKILLS[e.act.skill] && SKILLS[e.act.skill].noSA);
 const hasSA = e => e.superArmor > 0 || !!(e.st === 'act' && e.act && (e.act.superArmor === true || skillSA(e)));
 const isCounter = t => t.st === 'act' && !!t.act && !t.act.noCounter && t.actT < t.act.counterEnd;
-const foe = (e, t) => t !== e && t.team !== e.team && t.team !== 'n' && !t.dead && !t.remove;
+const rival = (a, b) => !!a.mtSide && !!b.mtSide && a.mtSide !== b.mtSide && !a.puppet && !b.puppet;   // 两伙互殴的怪（game/room_rules.js faction）；组队时只在主机上互打，队员那边的傀儡不结算
+const foe = (e, t) => t !== e && (t.team !== e.team || rival(e, t)) && t.team !== 'n' && !t.dead && !t.remove;
 const hittable = (e, t) => foe(e, t) && t.invul <= 0;
 function resetCmb(e) { const c = e.cmb; c.air = 0; c.airDmg = 0; c.down = 0; c.downDmg = 0; c.standDmg = 0; c.hits = 0; c.dmg = 0; c.bounce = 0; c.launch = 0; c.airT = 0; e.juggle = 0; e.downHits = 0; e.recoverLand = false; e._plShown = 0; e.js = null; e._popLeft = null; }
 // ---- 刷图浮空保护（engine/juggle_core.js）：决斗里的玩家之外都按这套算（怪物、地下城里的玩家、决斗召唤物不算决斗玩家）----
@@ -84,7 +98,7 @@ function jugInst(a, opt) {
 // 决斗场浮空保护等级（0 = 未触发）
 function airProtLv(e) {
   if (!e.fighter || !game.pvp) return 0;
-  const r = e.cmb.airDmg / e.hpMax; return r < PVP.airProt ? 0 : 1 + Math.floor((r - PVP.airProt) / PVP.airStep);
+  const r = e.cmb.airDmg / e.hpMax; return r < PVP.airProt ? 0 : 1 + Math.floor((r - PVP.airProt) / PVP.airStep + 1e-9);   // 1e-9：刚好 25% / 30% 时浮点误差会少算一级
 }
 function airGravity(e) {
   if (pveJug(e)) {   // 刷图：自由段重力固定，一级保护起变沉，二级 ×3（JUGGLE_PROT）；没有浮空时限
@@ -92,12 +106,10 @@ function airGravity(e) {
     if (Math.abs(e.vz) < JUGGLE.apexV) g *= JUGGLE.apexFloat;
     return g * (e.gravMul || 1);
   }
-  const c = e.cmb;
-  let g = JUGGLE.grav / GRAV * (1 + Math.min(JUGGLE.gravMax, (c.air || 0) * JUGGLE.gravStep));
-  if (Math.abs(e.vz) < JUGGLE.apexV) g *= JUGGLE.apexFloat;          // 最高点略微停顿，方便追击
-  const pl = airProtLv(e), T = c.airT || 0;
-  if (pl) g *= 1 + JUGGLE.pvpGrav * pl;          // 一段保护起下落变快；没到一段时重力不另放慢
-  if (e.fighter && game.pvp && T > JUGGLE.pvpAirT) g *= 1 + (T - JUGGLE.pvpAirT) * JUGGLE.pvpAirRamp;
+  const J = DUEL_JUG, pl = airProtLv(e), T = e.cmb.airT || 0;   // 决斗：保护之前重力固定，之后每级加重
+  let g = JUGGLE.grav / GRAV * (1 + J.grav * pl);
+  if (!pl && Math.abs(e.vz) < JUGGLE.apexV) g *= JUGGLE.apexFloat;          // 最高点略微停顿，方便追击；进了保护就没有了
+  if (T > J.airT) g *= 1 + (T - J.airT) * J.airRamp;
   return g * (e.gravMul || 1);
 }
 function downTimeOf(e) { if (e.fighter) return game.pvp ? PVP.downTime : 0.55; return e.boss ? 0.5 : (e.def_ && e.def_.downTime) || 0.75; }
@@ -115,7 +127,22 @@ function elemMul(a, t, elem) {
   if (Array.isArray(elem)) { let m = 0; for (const el of elem) m = Math.max(m, elemMul(a, t, el)); return m || 1; }
   return clamp(1 + (((a.elem && a.elem[elem]) || 0) - ((t.res && t.res[elem]) || 0)) / 220, 0.3, 3);
 }
-const stunMul = (a, t) => clamp(1 + ((a.stagger || 0) + buffVal(a, 'stagger') - (t.hardness || 0)) / 250, 0.5, 1.6);
+const stunMul = (a, t) => clamp(1 + ((a.stagger || 0) + buffVal(a, 'stagger') - (t.hardness || 0) - buffVal(t, 'hardness')) / 250, 0.5, 1.6);
+// 武器 / 技能对这一下的修正（docs/PVP_HITSTUN.md）：h.stunX = 给对方的僵直倍率（在决斗的僵直公式之外单独乘，不会被压平），h.hs = 停顿，h.selfHs = 自己那份停顿的倍率。
+// 来源：武器类型 WTYPE_HIT（普攻一定算；决斗里近身的武器 / 拳脚技能也算）、BUFF 的 stunUp（直接攻击僵直 +x）、职业钩子 CLASSES[cls].hitFeel(a, h, act, opt) → { stun, self }
+const WPN_STOP_CAP = 0.14;
+function hitFeel(a, h, opt) {
+  if (!a.fighter || h._feel) return h;
+  const A = a.act, C = CLASSES[a.cls], near = !opt.proj && (opt.src || a) === a && !!h.box && !h.grab && !!A;
+  let st = h.stunX || 1, hs = h.hs ?? 0.06, self = 1;
+  if (near && (A.basic || (game.pvp && (a.cls !== 'mage' || jobOf(a) === 'battlemage') && (h.type || A.type || a.dmgType) !== 'mag' && !h.noWpn))) {
+    const F = WTYPE_HIT[wtypeOf(a)]; if (F) { st *= F.stun; hs = F.stop > 1 ? Math.max(hs, Math.min(WPN_STOP_CAP, hs * F.stop)) : hs * F.stop; }
+  }
+  if (near) st *= 1 + buffVal(a, 'stunUp');
+  // 飞行道具看发出它的那一招，不看人物现在在做什么
+  const M = C && C.hitFeel && C.hitFeel(a, h, opt.srcProj ? opt.srcProj.srcAct : A, opt); if (M) { st *= M.stun || 1; self = M.self || 1; }
+  return { ...h, _feel: true, stunX: st, hs, selfHs: self };
+}
 const ELEM_COL = { fire: '#ff9a50', ice: '#9fe6ff', light: '#fff38a', dark: '#c79aff' };
 const ELEM_SND = { fire: 'fire', ice: 'ice', light: 'elec', dark: 'dark' };
 function defaultHitSnd(a, h, elem) {
@@ -134,14 +161,15 @@ function defaultHitSnd(a, h, elem) {
 const rngOf = a => a.rngMul && a.act && a.act.skill && !(SKILLS[a.act.skill] || {}).awaken ? a.rngMul : 1;
 function atkBox(a, h, out = {}) {
   const m = rngOf(a), b = m === 1 ? h.box : [h.box[0] * m, h.box[1] * m, h.box[2] * m, h.box[3], h.box[4]]; out.x0 = a.face > 0 ? a.x + b[0] : a.x - b[1]; out.x1 = a.face > 0 ? a.x + b[1] : a.x - b[0];
-  out.y0 = a.y - b[2]; out.y1 = a.y + b[2]; out.z0 = a.z + b[3]; out.z1 = a.z + b[4]; return out;
+  out.y0 = a.y - b[2]; out.y1 = a.y + b[2]; out.z0 = a.z + b[3]; out.z1 = a.z + b[4]; out.basic = !!(a.act && a.act.basic); return out;
 }
 function overlaps(B, t) {
-  return B.x1 >= t.x - t.w && B.x0 <= t.x + t.w && B.y1 >= t.y - t.d && B.y0 <= t.y + t.d && B.z1 >= t.z && B.z0 <= t.z + t.hurtH();
+  const low = t.st === 'air' && t.fighter && game.pvp ? (B.basic ? DUEL_JUG.hurtLowX : DUEL_JUG.hurtLow) : 0;   // 决斗：浮空的身体往下多算一截，刚挑起来 / 最高点也够得着
+  return B.x1 >= t.x - t.w && B.x0 <= t.x + t.w && B.y1 >= t.y - t.d && B.y0 <= t.y + t.d && B.z1 >= t.z - low && B.z0 <= t.z + t.hurtH();
 }
 // 决斗扫地：倒地的人除了追击 / 抓倒地，低段（判定贴地、带 down / launch）也打得到。高段打空，所以要选低招。地下城仍只有 downHit
 function pvpOtg(h) {
-  if (!h) return false;
+  if (!h || h.noPvpOtg) return false;   // noPvpOtg：官方写明决斗里打不到倒地的（剑影普攻第 2 刀）
   if (h.downHit || h.grabDown || h.down || h.launch) return true;
   const b = h.box;
   return !!(b && b.length >= 4 && b[3] <= 28);
@@ -149,8 +177,29 @@ function pvpOtg(h) {
 // 能否打到：倒地目标只有追击判定（downHit）或能抓倒地的抓取（grabDown）能打到；决斗里低段也能扫地。被别人抓住的目标也能打（只受伤不反应）
 const canHit = (a, t, h) => foe(a, t) && t.invul <= 0 && (t.st !== 'down' || !!h.downHit || !!h.grabDown || !!(game.pvp && t.fighter && pvpOtg(h)));
 const BOX = {};
+// 决斗：两个人的招在同一帧互相碰到 → 都算打中（原来排在前面的主机一方总是赢）；抓取和打击同时碰到，抓取优先；互相抓，轮流让
+function duelClash() {
+  const D = game.pvp && game.duel; if (!D || !D.a || !D.b) return null;
+  const out = [];
+  for (const [a, t] of [[D.a, D.b], [D.b, D.a]]) {
+    const act = a.act; if (a.ghost || t.ghost || a.st !== 'act' || !act || !act.hits || a.hitstop > 0) return null;
+    const hi = act.hits.findIndex((h, i) => a.actT >= h.t0 && a.actT < h.t1 && !(h.grab && grabFull(a, h)) && !a.hitsDone.has(t.id * 100 + i) && canHit(a, t, h) && overlaps(atkBox(a, h), t));
+    if (hi < 0) return null;
+    out.push({ a, t, act, h: act.hits[hi], key: t.id * 100 + hi });
+  }
+  return out;
+}
 function resolveHits() {
-  for (const a of ents) {
+  const C = duelClash(), g0 = C && !!C[0].h.grab, g1 = C && !!C[1].h.grab;
+  resolveHitsOf(C && g1 && (!g0 || Math.round(game.t * 60) % 2) ? [C[1].a, ...ents.filter(e => e !== C[1].a)] : ents);
+  if (C) for (const c of C) {   // 同一帧被对面打断的那一招：补上
+    const a = c.a, t = c.t; if (a.act === c.act || c.h.grab || a.st === 'held' || t.dead || t.invul > 0 || a.hitsDone.has(c.key)) continue;
+    a.hitsDone.set(c.key, a.actT); if (c.act.skill) c.act.hitAny ??= false; const act0 = a.act; a.act = c.act;
+    try { applyHit(a, t, c.h); } finally { if (a.act === c.act) a.act = act0; }
+  }
+}
+function resolveHitsOf(L) {
+  for (const a of L) {
     if (a.st !== 'act' || !a.act || !a.act.hits || a.hitstop > 0) continue;
     const act = a.act;
     for (let hi = 0; hi < act.hits.length; hi++) {
@@ -160,10 +209,11 @@ function resolveHits() {
       for (const t of ents) {
         if (!canHit(a, t, h) || !overlaps(B, t)) continue;
         const key = t.id * 100 + hi, last = a.hitsDone.get(key);
-        if (last !== undefined && (!h.rep || a.actT - last < h.rep)) continue;
+        if (last !== undefined && (!h.rep || (act.rk ? Math.floor((a.actT - h.t0) / h.rep) === Math.floor((last - h.t0) / h.rep) : a.actT - last < h.rep))) continue;   // 里鬼：第几下按判定开始的时间算，不从上一下实际命中的那一帧累计误差（不然第 3 下会丢）
         const G = act.hitGroup;   // 共享“已命中”表（召唤框架 hitGroup：本体和召唤物同时出招，同一目标只结算一次）；在 max 计数之前判断，被去重的那一下不占次数
         if (G) { const l = G.last.get(t.id); if (l !== undefined && game.t - l < G.win) continue; }
         if (last !== undefined && h.max) { const nk = key + 50, n = a.hitsDone.get(nk) || 1; if (n >= h.max) continue; a.hitsDone.set(nk, n + 1); }
+        if (act.skill && a.fighter) act.hitAny ??= false;   // 碰到了；真打中由 applyHit 标成 true（MISS 不算打中，取消规则 hitOk）
         if (G) G.last.set(t.id, game.t);
         a.hitsDone.set(key, a.actT);
         applyHit(a, t, h);
@@ -186,7 +236,8 @@ function instantHit(e, h) {
 // 决斗不走这里：duel.js 包的那层 applyHit 直接打空（倒地只有扫地判定打得到）
 const pveDownBlock = (t, h, opt) => t.st === 'down' && !(t.fighter && game.pvp) && !h.downHit && !h.grabDown && !h.force && !(opt && opt.force);
 function applyHit(a, t, h, opt = {}) {
-  if (a.ghost || t.ghost) return false;   // 组队刷图：队友的影子（net/coop.js）只做表现，不造成也不承受伤害（伤害由各自的客户端结算）
+  h = hitFeel(a, h, opt);
+  if (a.ghost || t.ghost) return game.hitGhost ? game.hitGhost(a, t, h, opt) : false;   // 组队刷图：队友的影子（net/coop.js）只做表现，不造成也不承受伤害（伤害由各自的客户端结算）；联机决斗：对方先播命中反馈（net/pvp.js）
   const src = opt.src || a, act = a.act;
   // 受击前钩子（职业）：CLASSES[cls].beforeHurt(t, a, h, opt) → { block, mul, minHp, noStun, noStatus }（鬼剑士 自动格挡 / 心眼 / 狂气涌动……）
   const Ct = t.fighter && CLASSES[t.cls], bh = Ct && Ct.beforeHurt ? Ct.beforeHurt(t, a, h, opt) : null;
@@ -199,10 +250,10 @@ function applyHit(a, t, h, opt = {}) {
     elem = elems[0]; let best = -Infinity;
     for (const el of elems) { const v = ((a.elem && a.elem[el]) || 0) - ((t.res && t.res[el]) || 0); if (v > best) { best = v; elem = el; } }
   }
-  const pvp = isPvp(a, t);
+  const pvp = isPvp(game.pvp && a.summon ? a.owner : a, t);   // 跟随型召唤物按主人算
   // ---- 命中 / 回避 ----
   if (!h.sure && !h.grab) {
-    const miss = clamp((t.evade || 0) + buffVal(t, 'evade') - (a.hitRate || 0), 0, 0.6);
+    const miss = clamp((t.evade || 0) + buffVal(t, 'evade') - (a.hitRate || 0) - buffVal(a, 'hitRate'), 0, 0.6);
     if (miss > 0 && Math.random() < miss) { fxText('MISS', t.x, t.y, t.z, { col: '#d8d8d8', size: 12, dur: 0.5 }); return false; }
   }
   const counter = !h.noCounterBonus && isCounter(t);
@@ -222,6 +273,7 @@ function applyHit(a, t, h, opt = {}) {
   dmg *= 1 + buffVal(a, 'dmg');                                      // 技能 BUFF / 被动的伤害加成
   if (a.dmgUp) dmg *= 1 + a.dmgUp;                                   // 额外伤害（装备词条）
   dmg *= (t.dmgTaken ?? 1) * (t.dmgTakenMul || 1) * (1 + buffVal(t, 'taken'));
+  if (opt.duelHit) dmg *= opt.duelHit.scale;   // 决斗受击状态修正（duel.js）
   if (bh && bh.mul !== undefined) dmg *= bh.mul;
   if (t.status || a.status) dmg *= statusDmgMul(a, t);   // 异常状态：诅咒 / 睡眠唤醒（content/monsters/bestiary.js）
   // 格挡：正面的非抓取攻击被吸收大部分伤害，不硬直（被打会后退）
@@ -229,8 +281,10 @@ function applyHit(a, t, h, opt = {}) {
   // 魔法护盾：一部分伤害改由 MP 承担
   const sh = buffVal(t, 'shield'); if (sh > 0 && t.mp > 0) { const take = Math.min(t.mp, dmg * sh); t.mp -= take; dmg -= take; }
   if (typeof absorbHit === 'function' && t.buffs) dmg = absorbHit(t, dmg, a, h);   // 吸收护盾（BUFF 上的 absorb 点数：协战师 / 小魔女的保护罩等，src/net/party.js 提供）
+  if (rival(a, t)) dmg = t.hpMax * 0.06 * Math.min(1.5, h.dmg ?? 1);   // 怪打怪：按最大生命算，十几下能分出胜负
   dmg = Math.max(1, Math.round(dmg));
   if (pvp && PVP.hitCap) dmg = Math.min(dmg, Math.max(1, Math.round(t.hpMax * PVP.hitCap)));   // 决斗：单下封顶，大技能不能一击跨过两段保护
+  if (opt.duelHit) opt.duelHit.dmg = dmg;
   t.hp -= dmg; t.lastDmg = dmg; t.lastHitBy = a;
   if (bh && bh.minHp !== undefined && t.hp < bh.minHp) t.hp = bh.minHp;
   const c = t.cmb; c.hits++; c.dmg += dmg;
@@ -247,13 +301,14 @@ function applyHit(a, t, h, opt = {}) {
   else if (back && a.fighter) fxText('BACK ATTACK', t.x, t.y, t.z, { col: '#ffb030', size: 11 });
   t.flash = h.heavy || crit ? 0.1 : 0.08;
   const hs = (h.hs ?? 0.06) + (crit ? 0.02 : 0) + (counter ? 0.03 : 0);
-  if (!opt.proj) a.hitstop = Math.max(a.hitstop, hs);
-  t.hitstop = Math.max(t.hitstop, hs + 0.01);
+  if (game.hitSink) game.hitSink(a, t, h, { dmg, crit, counter, back, guard, hx, hz, face: src.face, snd, elem, hs, proj: !!opt.proj });
+  if (!opt.proj) a.hitstop = Math.max(a.hitstop, hs * (h.selfHs || 1));
+  t.hitstop = Math.max(t.hitstop, (hs + 0.01) / (1 + airProtLv(t)));   // 决斗进了浮空保护：顿帧越来越短，不能靠密集的小段把人“冻”在天上
   const shk = h.shake || (h.heavy ? 2.2 : crit || counter ? 1.3 : 0);
   if (shk) cam.shake = Math.max(cam.shake, shk * (crit ? 1.35 : 1) * (counter ? 1.15 : 1));
   sfx.hit(snd, crit, !!h.heavy);
   if (a.team === 'p') game.onPlayerHit(t, dmg, crit, counter, back);
-  if (t.team === 'p' && !t.summon) game.onPlayerHurt(t, dmg, a);   // 召唤物挨打不算玩家被击
+  if (t.team === 'p' && !t.summon) game.onPlayerHurt(t, dmg, pvp && a.summon ? a.owner : a);   // 召唤物挨打不算玩家被击
   t._jInst = jugInst(a, opt);   // 组队：队员的命中包带上它（net/coop.js localHit），主机按同一招算追击额度
   if (h.onHit) h.onHit(a, t, dmg);
   const Ca = a.fighter && CLASSES[a.cls]; if (Ca && Ca.onHit) Ca.onHit(a, t, h, dmg, opt.proj ? null : act, opt);   // 职业命中钩子（狂暴出血、炫纹……）
@@ -262,6 +317,7 @@ function applyHit(a, t, h, opt = {}) {
   const hasFire = elem === 'fire' || (elems && elems.includes('fire'));
   if (hasFire && t.status && t.status.freeze) { delete t.status.freeze; if (t.st === 'hit') t.stun = Math.min(t.stun, 0.2); }   // 火属性攻击解冻
   // ---- 死亡 ----
+  if (t.dead) return true;   // 感电追加那一下已经打死了
   if (t.hp <= 0) {
     t.hp = 0;
     if (dmg > t.hpMax * 0.3 && !t.fighter) fxText('OVER KILL', t.x, t.y, t.z + 14, { col: '#ffe070', size: 13 });
@@ -284,13 +340,10 @@ function react(a, t, h, src, counter, pvp, inst) {
   const dir = h.radial ? Math.sign(t.x - src.x || src.face) : h.pull ? -src.face : src.face;
   const kb = (h.knock ?? 80) / Math.max(0.5, t.weight), c = t.cmb;
   const airborne = t.st === 'air' || t.z > 2, sw = Math.sqrt(t.weight);
-  // 二段保护已经把目标砸入收尾阶段：后续高段攻击仍可造成伤害，但不能重新开启一轮浮空。
-  // 先去掉 launch，再进入倒地分支，确保连续扫地不会反复把目标托离地面。
-  if (pvp && t._pvpDrop && h.launch) { h = { ...h }; delete h.launch; }
+  if (pvp && (t._pvpDrop || duelAirLv(t) >= 2) && h.launch) { h = { ...h }; delete h.launch; }   // 二段保护之后挑不起来：按普通受击 / 扫地算
   // ---- 倒地追击 ----
   if (t.st === 'down' && pveJug(t)) { if (jugOtg(t, h, dir, kb, sw, inst)) return; }   // 刷图：按招算额度（engine/juggle_core.js）；挑空的继续走下面的浮空分支
   else if (t.st === 'down') {
-    if (pvp && t._pvpDrop && (t._pvpSweepUntil || 0) > game.t) return;
     t.downHits++; c.down++;
     const prot = pvp && c.downDmg >= t.hpMax * PVP.downProt;
     if (prot) {
@@ -298,47 +351,13 @@ function react(a, t, h, src, counter, pvp, inst) {
       if (pvp) { t._pvpAutoRecover = true; t.techHold = true; }
       t.invul = Math.max(t.invul, pvp ? PVP.getupInvul : 0.7); fxText(pvp ? '倒地保护' : '起身', t.x, t.y, t.z, { col: '#9fe8ff', size: 10 }); return;
     }
-    if (!h.launch) {
-      const heavy = pvp && typeof duelAirLv === 'function' && duelAirLv(t) >= 2;   // 二段已经砸过地：扫地只托一点点
-      const pop = heavy ? JUGGLE.pvpSweepPop : (pvp ? JUGGLE.pvpOtgPop : (h.otgLift ?? JUGGLE.otgLift));
-      if (pvp && t._pvpDrop) {
-        t._pvpSweepCount = (t._pvpSweepCount || 0) + 1;
-        // 允许前两次扫地完整展示短托动作；之后进入更长的倒地保护窗口，
-        // 防止高频低段攻击把二段保护变成无限循环浮空。
-        t._pvpSweepUntil = game.t + (t._pvpSweepCount <= 2 ? 0.28 : 1.4);
-      }
-      t.vz = (heavy ? pop : (h.otgLift ?? pop)) / sw; t.z = 1; t.vx = dir * kb * 0.3; t.setState('air'); t.bounced = true; return;
-    }
+    if (!h.launch) { duelOtg(t, h, dir, kb, sw); return; }
   }
-  const pl = airProtLv(t), pk = pl ? Math.pow(JUGGLE.pvpLaunch, pl) : 1;
+  const pl = airProtLv(t);
   if (pvp && pl > (t._plShown || 0)) { t._plShown = pl; if (pl === 1) fxText('浮空保护', t.x, t.y, t.z + 30, { col: '#8ac8ff', size: 10 }); fxAura(t, '#6ab0ff', 0.35); }
-  if (pvp && pl >= JUGGLE.pvpRecover && (airborne || t.st === 'down')) { airRecover(t); return; }   // 保护到顶：强制空中受身
   if ((h.launch || airborne || t.st === 'down') && pveJug(t)) jugAir(t, h, dir, kb, airborne);
-  else if (h.launch || airborne || t.st === 'down') {
-    const res = Math.pow(Math.max(0.5, t.weight), JUGGLE.weightExp) / (t.boss ? JUGGLE.bossRes : 1);
-    const late = !pvp && t.fighter && game.pvp && (c.airT || 0) > JUGGLE.duelSumLateT;   // 决斗里被召唤物打、浮空太久：挑不高、接不住（刷图没有时限）
-    let vz;
-    const dot = !h.launch && !h.box && !h.airLift && !h.spike && !h.down && !(h.knock > 0);   // 无尽波动这类持续伤：只扣血，不把人托在天上
-    if (h.launch) {   // 挑空 / 追加浮空：同一轮连击里逐次递减；目标已经在更快地上升就不减速
-      vz = h.launch * Math.max(JUGGLE.relaunchMin, Math.pow(JUGGLE.relaunch, c.launch || 0)) * pk / res * (late ? JUGGLE.duelSumLate : 1);
-      if (airborne && t.vz > vz) vz = t.vz;
-      c.launch = (c.launch || 0) + 1;
-    } else if (dot) {
-      vz = t.vz;
-    } else if (pvp && !pl) {   // 没到一段：普攻和技能打中就把人重新打上去
-      const pop = (h.airLift > JUGGLE.pvpHitPop ? h.airLift : JUGGLE.pvpHitPop) * pk / res;
-      vz = t.vz > pop ? t.vz : pop;
-    } else {          // 空中普通受击：下落中接住（托一下），上升中基本不影响
-      const k = late ? 0 : Math.max(JUGGLE.airMin, Math.pow(JUGGLE.airDecay, c.air));   // 接住的力度：越连越弱
-      const lift = (h.airLift ?? JUGGLE.airLift) * k * pk / res;
-      vz = t.vz > 0 ? Math.max(t.vz * JUGGLE.riseKeep, lift) : t.vz + (lift - t.vz) * k;   // 下落中：按力度把下落速度拉回托力（连得越久越接不住）
-    }
-    if (h.spike) vz = -h.spike;                                       // 向下砸地
-    t.vz = vz; t.z = Math.max(t.z, 1); t.vx = dir * kb * (airborne ? 0.6 : 0.8); c.air++; t.juggle++; t.bouncing = false;
-    if (!airborne) t.bounced = false;
-    if (h.bounce) t.bounceNext = h.bounce;
-    t.setState('air'); t.play(t.clipOr(vz > 80 ? 'airUp' : 'air', 'air'), true);
-  } else if (h.spike && pveJug(t)) {   // 刷图扣地（spike）打站着的目标：直接砸倒并弹一下（bounce 不写按 0.4），以前只有普通硬直
+  else if (h.launch || airborne || t.st === 'down') duelAir(a, t, h, src, dir, kb, sw, airborne, pl, pvp && !a.summon);
+  else if (h.spike && pveJug(t)) {   // 刷图扣地（spike）打站着的目标：直接砸倒并弹一下（bounce 不写按 0.4），以前只有普通硬直
     const S = jugS(t), P = jugProf(t); JUGGLE_CORE.hit(S, P, { kind: 'spike', jp: h.jp, w: t.weight });
     t.vz = -Math.abs(h.spike); t.z = 1; t.vx = dir * kb * 0.5; t.setState('air'); t.bounced = false; t.bounceNext = JUGGLE_CORE.bounce(S, P) ? h.bounce ?? JUGGLE.slamBounce : 0; c.air++; t.juggle++;
     t.play(t.clipOr('air'), true);
@@ -349,14 +368,46 @@ function react(a, t, h, src, counter, pvp, inst) {
     if (h.bounce) t.bounceNext = !pj || JUGGLE_CORE.bounce(S, jugProf(t)) ? h.bounce : 0;
     t.play(t.clipOr('airUp', 'air'), true);
   } else if (pvp && (c.standDmg || 0) >= t.hpMax * PVP.standProt) {   // 平推保护：强制击倒
-    c.standDmg = 0; t.vz = 200; t.z = 1; t.vx = dir * 160; t.setState('air'); t.bounced = true; c.air++;
+    c.standDmg = 0; t.vz = 270; t.z = 1; t.vx = dir * 70; t.setState('air'); t.bounced = true; c.air++;   // 倒下的瞬间还能用普攻接上（官方“保护瞬间用 X 扯上”，从这里起算浮空条）
     fxText('平推保护', t.x, t.y, t.z, { col: '#ff9a9a', size: 10 });
   } else {
-    const stun = (h.stun ?? 0.32) * stunMul(a, t) * (counter ? COMBAT.counterStun : 1) * (pvp ? PVP.stun * Math.max(PVP.stunMin, 1 - PVP.stunDecay * (c.hits || 0)) : 1) / sw;
+    const s0 = h.stun ?? 0.32, stun = (pvp && !a.summon && s0 >= 0.18 ? Math.max(s0, (src === a ? PVP.stunBase : PVP.stunProj) + (s0 - 0.3) * PVP.stunK) : s0) * (h.stunX || 1) * stunMul(a, t) * (counter ? COMBAT.counterStun : 1) * (pvp ? PVP.stun * Math.max(PVP.stunMin, 1 - PVP.stunDecay * (t.pvpLockT || 0)) : 1) / sw;
     t.setState('hit'); t.stun = stun; t.vx = dir * kb;
     t.hitHeavy = !!h.heavy || stun > 0.46 || kb > 190;
     t.play(t.hitHeavy ? t.clipOr('hit2', 'hit') : 'hit', true);
   }
+}
+// 决斗扫地：把倒地的人弹离地面一小节。倒地条越满、扫得越多弹得越低，最后几下几乎贴着地（官方：伤害越多弹起越低）
+function duelOtg(t, h, dir, kb, sw) {
+  const J = DUEL_JUG, c = t.cmb, k = (1 - J.otgDmgK * Math.min(1, (c.downDmg || 0) / (t.hpMax * PVP.downProt))) * Math.pow(J.otgHitK, Math.max(0, c.down - 1));
+  t.vz = Math.max(J.otgMin, J.otg * k) / sw; t.z = Math.max(t.z, 1); t.vx = dir * Math.min(kb, J.bigKnock) * J.otgDrift; t.bouncing = false;
+  t.setState('air'); t.bounced = true; t.play(t.clipOr('air'), true);
+}
+// 决斗的挑空 / 空中受击（参数见 DUEL_JUG）。pl = 浮空保护等级；pvp = false 是召唤物 / 场地打的（浮空太久后挑不高、接不住）
+function duelAir(a, t, h, src, dir, kb, sw, airborne, pl, pvp) {
+  const J = DUEL_JUG, c = t.cmb, late = !pvp && (c.airT || 0) > JUGGLE.duelSumLateT, gap = game.t - (t._duelAirT ?? -9); t._duelAirT = game.t;
+  const dot = !h.launch && !h.box && !h.airLift && !h.spike && !h.down && !(h.knock > 0);   // 无尽波动这类持续伤：只扣血，不把人托在天上
+  if (c.landed && !t._pvpSec && !h.launch && !h.spike && !dot && t.st === 'air') { c.down++; duelOtg(t, h, dir, kb, sw); return; }   // 扫地弹起来的途中再挨打：还是扫地
+  let vz;
+  if (h.launch) {
+    vz = h.launch * J.launch * Math.pow(J.launchLv, pl) * (t.st === 'down' ? J.relaunchDown : 1) / sw * (late ? JUGGLE.duelSumLate : 1);
+    if (airborne) vz = Math.min(vz, Math.max(J.launchMin * Math.pow(J.launchLv, pl), Math.sqrt(2 * JUGGLE.grav * Math.max(0, J.ceil - t.z))));   // 空中再挑：最高点封顶，落点还够得着
+    c.launch = (c.launch || 0) + 1; t._duelUpT = game.t;
+  } else if (dot || late) vz = t.vz;
+  else {
+    const hold = Math.min(J.holdMax, J.hold + Math.max(0, src === a ? a.z : 0) * J.holdAir), k = clamp((gap - J.gapFast) / (J.gapSlow - J.gapFast), 0, 1), fast = J.liftFast * clamp((h.airLift || 150) / 150, 0.8, 1.4), base = fast + (Math.max(J.lift, h.airLift || 0) - fast) * k;   // 高频小段也保留各招自己的托力差别
+    vz = clamp(base + (hold - t.z) * J.liftK, J.liftMin, J.liftMax) * Math.pow(J.liftLv, pl) / sw;
+    if (t.vz > vz && game.t - (t._duelUpT ?? -9) < 0.12) vz = t.vz;   // 刚挑起来的同一下附带的小段（武器光环、波动）：不把挑空压掉
+  }
+  if (t._pvpDrop || duelAirLv(t) >= 2) vz = Math.min(t.vz, 0);       // 二段保护：什么攻击都托不住了
+  if (h.spike) vz = -h.spike;                                       // 向下砸地
+  const near = src === a && h.knock !== undefined && h.knock >= J.bigKnock || src !== a ? 1 : clamp((J.far - Math.abs(t.x - a.x)) / (J.far - J.near), 0, 1);
+  let vx = kb * (h.launch ? J.driftLaunch : J.drift) * near;
+  if (src === a && kb >= 0 && !h.throwHit && !h.radial && !h.pull) vx = Math.max(vx, (J.front - (t.x - a.x) * dir) * J.frontK);
+  t.vz = vz; t.z = Math.max(t.z, 1); t.vx = dir * vx; c.air++; t.juggle++; t.bouncing = false;
+  if (!airborne) t.bounced = false;
+  if (h.bounce) t.bounceNext = h.bounce;
+  t.setState('air'); t.play(t.clipOr(vz > 80 ? 'airUp' : 'air', 'air'), true);
 }
 // 刷图倒地追击（打地 / 扫地）：按“一招”扣额度（同一招的多段都打得完），第 otgMax+1 招打到 → 强制起身 + 无敌；
 // 同一招最多托 otgSegMax 段，之后只扣血；托起高度随本套追击段数降低；托起不重置倒地时间（落回地面只保证还剩 otgKeep 秒）。
@@ -443,6 +494,7 @@ function ungrab(a, t) {
   if (a.grabbed === t) a.grabbed = a.grabMore && a.grabMore.length ? a.grabMore.shift() : null;
 }
 function startGrab(a, t, h) {
+  if (game.pvp && (a.ghost || t.ghost)) return;   // 联机决斗的客户端：抓没抓到以主机为准
   t.interrupt(); t.setState('held'); t.heldBy = a; t.vx = t.vy = t.vz = 0; t.heldT = 0; t.rot = 0; t.thrown = null; t.play(t.clipOr('held', 'hit2', 'hit'), true);
   const more = !!(a.grabbed && a.grabbed !== t && h && grabCap(h) > 1);   // 多目标：已经抓着别人 → 追加
   if (more) (a.grabMore || (a.grabMore = [])).push(t); else a.grabbed = t;
@@ -488,7 +540,7 @@ function dropGrab(a) {
 }
 function throwGrab(a, h) {
   const t = a.grabbed; if (!t) return null;
-  ungrab(a, t); t.heldBy = null; t.heldClip = null; t.setState('hit'); t.grabProt = isPvp(a, t) ? PVP.grabProt : 0.3;
+  ungrab(a, t); t.heldBy = null; t.heldClip = null; t.setState('hit'); t.grabProt = isPvp(a, t) ? PVP.throwProt : 0.3;
   applyHit(a, t, { sure: true, noCounterBonus: true, throwHit: true, ...h }, { proj: !!h.proj });
   return t;
 }
@@ -503,7 +555,7 @@ function throwAll(a, h) { const out = []; for (let n = 0; a.grabbed && n < 32; n
    组队：队员扔主机的怪（傀儡）目前只在本地飞（主机那边照常放开），联机同步留给 B9 */
 function throwArc(a, t, o = {}) {
   if (!t || t.dead) return null;
-  if (t.heldBy) releaseHeld(t);
+  if (t.heldBy) { releaseHeld(t); if (isPvp(a, t)) t.grabProt = PVP.throwProt; }
   const dir = o.dir ?? a.face, R = game.room;
   let x1 = t.x + dir * (o.dx ?? 180); if (R) x1 = clamp(x1, R.x0 + t.w, R.x1 - t.w);
   t.interrupt(); t.setState('air'); t.vx = t.vy = t.vz = 0; t.bounced = true; t.bouncing = false;

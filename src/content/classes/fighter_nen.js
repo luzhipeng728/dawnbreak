@@ -235,7 +235,7 @@ function fnOrbFx(p) {
 /* ---- 念兽·龙虎啸：普攻换成 5 段光属性魔法（虎爪），跑攻 / 跳攻也换；最后一段 / 跑攻 / 跳攻感电 7 秒（官方魔法武器攻击 160/180/200/220/240%、跑攻 262%、跳攻 349%，按本作普攻尺度等比）---- */
 const fnShockOn = (a, t) => addStatus(t, 'shock', 7, { src: a, hitDmg: atkOf(a, 'mag') * 0.14 });
 function fnTigerActsFor(F) {
-  const R = b => [b[0], Math.round(b[1] * F.reach * 1.15), b[2] + 4, b[3], b[4]], S = s => +(s * F.stun).toFixed(3);   // 龙虎啸：攻击范围变大
+  const R = b => [b[0], Math.round(b[1] * F.reach * 1.15), b[2] + 4, b[3], b[4]];   // 龙虎啸：攻击范围变大
   const H = (t0, t1, box, dmg, o) => HB(t0, t1, R(box), dmg, fnHit('fn_tigerAtk', { snd: 'blunt', ...o }));
   // 每一段交替翻转挥爪方向，并随机微调角度 / 距离 / 大小，避免每次一个样
   let flip = 1;
@@ -243,21 +243,21 @@ function fnTigerActsFor(F) {
     fnClaw(e, { ...o, a0: flip > 0 ? a0 : -a0, a1: flip > 0 ? a1 : -a1, rot: (o.rot || 0) * flip + v, big: (o.big || 1) * rnd(0.95, 1.12), oz: (o.oz ?? 66) + rnd(-6, 8) }); if (Math.random() < 0.5) sfx.zap(); });
   return {
     atk1: { name: 'atk1', clip: 'atk1', dur: 0.26, basic: true, fnTiger: true, speed: 'aspd', chain: [0.1, 0.26], next: 'atk2', move: [[0.02, 0.06, 90]],
-      hits: [H(0.05, 0.09, [0, 80, 30, 30, 110], 1.0, { stun: S(0.28), knock: 40, hs: 0.05 })], events: [claw(0.04, { a0: -1.0, a1: 0.8 })] },
+      hits: [H(0.05, 0.09, [0, 80, 30, 30, 110], 1.0, { stun: 0.28, knock: 40, hs: 0.05 })], events: [claw(0.04, { a0: -1.0, a1: 0.8 })] },
     atk2: { name: 'atk2', clip: 'atk2', dur: 0.28, basic: true, fnTiger: true, speed: 'aspd', chain: [0.1, 0.28], next: 'atk3', move: [[0.02, 0.06, 80]],
-      hits: [H(0.04, 0.08, [0, 86, 30, 0, 60], 1.1, { stun: S(0.3), knock: 40, hs: 0.05 })], events: [claw(0.03, { oz: 26, a0: 0.9, a1: -0.7, rot: 0.3 })] },
+      hits: [H(0.04, 0.08, [0, 86, 30, 0, 60], 1.1, { stun: 0.3, knock: 40, hs: 0.05 })], events: [claw(0.03, { oz: 26, a0: 0.9, a1: -0.7, rot: 0.3 })] },
     atk3: { name: 'atk3', clip: 'atk3', dur: 0.32, basic: true, fnTiger: true, speed: 'aspd', chain: [0.12, 0.32], next: 'atk4', move: [[0.03, 0.08, 110]],
-      hits: [H(0.07, 0.12, [0, 92, 32, 20, 100], 1.2, { stun: S(0.34), knock: 60, hs: 0.06 })], events: [claw(0.06, { a0: -0.6, a1: 1.1 })] },
+      hits: [H(0.07, 0.12, [0, 92, 32, 20, 100], 1.2, { stun: 0.34, knock: 60, hs: 0.06 })], events: [claw(0.06, { a0: -0.6, a1: 1.1 })] },
     atk4: { name: 'atk4', clip: 'atk4', dur: 0.36, basic: true, fnTiger: true, speed: 'aspd', chain: [0.14, 0.36], next: 'atk5', move: [[0.03, 0.1, 110]],
-      hits: [H(0.12, 0.17, [0, 90, 32, 0, 120], 1.3, { stun: S(0.36), knock: 70, hs: 0.06, downHit: true })], events: [claw(0.1, { a0: -1.6, a1: 0.4, rot: 0.2 })] },
+      hits: [H(0.12, 0.17, [0, 90, 32, 0, 120], 1.3, { stun: 0.36, knock: 70, hs: 0.06, downHit: true })], events: [claw(0.1, { a0: -1.6, a1: 0.4, rot: 0.2 })] },
     // 第 5 段：双掌推出虎头念气，感电
     atk5: { name: 'atk5', clip: 'fnPalm2', dur: 0.46, basic: true, fnTiger: true, speed: 'aspd', move: [[0.03, 0.1, 140]],
-      hits: [H(0.1, 0.16, [0, 110, 36, 10, 130], 1.6, { stun: S(0.5), knock: 160, hs: 0.09, shake: 3, big: 1.3, heavy: true, onHit: fnShockOn })],
+      hits: [H(0.1, 0.16, [0, 110, 36, 10, 130], 1.6, { stun: 0.5, knock: 160, hs: 0.09, shake: 3, big: 1.3, heavy: true, onHit: fnShockOn })],
       events: [evAt(0.08, e => { fnClaw(e, { big: 1.4, ox: 60, a0: -1.2, a1: 1.2 }); fnHeadFx(e, 70, 70, 80); sfx.zap(); })] },
     dash: { name: 'dash', clip: 'dash', dur: 0.42, basic: true, fnTiger: true, speed: 'aspd', move: [[0, 0.24, 420]], noCounter: true, keyLinks: { attack: 'f_chain' }, linkFrom: 0.08,
       hits: [H(0.04, 0.24, [0, 70, 32, 20, 100], 1.6, { down: true, knock: 220, hs: 0.07, shake: 2, heavy: true, onHit: fnShockOn })], events: [evAt(0.02, e => { fxAfterimage(e, NEN_COL); fnHeadFx(e, 40, 60, 60); })] },
     jatk: { name: 'jatk', clip: 'jatk', dur: 0.34, basic: true, fnTiger: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
-      hits: [H(0.06, 0.16, [0, 80, 32, -30, 80], 1.4, { stun: S(0.32), knock: 50, hs: 0.05, airLift: 160, onHit: fnShockOn })], events: [claw(0.05, { oz: 30, a0: -1.4, a1: 0.6, rot: 0.6 })] },
+      hits: [H(0.06, 0.16, [0, 80, 32, -30, 80], 1.4, { stun: 0.32, knock: 50, hs: 0.05, airLift: 160, onHit: fnShockOn })], events: [claw(0.05, { oz: 30, a0: -1.4, a1: 0.6, rot: 0.6 })] },
   };
 }
 // 虎头念气（一闪而过的兽头，龙虎啸第 5 段 / 跑攻）
@@ -666,7 +666,7 @@ fnDef('fn_blade', { name: '奔雷螺旋击', tier: 2, lvReq: 26, mp: 100, cd: 42
       if (!t) return;
       if (t.dead || t.remove) { a.tgt = null; if (!a.boom) a.dur = Math.min(a.dur, e.actT + 0.3); return; }
       t.vx = 0; t.vy = 0;
-      const held = isHuman(e) ? !!(e.pad && e.act.key && e.pad.is(e.act.key)) : fnE(e) > 300;
+      const held = isManual(e) ? !!(e.pad && e.act.key && e.pad.is(e.act.key)) : fnE(e) > 300;
       if (a.ws && !a.boom && held && e.actT > 1.2 && a.ext < 2.5 && fnWS(e) && fnE(e) >= 8) { a.extT += dt; if (a.extT >= 0.1) { a.extT -= 0.1; e._fnE -= 8; a.ext += 0.1; a.boomT += 0.1; a.dur += 0.1; if (hasStatus(t, 'hold')) t.status.hold.t = Math.max(t.status.hold.t, 0.3);
         a.ballT -= 0.1; if (a.ballT <= 0) { a.ballT = 0.5; fnWSBall(e, t.x + rnd(-60, 60), clamp(t.y + rnd(-20, 20), 6, DEPTH - 6), skillDmg(16, 1.6, lv) * 0.2, 'fn_blade', 60); } } }
       if (!a.boom && e.actT >= a.boomT) { a.boom = true; a.dur = e.actT + 0.4; fnBladeBoom(e, t, lv, a.ext); } },
@@ -704,7 +704,7 @@ fnDef('fn_awaken2', { name: '月华万象', tier: 2, lvReq: 27, awaken: true, ma
   desc: '【二次觉醒】在前方生成巨大的念气罩状球体，收缩把周围的敌人吸到中心；期间连按技能键 / 攻击键追加雷光打击（最多 11 次），最后球体爆炸。之后 10 秒内风雷能量保持全满（风雷啸没开会自动开启）。施放全程无敌。',
   pow: lv => skillDmg(34, 9, lv), ai: { kind: 'awaken', r: [0, 420], dy: 140 },
   act: lv => ({ name: 'fn_awaken2', clip: 'fnSeal', dur: 2.9, noCounter: true, noAwk: true, invul: [0, 2.9],
-    onStart: e => { game.cutin = { t: 0, dur: 1.0, name: '月华万象', who: cutinWho(e, 2) }; game.timeStop = 0.9; sfx.awaken(); const a = e.act; a.cx = fnClampX(e.x + e.face * 180, 90); a.cy = clamp(e.y, 30, DEPTH - 30); a.mash = isHuman(e) ? 0 : 6; fnSphereFx(e); },
+    onStart: e => { game.cutin = { t: 0, dur: 1.0, name: '月华万象', who: cutinWho(e, 2) }; game.timeStop = 0.9; sfx.awaken(); const a = e.act; a.cx = fnClampX(e.x + e.face * 180, 90); a.cy = clamp(e.y, 30, DEPTH - 30); a.mash = isManual(e) ? 0 : 6; fnSphereFx(e); },
     onInput: (e, I) => { let n = 0; for (const k of ['attack', 'cmd', 'cmdB']) while (I.consume(k)) n++; for (let i = 0; i < SKILL_SLOTS; i++) while (I.consume('s' + i)) n++; if (n) e.act.mash = Math.min(6, e.act.mash + n); return n > 0; },
     update: (e, dt) => { const a = e.act; if (e.actT < 0.3 || e.actT > 1.95) return;
       for (const t of ents) if (foe(e, t) && !t.dead && t.weight < 5 && inGround(t, a.cx, a.cy, 400)) { const s = t.boss ? 1.2 : 4; t.x = damp(t.x, a.cx, s, dt); t.y = damp(t.y, a.cy, s, dt); } },

@@ -296,7 +296,7 @@ defSummon('en_doll', { kind: 'follower', name: '僵尸人偶', bundle: 'zombiedo
 // 玫瑰藤蔓：荆棘贴地向前爬（0.5 秒爬满 450px），留在地上 2.5 秒，每 0.3 秒刺一下（轻微击退 + 出血）；可以预先铺好
 const EN_VINE_LEN = 450;
 defSummon('en_vine', { kind: 'field', life: 2.6, max: 2, r: 500, tick: 0.3, keepRoom: false,
-  onSpawn(s) { s.len = 0; s.face = s.owner.face; s.seed = rnd(0, 9); },
+  onSpawn(s) { s.len = 0; s.face = s.owner.face; s.seed = rnd(0, 9); if (game.pvp) s.life = 1.3; },   // 决斗：荆棘数减半（韩服 S7：8 → 4）
   update(s, dt) { s.len = Math.min(EN_VINE_LEN, s.len + dt * 900); },
   onTick(s) { if (s.owner.ghost) return; const x0 = s.x, x1 = s.x + s.face * s.len;
     for (const t of ents) if (foe(s.owner, t) && t.invul <= 0 && t.z < 40 && t.st !== 'down' && Math.abs(t.y - s.y) < 28 + t.d && (t.x - x0) * s.face > -t.w && (t.x - x1) * s.face < t.w)
@@ -476,7 +476,8 @@ function enFavorCast(e, lv) {
 defSkill('en_rocket', { name: '疯熊火箭拳', cls: 'mage', job: EN, lvReq: 16, mp: 30, cd: 6, type: 'indep', elem: 'dark', col: '#7a4a2a', bear: true,
   desc: '【疯疯熊】疯疯熊的拳头连着傀儡线射出去（330px），打中的地方爆出圆形冲击波，然后收回拳头。', pow: lv => skillDmg(0.8, 0.08, lv) + skillDmg(1.4, 0.14, lv), ai: { kind: 'proj', r: [40, 380], dy: 24 },
   act: (lv, p) => enBearSkill(p, 'en_rocket', lv, EN_MOVES.rocket) });
-const enHotBuff = lv => ({ t: 12, aspd: 0.08 + 0.006 * lv, mspd: 0.08 + 0.006 * lv, cspd: 0.1 + 0.008 * lv, col: '#ff8a3a', name: '火热的爱意' });
+const enHotBuff = lv => ({ t: 12, ...(game.pvp ? { aspd: 0.05, mspd: 0.05, cspd: 0.05 } : { aspd: 0.08 + 0.006 * lv, mspd: 0.08 + 0.006 * lv, cspd: 0.1 + 0.008 * lv }),   // 决斗里三项都是 5%（韩服 S7）
+  col: '#ff8a3a', name: '火热的爱意' });
 defSkill('en_hotfeet', { name: '火热的爱意', cls: 'mage', job: EN, lvReq: 17, mp: 40, cd: 0.5, charges: 2, reload: 12, type: 'indep', elem: 'dark', col: '#e0602a',
   desc: '点燃诅咒人偶的脚（2 次，每 12 秒补充 1 次）：900px 内的队友 12 秒内攻击速度、移动速度和施放速度提高——但站着不动的话脚底会被火烧。同时在前方连续燃起 3 次暗火灼烧敌人。',
   infoExtra: lv => { const b = enHotBuff(lv); return [['攻速 / 移速', '+' + pct(b.aspd)], ['施放速度', '+' + pct(b.cspd)], ['暗火', `3 × ${pct(skillDmg(0.7, 0.07, lv))}`]]; }, pow: lv => skillDmg(0.7, 0.07, lv) * 3, ai: { kind: 'buff' },
@@ -546,7 +547,7 @@ function enMadCall(e, lv) {
   sfx.magic(); fxSigil('hexagram', e.x, e.y, 0, { w: 120, dur: 0.6, ay: 0.5, grow: [0.4, 1], col: EN_CURSE });
   enBuffParty(e, 900, 'en_madcall', () => ({ t: 10, atk: 0.03 + 0.003 * lv, col: EN_CURSE, name: '诅咒人偶' }));
   for (const t of enParty(e, 900)) summon(e, 'en_curseDoll', { target: t });
-  const foes = ents.filter(t => foe(e, t) && t.invul <= 0 && Math.abs(t.x - e.x) < 800).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x)).slice(0, 5);
+  const foes = ents.filter(t => foe(e, t) && !rrProp(t) && t.invul <= 0 && Math.abs(t.x - e.x) < 800).sort((a, b) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x)).slice(0, 5);
   for (let i = 0; i < 5; i++) { const s = summon(e, 'en_doll', { x: e.x + e.face * (24 + i * 6), y: clamp(e.y + (i - 2) * 16, 6, DEPTH - 6), lv, target: foes.length ? foes[i % foes.length] : null }); if (s) { s.face = e.face; fxDust(s.x, s.y, 2, 8, '#6a7a5a'); } }
 }
 defSkill('en_rosejail', { name: '蔷薇囚狱', cls: 'mage', job: EN, lvReq: 19, mp: 70, cd: 18, type: 'indep', elem: 'dark', col: '#c02a50', cast: true,
@@ -592,7 +593,7 @@ function enBigMash(p, a, I) {
 function enQuickCast(p, I, ids) {
   const bar = barOf(p);
   for (const id of ids) { const i = bar.indexOf(id), S = SKILLS[id]; if (i < 0 || !I.buffered('s' + i) || !skillUsable(p, id) || (p.cool[id] || 0) > 0 || p.mp < S.mp) continue;
-    I.consume('s' + i); p.mp -= S.mp; p.cool[id] = S.cd * (p.cdMul || 1); const lv = lvOf(p, id);
+    I.consume('s' + i); p.mp -= S.mp; p.cool[id] = S.cd * (p.cdMul || 1) * (game.pvp && S.pvpCd ? S.pvpCd : 1); const lv = lvOf(p, id);
     if (id === 'en_mend') enMendNow(p, lv); else enAidNow(p, lv);
     enSend('heal', { pct: id === 'en_mend' ? 0.06 + 0.004 * lv : 0.1 }, p); enSend('cleanse', { n: 9 }, p);
     if (isHuman(p)) { game.onSkill(id); bus.emit('skillUse', { id }); } }
@@ -638,7 +639,7 @@ function enStageTick(e, dt) {
 function enCanFinale(p, a3) {
   const St = p && p.enStage; if (!St || St.t < 1.5 || (a3 && !(St.a3 !== undefined && St.t - St.a3 > 1.5))) return false;
   if (p.act && p.act.skill && SKILLS[p.act.skill] && SKILLS[p.act.skill].awaken) return false;
-  return isHuman(p) || St.t > St.dur - 3;
+  return isManual(p) || St.t > St.dur - 3;
 }
 function enStageEnd(e, finale) {
   const St = e.enStage; if (!St) return; e.enStage = null;
@@ -688,7 +689,7 @@ defSkill('en_awaken', { name: '开幕！人偶剧场', cls: 'mage', job: EN, tie
   recast: { ok: p => enCanFinale(p, false), instant: true, cd: 0.5, mp: 0, act: (lv, p) => enStageEnd(p, true) },
   act: (lv) => ({ name: 'en_awaken', clip: 'enBanzai', dur: 2.4, invul: true, superArmor: true, noCounter: true,
     onStart: e => { game.cutin = { t: 0, dur: 1.0, name: '开幕！人偶剧场', who: cutinWho(e) }; game.timeStop = 0.9; sfx.awaken(); enCurtain(e, 2.3, false); },
-    events: [evAt(1.2, e => { sfx.boom(0.5); fxBurst(e.x, e.y, 100, 220, EN_ROSE); }), evAt(2.3, e => { enStageStart(e, lv, { dur: 36 }); if (lvOf(e, 'en_madcall') || !isHuman(e)) enMadCall(e, Math.max(1, lvOf(e, 'en_madcall'))); })] }) });
+    events: [evAt(1.2, e => { sfx.boom(0.5); fxBurst(e.x, e.y, 100, 220, EN_ROSE); }), evAt(2.3, e => { enStageStart(e, lv, { dur: 36 }); if (lvOf(e, 'en_madcall') || !isManual(e)) enMadCall(e, Math.max(1, lvOf(e, 'en_madcall'))); })] }) });
 
 /* =====================================================================
    一觉之后的技能（官方 Lv60～100 → 本作 Lv23～30），含二觉、三觉
@@ -709,7 +710,7 @@ function enHexDoll(e, lv) {
 function enHexMash(H) { if (H && !H.gone && !H.done && H.lifeT - H.lastNail >= 0.36) H.next = Math.min(H.next, 0.02); }
 defSummon('en_hexdoll', { kind: 'field', life: 9, max: 1, r: 0, tick: 99, keepRoom: false,
   onSpawn(s) { const o = s.owner; s.face = o.face; s.nails = 0; s.next = 0.75; s.lastNail = 0; s.done = false; s.tricks = [];
-    s.tg = o.ghost ? [] : ents.filter(t => foe(o, t) && t.invul <= 0 && !t.dead && Math.abs(t.x - o.x) < 700 && Math.abs(t.y - o.y) < 200);
+    s.tg = o.ghost ? [] : ents.filter(t => foe(o, t) && !rrProp(t) && t.invul <= 0 && !t.dead && Math.abs(t.x - o.x) < 700 && Math.abs(t.y - o.y) < 200);
     for (const t of s.tg) { addStatus(t, 'root', 6, { src: o }); const k = summon(o, 'en_trick', { target: t, life: 6 }); if (k) s.tricks.push(k); } },
   update(s, dt) { if (s.done) return; if ((s.next -= dt) <= 0) enHexNail(s); },
   onEnd(s) { for (const t of s.tg) if (t.status && t.status.root) delete t.status.root; for (const k of s.tricks) dismissOne(k, 'cmd'); },
@@ -750,7 +751,7 @@ defSkill('en_lovesting', { name: '爱之刺痛', cls: 'mage', job: EN, tier: 1, 
     update: (e, dt) => { const a = e.act; a.rt = (a.rt || 0) - dt; if (e.actT > 0.35 && e.actT < 2.4 && a.rt <= 0) { a.rt = 0.14; const x = e.x + e.face * rnd(60, 560), y = clamp(e.y + rnd(-80, 80), 4, DEPTH - 4); enThornDrop(e, x, y, lv); }
       if (Math.random() < 0.5) addFx({ x: e.x - e.face * 18, y: e.y - 0.5, z: e.z + 70, dur: 0.05, f: e.face, draw(c) { for (const s of [-1, 1]) enThornLine(c, sx(this.x), sy(this.y, this.z), sx(this.x - this.f * 50), sy(this.y, this.z + 40 + s * 26), 2.5, s); } }); } }) });
 function enThornDrop(e, x, y, lv) {
-  const T = Math.random() < 0.6 && pick(ents.filter(t => foe(e, t) && !t.dead && (t.x - e.x) * e.face > 20 && Math.abs(t.x - e.x) < 580 && Math.abs(t.y - e.y) < 110)); if (T) { x = T.x + rnd(-24, 24); y = clamp(T.y + rnd(-10, 10), 4, DEPTH - 4); }
+  const T = Math.random() < 0.6 && pick(ents.filter(t => foe(e, t) && !rrProp(t) && !t.dead && (t.x - e.x) * e.face > 20 && Math.abs(t.x - e.x) < 580 && Math.abs(t.y - e.y) < 110)); if (T) { x = T.x + rnd(-24, 24); y = clamp(T.y + rnd(-10, 10), 4, DEPTH - 4); }
   addFx({ x, y: y + 1, z: 0, dur: 0.22, draw(c) { const k = this.t / this.dur, z = 260 * (1 - k); enThornLine(c, sx(this.x - 11), sy(this.y, z + 46), sx(this.x), sy(this.y, z), 4, x); } });
   game.after(0.22, () => { if (e.dead) return; fxDust(x, y, 3, 12, '#6a3a4a'); fxShock(x, y, 60, EN_ROSE); blast(e, x, y, 60, enH(skillDmg(0.55, 0.055, lv), { stun: 0.3, knock: 20, hs: 0.02, col: EN_ROSE }), { zMax: 120 }); });
 }
@@ -818,7 +819,7 @@ defSkill('en_awaken3', { name: '终幕！人偶剧场', cls: 'mage', job: EN, ti
     return { name: 'en_awaken3', clip: short ? 'bRoar' : 'enBanzai', dur: T + 0.2, invul: true, superArmor: true, noCounter: true,
       onStart: e => { game.cutin = { t: 0, dur: 1.1, name: '终幕！人偶剧场', who: enCutinWho(e, 3) }; game.timeStop = 1.0; sfx.awaken(); e.act.short = short; if (!short) enCurtain(e, 2.4, false, true); },
       events: [evAt(T, e => { if (e.act.short) { enStageStart(e, lv, { add: 20, k: 1.5, fin: 1.6 }); enShortShow(e, skillDmg(20, 5, lv)); }
-        else { enStageStart(e, lv, { dur: 41, k: 1.5, fin: 1.7 }); if (lvOf(e, 'en_madcall') || !isHuman(e)) enMadCall(e, Math.max(1, lvOf(e, 'en_madcall'))); }
+        else { enStageStart(e, lv, { dur: 41, k: 1.5, fin: 1.7 }); if (lvOf(e, 'en_madcall') || !isManual(e)) enMadCall(e, Math.max(1, lvOf(e, 'en_madcall'))); }
         if (e.enStage) e.enStage.a3 = e.enStage.t; })] }; } });
 // 三觉短篇舞台：暗火从舞台两边烧遍全屏（5 段）→ 火焰终结 → 巨熊一爪撕开舞台（伤害合计 = total）
 function enShortShow(e, total) {

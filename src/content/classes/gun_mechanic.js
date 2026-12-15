@@ -558,11 +558,12 @@ defSummon('mech_magfield', { kind: 'field', r: 150, tick: 0.3, life: 3, tags: ['
     const o = s.owner;
     for (const t of ents) { if (!foe(o, t) || t.dead || !inGround(t, s.x, s.y, s.R)) continue;
       if (t.noGrab || t.boss || t.weight > 2.2 || t.heldBy) continue;
+      if (game.pvp && t.fighter) { const T = s.pvpT || (s.pvpT = new Map()), n = (T.get(t) || 0) + dt; if (duelNoTouch(o, t) || n > PVP_CTRL.cap.hold) { s.held.delete(t); continue; } T.set(t, n); }   // 决斗：和别的强制硬直一样最多 1 秒；无敌 / 起身中的吸不动
       s.held.add(t); if (t.act) t.interrupt(); if (t.st !== 'hit') t.setState('hit'); t.stun = 0.35;
       const pull = s.R > 200 ? 8 : 5; t.x = damp(t.x, s.x, pull, dt); t.y = damp(t.y, s.y, pull, dt); const lift = s.lifeT > 0.4 ? 46 : 0; t.z = damp(t.z, lift, 4, dt); t.vz = 0; t.vx = t.vy = 0; }
   },
   onTick: (s, foes) => { if (s.R > 200) foes = ents.filter(t => foe(s.owner, t) && t.invul <= 0 && inGround(t, s.x, s.y, s.R * 0.75)); for (const t of foes) summonHit(s, t, { dmg: MECH_DMG.magnet() * gsMul(s.owner, 'g1'), type: 'mag', elem: 'light', stun: 0.35, knock: 0, hs: 0.01, col: '#c8b0ff', sure: true, downHit: true }); },
-  onEnd: s => { for (const t of s.held || []) if (!t.dead && !t.remove) { t.setState('idle'); summonHit(s, t, { dmg: MECH_DMG.magnetEnd() * gsMul(s.owner, 'g1'), type: 'mag', elem: 'light', down: true, downLift: 160, knock: 40, hs: 0.06, sure: true, col: '#c8b0ff' }); }
+  onEnd: s => { for (const t of s.held || []) if (!t.dead && !t.remove && !duelNoTouch(s.owner, t)) { t.setState('idle'); summonHit(s, t, { dmg: MECH_DMG.magnetEnd() * gsMul(s.owner, 'g1'), type: 'mag', elem: 'light', down: true, downLift: 160, knock: 40, hs: 0.06, sure: true, col: '#c8b0ff' }); }
     fxBurst(s.x, s.y, 40, 140, '#c8b0ff'); },
   draw(c, s) { const X = sx(s.x), Y = sy(s.y, 0), k = s.lifeT / s.life; c.save(); c.translate(X, Y); c.scale(1, GR); c.rotate(-game.t * 3); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.7 * (1 - k * 0.5);
     const im = fxTint('rune', '#b89aff'), R = (s.R || 200) * 0.75; if (im) c.drawImage(im, -R, -R, R * 2, R * 2); c.restore(); } });

@@ -10,7 +10,7 @@ function pcApocBuff(e, lv, k, id, t) {
   for (const m of pcMembers(e, 2400)) pcGive(e, m, 'buff', { id, b: { t, aspd: V.spd, cspd: V.spd, mspd: V.spd, ...(m !== e ? { atk: V.atk } : {}), name: id === 'pc_judg' ? '神威·审判' : '天启之珠', col: '#fff0a0' }, aura: '#fff0a0' });
 }
 // 生命礼赞和天启之珠 / 惩罚的联动（三觉：用三觉会让联动的觉醒一起进冷却；联动的觉醒冷却中三觉不能用，三觉冷却中联动的觉醒也不能用）
-const pcLinkOf = p => isHuman(p) && pcSw('pc_awaken3') ? 'pc_punish' : 'pc_awaken';
+const pcLinkOf = p => pcSwOf(p, 'pc_awaken3') ? 'pc_punish' : 'pc_awaken';
 const pcLinkReq = id => p => (pcLinkOf(p) === id && (p.cool.pc_awaken3 || 0) > 0 && skLv(p, 'pc_awaken3') > 0) ? '生命礼赞：神威冷却中（联动）' : true;
 defSkill('pc_awaken', { name: '天启之珠', cls: 'priest', job: PCJ, tier: 1, lvReq: 21, maxLv: 3, sp: 0, mp: 150, cd: 160, pvp: 0.45, type: 'indep', elem: 'light', awaken: true, col: '#fff0a0',
   desc: '【一次觉醒「天启者」的觉醒技】完成一次觉醒任务时自动学会（不花 SP，等级随角色等级提升）并放进技能栏（↑↑↓↓+Z）。解放神圣之力打开天空，落雷和光之长矛落到地面爆炸，审判敌人（12 段）；施放约 1 秒，全程无敌。守护路线：蕴含圣力的光降到队友身上，33 秒内所有人攻击 / 移动 / 施放速度提高，队友（不含自己）的攻击力提高。战斗路线（勇气恩赐）：不降下祝福之光，改为 16 段、覆盖整个画面，冷却缩短到 135 秒。',

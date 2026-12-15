@@ -193,6 +193,9 @@ const save = {
       this.skillReset = true;
     }
     if ((d.v || 1) < 5) this.migrateV5(d);
+    // 后跳-强化改成 10 级白送（bsupFree = 已经白送过）：以前花 50 SP 学的退回去；白送过却没了 = 在旧版页面里洗点换走了 50 SP，扣回来（不然新旧版本来回切能反复退）
+    { const L = d.skillLv ??= {}, has = L.c_bsup > 0; if (has && !d.bsupFree) d.sp = (d.sp || 0) + 50; else if (!has && d.bsupFree) d.sp = (d.sp || 0) - 50;
+      if ((d.lvl || 1) >= SKILLS.c_bsup.lvReq) { L.c_bsup = 1; d.bsupFree = 1; } }
     spMigrate(d);   // 补到「每一级都能加满技能」的 SP 曲线（game/progress.js）
     if (typeof g60MigrateChar === 'function') g60MigrateChar(d);   // 装备 2.0：官方史诗回到官方等级 → 等级不够的补发继承装备（content/items/gear60_api.js，按 d.g60m 只处理一次）
     if (!Array.isArray(d.skillBar)) d.skillBar = [];
@@ -217,7 +220,7 @@ const save = {
   },
   apply() {
     const d = this.data; this.live = true;
-    game.lvl = d.lvl; game.exp = d.exp; game.sp = d.sp; game.gold = d.gold; game.skillLv = d.skillLv; game.skillBar = d.skillBar; game.job = d.job || null;
+    game.lvl = d.lvl; game.exp = d.exp; game.sp = d.sp; game.gold = d.gold; game.skillLv = d.skillLv; game.skillBar = d.skillBar; game.job = d.job || null; learnCommon();
     inv.items = d.inv || []; inv.equip = d.equip || {}; inv.quick = d.quick || inv.quick; inv.storage = d.storage || [];
     expireOverlevelEquipmentAll();
   },

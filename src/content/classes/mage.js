@@ -101,13 +101,13 @@ const MAGE_ACTS = {
 };
 const MAGE_TRIP = { name: 'mg_trip', clip: 'down', dur: 0.5, noCounter: true, move: [[0, 0.12, 170]],
   events: [evAt(0.01, e => { fxText('哎哟！', e.x, e.y, e.z + 70, { col: '#ffd0e0', size: 12, dur: 0.6 }); fxDust(e.x + e.face * 20, e.y, 3, 5, '#c8b8a0'); sfx.thud(); }), evAt(0.28, e => e.play('getup', true))] };
-// 武器手感（官方：武器只改攻速 / 数值 / 距离 / 僵直，不改动作）：cos = 挥砍特效 r 倍率 + 颜色（纯表现）；reach / stun 只给战斗法师（key 见 mageFeelKey），其余职业不改判定
+// 武器手感（官方：武器只改攻速 / 数值 / 距离 / 僵直，不改动作）：cos = 挥砍特效 r 倍率 + 颜色（纯表现）；reach 只给战斗法师（key 见 mageFeelKey），其余职业不改判定；给对方的僵直和停顿在 game/items.js 的 WTYPE_HIT（矛没有停顿、棍是打击武器停顿长，docs/PVP_HITSTUN.md）
 // 依据见 docs/BASIC_ATTACK_SOURCES_mage.md：攻速本身已在 WTYPES.aspd；联网只查到两条距离的定性描述——法杖"리치가 의외로 긴 편"、魔杖"짧은 리치"（namu.wiki 아이템/스탭、아이템/로드），
-// 所以只保留这两个方向（幅度 ±5% 查不到出处，只作很小的方向表达）；矛 / 棍 / 扫把的普攻距离、所有武器的僵直倍率都查不到出处，一律 1.0（原来的 spear 1.2、pole 的 stun 1.15 等猜测值已删）
+// 所以只保留这两个方向（幅度 ±5% 查不到出处，只作很小的方向表达）；矛 / 棍 / 扫把的普攻距离查不到出处，一律 1.0
 const MAGE_FEEL = {
-  staff: { cos: { r: 1.06, col: '#d0a0ff' }, reach: 1.05, stun: 1 }, rod: { cos: { r: 0.94, col: '#ffd0f0' }, reach: 0.95, stun: 1 },
-  pole: { cos: { r: 1.0, col: '#ffc890' }, reach: 1, stun: 1 }, spear: { cos: { r: 1.12, col: '#dfe8ff' }, reach: 1, stun: 1 },
-  spear0: { cos: { r: 1.12, col: '#dfe8ff' }, reach: 1, stun: 1 }, broom: { cos: { r: 1.0, col: '#b8f0c0' }, reach: 1, stun: 1 } };
+  staff: { cos: { r: 1.06, col: '#d0a0ff' }, reach: 1.05 }, rod: { cos: { r: 0.94, col: '#ffd0f0' }, reach: 0.95 },
+  pole: { cos: { r: 1.0, col: '#ffc890' }, reach: 1 }, spear: { cos: { r: 1.12, col: '#dfe8ff' }, reach: 1 },
+  spear0: { cos: { r: 1.12, col: '#dfe8ff' }, reach: 1 }, broom: { cos: { r: 1.0, col: '#b8f0c0' }, reach: 1 } };
 const MAGE_FEEL_CACHE = new Map();
 function mageFeelWrap(T, key, hit) {
   const F = MAGE_FEEL[key]; if (!F) return T;
@@ -116,7 +116,7 @@ function mageFeelWrap(T, key, hit) {
   const out = {};
   for (const k in T) {
     const a = T[k]; if (!(a && a.basic && !a.rk && a.hits)) { out[k] = a; continue; }
-    const hits = hit && F.reach !== 1 || hit && F.stun !== 1 ? a.hits.map(h => h.box ? { ...h, box: [h.box[0], Math.round(h.box[1] * F.reach), ...h.box.slice(2)], ...(h.stun ? { stun: +(h.stun * F.stun).toFixed(3) } : {}) } : h) : a.hits;
+    const hits = hit && F.reach !== 1 ? a.hits.map(h => h.box ? { ...h, box: [h.box[0], Math.round(h.box[1] * F.reach), ...h.box.slice(2)] } : h) : a.hits;
     const events = a.events && a.events.map(ev => ev.o ? slashAt(ev.t, { ...ev.o, r: Math.round((ev.o.r || 60) * F.cos.r), ...(ev.o.col ? {} : { col: F.cos.col }) }) : ev);
     out[k] = { ...a, hits, ...(events ? { events } : {}) };
   }

@@ -23,10 +23,11 @@ function updateProjs(dt) {
     let dead = p.t >= p.life || (p.grav && p.z <= 0 && p.t > 0.05);
     if (p.z <= 0 && p.grav && p.onGround) p.onGround(p);
     const R = game.room; if (R && (p.x < R.x0 - 40 || p.x > R.x1 + 40)) { dead = true; p.culled = true; }
+    if (!dead && p.hit && p.team === 'e' && rrShotBlocked(p)) dead = true;   // 地图规则「掩体」：先挡再判命中，贴着掩体也不会中弹
     if (!dead && p.hit) {
       const B = { x0: p.x - p.w, x1: p.x + p.w, y0: p.y - p.d, y1: p.y + p.d, z0: p.z, z1: p.z + p.h };
       for (const t of ents) {
-        if (t.team === p.team || !canHit(p.owner, t, p.hit) || !overlaps(B, t)) continue;
+        if (t.team === p.team && !rival(p.owner, t) || !canHit(p.owner, t, p.hit) || !overlaps(B, t)) continue;
         const last = p.hitMap.get(t.id);
         if (last !== undefined && (!p.hit.rep || p.t - last < p.hit.rep)) continue;
         if (p.hit.max) { const n = p.hitMap.get(-t.id) || 0; if (n >= p.hit.max) continue; p.hitMap.set(-t.id, n + 1); }

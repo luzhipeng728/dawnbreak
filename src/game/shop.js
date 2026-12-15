@@ -342,6 +342,7 @@ function maxLvApply() {
   const from = game.lvl; game.exp = 0;
   const sp0 = game.sp || 0;
   while (game.lvl < MAX_LVL) { game.lvl++; game.sp = (game.sp || 0) + spOfLv(game.lvl); }
+  learnCommon();
   bus.emit('levelUp', { lvl: game.lvl });
   const p = game.player; recalcStats(p); p.hp = p.hpMax; p.mp = p.mpMax;
   sfx.levelUp(); fxAura(p, '#ffd23a', 2); fxBurst(p.x, p.y, p.z + 60, 260, '#ffd23a');

@@ -110,7 +110,7 @@ defSkill('fg_pierce', { name: '彗星冲击', cls: 'fighter', job: GJ, tier: 1, 
       update: e => { const a = e.act; if (a.dashT === undefined) return;
         const k = e.actT - a.dashT, T = a.dist / SPD;
         if (k < T) { if (Math.random() < 0.8) fxStreak({ x: e.x - e.face * 20, y: e.y + rnd(-6, 6), z: e.z + rnd(30, 80), face: e.face, len: rnd(60, 120), w: 6, col: '#dff2ff', dur: 0.12 }); if (Math.random() < 0.5) fxDust(e.x - e.face * 20, e.y, 2, 10);
-          (a.drag || []).forEach((t, i) => { if (t.dead) return; t.x = e.x + e.face * (56 + i * 8); t.y += (e.y - t.y) * 0.3; t.z = 18; t.vx = t.vy = t.vz = 0; t.interrupt(); if (t.st !== 'hit') t.setState('hit'); t.stun = 0.3; }); }
+          (a.drag || []).forEach((t, i) => { if (t.dead || duelNoTouch(e, t)) return; t.x = e.x + e.face * (56 + i * 8); t.y += (e.y - t.y) * 0.3; t.z = 18; t.vx = t.vy = t.vz = 0; t.interrupt(); if (t.st !== 'hit') t.setState('hit'); t.stun = 0.3; }); }
         else if (!a.fin) { a.fin = true; e.vx = 0; const m = fgMul(e);   // 冲到尽头：把拖着的和身前的一起踢飞
           fxSpr('burst', e.x + e.face * 60, e.y, 60, { w: 200, dur: 0.35, col: '#dff2ff', grow: [0.4, 1.2] }); fxDust(e.x + e.face * 40, e.y, 14, 50); fgRocks(e.x + e.face * 40, e.y, 4, 60); cam.shake = Math.max(cam.shake, 6); sfx.boom(0.8);
           const done = new Set(); for (const t of a.drag || []) if (!t.dead) { done.add(t); t.z = Math.max(t.z, 2); fgHitT(e, t, { dmg: P * 0.7, launch: 560, knock: 260, hs: 0.1, big: 1.8, shake: 5, col: '#dff2ff' }, m); }

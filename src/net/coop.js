@@ -18,6 +18,8 @@ const COOP_INTERP = 100;                        // 傀儡 / 影子的插值延�
 const COOP_PRED_EXT = 4000, COOP_PRED_CAP = 20000;
 const COOP_LAND_GRACE = 0.25;   // 主机收到“队员看到还在空中”的命中时，怪在主机上刚落地不到这么久（秒）：按空中受击处理一次（延迟造成的落地先后差）
 const COOP_ST = ['idle', 'walk', 'run', 'jump', 'act', 'hit', 'air', 'down', 'getup', 'held', 'dead'];
+// 这次进图是不是团本节点：团本图也能从野外的门进（练习 / 剧情），那种照常扣疲劳
+function coopRaidEntry(def) { const C = typeof raidNet !== 'undefined' && raidNet.ctx; return !!(def.raid && C && !C.started && !C.done && C.dg === def.id); }
 const coop = {
   role: null, room: null, state: 'none', dg: null, def: null, diff: 0, hostId: 0, mates: new Map(), puppets: new Map(), spawnInfo: new Map(),
   nid: 0, spawnQ: [], dmgQ: [], hitQ: [], pendingRel: [], relLog: [], sq: 0, lastSq: 0, stats: { remoteHits: 0, sentHits: 0, snaps: 0, kills: 0, mateActs: 0, monActs: 0 }, lastSnap: 0, lastSelf: 0, prep: null, waitT: 0, hostLag: false, lagSince: 0, hostClk: {},
@@ -202,11 +204,11 @@ const coop = {
   rk(r = this.dg && this.dg.room) { return r ? r.gx + ',' + r.gy : ''; },
   /* ---------------- 进图 ---------------- */
   // 队长：从地下城门口开始
-  // meta：附加到房间上的信息（团本一起进的节点：{ raid, node, run }，net/raid.js）；def.raid 的节点不耗疲劳
+  // meta：附加到房间上的信息（团本一起进的节点：{ raid, node, run }，net/raid.js）；团本节点不耗疲劳（coopRaidEntry）
   lead(id, diff, meta) {
     const def = DUNGEONS[id]; if (!def) return false;
     save.daily();
-    if (!def.raid && save.data.fatigue < def.rooms) { toastMsg(`疲劳值不足：${def.name} 至少需要 ${def.rooms} 点疲劳`, '#ff6a6a'); sfx.error(); return false; }
+    if (!coopRaidEntry(def) && save.data.fatigue < def.rooms) { toastMsg(`疲劳值不足：${def.name} 至少需要 ${def.rooms} 点疲劳`, '#ff6a6a'); sfx.error(); return false; }
     const cost = coopEntryCost(() => typeof def.beforeEnter === 'function' ? def.beforeEnter(diff) : true);
     if (cost === false) return false;
     const others = netParty.others().filter(m => m.online);
@@ -256,7 +258,7 @@ const coop = {
     if (['owner', 'leader', 'random', 'auction'].includes(d.lootMode)) this.lootMode = d.lootMode;
     if (game.scene !== 'town' || !game.player || !save.live || game.duel) return no(game.scene === 'dungeon' ? '正在别的地下城里' : '现在不在城镇里');
     save.daily();
-    if (!def.raid && save.data.fatigue < def.rooms) return no(`疲劳不足（需要 ${def.rooms}）`);
+    if (!coopRaidEntry(def) && save.data.fatigue < def.rooms) return no(`疲劳不足（需要 ${def.rooms}）`);
     const cost = coopEntryCost(() => typeof def.beforeEnter === 'function' ? def.beforeEnter(d.diff) : true);
     if (cost === false) return no('没有入场道具');
     if (d.boss && MON[d.boss.kind]) def.boss = { ...d.boss };   // 深渊领主等“进图时随机”的设定以队长为准（素材也按它加载）
@@ -308,7 +310,7 @@ const coop = {
       dg.onKill = function (t, a) {
         if (t.nid) C.flushSpawns();
         const source = a && a.uid ? a.uid : a === game.player ? C.me() : C.me();
-        if (t.nid) C.send({ k: 'kill', id: t.nid, a: source, ld: Math.round(t.lastDmg || 0), b: t.boss ? 1 : 0 });
+        if (t.nid) C.send({ k: 'kill', id: t.nid, a: source, ld: Math.round(t.lastDmg || 0), b: t.boss ? 1 : 0, ...(t.noLoot ? { nl: 1 } : {}), ...(t.mtKid || t.msOver ? { kid: 1 } : {}) });   // nl / kid：分裂、召来的衍生怪，队员那边也不给经验金币
         const n0 = drops.length; onKill0(t, a);
         // 主机是掉落权威：队员只重放经验 / 金币 / 领主结算，装备通过 loot 消息按策略分给唯一收件人。
         if (C.lootS && C.state === 'play') for (const d of drops.slice(n0)) if (d.kind === 'item' && d.item) C.offerLoot(d.item, source, d);
@@ -332,10 +334,10 @@ const coop = {
   },
   unhookPlayer(p) { if (p && Object.prototype.hasOwnProperty.call(p, 'doAct')) delete p.doAct; },
   onLocalAct(p, def, extra, prev) {
-    const m = { k: 'a', f: p.face };
+    const m = { k: 'a', f: p.face }; if (extra && extra.viaCancel) m.vc = 1; if (extra && extra.escape && !prev) m.es = 1;   // 取消残影：vc 技能收招接普攻、es 受击中后跳脱身
     if (extra && extra.skill) { m.s = extra.skill; m.lv = extra.lv || 1; if (prev && prev.skill === extra.skill && prev.follow) m.fo = 1; if (typeof extra.speed === 'number') m.sp = +extra.speed.toFixed(2); }
     else if (def === BACKSTEP || (p.acts && def === p.acts.back)) m.b = 'back';
-    else { let key = null; if (p.acts) for (const k in p.acts) if (p.acts[k] === def) { key = k; break; } if (key) m.b = key; else { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } }
+    else { let key = null; if (p.acts) for (const k in p.acts) if (p.acts[k] === def) { key = k; break; } if (key) { m.b = key; if (!CLASSES[p.cls].acts[key]) { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } } else { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } }
     this.send(m, 'all');
   },
   /* ---------------- 队友影子 ---------------- */
@@ -414,6 +416,7 @@ const coop = {
     if (!m || m.dead || !g || !ents.includes(m) || m.invul > 5) { const S = this.stats; S.hitDrop = S.hitDrop || {}; const k = !m ? 'none' : m.dead ? 'dead' : !g ? 'nomate' : m.invul > 5 ? 'invul' : 'gone'; S.hitDrop[k] = (S.hitDrop[k] || 0) + 1; return; }
     const em = typeof msElemMulFor === 'function' && m.msMul && m.msMul.element ? msElemMulFor(m, g) / m.msMul.element : 1;   // 属性法阵：按队员自己站的位置算（m.msMul.element 是主机本人的）
     const h = coopCleanHit(r.h), tm = clamp(+r.tm || 1, 0.05, 20), dmg = clamp(Math.round((+r.dmg || 0) * coopTakenMul(m) * em / tm), 1, 5e7); this.stats.remoteHits++;
+    rrStruck(m);
     m.hp -= dmg; m.lastDmg = dmg; m.lastHitBy = g;
     const c = m.cmb; c.hits++; c.dmg += dmg; if (m.st === 'air' || m.z > 2) c.airDmg += dmg; if (m.st === 'down') c.downDmg += dmg;
     addNumber(dmg, m.x, m.y, m.z, { crit: !!r.cr });
@@ -455,7 +458,8 @@ const coop = {
     for (const m of ents) {
       if (!m.nid || m.dead || m.team !== 'e') continue;
       if (m._sent !== m.hpMax + '|' + m.name + '|' + (m.scale || 1) + '|' + Math.round(m.atk)) this.spawnQ.push(this.spawnRow(m));   // 血量上限 / 名字 / 体型 / 攻击力变了（深渊领主降临、狂暴等）：重发一次生成信息
-      rows.push([m.nid, Math.round(m.x), Math.round(m.y), Math.round(m.z), m.face < 0 ? -1 : 1, Math.max(0, COOP_ST.indexOf(m.st)), Math.max(0, Math.round(m.hp)), m.actSeq || 0]);
+      const x = m.kind === 'rrLamp' || m.mtSeen || m.rrMark || m.rrShell || m.mtShield ? [m.mtSeen ? 1 : 0, m.mtOff ? 0 : 1, m.rrMark || 0, m.rrShell ? m.rrShell.n : 0, m.rrShell ? m.rrShell.max : 0, m.mtShield && !m.mtShield.up ? 1 : 0] : null;   // 会持续的状态（现身 / 火盆 / 顺序标记 / 护壳 / 破盾）：事件漏了（重连、转场）靠它补上
+      rows.push([m.nid, Math.round(m.x), Math.round(m.y), Math.round(m.z), m.face < 0 ? -1 : 1, Math.max(0, COOP_ST.indexOf(m.st)), Math.max(0, Math.round(m.hp)), m.actSeq || 0, ...(x ? [x] : [])]);
     }
     const d = { k: 's', ts: Math.round(lastT), rk: this.rk(), m: rows };   // ts：这些位置是哪一帧的（发送方时钟），对方按它插值
     if (this.dmgQ.length) { d.d = this.dmgQ; this.dmgQ = []; }
@@ -520,7 +524,7 @@ const coop = {
       if (!m) { const s = this.spawnInfo.get(id); if (s && s.rk === d.rk) { this.makePuppet({ ...s, x, y, z, f, hp }); m = this.puppets.get(id); } if (!m) continue; }
       if (m.dead) continue;
       m.netBuf.push({ t, x, y, z, f }); if (m.netBuf.length > 20) m.netBuf.splice(0, m.netBuf.length - 20); m.seenT = recvT; m.netDelay = this.hostClk.delay;
-      m.hp = hp; m.netSt = COOP_ST[sti] || 'idle'; m.netSq = sq;
+      m.hp = hp; m.netSt = COOP_ST[sti] || 'idle'; m.netSq = sq; mtNetState(m, r[8]);
       if (m.act && m.netSt !== 'act' && sq >= (m.replaySq || 0)) { const a = m.act; m.act = null; if (a.onEnd) { const P = game.player; if (m.tgt) game.player = m.tgt; try { a.onEnd(m, true); } finally { game.player = P; } } }
       if (m.statue && m.statueLive && m.netSt !== 'act') { m.model = m.statueLive; m.statue = false; m.noGrab = false; m.statueLive = null; }
     }
@@ -561,7 +565,8 @@ const coop = {
     let m = this.puppets.get(d.id);
     if (!m) { const s = this.spawnInfo.get(d.id); if (!s || !MON[s.kind]) return; this.makePuppet(s); m = this.puppets.get(d.id); if (!m) return; }
     if (m._rewarded) return; m._rewarded = true; this.stats.kills++;
-    m.lastDmg = d.ld || 0;
+    m.lastDmg = d.ld || 0; if (d.nl) m.noLoot = true; if (d.kid) m.mtKid = true;
+    if (m.mtBag && m.mtBag.amt) { spawnCoins(m, Math.round(m.mtBag.amt * 1.5)); m.mtBag.amt = 0; }   // 它偷的是我的钱：打倒了拿回来（mon_traits.js mtStealHit）
     if (d.b === 0) m.boss = false;   // 主机那边死的时候已经不算这张图的领主（深渊领主）：队员这边也不能按领主结算（不然会清场、直接出结算）
     const a = d.a === this.me() ? game.player : (this.mates.get(d.a) || game.player);
     if (!m.dead) { m.dead = true; m.setState('dead'); m.deadT = 0; m.act = null; m.vz = 0; }
@@ -580,7 +585,7 @@ const coop = {
     lootAll(); projs.length = 0; groundFx.length = 0;
     dg.transition = { phase: 'out', t: 0, room: next, from: d.from }; sfx.door();
     // 进新房间：清掉旧傀儡，建新房间已知的怪（快照 / 生成事件可能比换房间事件先到）
-    this.afterEnter = () => { for (const [id, m] of this.puppets) if (!ents.includes(m)) this.puppets.delete(id); const rk = this.rk(); for (const s of this.spawnInfo.values()) if (s.rk === rk) this.makePuppet(s); };
+    this.afterEnter = () => { for (const [id, m] of this.puppets) if (!ents.includes(m)) this.puppets.delete(id); const rk = this.rk(); if (!dg.room.cleared) for (const s of this.spawnInfo.values()) if (s.rk === rk) this.makePuppet(s); };   // 清过的房间不按旧记录重建（逃走的 / 孵化掉的没有击杀消息）；真还有怪的话快照会补
   },
   onClear(d) { const dg = this.dg; if (!dg || d.rk !== this.rk()) return; if (!dg.room.cleared) { dg.room.cleared = true; dg.onCleared(false); } },
   /* ---------------- 自己的状态（20Hz 发给所有队友） ---------------- */
@@ -608,8 +613,9 @@ const coop = {
       if (d.s && SKILLS[d.s] && SKILLS[d.s].act) {
         g.kit.lv[d.s] = d.lv || 1; extra = { skill: d.s, lv: d.lv || 1, type: SKILLS[d.s].type || g.dmgType, speed: d.sp || (SKILLS[d.s].cast ? 'cspd' : 1) };
         if (d.fo && g.act && g.act.follow) def = g.act.follow(g); else def = SKILLS[d.s].act(d.lv || 1, g);
-      } else if (d.b) def = d.b === 'back' ? (g.acts && g.acts.back) || BACKSTEP : g.acts && g.acts[d.b];
+      } else if (d.b) shadowActs(g), def = d.b === 'back' ? (g.acts && g.acts.back) || BACKSTEP : g.acts && g.acts[d.b];
       if (!def) def = { name: d.c || 'idle', clip: d.c || 'idle', dur: d.du || 0.4 };
+      if (d.vc) extra = { ...extra, viaCancel: true }; if (d.es) fxCancelGhost(g);
       g.doAct(def, extra);
     });
   },
@@ -621,7 +627,7 @@ const coop = {
       if (document.hidden) this.bgStep();
       // 队长倒下（复活倒计时）时 Dungeon.update 不判定清房：这里补上，别让队友干等
       const dg = this.dg;
-      if (dg && dg.state === 'dead' && !dg.room.cleared && dg.room.type !== 'boss' && !(dg.waves && dg.waves.length) && !ents.some(e => e.team === 'e' && !e.dead)) { dg.room.cleared = true; dg.onCleared(false); }
+      if (dg && dg.state === 'dead' && !dg.room.cleared && dg.room.type !== 'boss' && !(dg.waves && dg.waves.length) && !ents.some(e => e.team === 'e' && !e.dead && !rrProp(e)) && !rrHolding(dg)) { dg.room.cleared = true; dg.onCleared(false); }
       this.flushSpawns();
       if (now - this.lastSnap >= COOP_SNAP_MS - 5) { this.lastSnap = now; this.snapshot(); }
     }
@@ -630,7 +636,7 @@ const coop = {
     // 队员：主机那边已经没有了的怪（快照里 1.5 秒没出现）→ 移除
     if (this.role === 'guest' && this.dg && !this.dg.transition && !this.hostLag) for (const [id, m] of this.puppets) {
       if (m.dead || !m.seenT || now - m.seenT < 1500) continue;
-      const i = ents.indexOf(m); if (i >= 0) ents.splice(i, 1); this.puppets.delete(id);
+      const i = ents.indexOf(m); if (i >= 0) ents.splice(i, 1); this.puppets.delete(id); if (!m.boss) m.remove = true;   // 挂在它身上的光环 / 连线跟着停（领主藏起来再出来要留着）
     }
   },
   // 主机页面在后台时浏览器不画帧：靠收到的消息 / 定时器补跑逻辑（不渲染），队友那边的怪物照常动
@@ -652,6 +658,7 @@ const coop = {
       else if (d.k === 'hb' && this.state === 'play' && Array.isArray(d.l)) { for (const r of d.l.slice(0, 80)) if (r.g !== undefined) this.remoteGrab(from, r); else this.remoteHit(from, r); }
       else if (d.k === 'resync' && this.state === 'play') this.onResync(from, +d.last || 0);
       else if (d.k === 'st' && this.state === 'play') { const m = this.puppets.get(d.id); if (m && !m.dead && ents.includes(m) && STATUS_COL[d.kind]) _coopAddStatus(m, d.kind, clamp(+d.dur || 0, 0, 30), { dps: clamp(+d.dps || 0, 0, 1e7), src: this.mates.get(from) || null, force: !!d.fo }); }
+      else if (d.k === 'steal' && this.state === 'play') { const m = this.puppets.get(d.id); if (m && ents.includes(m)) mtGuestRobbed(m); }
       else if (d.k === 'lootBid' && this.state === 'play') { this._bidLoot(from, d.id, d.amount, { source: d.source }); }
       else if (d.k === 'door' && this.state === 'play' && this.dg && this.dg.doorsOpen && !this.dg.transition && this.dg.room.doors[d.dir]) this.dg.go(d.dir);
       if (document.hidden) this.bgStep();
@@ -778,11 +785,12 @@ function coopRefund(list) {
 const coopTakenMul = t => (t.dmgTaken ?? 1) * (t.dmgTakenMul || 1) * (1 + buffVal(t, 'taken'));
 const COOP_RELIABLE = new Set(['spawn', 'kill', 'room', 'clear', 'go', 'drop']);
 const COOP_LOGGED = new Set(['spawn', 'kill', 'room', 'clear']);   // 带序号、主机保留最近的记录，给重连的队员补发
-const COOP_HIT_KEYS = ['stun', 'knock', 'launch', 'airLift', 'down', 'downHit', 'spike', 'bounce', 'heavy', 'hs', 'radial', 'pull', 'otgLift', 'downLift', 'throwHit', 'rep', 'jp', 'ik'];   // rep / jp：浮空点数；ik：第几招（倒地追击按招算）
+const COOP_HIT_KEYS = ['stun', 'knock', 'launch', 'airLift', 'down', 'downHit', 'spike', 'bounce', 'heavy', 'hs', 'radial', 'pull', 'otgLift', 'downLift', 'throwHit', 'rep', 'jp', 'ik', 'stunX'];   // rep / jp：浮空点数；ik：第几招（倒地追击按招算）
 function coopCleanHit(H) {
   const h = {}; if (!H || typeof H !== 'object') return h;
   for (const k of COOP_HIT_KEYS) { const v = H[k]; if (typeof v === 'number' && Number.isFinite(v)) h[k] = clamp(v, -2000, 2000); }
   for (const k of ['down', 'downHit', 'heavy', 'radial', 'pull', 'throwHit']) if (h[k] !== undefined) h[k] = !!h[k];
+  if (ELEM_COL[H.elem]) h.elem = H.elem;   // 属性：怕火 / 属性机制按它判（队员 localHit 带上）
   return h;
 }
 // 影子重放技能时的保护：别让队友的觉醒冻住我的画面、抢我的镜头
@@ -794,18 +802,19 @@ function coopSafe(fn) {
 // 发送方的时间戳 → 本地时间：偏移取“到达 − 发送”的最小值（最快的一条 ≈ 纯网络延迟；每条允许涨 0.5ms，延迟整体变大时几秒内跟上），
 // 比最快那条晚到的部分 = 抖动（衰减峰值），插值延迟 = max(COOP_INTERP, 发送间隔 + 一帧 + 抖动)。
 // 以前按到达时间插值：发送是 25ms 定时器、位置是上一帧的，间隔忽长忽短，再叠上网络抖动，匀速跑动的队友 / 怪物会一顿一顿（docs/PERF.md）
-function netClock(o, ts, recvT, every) {
+function netClock(o, ts, recvT, every, min = COOP_INTERP) {
   if (typeof ts !== 'number') return recvT;   // 旧版本页面发来的（没有时间戳）
   const d = recvT - ts;
   o.off = o.off === undefined || d < o.off || d - o.off > 1000 ? d : Math.min(d, o.off + 0.5);   // 差出 1 秒以上 = 对方刷新过页面（时钟起点变了），重新对
   o.jit = Math.max(d - o.off, (o.jit || 0) * 0.98);
-  o.delay = Math.max(COOP_INTERP, every + 17 + o.jit);
+  o.delay = Math.max(min, every + 17 + o.jit);
   return ts + o.off;
 }
 // 按插值缓冲取位置（renderT = 现在 − 插值延迟）
 function coopInterp(e, dt, k = 18, keepZ = false) {
   const B = e.netBuf; if (!B || !B.length) return;
-  const rt = performance.now() - (e.netDelay || COOP_INTERP);
+  let rt = performance.now() - (e.netDelay || COOP_INTERP);
+  if (e.netMono) { if (e.netRt && rt < e.netRt + dt * 400) rt = e.netRt + dt * 400; e.netRt = rt; }   // 决斗的影子：网络一抖插值延迟变大，时间不往回走，放慢到 0.4 倍速等它跟上（不然对手会往后抽一下）
   while (B.length > 2 && B[1].t <= rt) B.shift();
   const A = B[0], N = B[1];
   let tx, ty, tz;

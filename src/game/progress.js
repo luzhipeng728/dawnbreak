@@ -76,7 +76,7 @@ function spMigrate(d) {
 }
 function onLevelUp() {
   const p = game.player;
-  game.sp = (game.sp || 0) + spOfLv(game.lvl);
+  game.sp = (game.sp || 0) + spOfLv(game.lvl); learnCommon();
   sfx.levelUp();
   if (p) { recalcStats(p); p.hp = p.hpMax; p.mp = p.mpMax;
     (fxAura(p, '#ffd23a', 1.6), fxBurst(p.x, p.y, p.z + 60, 200, '#ffd23a'));

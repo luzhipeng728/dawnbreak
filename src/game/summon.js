@@ -136,7 +136,7 @@ function summonArea(s, x, y, r, h, o = {}) {
 }
 function strongestFoe(s, range = 800) {
   let best = null, bh = -1;
-  for (const o of ents) if (foe(s, o) && Math.abs(o.x - s.x) < range && Math.abs(o.y - s.y) < range * 0.4) { const v = o.hp + (o.boss ? 1e9 : o.elite ? 1e8 : 0); if (v > bh) { bh = v; best = o; } }
+  for (const o of ents) if (foe(s, o) && !rrProp(o) && Math.abs(o.x - s.x) < range && Math.abs(o.y - s.y) < range * 0.4) { const v = o.hp + (o.boss ? 1e9 : o.elite ? 1e8 : 0); if (v > bh) { bh = v; best = o; } }
   return best;
 }
 // ---- follower 的默认 AI ----

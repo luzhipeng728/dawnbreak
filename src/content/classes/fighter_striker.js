@@ -19,6 +19,8 @@ const FS_MA = new Set(['f_highkick', 'f_hammer', 'f_lowkick', 'f_airwalk', 'fs_r
 const fsMA = (p, id) => FS_MA.has(id) || ((id === 'f_flash' || id === 'fs_stepp') && skLv(p, 'fs_step') > 0);
 // 拳套掌握 / 焚步冷却缩减不算的技能（官方：화염의 각、이중개방、패황연격、멸화파천격）
 const FS_NOCDR = new Set(['fs_awaken', 'fs_dual', 'fs_awaken2', 'fs_awaken3']);
+// 烈焰焚步中：武术技能打中人，对方僵直 173%（只算武术技能，普攻不算，官方）
+CLASSES.fighter.hitFeel = (a, h, A) => fsOn(a) && a.buffs && a.buffs.fs_awaken && A && !FS_NOCDR.has(A.skill) && ((A.skill && fsMA(a, A.skill)) || h.dmgKey === 'f_chain') ? { stun: 1.73 } : null;
 const FS_FIRE = '#ff7a2a';
 // 帧：有精灵帧时先用 fs_ 帧，没有就退回 B0 的 f_ 帧，再退回通用帧（SPR_DATA 是构建时生成的，这里能读）
 const fsTl = (tl, fb) => typeof SPR_DATA !== 'undefined' && SPR_DATA.fighter && SPR_DATA.fighter.frames && SPR_DATA.fighter.frames[tl[0][0]] ? tl : fb;
@@ -156,6 +158,7 @@ function fsFistFx(p) {
 /* ---- 柔化肌肉：次数制强制中断 ---- */
 const fsShiftMax = p => { const lv = skLv(p, 'fs_shift'); return lv ? 5 + lv + (skLv(p, 'fs_fire') ? 4 : 0) : 0; };
 function fsShiftPer(p) {
+  if (game.pvp) return 25;   // 决斗场：25 秒恢复 1 次（国服 2022-06：28 → 25）
   const lv = skLv(p, 'fs_shift'), f = skLv(p, 'fs_fire');
   return Math.max(0.5, 3.6 - 0.35 * lv - (f ? Math.min(3.2, 0.6 + 0.3 * f) : 0) - (p.buffs.fs_awaken ? 1 : 0));
 }
@@ -165,6 +168,7 @@ function fsShiftOf(p) {
   if (s.n >= max) { s.n = max; s.last = game.t; }
   return s;
 }
+const fsShiftFree = a => !!game.pvp && a.skill === 'f_chain';   // 决斗场：疾风追击取消接别的技能不消耗次数（韩服）
 FIGHTER_HOOKS.cancelHook.push((p, a, id) => {
   if (!fsOn(p) || !a.skill || !skLv(p, 'fs_shift')) return false;
   if (!fsMA(p, a.skill) || !fsMA(p, id)) return false;
@@ -172,21 +176,19 @@ FIGHTER_HOOKS.cancelHook.push((p, a, id) => {
   if (p.actT < 0.05 || a.fsNoShift) return false;                                              // 瞬影连环踢落地前、强袭拳刚落地
   if (a.fsLandT !== undefined && p.actT - a.fsLandT < 0.15 && id !== 'f_tornado' && id !== 'fs_descent') return false;   // 官方：强袭拳落地瞬间只有旋风腿 / 烈火强踢能接
   if (game.pvp && game.t - (p._fsDuelT ?? -99) < 10) return false;                             // 决斗场：开场 10 秒后才开始生效
-  if (fsShiftOf(p).n < 1) return false;
-  if (id === 'f_flash' || id === 'fs_stepp') p._fsFace = p.face;                               // 闪步：记下柔化前的朝向（按← 面朝前向后退）
-  if (id === 'f_flash' || id === 'f_airwalk') p._fsMorphSoft = game.t;                         // 改形技能：castSkill 按改形后的 id 对不上柔化记录，由动作 onStart 自己结算（fsMorphCommit）
+  if (fsShiftOf(p).n < 1 && !fsShiftFree(a)) return false;
+  if (id === 'f_flash' || id === 'fs_stepp') p._fsFace = { a, f: p.face };                      // 闪步：记下柔化前的朝向（按← 面朝前向后退）；这次没放出来、动作换了就不算数
   return true;
 });
 // 柔化真的放出来了：扣 1 次；闪步不进冷却
-function fsShiftCommit(p, id) {
-  const s = fsShiftOf(p); if (s.n >= 1) { if (s.n >= fsShiftMax(p)) s.last = game.t; s.n--; }
+function fsShiftCommit(p, id, a) {
+  const s = fsShiftOf(p); if (s.n >= 1 && !(a && fsShiftFree(a))) { if (s.n >= fsShiftMax(p)) s.last = game.t; s.n--; }
   if (p.act) p.act.fsSoft = true;
   if (id === 'f_flash' || id === 'fs_stepp') { p.cool.f_flash = 0; p.cool.fs_stepp = 0; }
-  fxAfterimage(p, '#8ae8ff'); fxShock(p.x, p.y, 76, '#8ae8ff'); fxSpr('spark', p.x, p.y + 1, p.z + 58, { w: 46, dur: 0.16, col: '#b8f4ff' });
+  fxShock(p.x, p.y, 76, '#8ae8ff'); fxSpr('spark', p.x, p.y + 1, p.z + 58, { w: 46, dur: 0.16, col: '#b8f4ff' });
   fxText('柔化', p.x, p.y, p.z + 16, { col: '#8ae8ff', size: 10, dur: 0.45 });
 }
-FIGHTER_HOOKS.softCommit.push((p, a, id) => { if (fsOn(p) && skLv(p, 'fs_shift')) fsShiftCommit(p, id); });
-const fsMorphCommit = (e, id) => { if (e._fsMorphSoft === game.t) { e._fsMorphSoft = null; fsShiftCommit(e, id); } };
+FIGHTER_HOOKS.softCommit.push((p, a, id) => { if (fsOn(p) && skLv(p, 'fs_shift')) fsShiftCommit(p, id, a); });
 // 柔化放出的技能打中时：霸体护甲 +2 秒（最多 60 秒；每个动作只加一次）
 FIGHTER_HOOKS.onHit.push((p, t, h, dmg) => {
   const a = p.act; if (!fsOn(p) || !a || !a.fsSoft || a._fsSa || !p.buffs.fs_sa) return;
@@ -241,7 +243,7 @@ defSkill('fs_power', { name: '强拳', cls: 'fighter', job: FS, lvReq: 15, maxLv
   desc: '【BUFF】把力量集中到双拳：暴击伤害提高，打中的敌人硬直时间变成 130%。永久持续（决斗场 10 秒），双拳发出红光。', ai: { kind: 'buff' },
   infoExtra: lv => [['暴击伤害', '+' + pct(0.03 + 0.02 * lv)], ['敌人硬直', '130%'], ['持续', '永久（决斗场 10 秒）']],
   act: lv => ({ name: 'fs_power', clip: 'fsBuff', dur: 0.5, noCounter: true,
-    onStart: e => { e.buffs.fs_power = { t: game.pvp ? 10 : 1e6, critDmg: 0.03 + 0.02 * lv, stagger: 75, lv, col: '#d82a2a' }; sfx.buff(); fxAura(e, '#ff3a3a', 0.7); fsFistFx(e); } }) });
+    onStart: e => { e.buffs.fs_power = { t: game.pvp ? 10 : 1e6, critDmg: 0.03 + 0.02 * lv, stunUp: 0.3, lv, col: '#d82a2a' }; sfx.buff(); fxAura(e, '#ff3a3a', 0.7); fsFistFx(e); } }) });
 defSkill('fs_sa', { name: '霸体护甲', cls: 'fighter', job: FS, lvReq: 16, maxLv: 20, mp: 30, cd: 30, type: 'phys', buff: true, col: '#e0a82a', pre: { f_iron: 1 },
   desc: '【BUFF】60 秒内霸体（被打中照样掉血，但不会被打僵、打倒），物理 / 魔法防御和体力提高；施放动作本身就是霸体。用柔化肌肉施放的技能打中敌人时持续时间 +2 秒（最多 60 秒）。决斗场里持续 8 秒、移动速度 −10%。需要钢筋铁骨 Lv1。',
   ai: { kind: 'buff' }, infoExtra: lv => [['受到伤害', '−' + pct(0.05 + 0.005 * (lv - 1))], ['持续', '60 秒（决斗场 8 秒）'], ['柔化命中', '+2 秒']],
@@ -250,7 +252,7 @@ defSkill('fs_sa', { name: '霸体护甲', cls: 'fighter', job: FS, lvReq: 16, ma
 defSkill('fs_aim', { name: '弱点感知', cls: 'fighter', job: FS, lvReq: 18, sp: 15, mp: 0, cd: 0, type: 'phys', passive: true, col: '#c82a4a',
   desc: '【被动】看穿敌人的要害：物理暴击率提高（官方还提高命中率）。', infoExtra: lv => [['物理暴击率', '+' + pct(0.02 + 0.008 * lv)]] });
 defSkill('fs_shift', { name: '柔化肌肉', cls: 'fighter', job: FS, lvReq: 18, maxLv: 5, sp: 15, mp: 0, cd: 0, type: 'phys', passive: true, col: '#3ab8d8', cmdNote: '武术技能中按另一个武术技能',
-  desc: '【被动】让肌肉瞬间变得柔韧：武术技能（上踢、前踢、下段踢、鹰踏 / 强袭拳、疾风追击、旋风腿、肘击、铁山靠、碎骨、闪击快打、冲膝、炽焰旋风腿、闪电之舞、瞬影连环踢、飞燕旋风、旋风碎心踢、烈火强踢、烈火强拳、极武霸皇踢、炼狱坠星腿；学了闪步后还有瞬步）施放中可以强制中断、接另一个武术技能。中断次数有限，隔一段时间恢复 1 次（HUD 图标上的数字）；不能中断普攻和觉醒。转职技能攻击力常驻提高；柔化施放的技能打中时霸体护甲 +2 秒。决斗场开场 10 秒后才生效。',
+  desc: '【被动】让肌肉瞬间变得柔韧：武术技能（上踢、前踢、下段踢、鹰踏 / 强袭拳、疾风追击、旋风腿、肘击、铁山靠、碎骨、闪击快打、冲膝、炽焰旋风腿、闪电之舞、瞬影连环踢、飞燕旋风、旋风碎心踢、烈火强踢、烈火强拳、极武霸皇踢、炼狱坠星腿；学了闪步后还有瞬步）施放中可以强制中断、接另一个武术技能。中断次数有限，隔一段时间恢复 1 次（HUD 图标上的数字）；不能中断普攻和觉醒。转职技能攻击力常驻提高；柔化施放的技能打中时霸体护甲 +2 秒。决斗场开场 10 秒后才生效，25 秒恢复 1 次，疾风追击取消接别的技能不消耗次数。',
   infoExtra: lv => [['柔化次数', String(5 + lv)], ['恢复 1 次', (3.6 - 0.35 * lv).toFixed(2) + ' 秒'], ['转职技能攻击力', '+' + pct(0.0625 + 0.0075 * lv)]] });
 defSkill('fs_step', { name: '闪步', cls: 'fighter', job: FS, lvReq: 18, maxLv: 1, sp: 10, mp: 0, cd: 0, type: 'phys', passive: true, col: '#6ac8ff', pre: { f_flash: 1 },
   desc: '【被动】瞬步强化成闪步：碰到敌人也不会停下，能被柔化肌肉施放（柔化施放不进冷却）；柔化施放时按 ← 保持面朝前方向后退，拉开距离接瞬影连环踢。需要瞬步 Lv1。' });
@@ -261,7 +263,7 @@ defSkill('fs_raid', { name: '强袭拳', cls: 'fighter', job: FS, lvReq: 17, max
 defSkill('fs_raidp', { name: '强袭拳', cls: 'fighter', job: FS, lvReq: 17, lvFrom: 'f_airwalk', maxLv: 10, hidden: true, mp: 12, cd: 7, type: 'phys', air: true, airOnly: true, col: '#e06a2a', icon: 'slam',
   desc: '空中：斜着俯冲下来一拳，落地爆炸。', pow: lv => skillDmg(3.8, 0.38, lv), ai: { kind: 'gap', r: [30, 200], dy: 30 },
   act: lv => ({ name: 'fs_raidp', clip: 'fsDive', dur: 1.2, airOnly: true, noCounter: true,
-    onStart: e => { fsMorphCommit(e, 'fs_raidp'); e.vz = -680; e.vx = e.face * 460; sfx.swing(true); fxText('流星!', e.x, e.y, e.z + 30, { col: '#ffb070', size: 11, dur: 0.4 }); },
+    onStart: e => { e.vz = -680; e.vx = e.face * 460; sfx.swing(true); fxText('流星!', e.x, e.y, e.z + 30, { col: '#ffb070', size: 11, dur: 0.4 }); },
     update: e => { if (!e.act.fsLandT && Math.floor(e.actT / 0.04) !== e.act.ai) { e.act.ai = Math.floor(e.actT / 0.04); fxAfterimage(e, '#ffa060'); } },
     hits: [HB(0, 0.6, [-10, 72, 38, -50, 80], skillDmg(1.5, 0.15, lv), { stun: 0.4, knock: 60, spike: 200, hs: 0.06, snd: 'blunt', col: '#ffc080' })],
     onLand: e => { const a = e.act; if (a.fsLandT !== undefined) return; a.fsLandT = e.actT; a.dur = e.actT + 0.38; e.vx = 0; e.play('fsStomp', true); cam.shake = 6; sfx.boom(0.7);
@@ -269,17 +271,17 @@ defSkill('fs_raidp', { name: '强袭拳', cls: 'fighter', job: FS, lvReq: 17, lv
 // 闪步的动作（瞬步在学了闪步后 morph 成它）
 defSkill('fs_stepp', { name: '闪步', cls: 'fighter', job: FS, lvReq: 18, lvFrom: 'f_flash', maxLv: 1, hidden: true, mp: 5, cd: 5, type: 'phys', col: '#6ac8ff', icon: 'rise',
   desc: '向前闪出约 210 px（碰到敌人也不停）；柔化施放不进冷却，按 ← 面朝前向后退。', ai: { kind: 'gap', r: [120, 320], dy: 40 },
-  act: (lv, p) => { const I = fsPad(p), f0 = p._fsFace; p._fsFace = null;
-    const back = f0 !== null && f0 !== undefined && I.dx() && I.dx() !== f0;   // 柔化施放时按 ←：保持原来的朝向向后退
+  act: (lv, p) => { const I = fsPad(p), F = p._fsFace, f0 = F && F.a === p.act ? F.f : 0; p._fsFace = null;
+    const back = f0 && I.dx() && I.dx() !== f0;   // 柔化施放时按 ←：保持原来的朝向向后退
     return { name: 'fs_stepp', clip: 'dash', dur: 0.26, noCounter: true, invul: [0, 0.14],
-      onStart: e => { fsMorphCommit(e, 'fs_stepp'); if (back) e.face = f0; e.act.dir = back ? -e.face : e.face; fxAfterimage(e, '#8ad8ff'); sfx.jump(); },
+      onStart: e => { if (back) e.face = f0; e.act.dir = back ? -e.face : e.face; fxAfterimage(e, '#8ad8ff'); sfx.jump(); },
       update: e => { const a = e.act; if (e.actT < 0.13) { e.vx = a.dir * 1650; if (Math.floor(e.actT / 0.03) !== a.ai) { a.ai = Math.floor(e.actT / 0.03); fxAfterimage(e, '#8ad8ff'); } } else e.vx *= 0.5; } }; } });
 
 /* ---- 转职主动技能 ---- */
 defSkill('fs_elbow', { name: '肘击', cls: 'fighter', job: FS, lvReq: 16, mp: 18, cd: 4, type: 'phys', col: '#e8c83a', icon: 'iai',
   desc: '像闪电一样突进的肘击，让敌人硬直，从一开始就有攻击判定。按住 → 冲得更远，按住 ↑ / ↓ 边打边往纵深移动；不按方向原地出肘。', pow: lv => skillDmg(2.4, 0.24, lv), ai: { kind: 'gap', r: [0, 220], dy: 40 },
   act: (lv, p) => { const I = fsPad(p), fwd = I.dx() === p.face || fsFwd(p), dy = I.dy();
-    return { name: 'fs_elbow', clip: 'fsElbow', dur: 0.42, noCounter: true, move: [[0, 0.2, fwd ? 1000 : 320, undefined, dy * 300]],
+    return { name: 'fs_elbow', clip: 'fsElbow', dur: 0.42, noCounter: true, body: true, move: [[0, 0.2, fwd ? 1000 : 320, undefined, dy * 300]],
       onStart: e => { sfx.swing(false); fxStreak({ x: e.x - e.face * 20, y: e.y, z: e.z + 62, face: e.face, len: fwd ? 260 : 120, w: 10, col: '#ffe86a', dur: 0.2 }); },
       update: e => { if (e.actT < 0.2 && Math.floor(e.actT / 0.04) !== e.act.ai) { e.act.ai = Math.floor(e.actT / 0.04); fxAfterimage(e, '#ffe070'); if (e.act.ai % 2) fsBolt(e.x - e.face * 50, e.y, e.z + 60, e.x + e.face * 20, e.y, e.z + 64, '255,220,90', 0.12); } },
       hits: [HB(0, 0.24, [-10, 84, 38, 10, 115], skillDmg(2.4, 0.24, lv), { max: 1, stun: 0.55, knock: 70, hs: 0.07, snd: 'blunt', col: '#ffe070' })] }; } });
@@ -287,7 +289,7 @@ defSkill('fs_pusher', { name: '铁山靠', cls: 'fighter', job: FS, lvReq: 17, m
   desc: '以霸体向前冲，用肩膀把敌人狠狠撞飞；按住 → 冲得更远。纵深判定宽，能打倒地的敌人。学了千锤百炼后，烈焰焚步中撞到敌人会向前方扩散一道冲击波。需要霸体护甲 Lv1。',
   pow: lv => skillDmg(3.8, 0.38, lv), ai: { kind: 'gap', r: [0, 260], dy: 55 },
   act: (lv, p) => { const far = fsFwd(p);
-    return { name: 'fs_pusher', clip: 'fsPush', dur: 0.55, noCounter: true, superArmor: [0, 0.34], move: [[0.03, 0.27, far ? 1050 : 720]],
+    return { name: 'fs_pusher', clip: 'fsPush', dur: 0.55, body: true, noCounter: true, superArmor: [0, 0.34], move: [[0.03, 0.27, far ? 1050 : 720]],
       onStart: e => { sfx.swing(true); fxDust(e.x, e.y, 4, 10); },
       update: e => { if (e.actT < 0.27 && Math.floor(e.actT / 0.05) !== e.act.ai) { e.act.ai = Math.floor(e.actT / 0.05); fxDust(e.x - e.face * 10, e.y, 2, 8); } },
       hits: [HB(0.03, 0.3, [-5, 88, 58, 0, 115], skillDmg(3.8, 0.38, lv), { max: 1, knock: 380, launch: 200, airLift: 220, hs: 0.1, shake: 5, heavy: true, big: 1.45, downHit: true, snd: 'blunt', col: '#ffd0a0',
@@ -425,7 +427,7 @@ defSkill('fs_awaken', { name: '烈焰焚步', cls: 'fighter', job: FS, tier: 1, 
       if (a.roar && e.actT < 1.05) { cam.shake = Math.max(cam.shake, 6); if (Math.floor(e.actT / 0.08) !== a.k) { a.k = Math.floor(e.actT / 0.08); fsGroundFire(e.x + rnd(-60, 60), e.y + rnd(-20, 20), 0.6, rnd(40, 70)); } } },
     onEnd: e => { e.scale = e._fsScale0 || e.scale; },
     events: [evAt(0.3, e => { const a = e.act; a.roar = true; e.play('fsRoar', true); e._fsScale0 = e.scale || 1; e.scale = e._fsScale0 * 1.08; game.after(0.5, () => { e.scale = e._fsScale0; }); fsRoarSfx(); fxText('喝啊啊啊啊——!!', e.x, e.y, e.z + 70, { col: '#ff8a3a', size: 20, dur: 1.1 });
-      const L = FS_AWK_LV(lv); e.buffs.fs_awaken = { t: fsBurnDur(e), dmg: L.dmg, stagger: 60, rec: L.rec, mspd: 0.1, lv, col: '#ff4a1a' };
+      const L = FS_AWK_LV(lv); e.buffs.fs_awaken = { t: fsBurnDur(e), dmg: L.dmg, rec: L.rec, mspd: 0.1, lv, col: '#ff4a1a' };
       fsFeetFx(e); fsRoarFx(e); fxAura(e, FS_FIRE, 1.2);
       blast(e, e.x, e.y, 280, { dmg: skillDmg(8, 2, lv), launch: 420, knock: 300, hs: 0.1, big: 1.6, downHit: true, sure: true, snd: 'fire', col: '#ffb070' }, { zMax: 180 }); })] }) });
 defSkill('fs_dual', { name: '双重施放', cls: 'fighter', job: FS, tier: 1, lvReq: 21, maxLv: 1, sp: 0, mp: 0, cd: 135, type: 'phys', col: '#ff6a1a', icon: 'awaken', pre: { fs_awaken: 1 },

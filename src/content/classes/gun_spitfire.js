@@ -26,8 +26,9 @@ sfx.sfZap = function (v = 1) { this.noise('highpass', 3000, 6000, 0.12, 0.2 * v,
 sfx.sfFreeze = function () { this.noise('highpass', 5000, 8000, 0.3, 0.18, 0.6); this.tone('sine', 1400, 700, 0.2, 0.06); };
 
 /* ---- 单兵推进器 ---- */
-const NITRO_CD = 0.5;   // 空中上升 / 冲刺之间的间隔（官方 0.5 秒）
-const nitroMax = p => 7 + (sfLv(p, 'gs_02x') > 0 ? 1 : 0);
+// 官方（韩服技能表）：每跳 7 次、空中机动间隔 0.5 秒、姿态恢复耗 1 次；决斗场每跳 2 次、间隔 2 秒、姿态恢复耗 3 次（要有 02X 的额外 1 次才够）
+const NITRO = { n: 7, cd: 0.5, rec: 1 }, NITRO_PVP = { n: 2, cd: 2, rec: 3 }, nitroCfg = () => game.pvp ? NITRO_PVP : NITRO;
+const nitroMax = p => nitroCfg().n + (sfLv(p, 'gs_02x') > 0 ? 1 : 0);
 function nitroLeft(p) { if (p.nitro === undefined) p.nitro = nitroMax(p); return p.nitro; }
 const standbyOn = p => !!(p.buffs && p.buffs.gs_standby);
 function useNitro(p, n = 1) { if (standbyOn(p)) return true; if (nitroLeft(p) < n) return false; p.nitro -= n; p._nitroT = game.t; return true; }
@@ -66,8 +67,8 @@ function sfPreControl(p, I, dt) {
   if (p.z <= 0.01 && p.vz <= 0 && p.st !== 'air' && !standbyOn(p)) { const m = nitroMax(p); if (p.nitro !== m) p.nitro = m; }
   if (!I.buffered('jump')) return false;
   if ((p.st === 'air' || (p.st === 'hit' && p.z > 2)) && !(p.status && (p.status.freeze || p.status.stun || p.status.sleep))) {
-    if (nitroLeft(p) < 1) return false;
-    I.consume('jump'); useNitro(p, 1); nitroRecover(p); return true;
+    if (nitroLeft(p) < nitroCfg().rec) return false;
+    I.consume('jump'); useNitro(p, nitroCfg().rec); nitroRecover(p); return true;
   }
   const a = p.act;
   if (p.st === 'act' && a && a.basic && !a.airOnly && a.name !== 'back' && p.z <= 1 && !I.is('down')) {
@@ -77,7 +78,7 @@ function sfPreControl(p, I, dt) {
   if ((p.st === 'jump' || airBasic) && p.z > 1 && !standbyOn(p)) {
     I.consume('jump');
     if (p.nitroCd > 0 || nitroLeft(p) < 1) return true;
-    useNitro(p, 1); p.nitroCd = NITRO_CD;
+    useNitro(p, 1); p.nitroCd = nitroCfg().cd;
     if (I.is('down')) { p.doAct(p.acts.back || BACKSTEP); nitroFx(p, 'fwd'); return true; }
     const dx = I.dx(); if (dx) p.face = dx;
     p.doAct(dx ? SF_DASH : SF_RISE); return true;
@@ -86,8 +87,8 @@ function sfPreControl(p, I, dt) {
 }
 // 空中 Space（CLASSES.gun.airControl，trySkill 没有放出技能时才会走到）：急降
 function sfAirControl(p, I) {
-  if (!I.hit('cmdB') || p.z < 8 || standbyOn(p) || nitroLeft(p) < 1 || (p.act && !(p.act.basic || p.act.sfNitro)) || (p.act && p.act.name === 'sfDive')) return false;
-  I.consume('cmdB'); useNitro(p, 1); const dx = I.dx(); if (dx) p.face = dx;
+  if (!I.hit('cmdB') || p.z < 8 || standbyOn(p) || nitroLeft(p) < 1 || (game.pvp && p.nitroCd > 0) || (p.act && !(p.act.basic || p.act.sfNitro)) || (p.act && p.act.name === 'sfDive')) return false;
+  I.consume('cmdB'); useNitro(p, 1); if (game.pvp) p.nitroCd = nitroCfg().cd; const dx = I.dx(); if (dx) p.face = dx;   // 决斗：急降也算一次推进，吃同一个间隔
   p.doAct(SF_DIVE); p.vx = dx * 320; return true;
 }
 // 推进器次数 / 超负荷属性的小指示（头顶；空中或次数不满时显示）
@@ -137,7 +138,7 @@ function sfShotMod(e, o) {
   o = { ...o, hit: H, dmg: (o.dmg || 0.5) * (1 + sfBulletAtk(e)) };
   if (sfLv(e, 'gs_firearm') > 0) H.type = 'indep';
   if (el && !(e.buffs && e.buffs.g_silver)) { H.elem = el; o.col = sfElemCol(el); }
-  if (booster) { if (!o.pierce && Math.random() < 0.04 * booster) o.pierce = true; H.stun = (H.stun ?? 0.22) * (1 + 0.07 * booster); }
+  if (booster) { if (!o.pierce && Math.random() < 0.04 * booster) o.pierce = true; H.stunX = (H.stunX || 1) * (1 + 0.07 * booster); }
   const extra = [];
   if (sfOver(e)) {
     extra.push((a, t) => {
@@ -206,8 +207,8 @@ function sfTracer(e, x0, z0, x1, z1, col, w = 3) {
    ===================================================================== */
 // ---- 被动 / BUFF（15 级）----
 defSkill('gs_nitro', { name: '单兵推进器', cls: 'gun', job: SF, lvReq: 15, passive: true, sp: 20, col: '#4a9ad8',
-  desc: '【被动】腰间的推进器让你在空中自由行动：每次跳跃可以使用 7 次空中动作——空中 C 上升、空中 ←/→+C 水平冲刺、空中 ↓+C 后跳、空中 Space 急降、被打浮空时按 C 恢复姿态；空中每放一个技能也消耗 1 次，落地回满。地面普攻中可以按 C 取消成跳跃；空中射击常驻。空中动作转职后就能用，技能等级提高子弹 BUFF 和射击技能（交叉射击、聚合弹、凝固汽油弹）的攻击力。',
-  infoExtra: lv => [['每跳空中动作', '7 次'], ['子弹 BUFF 攻击力', '+' + pct(0.02 * lv)], ['射击技能攻击力', '+' + pct(0.1 + 0.01 * lv)]] });
+  desc: '【被动】腰间的推进器让你在空中自由行动：每次跳跃可以使用 7 次空中动作——空中 C 上升、空中 ←/→+C 水平冲刺、空中 ↓+C 后跳、空中 Space 急降、被打浮空时按 C 恢复姿态；空中每放一个技能也消耗 1 次，落地回满。地面普攻中可以按 C 取消成跳跃；空中射击常驻。决斗场里每跳只有 2 次、间隔 2 秒，恢复姿态要耗 3 次。空中动作转职后就能用，技能等级提高子弹 BUFF 和射击技能（交叉射击、聚合弹、凝固汽油弹）的攻击力。',
+  infoExtra: lv => [['每跳空中动作', '7 次（决斗 2 次）'], ['子弹 BUFF 攻击力', '+' + pct(0.02 * lv)], ['射击技能攻击力', '+' + pct(0.1 + 0.01 * lv)]] });
 defSkill('gs_overcharge', { name: '超负荷装填', cls: 'gun', job: SF, lvReq: 15, mp: 30, cd: 5, type: 'indep', buff: true, col: '#e05a3a', cmdNote: '→→+Space（施放时 → 火 / ← 冰 / ↑ 光 / ↓ 无）',
   desc: '【BUFF · 常驻】给子弹装填特殊火药，普攻和技能的攻击力提高。施放时按方向键选择属性：→ 火、← 冰、↑ 光、↓ 无属性；不按就依次轮换。属性决定子弹、特性弹 / 爆裂弹、交叉射击、聚合弹、凝固汽油弹的属性。特性弹、贯穿弹、爆裂弹、交叉射击、聚合弹、凝固汽油弹都要在超负荷装填状态下才能用。',
   infoExtra: lv => [['普攻 / 技能攻击力', '+' + pct(0.14 + 0.02 * lv)], ['持续耗 MP', (0.26 + 0.1 * (lv - 1)).toFixed(1) + ' / 秒']], ai: { kind: 'buff' },
@@ -217,7 +218,7 @@ defSkill('gs_overcharge', { name: '超负荷装填', cls: 'gun', job: SF, lvReq:
       return false; },
     events: [evAt(0.2, e => { const a = e.act, b0 = sfOver(e), order = SF_ELEM.map(x => x[0]);
       let el = a.pick; if (el === undefined) el = b0 ? order[(order.indexOf(b0.elem) + 1) % order.length] : 'fire';
-      if (!isHuman(e) && a.pick === undefined) el = pick(['fire', 'ice', 'light']);
+      if (!isManual(e) && a.pick === undefined) el = pick(['fire', 'ice', 'light']);
       e.buffs.gs_overcharge = { t: 1e9, lv, elem: el, dmg: 0.14 + 0.02 * lv, shownT: game.t };
       sfx.buff(); fxAura(e, sfElemCol(el)); fxText(`超负荷 · ${sfElemName(el)}`, e.x, e.y, e.z + 20, { col: sfElemCol(el), size: 12, dur: 1 }); })] }, { keepGrav: false }) });
 // 超负荷装填施放时的属性选择：四个属性标记绕在身边（→ 火 / ← 冰 / ↑ 光 / ↓ 无，按屏幕方向）
@@ -354,7 +355,7 @@ function sfC4Disc(e, lv) {
         const s = summon(e, 'gs_c4', { target: t, lv }); if (s) s.dmg = skillDmg(7.6, 0.76, lv); addStatus(t, 'slow', 10, { src: e }); sfx.sfBeep();
         if (tagged.size >= 15) { pr.t = pr.life; return; }
         // 弹向下一个没贴过的敌人
-        let nx = null, bd = 260; for (const o of ents) if (foe(e, o) && !tagged.has(o)) { const d = Math.hypot(o.x - pr.x, (o.y - pr.y) * 1.5); if (d < bd) { bd = d; nx = o; } }
+        let nx = null, bd = 260; for (const o of ents) if (foe(e, o) && !rrProp(o) && !tagged.has(o)) { const d = Math.hypot(o.x - pr.x, (o.y - pr.y) * 1.5); if (d < bd) { bd = d; nx = o; } }
         if (nx) {
           addFx({ x0: t.x, y0: t.y + 0.5, z0: t.z + 45, x1: nx.x, y1: nx.y + 0.5, z1: nx.z + 45, dur: 0.14, add: true, draw(c) {
             const k = this.t / this.dur; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ff4a3a'; c.lineWidth = 2.2 * (1 - k);
@@ -403,7 +404,7 @@ defSkill('gs_lockon', { name: '镭射狙击', cls: 'gun', job: SF, lvReq: 20, mp
   desc: '向射程内最强的敌人投出激光信标，呼叫支援火力对它连续轰击 5 次，每次都使它眩晕 1 秒。投掷时霸体。', pow: lv => skillDmg(15, 1.5, lv), ai: { kind: 'burst', r: [0, 680], dy: 120 },
   act: lv => sfAct({ name: 'gs_lockon', clip: 'sfThrow', dur: 0.5, superArmor: true, noCounter: true,
     events: [evAt(0.2, e => { let t = null, bh = -1;
-      for (const o of ents) if (foe(e, o) && (o.x - e.x) * e.face > -30 && Math.abs(o.x - e.x) < 700 && Math.abs(o.y - e.y) < 160) { const v = o.hp + (o.boss ? 1e9 : o.elite ? 1e8 : 0); if (v > bh) { bh = v; t = o; } }
+      for (const o of ents) if (foe(e, o) && !rrProp(o) && (o.x - e.x) * e.face > -30 && Math.abs(o.x - e.x) < 700 && Math.abs(o.y - e.y) < 160) { const v = o.hp + (o.boss ? 1e9 : o.elite ? 1e8 : 0); if (v > bh) { bh = v; t = o; } }
       sfx.swing(false); if (!t) { fxText('没有目标', e.x, e.y, e.z + 20, { col: '#ccc', size: 10 }); return; }
       if (IMG['fx/sf_beacon']) lobProj(e, t.x, t.y, 0.3, { img: 'sf_beacon', h: 18, z0: 60, vz: 160 });
       const s = summon(e, 'gs_lock', { target: t, lv }); if (s) s.dmg = skillDmg(3.0, 0.3, lv); sfx.sfBeep(); })] }) });

@@ -11,12 +11,12 @@ const bzBleed = (e, t) => { if (bzVig(e) && t && !t.dead) addStatus(t, 'bleed', 
 const bzBleedArea = e => bzVig(e) ? { status: 'bleed', sdur: 7, dps: 0.05 } : {};
 
 /* ---- 狂暴之力下的二刀流普攻：一轮 4 刀、每刀 2 段；范围大（含纵深、身后也有判定）；狂暴血气：只在第 1、2 刀之间循环 ---- */
-const bzHit = (t0, t1, box, dmg, o) => HB(t0, t1, box, dmg, { rep: 0.06, max: 2, hs: 0.04, type: 'indep', ...o });
+const bzHit = (t0, t1, box, dmg, o) => HB(t0, t1, box, dmg, { rep: 0.06, max: 2, hs: 0.07, type: 'indep', fixedReach: true, ...o });
 const SWORD_ACTS_BZ = { ...SWORD_ACTS,
   atk1: { name: 'atk1', clip: 'bzA1', dur: 0.3, basic: true, speed: 'aspd', chain: [0.12, 0.3], next: 'atk2', move: [[0.02, 0.08, 110]],
     hits: [bzHit(0.05, 0.16, [-30, 102, 40, 10, 110], 0.6, { stun: 0.32, knock: 40 })],
     events: [slashAt(0.04, { a0: -2.4, a1: 0.8, r: 76, w: 14, off: [12, 60], col: '#ff7a7a' }), slashAt(0.1, { a0: 2.2, a1: -0.6, r: 70, w: 12, off: [12, 52], col: '#ff7a7a', silent: true })] },
-  atk2: { name: 'atk2', clip: 'bzA2', dur: 0.3, basic: true, speed: 'aspd', chain: [0.12, 0.3], next: p => skLv(p, 'bz_madness') ? 'atk1' : 'atk3', move: [[0.02, 0.08, 100]],
+  atk2: { name: 'atk2', clip: 'bzA2', dur: 0.3, basic: true, speed: 'aspd', chain: [0.12, 0.3], next: p => skLv(p, 'bz_madness') && !pcSwOf(p, 'bz_madness') ? 'atk1' : 'atk3', move: [[0.02, 0.08, 100]],
     hits: [bzHit(0.05, 0.16, [-30, 102, 40, 10, 110], 0.62, { stun: 0.32, knock: 50 })],
     events: [slashAt(0.04, { a0: 1.0, a1: -2.2, r: 76, w: 14, off: [12, 56], col: '#ff7a7a' }), slashAt(0.1, { a0: -1.0, a1: 2.0, r: 68, w: 12, off: [12, 50], col: '#ff7a7a', silent: true })] },
   atk3: { name: 'atk3', clip: 'bzA3', dur: 0.32, basic: true, speed: 'aspd', chain: [0.14, 0.32], next: 'atk4', move: [[0.02, 0.1, 140]],
@@ -32,40 +32,39 @@ for (const k of ['dash', 'dash2', 'jatk', 'jatk2', 'jatk3']) SWORD_ACTS_BZ[k] = 
 for (const [k, t, o] of [['dash', 0.1, { a0: 0.9, a1: -0.8, r: 74, w: 12, off: [12, 54], squash: 0.5 }], ['jatk', 0.1, { a0: 1.3, a1: -1.9, r: 62, w: 12, off: [12, 40] }],
   ['jatk2', 0.09, { a0: -2.2, a1: 1.2, r: 66, w: 12, off: [12, 40] }], ['jatk3', 0.1, { a0: 1.6, a1: -1.4, r: 72, w: 14, off: [14, 40] }]])
   SWORD_ACTS_BZ[k] = { ...SWORD_ACTS_BZ[k], events: [...(SWORD_ACTS_BZ[k].events || []), slashAt(t, { ...o, col: '#ff7a7a', silent: true })] };
-// 暴走：狂暴普攻后摇减半（recMul 0.5，引擎在最后一个判定结束后按倍率缩短动作）
-const SWORD_ACTS_BZR = { ...SWORD_ACTS_BZ };
-for (const k of ['atk1', 'atk2', 'atk3', 'atk4']) SWORD_ACTS_BZR[k] = { ...SWORD_ACTS_BZ[k], recMul: 0.5 };
-SWORD_ACT_PICK.push(p => jobOf(p) === 'berserker' && bzFrenzy(p) ? (p.buffs.rampage ? SWORD_ACTS_BZR : SWORD_ACTS_BZ) : null);
+SWORD_ACT_PICK.push(p => jobOf(p) === 'berserker' && bzFrenzy(p) ? SWORD_ACTS_BZ : null);
+// 暴走（官方数值）：十字刃、崩山击、狂暴之力普攻 —— 给对方的僵直 +50%、自己的命中停顿 −50%（引擎在命中时乘，联机预测也走这里）
+CLASSES.sword.hitFeel = (a, h, A) => jobOf(a) === 'berserker' && a.buffs && a.buffs.rampage && A && (A.skill === 'cross' || A.skill === 'slam' || (A.basic && /^atk\d/.test(A.name) && bzFrenzy(a))) ? { stun: 1.5, self: 0.5 } : null;
 
 /* ---- 被动 ---- */
 defSkill('bz_vigor', { name: '血气旺盛', cls: 'sword', job: 'berserker', lvReq: 15, maxLv: 1, mp: 0, cd: 0, type: 'indep', passive: true, col: '#b01020',
   desc: '【被动】所有转职技能、崩山击、十字刃和狂暴之力的普攻都附带出血（7 秒）。崩山击多一道血气冲击波；十字刃改为消耗 HP，血十字变大。' });
-defSkill('bz_madness', { name: '狂暴血气', cls: 'sword', job: 'berserker', lvReq: 15, maxLv: 1, mp: 0, cd: 0, type: 'indep', passive: true, col: '#d0303a',
-  desc: '【被动】狂暴之力状态下，普攻只在第 1、2 刀之间循环（不再出第 3、4 刀），适合持续乱砍。' });
+defSkill('bz_madness', { name: '狂暴血气', cls: 'sword', job: 'berserker', lvReq: 15, maxLv: 1, mp: 0, cd: 0, type: 'indep', passive: true, col: '#d0303a', switchOpt: '两刀循环',
+  desc: '【被动 · 可开关】开启：狂暴之力状态下，普攻只在第 1、2 刀之间循环，适合持续乱砍。关闭：打完整的 4 刀，第 4 刀把人击退。在技能窗口里切换。' });
 defSkill('bloodwake', { name: '力量唤醒', cls: 'sword', job: 'berserker', lvReq: 15, mp: 0, cd: 0, type: 'indep', passive: true, col: '#a01020',
   desc: '【被动】技能攻击力、攻击速度、移动速度提高；HP 低于 70% / 60% / 50% 时分三档额外提高攻击速度、移动速度和回避率。',
-  infoExtra: lv => [['技能攻击力', '+' + pct(0.03 + 0.006 * lv)], ['攻速 / 移速', `+${pct(0.03)}，低血每档再 +${pct(0.04)}`], ['回避率', '低血每档 +4%']] });
+  infoExtra: lv => [['技能攻击力', '+' + pct(0.03 + 0.006 * lv)], ['攻速 / 移速', `+${pct(0.03)}，低血每档再 +${pct(0.04)}`], ['回避率', '低血三档 +1% / 5% / 8%']] });
 
 // 狂暴之力 / 暴走的全身血焰、血色双刀、红眼、鬼手滴血：转职外观（content/avatar/job_looks.js 的 berserker，渲染 models/job_fx.js）
 /* ---- 狂暴之力：开关 BUFF（再按一次解除）。施放时和之后每 10 秒扣固定 HP（扣到 1 也不会自动关）；
-   普攻变二刀流；普攻与转职技能攻击力、命中、僵直提高；转职技能冷却 −10%；击杀出血的敌人回少量 HP ---- */
+   普攻变二刀流；普攻与转职技能攻击力提高，自己挨打后恢复得更快（官方：硬直恢复 +222）；转职技能冷却 −10%；击杀出血的敌人回少量 HP ---- */
 const frenzyCost = lv => [40 + 12 * lv, 20 + 5 * lv];   // [施放, 每 10 秒]
 defSkill('frenzy', { name: '狂暴之力', cls: 'sword', job: 'berserker', lvReq: 15, mp: 30, cd: 10, type: 'indep', buff: true, col: '#c0102a',
-  desc: '【开关 BUFF · 再按一次解除】以血换力：施放时和之后每 10 秒消耗一定 HP（HP 扣到 1 也不会自动解除）。普攻变为二刀流（一轮 4 刀、每刀 2 段，范围更大），普攻和转职技能攻击力、僵直提高，转职技能冷却减少 10%，击杀出血的敌人时恢复少量 HP。狂气斩、暴怒狂斩、嗜魂封魔斩、爆发之刃、崩山裂地斩只能在狂暴之力中施放。',
+  desc: '【开关 BUFF · 再按一次解除】以血换力：施放时和之后每 10 秒消耗一定 HP（HP 扣到 1 也不会自动解除）。普攻变为二刀流（一轮 4 刀、每刀 2 段，范围更大），普攻和转职技能攻击力提高，挨打后的硬直变短，转职技能冷却减少 10%，击杀出血的敌人时恢复少量 HP。狂气斩、暴怒狂斩、嗜魂封魔斩、爆发之刃、崩山裂地斩只能在狂暴之力中施放。',
   ai: { kind: 'buff', core: true }, infoExtra: lv => [['攻击力', '+' + pct(0.1 + 0.01 * lv)], ['施放 / 每 10 秒消耗 HP', frenzyCost(lv).join(' / ')]],
   act: (lv) => ({ name: 'frenzy', clip: 'roar', dur: 0.5, noCounter: true, superArmor: true,
     onStart: e => {
-      if (toggleBuff(e, 'frenzy', 9999, { atk: 0.1 + 0.01 * lv, stagger: 100, lv, hl: '#ff3040' })) { const [c0] = frenzyCost(lv); e.hp = Math.max(1, e.hp - c0); e.buffs.frenzy.tick = 10;
+      if (toggleBuff(e, 'frenzy', 9999, { atk: 0.1 + 0.01 * lv, hardness: 15, hitRate: game.pvp ? 0.01 : 0.044, lv, hl: '#ff3040' })) { const [c0] = frenzyCost(lv); e.hp = Math.max(1, e.hp - c0); e.buffs.frenzy.tick = 10;
         sfx.buff(); sfx.boom(0.5); fxAura(e, '#ff2a3a', 1.2); fxBurst(e.x, e.y, e.z + 60, 110, '#ff5a2a'); fxText('狂暴之力 开启', e.x, e.y, e.z + 20, { col: '#ff6a6a', size: 13 });
         const F = isHuman(e) && save.data && (save.data.flags ??= {}); if (F && !F.tip_frenzy) { F.tip_frenzy = true; toastMsg(`狂暴之力开启：普攻变二刀流，狂气斩 / 暴怒狂斩 / 嗜魂封魔斩 / 爆发之刃 / 崩山裂地斩可以用了；开启期间每 10 秒消耗 HP。再按一次（${swordHowTo(e, 'frenzy')}）关闭。`, '#ff8a8a', 'log'); } }
       else fxText('狂暴之力 关闭', e.x, e.y, e.z + 20, { col: '#cccccc', size: 12 });
       if (!(e.st === 'act' && e.act && e.act.basic)) e.acts = swordActs(e);
     } }) });
 defSkill('bz_defy', { name: '死亡抗拒', cls: 'sword', job: 'berserker', lvReq: 16, maxLv: 1, mp: 20, cd: 10, type: 'indep', buff: true, col: '#e04a4a',
-  desc: '【HP 低于 35% 时可用】2.5 秒内恢复一定比例的 HP，并在 10 秒内减少受到的伤害、提高僵直。', ai: { kind: 'buff' }, infoExtra: () => [['恢复 HP', '15%'], ['受到伤害', '-15%（10 秒）']],
+  desc: '【HP 低于 35% 时可用】2.5 秒内恢复一定比例的 HP，并在 10 秒内减少受到的伤害、缩短挨打后的硬直。', ai: { kind: 'buff' }, infoExtra: () => [['恢复 HP', '15%'], ['受到伤害', '-15%（10 秒）']],
   req: p => p.hp <= p.hpMax * 0.35 ? true : 'HP 需低于 35%',
   act: () => ({ name: 'bz_defy', clip: 'roar', dur: 0.5, noCounter: true, superArmor: true,
-    onStart: e => { e.buffs.bz_defy = { t: 10, taken: -0.15, stagger: 60 }; sfx.buff(); fxAura(e, '#ff8a8a', 1);
+    onStart: e => { e.buffs.bz_defy = { t: 10, taken: -0.15, hardness: 60 }; sfx.buff(); fxAura(e, '#ff8a8a', 1);
       for (let i = 1; i <= 5; i++) game.after(i * 0.5, () => { if (e.dead) return; const h = Math.round(e.hpMax * 0.03); e.hp = Math.min(e.hpMax, e.hp + h); addNumber(h, e.x, e.y, e.z, { heal: true }); }); } }) });
 
 /* ---- 狂气斩（仅狂暴中）：双剑向前斩，再按技能键追加 1 击；按 → 滑行、按 ← 反向 ---- */
@@ -79,13 +78,13 @@ function bzScratch(lv, p, n) {
     events: [slashAt(0.05, { a0: -2.4, a1: 1.0, r: 94, w: 18, off: [10, 56], col: '#ff6a6a', heavy: true }), slashAt(0.09, { a0: 1.0, a1: -2.4, r: 88, w: 16, off: [10, 52], col: '#ff6a6a', silent: true })] };
 }
 
-/* ---- 暴走：持续时间无限。技能攻击力、攻速、移速、僵直大幅提高；代价是防御下降（受到的伤害 +10%）；
-   爆发之刃、嗜魂封魔斩、崩山裂地斩冷却 −20%；十字刃、崩山击、狂暴普攻僵直更大、后摇更短 ---- */
-defSkill('rampage', { name: '暴走', cls: 'sword', job: 'berserker', lvReq: 17, mp: 40, cd: 5, type: 'indep', buff: true, col: '#d02a2a',
-  desc: '【BUFF · 持续时间无限】攻击力、攻击速度、移动速度、僵直大幅提高，但防御下降（受到的伤害增加 10%）。爆发之刃、嗜魂封魔斩、崩山裂地斩冷却减少 20%；十字刃、崩山击、狂暴之力普攻的僵直更大、后摇减半；免疫异常状态。',
-  ai: { kind: 'buff' }, infoExtra: lv => [['攻击力', '+' + pct(0.08 + 0.01 * lv)], ['攻速 / 移速', '+' + pct(0.1 + 0.005 * lv)]],
+/* ---- 暴走：持续时间无限，决斗场 30 秒 / 冷却 40 秒（韩服 2021-02-17：决斗场持续 20 → 30 秒，冷却 40 秒）。攻速 / 移速 +(20+n)%、双防 −5%、硬直恢复 +1000（折成硬直 +60）、异常抗性、
+   十字刃 / 崩山击 / 狂暴普攻 对敌僵直 +50%、自己停顿 −50%（CLASSES.sword.hitFeel）—— 以上是官方数值；攻击力加成按本作平衡取值；爆发之刃、嗜魂封魔斩、崩山裂地斩冷却 −20% ---- */
+defSkill('rampage', { name: '暴走', cls: 'sword', job: 'berserker', lvReq: 17, mp: 40, cd: 5, pvpCd: 8, type: 'indep', buff: true, col: '#d02a2a',
+  desc: '【BUFF · 持续时间无限（决斗场持续 30 秒、冷却 40 秒）】攻击力、攻击速度、移动速度提高，挨打后的硬直变短，但防御下降（受到的伤害增加 5%）。十字刃、崩山击、狂暴之力普攻打中人时，对方的僵直 +50%、自己的停顿减半。爆发之刃、嗜魂封魔斩、崩山裂地斩冷却减少 20%；免疫异常状态。',
+  ai: { kind: 'buff' }, infoExtra: lv => [['攻击力', '+' + pct(0.08 + 0.01 * lv)], ['攻速 / 移速', '+' + pct(0.2 + 0.01 * lv)], ['十字刃 / 崩山击 / 狂暴普攻', '对方僵直 +50%，自己停顿 -50%']],
   act: (lv) => ({ name: 'rampage', clip: 'roar', dur: 0.5, noCounter: true, superArmor: true,
-    onStart: e => { e.buffs.rampage = { t: 9999, atk: 0.08 + 0.01 * lv, aspd: 0.1 + 0.005 * lv, mspd: 0.1 + 0.005 * lv, stagger: 150, taken: 0.1 }; sfx.buff(); fxAura(e, '#ff5a3a', 1); } }) });
+    onStart: e => { e.buffs.rampage = { t: game.pvp ? 30 : 9999, atk: 0.08 + 0.01 * lv, aspd: 0.2 + 0.01 * lv, mspd: 0.2 + 0.01 * lv, hardness: 60, taken: 0.05 }; sfx.buff(); fxAura(e, '#ff5a3a', 1); } }) });
 
 /* ---- 怒气爆发：脚下出圆阵，冲击波 + 血柱共 10 段，把周围敌人高高浮空。霸体 ---- */
 defSkill('outrage', { name: '怒气爆发', cls: 'sword', job: 'berserker', lvReq: 18, mp: 40, cd: 13, type: 'indep', col: '#e0402a',
@@ -207,7 +206,7 @@ CLASSES.sword.passives.push(p => {
   if (F && jobOf(p) === 'berserker') { F.tick = (F.tick ?? 10) - 0.25; if (F.tick <= 0) { F.tick = 10; const c = frenzyCost(F.lv || 1)[1]; p.hp = Math.max(1, p.hp - c); } p.slashCol = '#ff5a5a'; }
   else p.slashCol = CLASSES.sword.slashCol || '#8fd8ff';
   const lv = jobOf(p) === 'berserker' ? skLv(p, 'bloodwake') : 0, f = p.hp / p.hpMax, st = !lv ? 0 : f <= 0.5 ? 3 : f <= 0.6 ? 2 : f <= 0.7 ? 1 : 0;
-  setPassive(p, 'bloodwake', lv > 0, { dmg: 0.03 + 0.006 * lv, aspd: 0.03 + 0.04 * st, mspd: 0.03 + 0.04 * st, evade: 0.04 * st });
+  setPassive(p, 'bloodwake', lv > 0, { dmg: 0.03 + 0.006 * lv, aspd: 0.03 + 0.04 * st, mspd: 0.03 + 0.04 * st, evade: [0, 0.01, 0.05, 0.08][st] });   // 回避：官方三档约 0.8 / 4.8 / 7.9%（韩服 2023-08-30 决斗场第三档 11 → 8%）
 });
 // 命中：狂暴普攻 / 转职技能 / 崩山击 / 十字刃附带出血（血气旺盛）；狂暴中击杀出血的敌人回 HP；钝器普攻几率眩晕（原作钝器特性）
 SWORD_HOOKS.onHit.push((p, t, h, dmg, act) => {
@@ -442,7 +441,7 @@ CLASSES.sword.passives.push(p => {
 /* ---- 冷却修正（castSkill 先写冷却再调用 act，这里包一层 act 在施放时改 p.cool）：
    剑魂光剑掌握（光剑，非觉醒 −1%/级，最多 −10%）；狂战士狂暴之力（转职技能 −10%）、暴走（爆发之刃 / 嗜魂封魔斩 / 崩山裂地斩 −20%）---- */
 function swordCdMul(p, S) {
-  let m = 1; if (!p || S.awaken || S.fixedCd) return m;
+  let m = 1; if (!p || S.awaken || S.fixedCd || (game.pvp && S.id === 'rampage')) return m;   // 暴走在决斗里固定 40 秒（韩服决斗数值），狂暴不再减
   const job = jobOf(p);
   if (job === 'blade' && wtypeOf(p) === 'lightsaber') m *= 1 - Math.min(0.1, 0.01 * skLv(p, 'wm_saber'));
   if (job === 'berserker' && S.job === 'berserker') { if (bzFrenzy(p)) m *= 0.9; if (p.buffs.rampage && ['bloodblade', 'bz_twister', 'quake'].includes(S.id)) m *= 0.8; }
@@ -458,6 +457,4 @@ function swordFinalize() {
 }
 // 官方可用普攻取消后摇：十字刃（狂战士）、三觉
 swordAtkCancel('cross', 0.3, 'berserker'); swordAtkCancel('bz_awaken3', 4.3);
-// 暴走：崩山击、十字刃后摇减半
-for (const id of ['slam', 'cross']) { const S = SKILLS[id], a0 = S.act; S.act = (lv, p) => { const a = a0(lv, p); if (a && p && jobOf(p) === 'berserker' && p.buffs.rampage) a.recMul = 0.5; return a; }; }
 swordFinalize();

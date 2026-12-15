@@ -1,13 +1,13 @@
 /* =====================================================================
    蓝拳圣使（男）觉醒三段：一觉 神之手（官方 Lv48~70 → 本作 21~25）、二觉 正义仲裁者（75~85 → 26~27）、三觉 神启·蓝拳圣使（95~100 → 29~30）
    觉醒技：泯灭神击 / 制裁：怒火疾风 / 正义执行：雷米迪奥斯的圣座（三觉和一觉或二觉联动冷却）；完成觉醒任务自动学会（0 SP、等级随角色等级）并放进技能栏
-   干涸之泉（一觉被动）：神击技能之间互相取消（3.5 秒一次，PRIEST_HOOKS.cancelHook）；俯冲系 / 破碎之锤不能被别的技能取消进去，仲裁怒击和觉醒放出来后不能再取消
+   干涸之泉（一觉被动）：神击技能之间互相取消（3.5 秒一次、决斗场 24 秒，PRIEST_HOOKS.cancelHook）；俯冲系 / 破碎之锤不能被别的技能取消进去，觉醒放出来后不能再取消（仲裁怒击 2024-09 起可以）
    ===================================================================== */
 // 干涸之泉：可以互相取消的“神击”技能（转职主动技能 + 虎袭 / 直拳冲击；幻影化身 / 意念驱动这类 BUFF 除外）
 const PI_DRY_NOIN = new Set(['pi_duck', 'pi_sway', 'pi_dstraight', 'pi_dupper', 'pi_dbody', 'pi_chop', 'pi_will', 'pi_shadow', 'pi_counter']);
-const PI_DRY_NOOUT = new Set(['pi_nuke', 'pi_awaken', 'pi_awaken2', 'pi_awaken3', 'pi_will', 'pi_shadow']);
+const PI_DRY_NOOUT = new Set(['pi_awaken', 'pi_awaken2', 'pi_awaken3', 'pi_will', 'pi_shadow']);
 const piDivine = id => !!SKILLS[id] && !SKILLS[id].passive && (SKILLS[id].job === PIJ || id === 'p_smasher' || id === 'p_lucky');
-const piDryCd = p => 3.5 * (game.pvp ? 3 : 1);
+const piDryCd = p => game.pvp ? 24 : 3.5;   // 决斗 24 秒：国服 2022-06
 const piDryReady = p => skLv(p, 'pi_dry') > 0 && game.t - (p._piDryT ?? -99) >= piDryCd(p);
 PRIEST_HOOKS.cancelHook.push((p, a, id) => {
   if (!piOn(p) || !a.skill || !piDryReady(p)) return false;
@@ -18,9 +18,9 @@ PRIEST_HOOKS.cancelHook.push((p, a, id) => {
 });
 // 通用后摇取消（game/skill_cancel.js）在决斗里同样不能取消进极速飓风拳（和上面干涸之泉的官方限制一致）
 SKILLS.pi_hurricane.pvpNoCancelInto = true;
-PRIEST_HOOKS.softCommit.push((p, a, id) => { if (!piOn(p) || !skLv(p, 'pi_dry')) return; p._piDryT = game.t; if (p.act) p.act.piDry = true; fxText('干涸之泉', p.x, p.y, p.z + 16, { col: '#8ae8ff', size: 10, dur: 0.45 }); fxAfterimage(p, '#8ae8ff'); });
+PRIEST_HOOKS.softCommit.push((p, a, id) => { if (!piOn(p) || !skLv(p, 'pi_dry')) return; p._piDryT = game.t; if (p.act) p.act.piDry = true; fxText('干涸之泉', p.x, p.y, p.z + 16, { col: '#8ae8ff', size: 10, dur: 0.45 }); });
 defSkill('pi_dry', { name: '干涸之泉', cls: 'priest', job: PIJ, tier: 1, lvReq: 21, sp: 30, mp: 0, cd: 0, type: 'phys', passive: true, col: '#8ae8ff', cmdNote: '神击技能中按另一个神击技能',
-  desc: '【一觉被动，完成一次觉醒时自动学会 Lv1】神击系技能（转职主动技能、虎袭、直拳冲击）施放中可以强制中断、接另一个神击系技能，每 3.5 秒一次（HUD 图标亮起时可用；决斗场 10.5 秒）。俯冲系、破碎之锤不能被取消进去；仲裁怒击和觉醒放出来后不能再取消（觉醒本身随时能切入）。基本攻击 / 技能的打击攻击力提高。',
+  desc: '【一觉被动，完成一次觉醒时自动学会 Lv1】神击系技能（转职主动技能、虎袭、直拳冲击）施放中可以强制中断、接另一个神击系技能，每 3.5 秒一次（HUD 图标亮起时可用；决斗场 24 秒）。俯冲系、破碎之锤不能被取消进去；觉醒放出来后不能再取消（觉醒本身随时能切入）。基本攻击 / 技能的打击攻击力提高。',
   infoExtra: lv => [['打击攻击力', '+' + pct(0.005 + 0.015 * lv)], ['取消间隔', '3.5 秒']] });
 // 泯灭神击（一觉）：聚力右钩拳（Side!）→ 左钩拳（Chest!）→ 下劈（Stun!）→ 冲出一记强力直拳（Big! Bang!，按住技能键可以推迟出拳）；全程无敌；10 秒暴击率提高；幻影化身中 ×1.1
 defSkill('pi_awaken', { name: '泯灭神击', cls: 'priest', job: PIJ, tier: 1, lvReq: 21, maxLv: 3, sp: 0, mp: 150, cd: 135, pvp: 0.45, type: 'phys', awaken: true, col: '#9fd8ff', req: piNeedWill,
@@ -77,7 +77,7 @@ defSkill('pi_death', { name: '正义惩戒', cls: 'priest', job: PIJ, tier: 2, l
 // 仲裁怒击：一记致命的直拳（拳头打中才出冲击波）；冲击波穿过目标打到后面一大片；干涸之泉可以取消进来，但放出后不能再取消
 const piNukeDmg = lv => ({ hit: skillDmg(11.2, 1.12, lv), wave: skillDmg(4.8, 0.48, lv) });
 defSkill('pi_nuke', { name: '仲裁怒击', cls: 'priest', job: PIJ, tier: 2, lvReq: 26, sp: 80, mp: 85, cd: 40, type: 'phys', col: '#ffa04a', req: piNeedWill,
-  desc: '向前方的敌人打出一记致命的重拳（“核拳！”），打中时产生巨大的冲击波，穿过目标打到后面一大片敌人（拳头没打中就没有冲击波）。拳的距离很短、后摇很长。干涸之泉可以取消进来，放出后不能再取消。',
+  desc: '向前方的敌人打出一记致命的重拳（“核拳！”），打中时产生巨大的冲击波，穿过目标打到后面一大片敌人（拳头没打中就没有冲击波）。拳的距离很短、后摇很长，可以用干涸之泉强制中断、接别的神击技能。',
   pow: lv => piNukeDmg(lv).hit + piNukeDmg(lv).wave, ai: { kind: 'burst', r: [0, 110], dy: 30 },
   act: lv => { const D = piNukeDmg(lv);
     return { name: 'pi_nuke', clip: 'piStraight', dur: 1.0, noCounter: true, superArmor: [0, 0.5],
@@ -173,7 +173,7 @@ defSkill('pi_awaken3', { name: '正义执行：雷米迪奥斯的圣座', cls: '
           for (let i = 0; i < 5; i++) pcPillar(cx + (i - 2) * 140, e.y, { w: 126, h: 430, dur: 0.85, col: '#fff6c0' }); fxSpr('explosion', cx + e.face * 60, e.y, 80, { w: 580, dur: 0.72, grow: [0.3, 1.25] }); for (let i = 0; i < 3; i++) game.after(i * 0.1, () => fxShock(cx, e.y, 400 + i * 180, '#ffe070'));
           for (const o of ents) if (foe(e, o) && !o.dead && Math.abs(o.x - cx) < 800) applyHit(e, o, { dmg: T * 0.6, sure: true, launch: 600, knock: 280, hs: 0.23, shake: 14, big: 2.8, downHit: true, box: null, snd: 'blunt', col: '#fff2c0' }, { proj: true, src: { x: cx, y: e.y, z: 0, face: e.face } });
           if (e.piWill) { e.piWill.x = e.x + e.face * 40; e.piWill.y = e.y; } })] }; } });
-const piLinkOf = p => isHuman(p) && pcSw('pi_awaken3') ? 'pi_awaken2' : 'pi_awaken';
+const piLinkOf = p => pcSwOf(p, 'pi_awaken3') ? 'pi_awaken2' : 'pi_awaken';
 for (const id of ['pi_awaken', 'pi_awaken2']) { const S = SKILLS[id], r0 = S.req; S.req = p => { const r = r0 ? r0(p) : true; if (r !== true) return r; return (piLinkOf(p) === id && (p.cool.pi_awaken3 || 0) > 0 && skLv(p, 'pi_awaken3') > 0) ? '正义执行冷却中（联动）' : true; }; }
 
 /* =====================================================================

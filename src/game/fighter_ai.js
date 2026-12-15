@@ -11,12 +11,21 @@ const AI_LEVELS = {
 };
 // 技能种类优先级（组 AI 的技能栏用）
 const AI_KIND_RANK = { launch: 0, grab: 1, awaken: 2, burst: 3, gap: 4, aoe: 5, poke: 6, proj: 7, otg: 7.5, buff: 8, stance: 9, air: 10, mode: 11, guard: 12, escape: 13 };
+// 决斗里用的武器类型（公正决斗只看类型，不看装备数值）：自己装备着的优先；没装 / 这个转职不能用 / AI 对手 → 该转职最常用的那种（官方推荐武器，docs/PVP_HITSTUN.md §5）
+const DUEL_WTYPE = { blade: 'katana', berserker: 'katana', asura: 'katana', soulbender: 'shortsword', ghostblade: 'katana',
+  ranger: 'revolver', launcher: 'handcannon', spitfire: 'bowgun', mechanic: 'autopistol', paramedic: 'revolver',
+  elemental: 'staff', summoner: 'rod', battlemage: 'pole', witch: 'broom', enchantress: 'rod',
+  nenmaster: 'knuckle', striker: 'boxing', brawler: 'claw', grappler: 'gauntlet', crusader: 'cross', monk: 'totem', exorcist: 'battleaxe', avenger: 'scythe' };
+function duelWtype(cls, job, w) {
+  const ok = k => k && Object.prototype.hasOwnProperty.call(WTYPES, k) && WTYPES[k].cls === cls && wtypeJobOk(k, job || null);
+  return ok(w) ? w : ok(DUEL_WTYPE[job]) ? DUEL_WTYPE[job] : CLASS_START_WEAPON[cls] || null;
+}
 function aiKit(cls, job, lv = 30) {
   const ids = classSkills(cls, job).filter(id => { const S = SKILLS[id]; return S && !S.passive && (S.act || S.instant) && S.lvReq <= lv && S.ai; });
   ids.sort((a, b) => (SKILLS[b].ai.core ? 1 : 0) - (SKILLS[a].ai.core ? 1 : 0) || (AI_KIND_RANK[SKILLS[a].ai.kind] ?? 20) - (AI_KIND_RANK[SKILLS[b].ai.kind] ?? 20) || (SKILLS[b].job ? 1 : 0) - (SKILLS[a].job ? 1 : 0));
   const bar = ids.slice(0, SKILL_SLOTS); while (bar.length < SKILL_SLOTS) bar.push(null);
   const L = {}; for (const id of classSkills(cls, job)) { const S = SKILLS[id]; if (S.lvReq <= lv) L[id] = Math.max(1, Math.min(S.maxLv, 1 + Math.floor((lv - S.lvReq) / 3))); }
-  const K = { bar, lv: L, job: job || null, wtype: null };
+  const K = { bar, lv: L, job: job || null, wtype: duelWtype(cls, job) };
   if (cls === 'fighter') K.pool = ids;   // 男格斗家：转职 20+ 个主动技能放不下 14 格，AI 用整个技能池（见下方 AI_F_*）
   return K;
 }
@@ -40,7 +49,7 @@ const AI_F_OTG = new Set(['f_lowkick', 'f_seismic', 'fb_mount']);   // 能打 / 
 class FighterBrain {
   constructor(p, level = 2) { this.p = p; this.L = AI_LEVELS[level] || AI_LEVELS[2]; this.t = 0; this.nextThink = 0; this.seenAct = null; this.seenT = 0; this.hold = null; this.holdUntil = 0; this.follow = null; this.yWob = 0; this.techRoll = null; }
   reset() { this.t = 0; this.nextThink = 0; this.seenAct = null; this.seenT = 0; this.hold = null; this.holdUntil = 0; this.follow = null; this.techRoll = null; this.airPlan = null; this.fDirAct = null; }   // 新回合
-  target() { let best = null, bd = 1e9; for (const o of ents) if (foe(this.p, o)) { const d = Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) * 2 + (o.fighter ? -300 : 0); if (d < bd) { bd = d; best = o; } } return best; }
+  target() { let best = null, bd = 1e9; for (const o of ents) if (foe(this.p, o) && !rrProp(o)) { const d = Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) * 2 + (o.fighter ? -300 : 0); if (d < bd) { bd = d; best = o; } } return best; }
   ready(id) {
     const p = this.p, S = SKILLS[id]; if (!S || !skillUsable(p, id) || (barOf(p).indexOf(id) < 0 && !(p.kit && p.kit.pool && p.kit.pool.includes(id)))) return false;
     const recast = S.recast && S.recast.ok(p);
@@ -122,6 +131,8 @@ class FighterBrain {
     const projThreat = this.projThreat(p);
     if ((meleeThreat || projThreat) && this.defRoll < L.def && (p.free || canBackstep(p))) { if (this.defend(o, dir, meleeThreat, projThreat, adx)) return; }
     // ---- 进攻 ----
+    const A = p.st === 'act' && p.act;   // 原地平 A 不会自己往前走：够不着就一直按住前
+    if (A && A.basic && A.hits && /^(atk|rk)\d/.test(A.name) && dir === p.face && adx > Math.max(...A.hits.map(h => h.box[1])) + o.w) P.hold(dir > 0 ? 'right' : 'left');
     if (this.t < this.nextThink) { this.move(o, dx, dy, adx, ady, dir); return; }
     this.nextThink = this.t + L.think * rnd(0.7, 1.3);
     this.attack(o, dx, dy, adx, ady, dir);

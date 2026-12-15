@@ -62,10 +62,10 @@ const airRefresh = e => { if (e.z > 2) { e._dashN = 0; e._glideN = 0; } };
 /* =====================================================================
    扫把飞行（扫把掌握）
    ===================================================================== */
-// 骑扫把的条件：魔道学者、学了扫把掌握且没关掉、装备扫把（AI 格斗者没有武器信息时默认有扫把）
+// 骑扫把的条件：魔道学者、学了扫把掌握且没关掉、装备扫把（没有武器信息的角色默认有扫把）
 function witchRides(p) {
   if (!isWitch(p) || !(lvOf(p, 'wt_broom') > 0) || (p.buffs && p.buffs.wt_broomOff)) return false;
-  const w = wtypeOf(p); return w === 'broom' || (!w && !isHuman(p));
+  const w = wtypeOf(p); return w === 'broom' || (!w && (!isHuman(p) || !!p.kit));
 }
 // 模型：跳跃中换成骑扫把的帧（冲刺 / 缓降各有一帧）；素材没加载完时照旧
 function witchModel(p) {
@@ -110,7 +110,7 @@ const WITCH_DASH = { ...MAGE_ACTS.dash, dur: 0.45, move: [[0, 0.26, 420]],
   onStart: e => { e._noTrip = !!e._ride; if (e._ride) { fxStreak({ x: e.x, y: e.y, z: e.z + 40, face: -e.face, len: 100, w: 10, col: '#e0c0ff', dur: 0.2 }); fxDust(e.x, e.y, 3, 4, '#d8c8f0'); } } };
 const WITCH_ACTS = { ...MAGE_ACTS, jatk: WITCH_JATK, dash: WITCH_DASH };
 // 扫把粉末：普攻类（含天击 / 龙牙）改成独立攻击、范围 +25%、硬直 ×2.14，命中附带寒冰（几率冰冻）/ 猛毒（中毒）
-const powderHit = h => ({ ...h, type: 'indep', stun: (h.stun || 0.3) * 2.14, box: h.box && [h.box[0], h.box[1] * 1.25, h.box[2] * 1.2, h.box[3], h.box[4]], powder: true });
+const powderHit = h => ({ ...h, type: 'indep', stunX: 2.14, box: h.box && [h.box[0], h.box[1] * 1.25, h.box[2] * 1.2, h.box[3], h.box[4]], powder: true });
 const powderize = A => { const O = {}; for (const k in A) { const a = A[k]; O[k] = a && a.hits && a.basic ? { ...a, hits: a.hits.map(powderHit) } : a; } return O; };
 const WITCH_ACTS_P = powderize(WITCH_ACTS);
 // 官方：마도학자「빗자루 다루기」习得后 기본 공격 = 魔法独立攻击力（namu 마도학자/스킬 2.1.1；见 docs/BASIC_ATTACK_SOURCES_mage.md §7）。只改伤害类型，范围 / 硬直不变（粉末的 +25% / ×2.14 另算）
@@ -498,7 +498,7 @@ defSkill('wt_drill', { name: '冰霜钻孔车', cls: 'mage', job: WT, lvReq: 20,
     input: (e, I, a) => { if (I.buffered('cmd')) { I.consume('cmd'); a.m.face = -a.m.face; mClip(a.m, 'turn'); a.turnT = 0.2; } const sl = barOf(e).indexOf('wt_drill');
       if (I.buffered('attack') || (sl >= 0 && I.buffered('s' + sl))) { I.consume('attack'); if (sl >= 0) I.consume('s' + sl); a.fast = 0.3; } a.mx = I.dx(); a.my = I.dy(); },
     ride: (e, a, m, k, dt) => {
-      m.z = 0; if (!isHuman(e)) { const t = nearestFoe(m, 520); a.mx = t ? Math.sign(t.x - m.x) * (Math.abs(t.x - m.x) > 30 ? 1 : 0) : 0; a.my = t ? Math.sign(t.y - m.y) * (Math.abs(t.y - m.y) > 8 ? 1 : 0) : 0; if (a.mx && a.mx !== m.face) m.face = a.mx; if (t && Math.random() < 0.05) a.fast = 0.3; }
+      m.z = 0; if (!isManual(e)) { const t = nearestFoe(m, 520); a.mx = t ? Math.sign(t.x - m.x) * (Math.abs(t.x - m.x) > 30 ? 1 : 0) : 0; a.my = t ? Math.sign(t.y - m.y) * (Math.abs(t.y - m.y) > 8 ? 1 : 0) : 0; if (a.mx && a.mx !== m.face) m.face = a.mx; if (t && Math.random() < 0.05) a.fast = 0.3; }
       a.fast = Math.max(0, (a.fast || 0) - dt); a.turnT = Math.max(0, (a.turnT || 0) - dt);
       const sp = 170 * (a.fast > 0 ? 1.5 : 1), R = game.room; m.x += (a.mx || 0) * sp * dt; m.y = clamp(m.y + (a.my || 0) * 110 * dt, 6, DEPTH - 6); if (R) m.x = clamp(m.x, R.x0 + 30, R.x1 - 30);
       if (!(a.turnT > 0)) mClip(m, a.fast > 0 || a.mx ? (craftBig(a.r) ? 'big' : 'drill') : 'drive');
@@ -642,7 +642,7 @@ defSkill('wt_rabbit', { name: '光电兔', cls: 'mage', job: WT, lvReq: 25, mp: 
   act: (lv, p) => rideAct(lv, p, { id: 'wt_rabbit', key: 'wt_rabbit', fam: 'eel', dur: 3.5, failDur: 1.2, dx: 30,
     seat: () => RABBIT_SEAT, pose: () => 'brIdle',
     input: (e, I, a) => { a.mx = I.dx(); a.my = I.dy(); },
-    ride: (e, a, m, k, dt) => { const R = game.room; if (!isHuman(e)) { const t = nearestFoe(m, 400); a.my = t ? Math.sign(t.y - m.y) * (Math.abs(t.y - m.y) > 8 ? 1 : 0) : 0; }
+    ride: (e, a, m, k, dt) => { const R = game.room; if (!isManual(e)) { const t = nearestFoe(m, 400); a.my = t ? Math.sign(t.y - m.y) * (Math.abs(t.y - m.y) > 8 ? 1 : 0) : 0; }
       m.x += (a.mx || 0) * 70 * dt; m.y = clamp(m.y + (a.my || 0) * 70 * dt, 6, DEPTH - 6); if (R) m.x = clamp(m.x, R.x0 + 30, R.x1 - 30); if (a.mx && a.mx !== m.face && k > 0.2) m.face = a.mx;
       mClip(m, 'zap'); const i = Math.floor(k / 0.125); if (i === a.hk) return; a.hk = i; const W = craftBig(a.r) ? 1.3 : 1;
       fxBeam(m.x + m.face * 30, m.y, 70, 500 * W, m.face, { col: '#fff38a', w: 60 * W, dur: 0.14 }); if (i % 3 === 0) sfx.zap();
@@ -713,7 +713,7 @@ defSkill('wt_awaken2', { name: '乌洛波洛斯之环', cls: 'mage', job: WT, lv
       if (I.buffered('attack')) { I.consume('attack'); a.fast = 0.35; }
       const early = e.actT - (a.t0 || 0) < 1.0;   // 开头 1 秒内的连按不算（防止双击觉醒键直接结束）
       if (I.buffered('jump') || (sl >= 0 && I.buffered('s' + sl))) { I.consume('jump'); if (sl >= 0) I.consume('s' + sl); if (!early) a.dur = e.actT; } },
-    ride: (e, a, m, k, dt) => { const R = game.room; if (!isHuman(e)) { const t = nearestFoe(m, 500); a.mx = t ? Math.sign(t.x - m.x) * (Math.abs(t.x - m.x) > 40 ? 1 : 0) : 0; a.my = t ? Math.sign(t.y - m.y) * (Math.abs(t.y - m.y) > 10 ? 1 : 0) : 0; }
+    ride: (e, a, m, k, dt) => { const R = game.room; if (!isManual(e)) { const t = nearestFoe(m, 500); a.mx = t ? Math.sign(t.x - m.x) * (Math.abs(t.x - m.x) > 40 ? 1 : 0) : 0; a.my = t ? Math.sign(t.y - m.y) * (Math.abs(t.y - m.y) > 10 ? 1 : 0) : 0; }
       m.x += (a.mx || 0) * 190 * dt; m.y = clamp(m.y + (a.my || 0) * 120 * dt, 6, DEPTH - 6); if (R) m.x = clamp(m.x, R.x0 + 50, R.x1 - 50); if (a.mx) m.face = a.mx;
       a.fast = Math.max(0, (a.fast || 0) - dt); mClip(m, a.mx || a.my || a.fast > 0 ? 'move' : 'grab');
       for (const t of ents) if (foe(e, t) && !t.dead && inGround(t, m.x, m.y, 480)) { if (!t.boss) { t.x = damp(t.x, m.x, 4, dt); t.y = damp(t.y, m.y, 4, dt); } addStatus(t, 'root', 0.3, { src: e, force: true }); }
@@ -781,10 +781,11 @@ CLASSES.mage.jobs.witch = { art: 'job/witch', name: '魔道学者', role: '中�
 CLASSES.mage.cmds.push(['uu', 'wt_shululu'], ['fdf', 'wt_missile'], ['fd', 'wt_cloak'], ['ud', 'wt_powder', 'buff'], ['dd', 'wt_book', 'buff'], ['bdf', 'wt_swatter'], ['udu', 'wt_lava'], ['udd', 'wt_acid'], ['holdd', 'wt_spin'],
   ['bff', 'wt_tesla'], ['uff', 'wt_furnace'], ['dfd', 'wt_antigrav'], ['fuf', 'wt_drill'], ['uudd', 'wt_awaken'], ['bfb', 'wt_superswat'], ['dbf', 'wt_rabbit'], ['fdb', 'wt_shaved'], ['ffd', 'wt_lollipop'], ['dduu', 'wt_awaken2'],
   ['bdb', 'wt_trickjack'], ['uuddf', 'wt_awaken3']);
+const witchActs = p => p.buffs.wt_powder ? WITCH_ACTS_P : lvOf(p, 'wt_broom') > 0 ? WITCH_ACTS_B : WITCH_ACTS;
 // ---- 被动刷新（每 0.25 秒）----
 CLASSES.mage.passives.push(p => {
   const wt = isWitch(p);
-  if (wt) { const want = p.buffs.wt_powder ? WITCH_ACTS_P : lvOf(p, 'wt_broom') > 0 ? WITCH_ACTS_B : WITCH_ACTS; if (p.acts !== want) p.acts = want; }
+  if (wt) p.acts = witchActs(p);
   else if (p.acts === WITCH_ACTS || p.acts === WITCH_ACTS_P || p.acts === WITCH_ACTS_B) p.acts = MAGE_ACTS;
   p._ride = wt && witchRides(p);
   if (!wt) { p.airBonus = p._wtAir ? 0 : p.airBonus; p._wtAir = false; return; }

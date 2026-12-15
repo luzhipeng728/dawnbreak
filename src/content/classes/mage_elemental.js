@@ -44,7 +44,7 @@ defSkill('mg_flame', { name: '烈焰冲击', cls: 'mage', job: EL, lvReq: 15, mp
   act: (lv) => ({ name: 'mg_flame', clip: 'flameCast', dur: 0.9, cancelFrom: 0.72, noCounter: true,
     onStart: e => { const at = aimAhead(e, 150, 320); e.act.cx = at.x; e.act.cy = at.y; },
     onInput: (e, I, dt) => { const a = e.act; if (e.actT > 0.62) return false; let mx = I.dx(), my = I.dy();
-      if (!isHuman(e)) { const t = nearestFoe(e, 420); if (t) { mx = Math.sign(t.x - a.cx) * (Math.abs(t.x - a.cx) > 12); my = Math.sign(t.y - a.cy) * (Math.abs(t.y - a.cy) > 8); } }
+      if (!isManual(e)) { const t = nearestFoe(e, 420); if (t) { mx = Math.sign(t.x - a.cx) * (Math.abs(t.x - a.cx) > 12); my = Math.sign(t.y - a.cy) * (Math.abs(t.y - a.cy) > 8); } }
       const d = dt || 1 / 60; a.cx += mx * 300 * d; a.cy = clamp(a.cy + my * 160 * d, 8, DEPTH - 8); e.vx = e.vy = 0; return false; },
     update: e => { const a = e.act; if (e.actT < 0.64) addFx({ x: a.cx, y: a.cy - 1, z: 0, dur: 0.02, draw(c) { c.save(); c.translate(sx(this.x), sy(this.y, 0)); c.scale(1, GR); c.rotate(game.t * 3); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.7; drawSpr(c, fxTint('hexagram', '#ff9a50'), 0, 0, 220, 220, {}); c.restore(); } }); },
     events: [evAt(0.64, e => { const a = e.act, hit = { dmg: skillDmg(0.72, 0.072, lv), stun: 0.3, launch: 360, knock: 10, hs: 0.03, rep: 0.14, max: 5, snd: 'fire', col: '#ffb060', elem: 'fire', type: 'mag' };
@@ -118,11 +118,11 @@ defSkill('mg_thunder', { name: '天雷', cls: 'mage', job: EL, lvReq: 19, mp: 60
       if (hasSkill(e, 'el_thunderup')) { e.act.up = 1; if (!e.ghost) e.cool.mg_thunder = THUNDER_UP.cd * (e.cdMul || 1) * (game.pvp && SKILLS.mg_thunder.pvpCd ? SKILLS.mg_thunder.pvpCd : 1); } },
     onInput: (e, I, dt) => { const a = e.act; e.vx = e.vy = 0; if (!a.chargeDone) return false; const d = dt || 1 / 60;
       if (I.buffered('jump')) { I.consume('jump'); a.dur = e.actT + 0.1; return true; }
-      if (isHuman(e)) { a.cx += I.dx() * 330 * d; a.cy = clamp(a.cy + I.dy() * 180 * d, 8, DEPTH - 8); } else { const t = nearestFoe(e, 520); if (t) { a.cx = damp(a.cx, t.x, 6, d); a.cy = damp(a.cy, t.y, 6, d); } }
+      if (isManual(e)) { a.cx += I.dx() * 330 * d; a.cy = clamp(a.cy + I.dy() * 180 * d, 8, DEPTH - 8); } else { const t = nearestFoe(e, 520); if (t) { a.cx = damp(a.cx, t.x, 6, d); a.cy = damp(a.cy, t.y, 6, d); } }
       a.cx = clamp(a.cx, e.x - 500, e.x + 500);
       if (a.lastT === undefined) a.lastT = e.actT;
       const iv = a.up ? 0.5 : 1;   // 强化-天雷：落雷间隔减半
-      const auto = isHuman(e) ? e.actT - a.lastT > 1.5 * iv : e.actT > 0.5 + a.n * 0.35 * iv;   // 一段时间不按 X 就自动落雷（官方 20 秒，本作压缩成 1.5 秒）
+      const auto = isManual(e) ? e.actT - a.lastT > 1.5 * iv : e.actT > 0.5 + a.n * 0.35 * iv;   // 一段时间不按 X 就自动落雷（官方 20 秒，本作压缩成 1.5 秒）
       if ((I.buffered('attack') || auto) && e.actT > a.cd && a.n < 3) { I.consume('attack'); a.n++; a.cd = e.actT + 0.25 * iv; a.lastT = e.actT; const big = (a.chargeK || 0) > 0.95, r = big ? 105 : 85;
         const rb = elArc(e), col = rb ? ELC[(a.n - 1) % 4] : '#fff6a0';   // 元素奥义：全属性（彩虹色），落雷把周围的敌人聚过来
         if (rb) { mgPull(e, a.cx, a.cy, r * 2.8, 0.75); fxShock(a.cx, a.cy, r * 2.2, col); }
@@ -208,7 +208,7 @@ defSkill('mg_awaken', { name: '陨星幻灭', cls: 'mage', job: EL, lvReq: 21, m
     onStart: e => { game.cutin = { t: 0, dur: 1.0, name: '陨星幻灭', who: cutinWho(e) }; game.timeStop = 0.9; sfx.awaken(); const at = aimAhead(e, 220, 400); e.act.cx = at.x; e.act.cy = at.y; e.act.r = 330; },
     onInput: (e, I, dt) => { const a = e.act; e.vx = e.vy = 0; if (a.fin) return true; let mx = I.dx(), my = I.dy(); const d = dt || 1 / 60;
       if (e.actT > 1.2 && (I.buffered('jump') || (I.hit && ((a.key && I.hit(a.key)) || I.hit('cmd'))))) { I.consume('jump'); I.consume && I.consume('cmd'); astralFinale(e, lv); return true; }   // 技能键（或指令施放时的 Z）/ 跳跃键：立即砸下最后 5 颗
-      if (!isHuman(e)) { const t = nearestFoe(e, 600); if (t) { mx = Math.sign(t.x - a.cx) * (Math.abs(t.x - a.cx) > 20); my = Math.sign(t.y - a.cy) * (Math.abs(t.y - a.cy) > 10); } }
+      if (!isManual(e)) { const t = nearestFoe(e, 600); if (t) { mx = Math.sign(t.x - a.cx) * (Math.abs(t.x - a.cx) > 20); my = Math.sign(t.y - a.cy) * (Math.abs(t.y - a.cy) > 10); } }
       a.cx += mx * 180 * d; a.cy = clamp(a.cy + my * 120 * d, 10, DEPTH - 10); a.r = damp(a.r, mx || my ? 220 : 330, 3, d); return true; },
     update: e => { const a = e.act; if (e.actT < 0.95) return;
       if (e.actT > 3.5 && !a.fin) astralFinale(e, lv);

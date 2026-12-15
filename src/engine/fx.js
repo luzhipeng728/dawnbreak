@@ -80,6 +80,16 @@ function fxHit(x, y, z, face = 1, { col = '#ffe7a0', big = 1, crit = false, kind
       if (this.crit && k < 0.55) drawSpr(c, 'spark', X, Y, s * 0.72, s * 0.72, { rot: -this.rot * 1.3, alpha: 1 - k / 0.55 });
     } });
 }
+/* ---- 迸射的小火星：n 颗从 (x,y,z) 向四周飞散（炫纹、元素突刺、扫把这类法术的余光） ---- */
+function spark(x, y, z, col, n = 5, speed = 120, dur = 0.25) {
+  const img = fxTint('spark', col);
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, TAU), v = speed * rnd(0.5, 1);
+    addFx({ x, y: y + 0.4, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, r: rnd(9, 15), dur: dur * rnd(0.7, 1.1), rot: a, img,
+      update(dt) { this.x += this.vx * dt; this.z = Math.max(1, this.z + this.vz * dt); this.vz -= 300 * dt; },
+      draw(c) { const k = this.t / this.dur, s = this.r * (1 - k * 0.7); drawSpr(c, this.img, sx(this.x), sy(this.y, this.z), s, s, { rot: this.rot, alpha: 1 - k }); } });
+  }
+}
 /* ---- 尘土：卡通烟团素材，向上飘散 ---- */
 function fxDust(x, y, n = 4, spread = 10, col = '#b8a48a') {
   for (let i = 0; i < n; i++) {
@@ -167,6 +177,26 @@ function fxAfterimage(ent, col = '#6ad0ff') {
       c.save(); c.globalAlpha = 0.45 * (1 - k); c.globalCompositeOperation = 'lighter';
       c.drawImage(this.img, sx(x) - GHOST.W / 2, sy(y, z) - GHOST.FY);
       c.restore();
+    } });
+}
+/* ---- 强制取消的白色残影（DNF：普攻 / 技能被别的技能或强制后跳打断时，上一个动作的身体留在原地变成白色剪影，很快淡出；新动作画在它前面）。
+   只画身体、不带武器（官方截图就是这样）；拳上武器那套帧图里拳头是抹掉的，改用完整绘制再涂白。触发在 engine/entity.js doAct → cancelGhostOk ---- */
+const CGHOST = { list: [], n: 0, W: 340, H: 340, FY: 300, dur: 0.36, hold: 0.06, alpha: 0.82, sil: { sil: '#ffffff' } };
+function fxCancelGhost(ent) {
+  const G = CGHOST; if (ent.hidden || !ent.model || game.t - (ent._cgT ?? -9) < 0.05) return; ent._cgT = game.t; G.n++;
+  const busy = new Set(fxList.filter(f => f.cg).map(f => f.img)); let cv = G.list.find(c => !busy.has(c));   // 挑一张没在用的画布（四人组队同时取消也不会抢到还没淡完的那张）
+  if (!cv) { if (G.list.length >= 32) return; [cv] = offCanvas(G.W * RS, G.H * RS); G.list.push(cv); }
+  const g = cv.getContext('2d'), k = ent.scale || 1, cy = -ent.h * 0.42, av = ent.model.av, fist = av && av.A && av.A.cover;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, cv.width, cv.height);
+  g.setTransform(RS, 0, 0, RS, G.W / 2 * RS, G.FY * RS); g.scale((ent.pose.__f || ent.face) * k, k);   // __f = 上一次画出来的朝向（放技能前 face 可能已经先转过去了）
+  if (ent.rot) { g.translate(0, cy); g.rotate(ent.rot); g.translate(0, -cy); }
+  ent.model.draw(g, ent.pose, game.t + ent.id, fist || !(ent.model instanceof SpriteModel) ? NO_OPTS : G.sil);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'source-over';
+  const x = ent.x, y = ent.y, z = ent.z;
+  addFx({ y: y - 0.3, dur: G.dur, img: cv, ghost: true, cg: true,
+    draw(c) {
+      c.globalAlpha = G.alpha * clamp(1 - (this.t - G.hold) / (this.dur - G.hold), 0, 1);
+      c.drawImage(this.img, sx(x) - G.W / 2, sy(y, z) - G.FY, G.W, G.H); c.globalAlpha = 1;
     } });
 }
 /* ---- 地面冲击波：冲击环素材向外扩散 ---- */

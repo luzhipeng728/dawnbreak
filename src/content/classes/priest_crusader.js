@@ -16,7 +16,7 @@ const pcOpts = () => typeof save !== 'undefined' && save.data ? (save.data.opts 
 function pcGuard(p) {
   if (!pcOn(p) || !(skLv(p, 'pc_guard') > 0)) return false;
   if (p.pcRoute) return p.pcRoute === 'guard';   // 体检用（skillaudit 规格的 set）
-  if (!isHuman(p)) return !!(p.kit && p.kit.pcGuard);
+  if (!isHuman(p)) return !!(p.kit && (p.kit.swOff ? !p.kit.swOff.pc_guard : p.kit.pcGuard));   // 联机决斗的对手：用他自己的开关（net/pvp.js 带过来）
   const O = pcOpts(); return !(O && O.swOff && O.swOff.pc_guard);
 }
 const pcBattle = p => pcOn(p) && !pcGuard(p);
@@ -210,7 +210,7 @@ defSummon('pc_spear_f', { kind: 'field', life: 4, max: 3, over: 'oldest', keepRo
       for (const t of ents) { if (s.pinned.size >= s.cap || s.pinned.has(t) || !foe(s.owner, t) || t.invul > 0 || Math.abs(t.x - s.x) > 36 * s.big + t.w || Math.abs(t.y - s.y) > 26 * s.big || t.z > 140) continue;
         s.pinned.add(t); summonHit(s, t, { dmg: s.dmg.hit, stun: 0.7, knock: 0, hs: 0.05, sure: true, downHit: true, col: PC_COL.light }); if (!t.dead) addStatus(t, 'hold', 3, { src: s.owner }); }
       if (s.fly <= 0) { s.stuckT = s.lifeT; fxDust(s.x, s.y, 6, 16); sfx.thud(0.6); } }
-    for (const t of s.pinned) if (!t.dead && pcMovable(t)) { t.x = lerp(t.x, s.x - s.face * 14, 0.5); t.y = lerp(t.y, s.y, 0.3); }
+    for (const t of s.pinned) if (!t.dead && pcMovable(t) && !(game.pvp && (duelNoTouch(s.owner, t) || !hasStatus(t, 'hold')))) { t.x = lerp(t.x, s.x - s.face * 14, 0.5); t.y = lerp(t.y, s.y, 0.3); }
     if (s.stuckT !== undefined && !s.boomed && s.lifeT - s.stuckT >= s.delay) pcSpearBoom(s);
   },
   drawUpright(c, s) { if (s.boomed) return; const stuck = s.stuckT !== undefined, X = sx(s.x), Y = sy(s.y, stuck ? 30 : 64), w = 150 * s.big;
@@ -234,7 +234,7 @@ defSkill('pc_spear', { name: '胜利之矛', cls: 'priest', job: PCJ, lvReq: 16,
       update: e => { const a = e.act; if (a.thrown || !a.chargeDone || e.actT < 0.08) return; a.thrown = true; e.play('pcThrow', true); e.animT = 0.1; sfx.swing(true);
         const full = agent || (a.chargeK || 0) >= 0.99, D = pcSpearDmg(lv), big = (full ? 1.2 : 1) * (agent ? 1.3 : 1);
         const s = summon(e, 'pc_spear_f', { x: e.x + e.face * 40, y: e.y, lv });
-        if (s) Object.assign(s, { fly: full ? 0.36 : 0.32, pinned: new Set(), cap: full ? 16 : 10, big, full, delay: 1.0, dmg: { hit: full ? D.full : D.pierce, boom: D.boom } });
+        if (s) Object.assign(s, { fly: (full ? 0.36 : 0.32) * (game.pvp ? 0.4 : 1), pinned: new Set(), cap: full ? 16 : 10, big, full, delay: 1.0, dmg: { hit: full ? D.full : D.pierce, boom: D.boom } });
         fxStreak({ x: e.x + e.face * 30, y: e.y, z: e.z + 64, face: e.face, len: 140, w: 14, col: '#fff2a0', dur: 0.2 }); } }; } });
 // 圣光沁盾：前方生成圣力之墙（光属性魔法独立攻击），缓缓前进推开敌人；敌人和敌人的远程攻击过不去，队友 / 自己的攻击能穿过；5 秒
 // 双子沁盾（开关被动）：生成两面墙相向移动、相撞爆炸（相撞 / 爆炸各为圣光沁盾的 50%）
@@ -264,11 +264,12 @@ defSkill('pc_wall', { name: '圣光沁盾', cls: 'priest', job: PCJ, lvReq: 18, 
   pow: pcWallDmg, ai: { kind: 'poke', r: [0, 220], dy: 50 }, infoExtra: lv => [['持续', '5 秒'], ['挡住远程攻击', (6 + lv) + ' 次'], ['施放时间', '0.5 秒']],
   act: lv => ({ name: 'pc_wall', clip: 'pcWall', dur: 0.55, noCounter: true,
     events: [evAt(0.02, e => fxCharge(e, '#bfe8ff', 2)), evAt(0.4, e => { const D = pcWallDmg(lv), R = game.room, cx = x => R ? clamp(x, R.x0 + 30, R.x1 - 30) : x;
-      if (skLv(e, 'pc_pwall') > 0 && !(isHuman(e) && pcSw('pc_pwall'))) {
+      if (skLv(e, 'pc_pwall') > 0 && !pcSwOf(e, 'pc_pwall')) {
         const a = summon(e, 'pc_wall_f', { x: cx(e.x + e.face * 80), y: e.y, lv }), b = summon(e, 'pc_wall_f', { x: cx(e.x + e.face * 330), y: e.y, lv });
         if (a && b) { Object.assign(a, { v: 95, hitSet: new Set(), hp: Math.round((6 + lv) * 1.2), dmg: D * 0.25, dmg0: D, pair: b, front: true }); Object.assign(b, { face: -e.face, v: 95, hitSet: new Set(), hp: Math.round((6 + lv) * 1.2), dmg: D * 0.25, dmg0: D, pair: a, front: false }); }
       } else { const s = summon(e, 'pc_wall_f', { x: cx(e.x + e.face * 95), y: e.y, lv }); if (s) Object.assign(s, { v: 45, hitSet: new Set(), hp: 6 + lv, dmg: D }); }
       sfx.buff(); fxShock(e.x + e.face * 95, e.y, 90, '#bfe8ff'); })] }) });
+const pcSwOf = (p, id) => isHuman(p) ? pcSw(id) : !!(p.kit && p.kit.swOff && p.kit.swOff[id]);   // 可开关被动：自己看存档，联机决斗的对手看他带过来的
 const pcSw = id => { const O = pcOpts(); return !!(O && O.swOff && O.swOff[id]); };
 defSkill('pc_pwall', { name: '双子沁盾', cls: 'priest', job: PCJ, lvReq: 18, maxLv: 1, sp: 10, mp: 0, cd: 0, type: 'indep', elem: 'light', passive: true, col: '#bfe8ff', icon: 'pc_wall', pre: { pc_wall: 1 }, switchOpt: '双子沁盾',
   desc: '【被动 · 可开关】圣光沁盾改为生成两面墙（HP 为圣光沁盾的 120%），两面墙相向移动、相撞后爆炸（相撞 / 爆炸的攻击力各为圣光沁盾的 50%），把中间的敌人夹住一起炸。技能窗口里可以关闭，关闭后恢复成一面墙。' });
@@ -290,7 +291,7 @@ defSkill('pc_sphere', { name: '圣光球', cls: 'priest', job: PCJ, lvReq: 19, s
   pow: lv => pcOrbDmg(lv) * 15, ai: { kind: 'aoe', r: [40, 300], dy: 50 }, infoExtra: lv => [['每段', pct(pcOrbDmg(lv))], ['段数', '15'], ['眩晕', '6 秒（300px）'], ['施放时间', '0.5 秒']],
   act: (lv, p) => { const far = pcPad(p).is(p.face > 0 ? 'right' : 'left');
     return { name: 'pc_sphere', clip: 'pcCast', dur: 0.55, noCounter: true,
-      events: [evAt(0.02, e => fxCharge(e, '#fff2a0', 2)), evAt(0.42, e => { const scrap = skLv(e, 'pc_shrapnel') > 0 && !(isHuman(e) && pcSw('pc_shrapnel'));
+      events: [evAt(0.02, e => fxCharge(e, '#fff2a0', 2)), evAt(0.42, e => { const scrap = skLv(e, 'pc_shrapnel') > 0 && !pcSwOf(e, 'pc_shrapnel');
         const s = summon(e, 'pc_sphere_f', { x: e.x + e.face * (far ? 210 : 120), y: e.y, lv }); if (s) Object.assign(s, { dmg: pcOrbDmg(lv), nHit: 0, scrap }); sfx.charge(); })] }; } });
 defSkill('pc_shrapnel', { name: '神圣琉璃球', cls: 'priest', job: PCJ, lvReq: 19, maxLv: 1, sp: 10, mp: 0, cd: 0, type: 'indep', elem: 'light', passive: true, col: '#fff2a0', icon: 'pc_sphere', pre: { pc_sphere: 1 }, switchOpt: '神圣琉璃球',
   desc: '【被动 · 可开关】圣光球改为向前飞的琉璃球：不再多段攻击，碰到敌人（或 3 秒后）就地爆炸，攻击力是一段光球的 14 倍，并让 300px 内的敌人眩晕 6 秒。技能窗口里可以关闭。' });

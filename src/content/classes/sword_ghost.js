@@ -67,16 +67,16 @@ defSkill('gb_resonance', { name: '双魂共鸣', cls: 'sword', job: 'ghostblade'
 
 /* ---- 鬼人化：普攻 4 段、跑攻一次 2 下、后跳中空中斩 ---- */
 const SWORD_ACTS_GB = { ...SWORD_ACTS,
-  atk1: { name: 'atk1', dur: 0.28, basic: true, speed: 'aspd', chain: [0.1, 0.28], next: 'atk2', move: [[0.02, 0.08, 120]], hits: [HB(0.05, 0.1, [0, 94, 32, 18, 100], 0.95, { stun: 0.3, knock: 45, hs: 0.05 })], events: [slashAt(0.04, { a0: -2.4, a1: 0.7, r: 72, w: 14, off: [14, 58], col: GB_COL })] },
-  atk2: { name: 'atk2', dur: 0.28, basic: true, speed: 'aspd', chain: [0.1, 0.28], next: 'atk3', move: [[0.02, 0.08, 110]], hits: [HB(0.05, 0.1, [0, 94, 32, 18, 110], 1.0, { stun: 0.32, knock: 50, hs: 0.05 })], events: [slashAt(0.04, { a0: 1.0, a1: -2.1, r: 72, w: 14, off: [12, 56], col: GB_COL })] },
-  atk3: { name: 'atk3', clip: 'rk1', dur: 0.3, basic: true, speed: 'aspd', chain: [0.12, 0.3], next: 'atk4', move: [[0.02, 0.1, 140]], hits: [HB(0.05, 0.12, [0, 100, 34, 10, 110], 1.1, { stun: 0.36, knock: 70, hs: 0.06 })], events: [slashAt(0.04, { a0: -2.6, a1: 0.5, r: 78, w: 16, off: [12, 56], col: GB_COL })] },
-  atk4: { name: 'atk4', clip: 'rk3', dur: 0.56, basic: true, speed: 'aspd', move: [[0.04, 0.14, 100]], hits: [HB(0.08, 0.16, [0, 102, 34, 0, 130], 1.4, { launch: 240, knock: 40, hs: 0.08, heavy: true })], events: [slashAt(0.07, { a0: 1.4, a1: -1.9, r: 82, w: 20, off: [10, 50], col: GB_COL, heavy: true })] },
+  atk1: { name: 'atk1', dur: 0.28, basic: true, speed: 'aspd', chain: [0.1, 0.28], next: 'atk2', move: [[0.02, 0.08, 120]], hits: [HB(0.05, 0.1, [0, 94, 32, 18, 100], 0.95, { stun: 0.3, knock: 45, hs: 0.07 })], events: [slashAt(0.04, { a0: -2.4, a1: 0.7, r: 72, w: 14, off: [14, 58], col: GB_COL })] },
+  atk2: { name: 'atk2', dur: 0.28, basic: true, speed: 'aspd', chain: [0.1, 0.28], next: 'atk3', move: [[0.02, 0.08, 110]], hits: [HB(0.05, 0.1, [0, 94, 32, 18, 110], 1.0, { stun: 0.32, knock: 50, hs: 0.07 })], events: [slashAt(0.04, { a0: 1.0, a1: -2.1, r: 72, w: 14, off: [12, 56], col: GB_COL })] },
+  atk3: { name: 'atk3', clip: 'rk1', dur: 0.3, basic: true, speed: 'aspd', chain: [0.12, 0.3], next: 'atk4', move: [[0.02, 0.1, 140]], hits: [HB(0.05, 0.12, [0, 100, 34, 10, 110], 1.1, { stun: 0.36, knock: 70, hs: 0.07 })], events: [slashAt(0.04, { a0: -2.6, a1: 0.5, r: 78, w: 16, off: [12, 56], col: GB_COL })] },
+  atk4: { name: 'atk4', clip: 'rk3', dur: 0.56, basic: true, speed: 'aspd', move: [[0.04, 0.14, 100]], hits: [HB(0.08, 0.16, [0, 102, 34, 0, 130], 1.4, { launch: 240, knock: 40, hs: 0.1, heavy: true })], events: [slashAt(0.07, { a0: 1.4, a1: -1.9, r: 82, w: 20, off: [10, 50], col: GB_COL, heavy: true })] },
   // 官方（namu 검귀/스킬「귀인」）：대쉬 공격이 한번에 2타격 —— 一次跑攻自带两下（冲刺斩 + 回身补斩），不再要多按一次 X；跑攻后直接接技能（普攻本来就可被技能取消）；学了连突刺仍可接通用 dash2
   dash: { ...SWORD_ACTS.dash, dur: 0.62, chain: [0.14, 0.62], next: SWORD_ACTS.dash.next, move: [[0, 0.26, 420], [0.3, 0.4, 200]],
-    hits: [HB(0.05, 0.26, [0, 74, 30, 30, 90], 0.7, { stun: 0.45, knock: 60, hs: 0.05, heavy: true }), HB(0.34, 0.42, [-10, 106, 34, 10, 110], 1.3, { knock: 200, stun: 0.5, hs: 0.07, heavy: true })],
+    hits: [HB(0.05, 0.26, [0, 74, 30, 30, 90], 0.7, { stun: 0.45, knock: 60, hs: 0.07, heavy: true }), HB(0.34, 0.42, [-10, 106, 34, 10, 110], 1.3, { knock: 200, stun: 0.5, hs: 0.07, heavy: true })],
     events: [...SWORD_ACTS.dash.events, evAt(0.3, e => e.play('rk2', true)), slashAt(0.34, { a0: 0.8, a1: -2.4, r: 84, w: 18, off: [0, 55], col: GB_COL })] },
   back: { ...SWORD_ACTS.back, update: e => {
-    if (e.actT > 0.04 && e.pad.buffered('attack') && !(e.cool.gb_airslash > 0)) { e.pad.consume('attack'); e.cool.gb_airslash = 2;
+    if (e.actT > 0.04 && e.pad.buffered('attack') && !(e.cool.gb_airslash > 0)) { e.pad.consume('attack'); e.cool.gb_airslash = 2; dropBackInvul(e);
       e.doAct({ name: 'gb_airslash', clip: 'backslash', dur: 0.42, noCounter: true, lowGrav: 0.7, hits: [HB(0.05, 0.16, [-10, 96, 34, -40, 100], 1.4, { spike: 300, bounce: 0.4, knock: 50, hs: 0.07 })], events: [slashAt(0.04, { a0: -2.6, a1: 1.4, r: 80, w: 18, off: [12, 50], col: GB_COL })], onLand: x => x.endAct() }); return; }
     SWORD_ACTS.back.update(e);
   } },
@@ -89,24 +89,29 @@ function gbEcho(t, o) {
 for (const [k, t, o] of [['atk1', 0.1, { a0: 0.9, a1: -1.6, off: [-10, 52], r: 70, w: 14 }], ['atk2', 0.1, { a0: -2.0, a1: 0.9, off: [-10, 52], r: 70, w: 14 }],
   ['atk3', 0.11, { a0: 0.8, a1: -2.0, off: [-12, 52], r: 76, w: 16 }], ['atk4', 0.15, { a0: -2.4, a1: 1.0, off: [-12, 50], r: 80, w: 18 }]])
   SWORD_ACTS_GB[k] = { ...SWORD_ACTS_GB[k], events: [...SWORD_ACTS_GB[k].events, ...gbEcho(t, o)] };
-SWORD_ACT_PICK.push(p => gbJob(p) && gbLv(p, 'gb_ghostman') ? SWORD_ACTS_GB : null);
+// 决斗版（韩服 S7 决斗场开放剑影时的改动）：普攻 / 跑攻 / 跳攻范围缩小，第 2 刀打不到倒地的，第 3 刀僵直减少，跑攻后摇变长（公告只写方向，缩 8% / 僵直 −15% / 后摇 +0.12 秒是本作取值）
+const gbNarrow = (A, o = {}) => ({ ...A, hits: (A.hits || []).map(h => ({ ...h, box: [h.box[0], h.box[1] * 0.92, h.box[2] * 0.92, h.box[3], h.box[4]], ...o })) });
+const SWORD_ACTS_GB_PVP = { ...SWORD_ACTS_GB, atk1: gbNarrow(SWORD_ACTS_GB.atk1), atk2: gbNarrow(SWORD_ACTS_GB.atk2, { noPvpOtg: true }), atk3: gbNarrow(SWORD_ACTS_GB.atk3, { stunX: 0.85 }), atk4: gbNarrow(SWORD_ACTS_GB.atk4),
+  dash: { ...gbNarrow(SWORD_ACTS_GB.dash), dur: 0.74, chain: [0.14, 0.74] } };
+for (const k of ['jatk', 'jatk2', 'jatk3']) if (SWORD_ACTS_GB[k] && SWORD_ACTS_GB[k].hits) SWORD_ACTS_GB_PVP[k] = gbNarrow(SWORD_ACTS_GB[k]);
+SWORD_ACT_PICK.push(p => gbJob(p) && gbLv(p, 'gb_ghostman') ? (game.pvp ? SWORD_ACTS_GB_PVP : SWORD_ACTS_GB) : null);
 
 /* ---- 鬼步：进入准备姿势（霸体，最多 3 秒）。按 X / Z 瞬间向前闪过（穿过敌人，路径上 3 段伤害）；按剑术技能 = 换成该技能的收尾，伤害打在路径上的所有敌人；C 取消 ---- */
-const GB_STEP = 330;
+const GB_STEP = 330, gbStepLen = () => game.pvp ? 270 : GB_STEP;   // 决斗：突进距离缩短（韩服 S7）
 function gbPath(p, x0, x1, fn) { const lo = Math.min(x0, x1) - 20, hi = Math.max(x0, x1) + 20; for (const t of ents) if (hittable(p, t) && t.x >= lo && t.x <= hi && Math.abs(t.y - p.y) < (gbLv(p, 'gb_bloom') > 0 ? 65 : 52) && t.z < 140 && (t.st !== 'down')) fn(t); }
 function gbDash(e, dist) {   // 肉眼不可见的速度前冲：直接位移，残影 + 刀光
   const R = game.room, x0 = e.x, x1 = R ? clamp(e.x + e.face * dist, R.x0 + e.w, R.x1 - e.w) : e.x + e.face * dist;
   fxAfterimage(e, GB_COL); fxStreak({ x: x0, y: e.y, z: e.z + 58, face: e.face, len: Math.abs(x1 - x0) + 40, w: 16, col: GB_COL, dur: 0.25 }); sfx.iai();
-  e.x = x1; e.invul = Math.max(e.invul, 0.2); return [x0, x1];
+  e.x = x1; if (game.pvp) e.superArmor = Math.max(e.superArmor, 0.2); else e.invul = Math.max(e.invul, 0.2); return [x0, x1];   // 决斗里移动中是霸体、不是无敌（韩服 S7）
 }
 // 鬼步收尾（剑术技能的鬼步形态）：瞬移 + 把该技能的全部伤害打在路径上的敌人 + 收尾动作
 function gbStepFinish(lv, p, o) {
   return { name: 'gbStep_' + o.id, clip: o.clip || 'rk2', dur: o.dur || 0.5, noCounter: true, superArmor: true, gbStep: true, cancelable: true, cancelFrom: 0.22,
-    onStart: e => { const [x0, x1] = gbDash(e, GB_STEP); e.act.path = [x0, x1]; fxSlashOn(e, { col: '#e8f8ff', a0: -2.6, a1: 0.9, r: 96, w: 20, off: [10, 56] });
+    onStart: e => { const [x0, x1] = gbDash(e, gbStepLen()); e.act.path = [x0, x1]; fxSlashOn(e, { col: '#e8f8ff', a0: -2.6, a1: 0.9, r: 96, w: 20, off: [10, 56] });
       game.after(0.08, () => { if (e.dead) return; cam.shake = Math.max(cam.shake, o.shake || 6); sfx.hit('crit', true);
         gbPath(e, x0, x1, t => { applyHit(e, t, { dmg: o.pow(lv), sure: true, hs: 0.12, big: 1.6, col: o.col || '#e8f8ff', ...o.hit }, { proj: true }); fxSlashX(t.x, t.y, t.z + 50, 118, '#3a88e8'); fxSlashX(t.x, t.y, t.z + 52, 92, '#e8f8ff'); }); }); } };
 }
-const gbStepMode = p => !!(p._gbStepT && game.t - p._gbStepT < 0.1);
+const gbStepMode = p => !!(p && p._gbStepT && game.t - p._gbStepT < 0.1);
 defSkill('gb_step', { name: '鬼步', cls: 'sword', job: 'ghostblade', lvReq: 15, mp: 15, cd: 6, type: 'phys', col: '#6aa0e0',
   desc: '进入鬼步的准备姿势（霸体，最多 3 秒）：按 X 或 Z 以肉眼看不见的速度向前闪过，对路径上的敌人造成 3 段伤害；按剑术技能（鬼连击、鬼连牙、魂破斩、冥灵断魂斩）则换成该技能的收尾，技能的全部伤害打在路径上的所有敌人身上。按跳跃键取消。',
   pow: lv => skillDmg(3.0, 0.3, lv), ai: { kind: 'gap', r: [60, 310], dy: 40 },
@@ -124,7 +129,7 @@ defSkill('gb_step', { name: '鬼步', cls: 'sword', job: 'ghostblade', lvReq: 15
       return false;
     } }) });
 function gbPlainStep(e, lv) {
-  e.act.fired = true; const [x0, x1] = gbDash(e, GB_STEP);
+  e.act.fired = true; const [x0, x1] = gbDash(e, gbStepLen());
   for (let i = 0; i < 3; i++) game.after(0.05 + i * 0.06, () => { if (e.dead) return; gbPath(e, x0, x1, t => applyHit(e, t, { dmg: skillDmg(1.0, 0.1, lv), sure: true, stun: 0.4, knock: i === 2 ? 120 : 10, hs: 0.05, col: i === 2 ? '#e8f8ff' : GB_COL }, { proj: true })); if (i === 2) sfx.hit('crit', false); });
   e.doAct({ name: 'gb_step_end', clip: 'rk2', dur: 0.35, noCounter: true, skill: 'gb_step', cancelable: true, cancelFrom: 0.18 });
 }
@@ -133,9 +138,10 @@ function gbPlainStep(e, lv) {
 defSkill('gb_retrace', { name: '幻鬼步', cls: 'sword', job: 'ghostblade', lvReq: 16, mp: 5, cd: 0, type: 'phys', buff: true, noForce: false, col: '#9fc8ff',
   desc: '幻鬼分离在场时，瞬间移动到幻鬼所在的位置（能穿过敌人和障碍），移动中无敌，到达后再无敌 0.5 秒。每一次召出幻鬼只能用一次；施放共鸣技能会重新获得一次机会。', ai: { kind: 'escape' },
   req: p => { const s = gbPhantom(p); return s && s.retraceOk ? true : '幻鬼不在场'; },
-  act: () => ({ name: 'gb_retrace', clip: 'dash', dur: 0.2, noCounter: true, invul: [0, 0.2], cancelable: true, cancelFrom: 0.08,
+  act: () => ({ name: 'gb_retrace', clip: 'dash', dur: 0.2, noCounter: true, invul: !game.pvp && [0, 0.2], cancelable: true, cancelFrom: 0.08,
     onStart: e => { const s = gbPhantom(e); if (!s) return; s.retraceOk = false; fxAfterimage(e, GB_COL); fxStreak({ x: e.x, y: e.y, z: e.z + 58, face: Math.sign(s.x - e.x) || e.face, len: Math.abs(s.x - e.x) + 30, w: 12, col: '#3a88e8', dur: 0.2 });
-      e.x = s.x; e.y = s.y; e.face = s.face; e.invul = Math.max(e.invul, 0.7); sfx.swing(true); } }) });
+      e.x = s.x; e.y = s.y; e.face = s.face; if (!game.pvp) e.invul = Math.max(e.invul, 0.7); else if (!e.ghost) e.cool.gb_retrace = 20 * (e.cdMul || 1); sfx.swing(true);   // 决斗：冷却 20 秒、到达后没有无敌（韩服 S7）
+      } }) });
 
 /* ---- 剑术 ---- */
 defSkill('gb_chain', { name: '鬼连击', cls: 'sword', job: 'ghostblade', lvReq: 15, mp: 20, cd: 5, type: 'phys', col: '#7ab8ff',
@@ -222,7 +228,7 @@ defSkill('gb_riko', { name: '共鸣：离魂一闪', cls: 'sword', job: 'ghostbl
         e.x = sx0; s.warp(px, s.y); s.face = -s.face; e.face = -Math.sign(px - sx0) || e.face; s.retraceOk = true; e.invul = Math.max(e.invul, 0.3); };
       if (s) { s.face = Math.sign(e.x - s.x) || -e.face; summonAct(s, { name: 'pCross', clip: 'pCross', dur: 0.5 }); cross(s); return; }
       s = gbPhantomDo(e, lv, { name: 'pRikoDash', clip: 'pDash', dur: 0.4, move: [[0, 0.2, 2000]], hitGroup: G, hits: [HB(0.02, 0.22, [-30, 78, 36, 10, 110], skillDmg(1.5, 0.15, lv), { stun: 0.5, knock: 20, hs: 0.04 })] }, { x: e.x, y: e.y });
-      if (s) game.after(0.3, () => { if (!e.dead && !s.gone) cross(s); }); } }) });
+      if (s) game.after(0.3, () => { if (!e.dead && !s.gone && !(game.pvp && ['hit', 'air', 'down', 'getup', 'held'].includes(e.st))) cross(s); }); } }) });   // 决斗没有霸体：起手被打断就不再瞬移过去补那一斩
 defSkill('gb_ghostslash', { name: '共鸣：鬼灵斩', cls: 'sword', job: 'ghostblade', lvReq: 19, mp: 50, cd: 15, type: 'phys', col: '#6ab0ff',
   desc: '与幻鬼一起拔刀，大范围斩击（全程霸体）。幻鬼已经分离在场时，它在自己的位置面向本体同步出斩，范围随之扩大。同一个敌人只结算一次。【共鸣】', pow: lv => skillDmg(7.5, 0.75, lv), ai: { kind: 'burst', r: [0, 270], dy: 50 },
   act: (lv) => ({ name: 'gb_ghostslash', clip: 'iai', dur: 0.95, superArmor: true, noCounter: true,

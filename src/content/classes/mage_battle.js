@@ -21,7 +21,7 @@ function liveChasers(p) {
 }
 function shiftChaserElem(p) { return (p._chElems && p._chElems.length) ? p._chElems.shift() : 'neutral'; }
 // 按住炫纹键（技能栏里炫纹那一格或 Space）：流星闪影击 / 煌龙偃月期间自动连发；AI 视为一直按住
-function chaserHeld(p) { const I = p.pad; if (!isHuman(p)) return true; if (!I) return false; const slot = barOf(p).indexOf('bm_chaser'); return (slot >= 0 && I.is('s' + slot)) || I.is('cmdB'); }
+function chaserHeld(p) { const I = p.pad; if (!isManual(p)) return true; if (!I) return false; const slot = barOf(p).indexOf('bm_chaser'); return (slot >= 0 && I.is('s' + slot)) || I.is('cmdB'); }
 function chaserAuto(e, iv) { const a = e.act; if (!hasSkill(e, 'bm_chaser') || !chaserHeld(e) || game.t - (a.chT || -9) < iv || !liveChasers(e).length) return; const t = chaserTarget(e) || nearestFoe(e, 400, o => (o.x - e.x) * e.face > 0); if (t) { a.chT = game.t; e.chasers.shift(); const el = shiftChaserElem(e); fireChaser(e, t, { elem: el }); } }
 const BM_HAND = { x: 25, z: 128 };   // bmCall 帧里举起的那只手（帧像素量出来换成世界单位）：超级炫纹 / 星纹陨爆的球画在这里，不画进角色帧
 function addChaser(p, n = 1, el) {
@@ -68,7 +68,7 @@ function shootOneChaser(p) {
 defSkill('bm_combo', { name: '连击精通', cls: 'mage', job: BM, lvReq: 15, maxLv: 1, passive: true, type: 'phys', col: '#e0a040', desc: '【被动】连击判定的间隔延长 0.3 秒，连击更不容易断。' });
 defSkill('bm_shieldup', { name: '魔法护盾强化', cls: 'mage', job: BM, lvReq: 15, maxLv: 1, passive: true, type: 'mag', col: '#3a8ad8', desc: '【被动】魔法护盾额外降低 3% 受到的伤害；进入地下城时自动开启魔法护盾（需要学会魔法护盾）。' });
 defSkill('bm_niu', { name: '尼巫的战术', cls: 'mage', job: BM, lvReq: 15, passive: true, type: 'phys', col: '#e0b040',
-  desc: '【被动】普攻变成战斗法师专属的 3 段：直刺 → 上挑 → 大横扫。技能攻击力和暴击率提高。龙牙、碎霸命中后可以取消后摇接体术技能（天击、落花掌、圆舞棍、双重锤击、炫纹爆弹、碎霸、流星闪影击、强袭流星打、煌龙偃月）。',
+  desc: '【被动】普攻变成战斗法师专属的 3 段：直刺 → 上挑 → 大横扫。技能攻击力和暴击率提高。龙牙、碎霸命中后可以取消后摇接体术技能（天击、落花掌、圆舞棍、双重锤击、炫纹爆弹、碎霸、流星闪影击、强袭流星打、煌龙偃月）；反过来，体术技能的后摇可以强制中断、接龙牙、碎霸、闪击碎霸（地下城里没打中也行）。',
   infoExtra: lv => [['技能攻击力', '+' + pct(0.1 + 0.01 * lv)], ['暴击率', '+' + pct(0.1 + 0.005 * lv)]] });
 defSkill('bm_realphase', { name: '实战型替身草人', cls: 'mage', job: BM, lvReq: 15, maxLv: 1, passive: true, type: 'mag', col: '#b89a50',
   desc: '【被动】替身草人不用挨打也能随时施放，冷却缩短 5 秒；不再留下草人，改为自己获得 5 秒攻速 / 移速 +10%。' });
@@ -93,8 +93,8 @@ defSkill('bm_round', { name: '圆舞棍', cls: 'mage', job: BM, lvReq: 15, mp: 3
     hold: (e, t) => { const k = clamp((e.actT - 0.14) / 0.42, 0, 1), a = Math.PI * k, c = Math.cos(a); t.x = e.x + e.face * (e.act.fwd ? Math.abs(c) : c) * 44; t.y = e.y + 0.5; t.z = e.z + 30 + Math.sin(a) * 76; t.face = -e.face; },   // 举过头顶：默认落到身后，按 → 折回身前
     // 摔的过程中可以手动射 2 次炫纹（炫纹是无动作施放，本来就能按）；AI 不会手动按，替它射
     events: [evAt(0.2, e => { if (e.grabbed) { sfx.swing(true); fxSlashOn(e, { col: '#ff86b8', a0: 0.5, a1: -2.9, r: 112, w: 30, off: [8, 62], dur: 0.26 }); } }),   // 官方：举过头顶时一道粉红的大弧光
-      evAt(0.3, e => { if (e.grabbed && !isHuman(e) && liveChasers(e).length) { e.chasers.shift(); fireChaser(e, e.grabbed, { elem: shiftChaserElem(e) }); } }),
-      evAt(0.45, e => { if (e.grabbed && !isHuman(e) && liveChasers(e).length) { e.chasers.shift(); fireChaser(e, e.grabbed, { elem: shiftChaserElem(e) }); } }),
+      evAt(0.3, e => { if (e.grabbed && !isManual(e) && liveChasers(e).length) { e.chasers.shift(); fireChaser(e, e.grabbed, { elem: shiftChaserElem(e) }); } }),
+      evAt(0.45, e => { if (e.grabbed && !isManual(e) && liveChasers(e).length) { e.chasers.shift(); fireChaser(e, e.grabbed, { elem: shiftChaserElem(e) }); } }),
       evAt(0.58, e => { const g = e.grabbed; if (!g) { e.act.dur = Math.min(e.act.dur, 0.62); return; } const dir = e.act.fwd ? 1 : -1; sfx.swing(true);
         g.x = e.x + dir * e.face * 46; g.z = 30;
         throwGrab(e, { dmg: skillDmg(2.0, 0.2, lv), down: true, downLift: 120, knock: 60 * dir, bounce: 0.5, hs: 0.1, shake: 4, big: 1.5 });   // 往摔的方向弹开（身后 = 反向击退）
@@ -155,7 +155,7 @@ function superChaser(p, lv) {
 // 流星闪影击：原地连刺 20 次（霸体），然后大范围横扫打飞；连刺时按 Z 直接出终结，按跳跃取消；期间自动射出炫纹
 defSkill('bm_flash', { name: '流星闪影击', cls: 'mage', job: BM, lvReq: 19, mp: 55, cd: 20, type: 'phys', col: '#e0c040',
   desc: '霸体原地连续直刺 20 次，然后大范围横扫把敌人打飞。连刺时再按技能键或 Z 直接出终结，按跳跃取消。释放期间按住炫纹键（技能栏的炫纹键或 Space）会自动连发炫纹。', pow: lv => skillDmg(7.0, 0.7, lv), ai: { kind: 'burst', r: [0, 140], dy: 30 },
-  act: (lv) => ({ name: 'bm_flash', clip: 'fangRush', dur: 1.25, superArmor: true, noCounter: true, links: BM_BODY, linkFrom: 1.05,
+  act: (lv) => ({ name: 'bm_flash', clip: 'fangRush', dur: 1.25, superArmor: true, noCounter: true, links: game.pvp ? BM_BODY.filter(id => !BM_FORCE.has(id)) : BM_BODY, linkFrom: 1.05,
     hits: [HB(0.04, 0.9, [0, 140, 32, 30, 95], skillDmg(0.24, 0.024, lv), { rep: 0.045, max: 20, stun: 0.3, knock: 0, hs: 0.02, snd: 'stab', chaser: 'light' }),
       HB(0.98, 1.06, [-40, 210, 72, 0, 140], skillDmg(2.2, 0.22, lv), { launch: 460, knock: 220, hs: 0.11, big: 1.6, shake: 4.5, snd: 'blunt', chaser: 'light' })],
     // 连刺中：再按技能键 / Z = 立即终结，跳跃 = 取消；其他按键照常（炫纹 / 超级炫纹是无动作施放，可以穿插）
@@ -207,7 +207,7 @@ function bmDragonDance(lv) {
     last ? { launch: 460, knock: 220, hs: 0.12, big: 1.8, shake: 5.5, snd: 'blunt', chaser: 'light' } : { stun: 0.45, knock: 50, hs: 0.06, big: 1.2, shake: 2, snd: 'blunt', chaser: 'light' }); };
   return { name: 'bm_dragon', clip: 'bmSweep', dur: 1.5, superArmor: true, noCounter: true, dance: true,
     hits: [0, 1, 2, 3, 4, 5].map(sw),
-    onInput: (e, I) => { const a = e.act; if (I.buffered('attack')) { I.consume('attack'); a.fastT = 0.3; } a.fwd = isHuman(e) ? I.dx() === e.face : false; return false; },
+    onInput: (e, I) => { const a = e.act; if (I.buffered('attack')) { I.consume('attack'); a.fastT = 0.3; } a.fwd = isManual(e) ? I.dx() === e.face : false; return false; },
     update: (e, dt) => { const a = e.act; a.fastT = Math.max(0, (a.fastT || 0) - dt); a.spd0 ??= a.spd; a.spd = a.spd0 * (a.fastT > 0 ? 1.6 : 1);
       e.vx = a.fwd && e.actT < 1.2 ? e.face * 150 : 0;
       if (e.actT < 1.3) chaserAuto(e, 0.2); },
@@ -267,22 +267,23 @@ const BM_ACTS = { ...MAGE_ACTS,
 CLASSES.mage.onHit = (p, t, h, dmg, act) => {
   if (jobOf(p) !== BM) return;
   if (hasSkill(p, 'bm_combo') && isHuman(p)) game.comboT = Math.max(game.comboT, 1.9);
+  if (p.netHuman) { p._bmCombo = game.t < (p._bmComboT || 0) ? p._bmCombo + 1 : 1; p._bmComboT = game.t + (hasSkill(p, 'bm_combo') ? 1.9 : 1.6); }   // 联机决斗的对手：主机替他数连击（斗神意志要用，和他自己那边一致）
   if (!act || h.noChaser) return;
   p._lastHitTgt = t; p._lastHitT = game.t;
   if (!act._chG && !act.awaken) { act._chG = true; addChaser(p, 1, h.chaser); }
   for (const s of summonsOf(p, 'bm_timebomb')) if (s.host === t) { s.lifeT = Math.min(s.life - 0.05, s.lifeT + 0.15); s.tickT += 0.1; }   // 多段间隔和倒计时都缩短
 };
+function mageActs(p) {
+  const bm = jobOf(p) === BM, w = wtypeOf(p);
+  return mageFeelWrap(bm && hasSkill(p, 'bm_niu') ? BM_ACTS : MAGE_ACTS, w === 'spear' && !(bm && hasSkill(p, 'bm_weapon')) ? 'spear0' : w, bm);
+}
 // ---- 被动刷新（每 0.25 秒）----
 CLASSES.mage.passives.push(p => {
   const bm = jobOf(p) === BM;
   // 普攻表：尼巫的战术 = BM_ACTS，否则 MAGE_ACTS；再按武器套手感（距离 / 僵直只给战斗法师，装矛 + 武器精通 = 普攻判定 ×1.2；其余职业只改挥砍特效）。普攻连段中途不切换
   if (!(p.st === 'act' && p.act && p.act.basic)) {
     const cur = mageFeelBase(p.acts);
-    if (cur === MAGE_ACTS || cur === BM_ACTS) {
-      const w = wtypeOf(p), want = bm && hasSkill(p, 'bm_niu') ? BM_ACTS : MAGE_ACTS;
-      const nx = mageFeelWrap(want, w === 'spear' && !(bm && hasSkill(p, 'bm_weapon')) ? 'spear0' : w, bm);
-      if (p.acts !== nx) p.acts = nx;
-    }
+    if (cur === MAGE_ACTS || cur === BM_ACTS) p.acts = mageActs(p);
   }
   if (!bm) return;
   // 战斗法师武器精通：装矛 = 技能攻击范围 +20%（combat.js 的 rngOf，觉醒 / 普攻除外）；装棍 = 技能冷却 -5%（onCast 里扣，觉醒除外）
@@ -296,7 +297,7 @@ CLASSES.mage.passives.push(p => {
   if (p.chasers && p.chasers.length) { liveChasers(p); chaserOrbit(p); }
   // 斗神意志：10 / 20 / 30 连击三段，连击断了约每 4 秒掉一段
   const wv = skLv(p, 'bm_will');
-  if (wv > 0 && isHuman(p)) { const want = game.combo >= 30 ? 3 : game.combo >= 20 ? 2 : game.combo >= 10 ? 1 : 0; p._will = p._will || 0;
+  if (wv > 0 && isManual(p)) { const n = p.netHuman ? (game.t < (p._bmComboT || 0) ? p._bmCombo : 0) : game.combo, want = n >= 30 ? 3 : n >= 20 ? 2 : n >= 10 ? 1 : 0; p._will = p._will || 0;
     if (want > p._will) { p._will = want; p._willT = 0; fxText(`斗神意志 ${want} 段`, p.x, p.y, p.z + 40, { col: '#ffd23a', size: 11, dur: 0.8 }); }
     else if (want < p._will) { p._willT = (p._willT || 0) + 0.25; if (p._willT >= 4) { p._will--; p._willT = 0; } }
     const s = p._will; setPassive(p, 'bm_will', true, { dmg: 0.06 + 0.01 * wv, aspd: 0.05 * s, mspd: 0.05 * s }); const B = p.buffs.bm_will; B.t = 1e9; B.lab = s + '/3'; B.hl = s ? '#ffd23a' : '#7a6a4a'; }   // 血条旁 BUFF 行的段数角标（hud.js 的 drawBuffs 认 b.lab）
@@ -316,6 +317,14 @@ CLASSES.mage.beforeHurt = (t, a, h) => {
 { const S = SKILLS.mg_phase, a0 = S && S.act;
   if (a0) S.act = (lv, p) => { const A = a0(lv, p); if (A && p && jobOf(p) === BM && hasSkill(p, 'bm_realphase')) A.cancelFrom = 0.05; return A; }; }
 // 战斗法师武器精通：装棍时技能冷却 -5%（觉醒技能除外）
+// 尼巫的战术（国服 2024-03-21）：施放龙牙 / 碎霸 / 闪击碎霸可以强制中断体术技能的后摇，不要求命中；决斗里要命中才行（走通用后摇取消）
+const BM_FORCE = new Set(['mg_fang', 'bm_smash', 'bm_flashsmash']);
+CLASSES.mage.cancelHook = (p, a, id) => {
+  if (jobOf(p) !== BM || !hasSkill(p, 'bm_niu') || !BM_FORCE.has(id) || a.skill === id || !BM_BODY.includes(a.skill) || a.charging || p.grabbed) return false;
+  if ((a.skill === 'mg_palm' && a.chargeDone && p.actT >= a.cancelFrom) || (a.skill === 'bm_round' && p.actT >= 0.6)) return !game.pvp || !!a.hitAny;   // 蓄力 / 抓取类不走通用取消点：落花掌出掌之后、圆舞棍摔完之后也算后摇
+  if (game.pvp) return false;
+  const at = skillCancelAt(a, SKILLS[a.skill]); return at !== null && p.actT >= at;
+};
 CLASSES.mage.onCast = (p, id) => { if (jobOf(p) !== BM || !hasSkill(p, 'bm_weapon') || wtypeOf(p) !== 'pole') return; const S = SKILLS[id]; if (S && !S.awaken && !S.instant && p.cool[id] > 0) p.cool[id] *= 0.95; };
 // 二觉 / 三觉战法技能终结打击震屏与气劲强化
 queueMicrotask(() => {

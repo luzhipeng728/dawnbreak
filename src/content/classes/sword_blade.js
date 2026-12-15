@@ -43,29 +43,32 @@ function rkSegs(w) {
   const S = (clip, box, dmg, o, slash) => ({ clip, box, dmg, o, slash });
   switch (w) {
     case 'shortsword': return [S('rk1', [0, 90, 32, 10, 110], 1.1, { stun: 0.35, knock: 50 }, [-1.3, 0.5]), S('rk2', [0, 90, 32, 10, 110], 1.1, { stun: 0.35, knock: 60 }, [0.6, -1.2]), S('rk1', [0, 96, 34, 10, 110], 1.4, { stun: 0.45, knock: 140 }, [-1.5, 0.7])];   // 短剑：斩弧更平（匕首式横削，比太刀的大弧低）
-    case 'greatsword': return [S('rk2', [-40, 124, 42, 0, 120], 1.6, { stun: 0.5, knock: -120, pull: true }, [0.8, -2.6]), S('rk4', [0, 132, 42, 0, 130], 2.6, { launch: 420, knock: 200, heavy: true, shake: 4, big: 1.5 }, [-2.8, 1.2])];
-    case 'club': return [S('rk1', [0, 100, 34, 10, 110], 1.1, { stun: 0.45, knock: 140 }, [-2.2, 0.8]), S('rk2', [0, 100, 34, 10, 110], 1.1, { stun: 0.45, knock: 140 }, [0.8, -2.2]), S('rk1', [0, 100, 34, 10, 110], 1.1, { stun: 0.45, knock: 140 }, [-2.2, 0.8]), S('rk4', [0, 112, 36, 0, 120], 1.8, { knock: 320, stun: 0.6, heavy: true, shake: 3, big: 1.3 }, [-2.8, 1.2])];
-    case 'lightsaber': {   // namu 웨펀마스터：광검 리귀검술 3타（太刀 4타、巨剑 2타）→ 光剑去掉第 3 段，前两段二刀流 + 收尾下砍
-      const d = rkSegs('katana'); return [d[0], d[1], d[3]]; }
-    default: return [S('rk1', [0, 98, 34, 10, 110], 0.9, { stun: 0.35, knock: 40 }, [-2.4, 0.6]), S('rk2', [-10, 100, 34, 10, 110], 0.9, { stun: 0.35, knock: 50 }, [0.8, -2.4]),   // 太刀 / 光剑：二刀流式的 4 连斩
-      S('rk3', [0, 98, 34, 0, 140], 1.1, { launch: 360, knock: 40 }, [1.4, -1.9]), S('rk4', [0, 106, 36, 0, 120], 1.5, { down: true, knock: 180, heavy: true, shake: 3, downHit: true }, [-2.8, 1.2])];
+    case 'greatsword': return [S('rk2', [-40, 124, 42, 0, 120], 1.6, { stun: 0.4, knock: -120, pull: true }, [0.8, -2.6]), S('rk4', [0, 132, 42, 0, 130], 2.6, { launch: 420, knock: 200, heavy: true, shake: 4, big: 1.5 }, [-2.8, 1.2])];
+    case 'club': return [S('rk1', [0, 100, 34, 10, 110], 1.1, { stun: 0.37, knock: 140 }, [-2.2, 0.8]), S('rk2', [0, 100, 34, 10, 110], 1.1, { stun: 0.37, knock: 140 }, [0.8, -2.2]), S('rk1', [0, 104, 36, 10, 110], 1.5, { stun: 0.37, knock: 30, rep: 0.07, max: 3 }, [-2.2, 0.8]), S('rk4', [0, 112, 36, 0, 120], 1.8, { down: true, spike: 320, downLift: -320, bounce: 0.4, knock: 120, heavy: true, downHit: true, shake: 3, big: 1.3 }, [-2.8, 1.2])];   // 钝器（namu）：第 3 刀一个动作打 3 下，最后一刀砸下去、把人轻轻弹起来
+    case 'lightsaber': return [S('rk2', [-10, 98, 34, 10, 110], 0.9, { stun: 0.35, knock: 40 }, [0.8, -2.4]), S('rk1', [0, 98, 34, 10, 110], 0.9, { stun: 0.35, knock: 50 }, [-2.4, 0.6]),   // 光剑（namu）：二刀流 3 刀、每刀 2 下共 6 下，收尾下砍打得到倒地的
+      S('rk4', [0, 104, 36, 0, 120], 1.5, { down: true, knock: 180, heavy: true, shake: 3, downHit: true }, [-2.8, 1.2])];
+    default: return [S('rk1', [0, 98, 34, 10, 110], 0.9, { stun: 0.35, knock: 40 }, [-2.4, 0.6]), S('rk2', [-10, 100, 34, 10, 110], 1.0, { stun: 0.35, knock: 40 }, [0.8, -2.4]),   // 太刀（namu）：二刀流 4 刀、每刀 2 下共 8 下，最后一刀是上挑
+      S('rk1', [0, 100, 34, 10, 110], 1.1, { stun: 0.4, knock: 30 }, [-2.4, 0.6]), S('rk3', [0, 100, 34, 0, 140], 1.4, { launch: 400, knock: 40, heavy: true, shake: 2 }, [1.4, -1.9])];
   }
 }
+// 里鬼按住前方向键每一刀往前跟一步，不按就原地出刀（engine/entity.js 的 atkInPlace；官方“里鬼三下按前进方向键，后跳斩才打得到”）
+const RK_STEP = 230;
 function rkStage(lv, p, n) {
   const w = swWt(p), segs = rkSegs(w), s = segs[n - 1], last = n === segs.length, light = w === 'lightsaber' || w === 'katana';
   const gsCharge = w === 'greatsword' && last && arcanaLv(p) >= 1;
-  const dmg = skillDmg(s.dmg, s.dmg * 0.1, lv) * (w === 'lightsaber' ? 0.9 : 1), n2 = w === 'katana' || (w === 'lightsaber' && n <= 2) ? 2 : 1;   // 太刀二刀流 4 动作共 8 hit；光剑 3 动作（namu：光剑里鬼剑术 3 타），前两动作各 2 hit
-  const a = { name: 'rk' + n, clip: s.clip, dur: light ? 0.32 : w === 'greatsword' ? 0.5 : 0.4, basic: true, rk: true, speed: 'aspd', move: [[0.02, 0.1, s.o.pull ? 40 : 120]],
+  const dmg = skillDmg(s.dmg, s.dmg * 0.1, lv) * (w === 'lightsaber' ? 0.9 : 1), n2 = light ? 2 : s.o.max || 1;   // 太刀 4 动作 × 2、光剑 3 动作 × 2（namu 웨펀마스터/스킬）；钝器第 3 动作 3 下
+  const a = { name: 'rk' + n, clip: s.clip, dur: light ? 0.32 : w === 'greatsword' ? 0.5 : 0.4, basic: true, rk: true, speed: 'aspd', move: [[0.02, 0.1, s.o.pull ? 40 : RK_STEP]],
     follow: last ? null : () => rkStage(lv, p, n + 1), followWin: [0.1, 0.4], chain: last ? null : [0.12, 0.4], next: last ? null : n === 1 ? 'atk2' : 'atk3',
-    hits: [HB(0.06, n2 > 1 ? 0.18 : 0.14, s.box, dmg / n2, { hs: 0.06, ...s.o, pull: undefined, ...(n2 > 1 ? { rep: 0.06, max: 2 } : {}) })],
+    hits: [HB(0.06, n2 > 2 ? 0.24 : n2 > 1 ? 0.18 : 0.14, s.box, dmg / n2, { hs: 0.07, ...s.o, pull: undefined, ...(light ? { rep: 0.06, max: 2 } : {}) })],
     events: [slashAt(0.05, { a0: s.slash[0], a1: s.slash[1], r: w === 'greatsword' ? 100 : 76, w: w === 'greatsword' ? 22 : 16, off: [10, 56], squash: w === 'shortsword' ? 0.5 : undefined, heavy: !!s.o.heavy, col: w === 'lightsaber' ? '#fff0a0' : undefined })] };
+  if (n2 > 1) { a.followWin[0] = Math.max(a.followWin[0], 0.062 + (n2 - 1) * a.hits[0].rep); if (a.chain) a.chain[0] = Math.max(a.chain[0], a.followWin[0]); }   // 这一刀的几下都打完才能接下一刀，不然后面的下数会丢
   if (s.o.pull) a.events.push(evAt(0.04, e => { fxSpr('vortex', e.x + e.face * 90, e.y, e.z + 50, { w: 160, dur: 0.35, alpha: 0.7, grow: [0.6, 1.1] }); for (const t of ents) if (hittable(e, t) && !t.boss && Math.abs(t.y - e.y) < 60 && (t.x - e.x) * e.face > 0 && Math.abs(t.x - e.x) < 230) t.x = lerp(t.x, e.x + e.face * 50, 0.6); }));
   if (gsCharge) { a.dur = 0.62; a.superArmor = true; a.charge = { at: 0.04, max: 0.8, min: 0, dmg: 4.2, clip: 'charge', update: e => { if (Math.random() < 0.5) fxCharge(e, '#cfe6ff'); } }; a.hits[0].t0 += 0.04; a.hits[0].t1 += 0.04; }
   if (w === 'shortsword' && arcanaLv(p)) a.events.push(evAt(0.08, e => projWave(e, { speed: 520, life: 0.35, h: 60, hit: { dmg: dmg * 0.5, knock: 60, stun: 0.3 } })));
   return a;
 }
-defSkill('rikiken', { name: '里·鬼剑术', cls: 'sword', job: 'blade', lvReq: 15, mp: 0, cd: 0, type: 'phys', col: '#5a8ad0', noCmd: true,
-  desc: '剑魂的第二套普攻（只能用快捷键施放）：再按技能键 / Z 接下一击，也可以按 X 接回普攻（最后一击除外），随时可以用技能取消。动作随武器变化——太刀 / 光剑 4 连斩（第 3 击浮空、第 4 击击倒），短剑 3 连斩，巨剑 2 击（旋风吸怪 + 重劈），钝器 4 连推。',
+defSkill('rikiken', { name: '里·鬼剑术', cls: 'sword', job: 'blade', lvReq: 15, mp: 0, cd: 0, type: 'phys', speed: 'aspd', col: '#5a8ad0', noCmd: true,
+  desc: '剑魂的第二套普攻（只能用快捷键施放）：再按技能键 / Z 接下一击，也可以按 X 接回普攻（最后一击除外），随时可以用技能取消。动作随武器变化——太刀 4 刀 8 下（最后一刀上挑），光剑 3 刀 6 下（最后一刀砍倒、打得到倒地的），短剑 3 刀带剑气，钝器 4 刀（第 3 刀连打 3 下、最后一刀砸地弹起），巨剑 2 刀（旋风吸怪 + 重劈）。按住前方向键每一刀往前跟一步。',
   pow: lv => skillDmg(4.4, 0.44, lv), cmdNote: '快捷键', ai: { kind: 'poke', r: [0, 80], dy: 20 },
   act: (lv, p) => rkStage(lv, p, 1) });
 
@@ -74,6 +77,7 @@ defSkill('backslash', { name: '后跳斩', cls: 'sword', job: 'blade', lvReq: 15
   desc: '后跳中按 X：向后翻身的同时向前斩击，把敌人砸向地面，也能打到倒地的敌人。', cmdNote: '后跳中 X', pow: lv => skillDmg(2.0, 0.2, lv), ai: { kind: 'escape' },
   act: (lv, p) => ({ name: 'backslash', clip: 'backslash', dur: 0.5, noCounter: true, move: [[0, 0.3, -180]], lowGrav: 0.8,
     onStart: e => { if (e.z < 20) { e.vz = Math.max(e.vz, 260); e.z = Math.max(e.z, 1); } },
+    update: e => { if (game.pvp && e.act.move && e.hitsDone.size) { e.act.move = null; e.vx = -e.face * 50; } },   // 决斗：斩中了就不再往后飘，落地还接得上
     hits: [HB(0.06, 0.2, [-10, 96, 34, -40, 100], skillDmg(2.0, 0.2, lv), { spike: 380, bounce: 0.5, knock: 60, hs: 0.08, shake: 2, big: 1.3, downHit: true, otgLift: 200 })],
     events: [slashAt(0.05, { a0: -2.6, a1: 1.4, r: 82, w: 20, off: [12, 50], heavy: true }),
       ...(p && swWt(p) === 'club' && arcanaLv(p) ? [evAt(0.18, e => { fxShock(e.x + e.face * 60, e.y, 110, '#cfe6ff'); blast(e, e.x + e.face * 60, e.y, 85, { dmg: skillDmg(0.8, 0.08, lv), launch: 300, knock: 40, hs: 0.05, downHit: true }, { zMax: 60 }); })] : [])],
@@ -82,7 +86,7 @@ defSkill('backslash', { name: '后跳斩', cls: 'sword', job: 'blade', lvReq: 15
 /* ---- 流心：进入架势（再按一次解除）；X 流心：刺、C 流心：跃、Z 流心：升、Space 流心：狂 ---- */
 const FLOW_KEYS = [['cmdB', 'flow_frenzy'], ['attack', 'flow_stab'], ['jump', 'flow_leap'], ['cmd', 'flow_rise']];
 function flowStance() {
-  return { name: 'flow', clip: 'charge', dur: 5, noCounter: true, cancelable: true, cancelFrom: 0.05, flowStance: true,
+  return { name: 'flow', clip: 'charge', dur: 5, noCounter: true, cancelable: true, cancelFrom: 0.05, flowStance: true, noBackstep: true,   // 官方：流心、流心：跃不能被后跳-强化中断
     onStart: e => { fxAura(e, '#8fd8ff', 0.5); sfx.charge(); },
     update: e => { e.vx = 0; e.vy = 0; if (Math.random() < 0.08) fxCharge(e, '#8fd8ff'); },
     onInput: (e, I) => {
@@ -110,7 +114,7 @@ defSkill('flow_stab', { name: '流心：刺', cls: 'sword', job: 'blade', lvReq:
   } });
 defSkill('flow_leap', { name: '流心：跃', cls: 'sword', job: 'blade', lvReq: 17, mp: 20, cd: 7, type: 'phys', air: true, col: '#3a70c0', cmdNote: '流心中 C（腾空时按 X）/ 空中直放',
   desc: '流心架势中按 C（或在空中直接施放）：低而快地向前跃出（可以用 ↑↓ 调整纵深），腾空时按 X 打出强力下斩，落地冲击使敌人倒地；空中直接施放时立刻转身下劈。不追加操作时落地回到流心架势。', pow: lv => skillDmg(3.0, 0.3, lv), ai: { kind: 'gap', r: [80, 240], dy: 40 },
-  act: (lv, p) => ({ name: 'flow_leap', clip: 'leap', dur: 1.4, noCounter: true, superArmor: true,
+  act: (lv, p) => ({ name: 'flow_leap', clip: 'leap', dur: 1.4, noCounter: true, superArmor: true, noBackstep: true,
     onStart: e => {
       if (e.z > 2) { e.act.airCast = true; e.act.dive = true; e.vz = Math.max(e.vz, 80); e.vx = e.face * 180; sfx.swing(true); }
       else { e.vz = 380; e.z = Math.max(e.z, 1); e.vx = e.face * 340; sfx.jump(); fxDust(e.x, e.y, 5, 12); }
@@ -119,7 +123,7 @@ defSkill('flow_leap', { name: '流心：跃', cls: 'sword', job: 'blade', lvReq:
     update: e => { if (!e.act.diving && e.act.dive) { e.act.diving = true; e.vz = -1100; e.vx = e.face * 140; e.play('silver', true); sfx.swing(true); fxSlashOn(e, { col: '#8fd8ff', a0: -2.6, a1: 1.2, r: 84, w: 22, off: [12, 46], heavy: true, dur: 0.2 }); } },
     hits: [HB(0, 1.4, [-10, 50, 28, -40, 60], skillDmg(0.8, 0.08, lv) * flowMul(p), { stun: 0.3, spike: 420, bounce: 0.4, hs: 0.05 })],
     onLand: e => { e.vx = 0; e.vy = 0; e.act.hits = null; e.act.onLand = null;
-      if (!e.act.diving) { e.doAct(flowStance(), { skill: 'flow', lv: 1, key: e._flowKey || null }); return; }   // 没追加操作：落地回到架势（沿用流心键，再按一次仍能解除）
+      if (!e.act.diving) { e.doAct(flowStance(), { skill: 'flow', lv: 1, key: e._flowKey || null, noCancelGhost: true }); return; }   // 没追加操作：落地回到架势（沿用流心键，再按一次仍能解除）
       const club = swWt(e) === 'club';
       e.act.dur = e.actT + 0.32; e.play('leapLand', true); cam.shake = Math.max(cam.shake, club ? 8 : 6); sfx.boom(club ? 1.0 : 0.8);
       fxShock(e.x + e.face * 20, e.y, club ? 230 : 190, club ? '#ffd280' : '#8fd8ff'); fxDust(e.x, e.y, club ? 14 : 10, club ? 40 : 30);
@@ -159,7 +163,7 @@ defSkill('rise', { name: '破军升龙击', cls: 'sword', job: 'blade', lvReq: 1
       hits: [HB(0.02, 0.24, [-10, 78, 32, 10, 100], skillDmg(1.2, 0.12, lv) / (w === 'lightsaber' ? 3 : 1), { rep: w === 'lightsaber' ? 0.08 : 0, max: w === 'lightsaber' ? 3 : 0, knock: 90, stun: 0.5, hs: 0.05 })],
       update: e => {
         const a = e.act;
-        if (!a.up && (e.actT >= 0.24 || e.hitsDone.size)) { a.up = true; a.upT = e.actT; e.vx = e.face * 50; e.vz = 560; e.z = Math.max(e.z, 1); e.play('rise', true); sfx.swing(true);
+        if (!a.up && (e.actT >= 0.24 || e.hitsDone.size)) { a.up = true; a.upT = e.actT; if (game.pvp) a.move = null; e.vx = e.face * 50; e.vz = 560; e.z = Math.max(e.z, 1); e.play('rise', true); sfx.swing(true);
           const n = w === 'katana' ? 6 : 5;
           a.hits = [HB(a.upT, a.upT + 0.34, [-10, 86, 34, -10, 140], skillDmg(0.7, 0.07, lv) * 5 / n, { rep: 0.34 / n, max: n, airLift: 520, launch: 520, knock: 20, hs: 0.03 }),
             HB(a.upT + 0.38, a.upT + 0.44, [-10, 102, 36, -20, 150], skillDmg(1.4, 0.14, lv), { down: true, knock: 180, hs: 0.1, shake: 4, big: 1.4 })]; }
@@ -197,7 +201,7 @@ defSkill('dragon', { name: '猛龙断空斩', cls: 'sword', job: 'blade', lvReq:
         a.seg = seg; e.hitsDone.clear();
         if (seg === 0) {   // 方向只在起手时定（←→ 已在施放时转向，↑↓ 斜向），第 2 段沿同一方向继续
           let dx = e.face, dy = e.pad.dy();
-          if (e.pad !== input) { const t = nearestFoe(e, 400); if (t) { dx = Math.sign(t.x - e.x) || e.face; dy = Math.sign(t.y - e.y) * (Math.abs(t.y - e.y) > 10 ? 1 : 0); e.face = dx; } }
+          if (!isManual(e)) { const t = nearestFoe(e, 400); if (t) { dx = Math.sign(t.x - e.x) || e.face; dy = Math.sign(t.y - e.y) * (Math.abs(t.y - e.y) > 10 ? 1 : 0); e.face = dx; } }
           const l = Math.hypot(1, dy * 1.3); a.vx = dx / l * 720; a.vy = dy / l * 420; }
         fxAfterimage(e, '#8fb8ff'); sfx.swing(true); fxStreak({ x: e.x - e.face * 20, y: e.y, z: e.z + 58, face: e.face, len: 170, w: 14, col: '#8fb8ff', dur: 0.2 });
       }
@@ -342,7 +346,7 @@ defSkill('wm_meteor', { name: '极·神剑术（流星落）', cls: 'sword', job
       return false; },
     update: (e, dt) => { const a = e.act;
       if (e.actT > 0.35 && e.actT < 1.5) { e.vz = 0; e.vx = 0; }
-      if (e.pad !== input && e.actT < 1.5) { const t = nearestFoe(e, 500); if (t) { a.si = [0, 1, 2].reduce((b, i) => Math.abs(a.slots[i] - t.x) < Math.abs(a.slots[b] - t.x) ? i : b, 1); a.ry = damp(a.ry, t.y, 4, dt); } }
+      if (!isManual(e) && e.actT < 1.5) { const t = nearestFoe(e, 500); if (t) { a.si = [0, 1, 2].reduce((b, i) => Math.abs(a.slots[i] - t.x) < Math.abs(a.slots[b] - t.x) ? i : b, 1); a.ry = damp(a.ry, t.y, 4, dt); } }
       if (e.actT < 1.5) a.rx = damp(a.rx, a.slots[a.si], 12, dt);
       a.tk = (a.tk || 0) + dt;
       if (e.actT > 0.35 && e.actT < 1.5 && a.tk >= 0.03) { a.tk = 0; a.n = (a.n || 0) + 1; const x = a.rx + rnd(-110, 110), y = clamp(a.ry + rnd(-34, 34), 6, DEPTH - 6), n = a.n;

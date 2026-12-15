@@ -44,7 +44,7 @@ function skillCancelOk(p, id) {
   if (!A || p.grabbed || a.charging) return false;
   if (game.pvp && (!SKILL_CANCEL.pvp || scVal(a, A, 'pvpNoCancel') || (SKILLS[id] && SKILLS[id].pvpNoCancelInto))) return false;   // 决斗单独开关 / 单个技能决斗里不能取消（官方：决斗场部分后摇取消禁用）
   const at = skillCancelAt(a, A); if (at === null || p.actT < at) return false;
-  if (!scVal(a, A, 'cancelNoHit') && !(a.hitAny || p.hitsDone.size > 0)) return false;
+  if (!scVal(a, A, 'cancelNoHit') && !hitOk(p, a)) return false;
   return skillCancelTarget(p, id, A);
 }
 // 命中确认后的“技能 → 普攻”桥接：只复用通用取消窗口，不改变伤害 / 冷却，避免技能收招时连招被硬切断。
@@ -54,7 +54,7 @@ function skillCancelBasicOk(p) {
   if (!A || A.awaken || a.basic || a.grab || a.charging || a.hold || p.grabbed || scVal(a, A, 'noBasicCancel')) return false;
   if (game.pvp && (scVal(a, A, 'pvpNoCancel') || scVal(a, A, 'pvpNoBasicCancel'))) return false;
   const at = skillCancelAt(a, A);
-  return at !== null && p.actT >= at && (a.hitAny || p.hitsDone.size > 0);
+  return at !== null && p.actT >= at && hitOk(p, a);
 }
 function tryBasicCancel(p) {
   if (!skillCancelBasicOk(p) || !p.pad.buffered('attack')) return false;
@@ -83,11 +83,11 @@ function skillCancelCommit(p, prev, id) {
 }; }
 // 自己处理输入的动作（onInput：连按追加、待命派生……；keyLinks）会吞掉技能键：后摇取消先过一遍（只认通用取消放行的技能，觉醒走 tryAwk）
 function tryCancelSkill(p) {
-  if (!SKILL_CANCEL.on || p.st !== 'act' || !p.act || !(p.act.hitAny || p.hitsDone.size > 0)) return false;
+  if (!SKILL_CANCEL.on || p.st !== 'act' || !p.act || !hitOk(p, p.act)) return false;
   const I = p.pad, bar = barOf(p), a = p.act;
   const go = (id, key, viaCmd) => { if (!skillCancelOk(p, id) || !skillUsable(p, id) || (p.cool[id] || 0) > 0 || !airOk(p, SKILLS[id])) return false; I.consume(key); p._gcancel = { a, id }; return castSkill(p, id, viaCmd, key); };
   for (let i = 0; i < SKILL_SLOTS; i++) { const id = bar[i]; if (id && SKILLS[id] && !SKILLS[id].awaken && I.buffered('s' + i) && go(id, 's' + i, false)) return true; }
-  for (const [seq, id, k2] of CLASSES[p.cls].cmds) { const key = CMD_KEY_OF[k2 || 'cmd']; if (seq !== '' && SKILLS[id] && !SKILLS[id].awaken && I.buffered(key) && cmdMatch(I, seq, p.face, p) && go(id, key, true)) return true; }
+  for (const [seq, id, k2] of CLASSES[p.cls].cmds) { const key = CMD_KEY_OF[k2 || 'cmd']; if (seq !== '' && SKILLS[id] && !SKILLS[id].awaken && !cmdLockedFor(p, id) && I.buffered(key) && cmdMatch(I, seq, p.face, p) && go(id, key, true)) return true; }
   if (!p.act.onInput && !p.act.keyLinks && tryBasicCancel(p)) return true;
   return false;
 }

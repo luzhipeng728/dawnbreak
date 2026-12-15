@@ -78,7 +78,7 @@ function bladeShards(x, y, z, n, col = '#ff5a7a') {
         c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = col; c.globalAlpha = 0.5 * (1 - this.t / this.dur); c.fillRect(sx(this.x) - 2, sy(this.y, this.z) - 2, 4, 4); c.restore(); } }); }
 }
 /* ---- 花式枪术：次数制柔化 ---- */
-const STYLISH_FREE = { g_flash: ['g_spin'], g_launch: ['g_flash'], g_head: ['g_flash'] };   // 不消耗次数的衔接
+const STYLISH_FREE = { g_spin: ['g_flash'], g_flash: ['g_launch', 'g_head'] };   // 不消耗次数的衔接（来源 → 目标）：上旋踢 → 刺踢 → 浮空弹 / 致命射击
 const stylishMax = p => { const lv = skLv(p, 'g_stylish'); return lv ? Math.min(5, 1 + Math.floor((lv - 1) / 2)) + (skLv(p, 'g_chainwill') ? 1 : 0) : 0; };
 function stylishOf(p) {
   const lv = skLv(p, 'g_stylish'), max = stylishMax(p), per = 6.8 - (lv - 1) * 0.2, s = p._sty || (p._sty = { n: max, last: game.t });
@@ -145,7 +145,7 @@ CLASSES.gun.beforeHurt = (p, a, h, opt) => {
   return { mul: 1 - act.guardProj, noStun: true };
 };
 defSkill('g_stylish', { name: '花式枪术', cls: 'gun', job: 'ranger', lvReq: 16, sp: 20, mp: 0, cd: 0, type: 'phys', passive: true, col: '#d86a9a',
-  desc: '【被动】漫游枪手的身法：技能之间可以强制中断（柔化），次数有限，隔一段时间恢复 1 次；刺踢 → 上旋踢、浮空弹 / 致命射击 → 刺踢 不消耗次数；上旋踢中可以用方向键移动。决斗场里不能柔化。',
+  desc: '【被动】漫游枪手的身法：技能之间可以强制中断（柔化），次数有限，隔一段时间恢复 1 次；上旋踢 → 刺踢、刺踢 → 浮空弹 / 致命射击 不消耗次数；上旋踢中可以用方向键移动。决斗场里没有次数，只剩这两条不消耗次数的衔接。',
   infoExtra: lv => [['柔化次数', String(Math.min(5, 1 + Math.floor((lv - 1) / 2)))], ['恢复 1 次', (6.8 - (lv - 1) * 0.2).toFixed(1) + ' 秒']] });
 defSkill('g_quickdraw', { name: '快速拔枪', cls: 'gun', job: 'ranger', lvReq: 17, sp: 15, mp: 0, cd: 0, type: 'phys', passive: true, col: '#b8903a',
   desc: '【被动】普通攻击的拔枪速度和攻击力提高。', infoExtra: lv => [['拔枪速度', '+' + pct(0.08 * lv)], ['普攻伤害', '+' + pct(0.015 * lv)]] });

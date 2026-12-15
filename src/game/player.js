@@ -3,13 +3,13 @@
    同一套逻辑由 p.pad 驱动：键盘玩家 pad = input；AI / 网络对手 pad = new Pad()（见 engine/pad.js、game/fighter_ai.js）
    技能栏与技能等级：键盘玩家读 game.skillBar / game.skillLv / game.job；其他格斗者读自己的 p.kit = { bar, lv, job }
    取消规则（官方现版，见 docs/SKILLS_OFFICIAL_common.md 第 5 节）：
-     普攻（含跑攻、跳攻）→ 攻击类技能：随时（强制）；Buff 类技能（S.noForce，默认 = S.buff）不能取消普攻
+     普攻（含跑攻、跳攻）→ 攻击类技能：随时（强制）；Buff 类技能（S.noForce，默认 = S.buff）不能取消普攻，个别技能只有指定转职能取消（S.forceJob）；挡住的指令记 0.4 秒，普攻收招就放
      普攻 → 后跳：随时
      技能 → 其他技能：白名单——动作 / 技能上的 links（技能 id 列表，linkFrom 秒之后生效）、职业钩子 CLASSES[cls].cancelHook（次数制柔化等）；
        另外命中后进入后摇可以接任何攻击技能（通用后摇取消，game/skill_cancel.js：cancelAt / noCancel / noCancelInto / cancelNoHit）
      普攻 / 技能 → 觉醒（一 / 二 / 三觉）：随时（awkCancelOk；觉醒本身、非技能动作、写了 noAwk 的动作除外）
-     技能 → 后跳：只有学了「后跳-强化」（c_bsup），冷却 40 秒；觉醒不能被取消
-     受击 / 倒地中 ↓+C：「后跳-强化」的脱身，冷却 30 秒（和上面共用冷却），过程无敌 + 落地后 1 秒无敌
+     技能 → 后跳：靠「后跳-强化」（c_bsup，10 级自动学会），冷却 40 秒，空中技能也行；觉醒、写了 noBackstep 的动作不能被取消。取消成功时留白色残影（engine/entity.js cancelGhostOk）
+     受击 / 倒地中 ↓+C：「后跳-强化」的脱身，冷却 30 秒（和上面共用冷却），过程无敌 + 落地后 1 秒无敌（放别的技能就解除）；决斗场里后跳-强化不能用
      动作中的派生键：act.keyLinks = { attack | cmd | jump: 技能id }（例：滑铲中按 X = 起身上旋踢）；倒地 / 起身中：CLASSES[cls].getupLinks
      技能多段追加（follow）：followWin 内再按同一个键或 Z
    技能字段钩子（字段不存在就是原来的行为）：S.req(p) → true | 失败提示；S.morph(p) → 替代技能 id；S.whenHit（受击 / 倒地时才能放，函数可自定条件）；
@@ -25,11 +25,16 @@ const evAt = (t, fn) => ({ t, fn });
 const BACKSTEP = { name: 'back', clip: 'back', dur: 0.36, move: [[0, 0.3, -340, 250]], noCounter: true, invul: [0, 0.12],
   onStart: e => { e.jumpRun = false; e.mp = Math.max(0, e.mp - 1); sfx.jump(); e._bsEsc = !!e.act.escape; if (e._bsEsc) fxText('后跳-强化', e.x, e.y, e.z + 10, { col: '#9fe8ff', size: 11 }); },
   onLand: e => { e.vx *= 0.3; e.endAct(); },
-  // 后跳-强化：落地后 1 秒内无敌（动作可能在落地前按时长结束，所以在结束时给，还在空中就多给一点）
-  onEnd: e => { if (e._bsEsc) { e._bsEsc = false; e.invul = Math.max(e.invul, 1 + (e.z > 1 ? 0.25 : 0)); } } };
-/* ---- 后跳-强化（通用被动 c_bsup，Lv10）：技能中 ↓+C 强制后跳（冷却 40 秒）；受击 / 倒地中 ↓+C 脱身（冷却 30 秒）；两种共用冷却，不受冷却缩减影响 ---- */
-const BSUP_CD_SKILL = 40, BSUP_CD_HIT = 30;
-const bsupReady = p => lvOf(p, 'c_bsup') > 0 && !(p.bsCd > 0);
+  // 后跳-强化：落地后 1 秒内无敌（动作可能在落地前按时长结束，所以在结束时给，还在空中就等落地再开始计时，engine/entity.js）；放别的技能时这份无敌马上解除（dropBackInvul）
+  onEnd: e => { if (e._bsEsc) { e._bsEsc = false; e.bsInv = 1; e.bsFall = !e.grounded; } } };
+/* ---- 后跳-强化（通用被动 c_bsup，Lv10）：技能中 ↓+C 强制后跳（冷却 40 秒，空中技能也行，跳得太高的除外）；受击 / 倒地中 ↓+C 脱身（冷却 30 秒）；两种共用冷却，不受冷却缩减影响
+   决斗场不能用（官方：韩服 2022-03-17 把决斗场里能学能用当作错误修掉了），只剩普通后跳 ---- */
+const BSUP_CD_SKILL = 40, BSUP_CD_HIT = 30, BSUP_MAX_Z = 100;
+const bsupReady = p => !game.pvp && lvOf(p, 'c_bsup') > 0 && !(p.bsCd > 0);
+// 放别的技能：解除后跳-强化给的那份落地无敌（别的来源给的更长的无敌不动）
+function dropBackInvul(p) { p._bsEsc = p.bsFall = false; p.bsInv = 0; }
+// 进新地下城 / 回城：上一场留下的指令、无敌、取消记录、后跳冷却都清掉
+function clearCombatCarry(p) { p._cmdQ = p._soft = p._gcancel = p._fsFace = null; dropBackInvul(p); p.invul = p.hitstop = p.bsCd = 0; }
 // 受身蹲伏（docs/COMBAT_JUGGLE.md）：冷却 地下城 5 秒 / 决斗 20 秒；按住 C 最长蹲 3 秒 / 决斗 1.5 秒（全程无敌，可以慢慢挪动）；松开起身后霸体 0.3 秒 / 决斗 0.1 秒
 const TECH_CD = 5, TECH_CD_PVP = 20, TECH_HOLD_MAX = 3, TECH_HOLD_PVP = 1.5, TECH_SA = 0.3, TECH_SA_PVP = 0.1, TECH_DRIFT = 0.35;
 /* ---- 职业基础属性（随等级成长；具体职业内容见 content/classes/*） ---- */
@@ -41,6 +46,7 @@ const barOf = p => p.kit ? p.kit.bar : game.skillBar;
 const lvOf = (p, id) => ((p.kit ? p.kit.lv : game.skillLv)[id] || 0);
 const jobOf = p => p.kit ? p.kit.job : game.job;
 const isHuman = p => p.pad === input;
+const isManual = p => p.pad === input || !!p.netHuman;   // 有真人在操作：这台机器的键盘，或者联机决斗的对手（主机上他的按键从网络来）。要不要替他自动出手 / 自动瞄准看这个
 // 当前武器类型（没装备武器返回 null）
 const wtypeOf = p => p.kit ? p.kit.wtype : (typeof inv !== 'undefined' && inv.equip && inv.equip.weapon && inv.equip.weapon.wtype) || null;
 const SKILL_SLOTS = 14;   // 技能栏格数：两排各 7 格（ASDFGH + Alt、QWERTY + 第 7 格）
@@ -77,6 +83,7 @@ function playerControl(p, dt) {
   const I = p.pad, dx = I.dx(), dy = I.dy();
   tickPassives(p, dt);
   tickCharges(p, dt);
+  if (p._cmdQ && ((p._cmdQ.t -= dt) <= 0 || (!p.free && p.st !== 'act'))) p._cmdQ = null;   // 普攻里打出来、等着放的指令：过期 / 被打断就作废
   const Cc = CLASSES[p.cls]; if (Cc.preControl && Cc.preControl(p, I, dt)) return;   // 职业的每帧前置处理（所有状态都调；弹药专家 单兵推进器 / 姿态恢复）；true = 这一帧不再往下走
   if (p.reboundCd > 0) p.reboundCd -= dt;
   if (p.bsCd > 0) p.bsCd -= dt;
@@ -91,12 +98,14 @@ function playerControl(p, dt) {
   if ((p.st === 'down' && p.stT > 0.1) || (p.st === 'getup' && !p.tech)) { if (tryKeyLinks(p, CLASSES[p.cls].getupLinks, I)) { p.downHits = 0; p.juggle = 0; p.invul = Math.max(p.invul, 0.15); return; } }
   if (!p.free && p.st !== 'act') return;   // 硬直 / 浮空 / 倒地 / 起身 / 被抓
   // 后跳：↓ + C（站立、普攻中随时；技能中要有后跳-强化）
-  if (I.buffered('jump') && I.is('down') && p.z <= 1 && !downJumpCmd(p, I)) { const m = backstepMode(p); if (m) { I.consume('jump'); doBackstep(p, m); return; } }
+  if (I.buffered('jump') && I.is('down') && !downJumpCmd(p, I)) { const m = backstepMode(p); if (m) { I.consume('jump'); doBackstep(p, m); return; } }
   // 觉醒取消先于动作自己的输入处理（天雷落点、连按追加这类 onInput 会吞掉按键）
   if (p.st === 'act' && p.act && (p.act.onInput || p.act.keyLinks) && tryAwk(p)) return;
   if (p.st === 'act' && p.act && (p.act.onInput || p.act.keyLinks) && tryCancelSkill(p)) return;   // 通用后摇取消同样先于动作自己的输入处理（game/skill_cancel.js）
   // 动作自己处理输入（流心的 X/C/Z、移动射击、天雷落点、连按追加……）
   if (p.st === 'act' && p.act && p.act.onInput && p.act.onInput(p, I, dt)) return;
+  // 派生键 / 追加段里打了多方向指令（↓→+Z 之类）：按指令放，不当成单按 Z
+  if (p.st === 'act' && p.act && (p.act.keyLinks || p.act.follow) && tryLongCmd(p)) return;
   // 动作中的派生键（例：滑铲中按 X = 起身上旋踢）
   if (p.st === 'act' && p.act && p.act.keyLinks && p.actT >= (p.act.linkFrom || 0) && tryKeyLinks(p, p.act.keyLinks, I)) return;
   // ---- 技能（按取消规则打断普攻 / 白名单里的技能）----
@@ -106,7 +115,7 @@ function playerControl(p, dt) {
     const a = p.act;
     if (a.airOnly && Cc.airControl && Cc.airControl(p, I, dt)) return;   // 空中动作（跳攻 / 空中技能）中也交给职业的空中钩子（魔道学者扫把、弹药专家急降）；自己看 p.act
     const nx = typeof a.next === 'function' ? a.next(p) : a.next;
-    if (a.chain && nx && p.actT >= a.chain[0] && (I.buffered('attack') || (a.hold !== false && a.basic && I.is('attack') && p.actT >= a.chain[0] + 0.04))) {
+    if (a.chain && nx && !p._cmdQ && p.actT >= a.chain[0] && (I.buffered('attack') || (a.hold !== false && a.basic && I.is('attack') && p.actT >= a.chain[0] + 0.04))) {
       if (!a.airOnly || p.airAtk < airMaxOf(p)) { I.consume('attack'); faceInput(p, dx); if (a.airOnly) p.airAtk++; p.doAct(p.acts[nx]); return; }
     }
     // 空中攻击期间允许轻微的空中移动
@@ -164,6 +173,7 @@ function tryTech(p) {
   return true;
 }
 function holdTech(p, I) {
+  if (p._pvpAutoRecover) return;   // 决斗里自己爬起来 / 保护脱出：不是按出来的受身，不能接着蹲（不然不花冷却）
   if (I.is('jump') && p.stT < (game.pvp ? TECH_HOLD_PVP : TECH_HOLD_MAX)) {
     p.getupDur = Math.max(p.getupDur, p.stT + 0.1); p.invul = Math.max(p.invul, 0.15);
     const dx = I.dx ? I.dx() : (I.is('right') ? 1 : 0) - (I.is('left') ? 1 : 0);   // 蹲着可以慢慢挪（选起身位置）
@@ -176,10 +186,10 @@ function holdTech(p, I) {
 /* ---- 后跳 ---- */
 // 当前能否后跳：'free'（站立 / 普攻 / 后跳本身不行）、'up'（技能中，用后跳-强化）、null
 function backstepMode(p) {
-  if (p.free) return p.st !== 'jump' ? 'free' : null;
-  const a = p.act; if (p.st !== 'act' || !a || a.airOnly || a.name === 'back') return null;
-  if (a.basic || a.backOk) return 'free';
-  if (a.skill) { const S = SKILLS[a.skill]; if (S && S.awaken) return null; return bsupReady(p) && p.actT >= 0.05 ? 'up' : null; }
+  if (p.free) return p.st !== 'jump' && p.z <= 1 ? 'free' : null;
+  const a = p.act; if (p.st !== 'act' || !a || a.name === 'back' || a.noBackstep) return null;
+  if (a.basic || a.backOk) return p.z <= 1 && !a.airOnly ? 'free' : null;
+  if (a.skill) { const S = SKILLS[a.skill]; if (S && S.awaken) return null; return p.z <= BSUP_MAX_Z && bsupReady(p) && p.actT >= 0.05 ? 'up' : null; }
   return null;
 }
 const canBackstep = p => !!backstepMode(p);
@@ -187,30 +197,35 @@ const canBackstep = p => !!backstepMode(p);
 const downJumpCmd = (p, I) => CLASSES[p.cls].cmds.some(([seq, id, k]) => k === 'jump' && seq.length > 1 && seq[seq.length - 1] === 'd' && SKILLS[id] && !(p.cool[id] > 0)
   && skillUsable(p, id) && airOk(p, SKILLS[id]) && cmdMatch(I, seq, p.face, p) && canCancelInto(p, id));
 function doBackstep(p, mode) {
-  if (mode === 'up') { p.bsCd = BSUP_CD_SKILL; p.doAct(p.acts.back || BACKSTEP, { escape: true, invul: true }); return; }
+  if (mode === 'up') { p.bsCd = p.bsCdMax = BSUP_CD_SKILL; p.doAct(p.acts.back || BACKSTEP, { escape: true, invul: true }); return; }
   p.doAct(p.acts.back || BACKSTEP);
 }
 function escapeBackstep(p) {
-  p.interrupt(); p.stun = 0; p.z = 0; p.vz = 0; p.rot = 0; p.downHits = 0; p.juggle = 0; p.bounced = false; p.hitHeavy = false; p.techHold = false;
-  p.bsCd = BSUP_CD_HIT; resetCmb(p);
+  fxCancelGhost(p); p.interrupt(); p.stun = 0; p.z = 0; p.vz = 0; p.rot = 0; p.downHits = 0; p.juggle = 0; p.bounced = false; p.hitHeavy = false; p.techHold = false;
+  p.bsCd = p.bsCdMax = BSUP_CD_HIT; resetCmb(p);
   p.doAct(p.acts.back || BACKSTEP, { escape: true, invul: true });
 }
 /* ---- 取消规则 ---- */
+// 这一招打中过没有：打出 MISS 不算（近身判定先记 hitsDone 去重，hitAny = false 表示碰到了但还没真打中，engine/combat.js）
+const hitOk = (p, a) => a.hitAny ?? p.hitsDone.size > 0;
 // 当前动作能否被技能 id 打断
 function canCancelInto(p, id) {
   if (p.st !== 'act' || !p.act) return true;
   const a = p.act, S = SKILLS[id];
   if (S && S.instant) return true;                                            // 无动作施放：不打断当前动作
   if (S && recastInstant(p, S)) return true;                                  // 无动作的再按（给召唤物下命令）：也不打断
-  if (a.name === 'back') return !!(S && S.air) && p.actT >= 0.06;              // 后跳算空中：可以接空中技能
+  if (a.name === 'back') { const C = CLASSES[p.cls]; return !!(S && (S.air || (S.airIf && S.airIf(p)) || (C && C.airOk && C.airOk(p, S)))) && p.actT >= 0.06; }              // 后跳算空中：可以接空中技能
   const A = a.skill && SKILLS[a.skill];
   if (S && S.awaken && airOk(p, S) && awkCancelOk(p, a, A)) return true;                     // 觉醒（一 / 二 / 三觉）：可以打断普攻和大部分技能
-  if (a.basic) return !(S && (typeof S.noForce === 'function' ? S.noForce(p) : (S.noForce ?? S.buff)));   // 强制：普攻随时可被攻击类技能取消；noForce(p) 按转职判断（格斗家 念气波只有气功师能取消普攻）
+  if (a.basic) {   // 强制：普攻随时可被攻击类技能取消；noForce(p) 按转职判断（格斗家 念气波只有气功师能取消普攻）；forceJob = 转职后只有这些转职能取消普攻（[] = 都不行，未转职不限），普攻自己的 links 里的照样能接（滑铲 → 浮空铲）
+    if (S && S.forceJob && jobOf(p) && !S.forceJob.includes(jobOf(p)) && !(a.links && a.links.includes(id))) return false;
+    return !(S && (typeof S.noForce === 'function' ? S.noForce(p) : (S.noForce ?? S.buff)));
+  }
   if (A && A.awaken) return false;
   const L = a.links || (A && A.links);
-  if (L && L.includes(id) && p.actT >= (a.linkFrom ?? (A && A.linkFrom) ?? 0) && (!(a.hitCancel ?? (A && A.hitCancel)) || a.hitAny || p.hitsDone.size > 0)) return true;
+  if (L && L.includes(id) && p.actT >= (a.linkFrom ?? (A && A.linkFrom) ?? 0) && (!(a.hitCancel ?? (A && A.hitCancel)) || hitOk(p, a))) return true;
   if (a.cancelable && a.cancelFrom !== undefined && p.actT >= a.cancelFrom) return true;   // 模式类动作（移动射击等）
-  if (skillCancelOk(p, id)) { p._gcancel = { a, id }; return true; }   // 通用后摇取消：命中后进入后摇就能接别的攻击技能（game/skill_cancel.js）；在职业柔化之前，后摇里取消不扣柔化次数
+  if (skillCancelOk(p, id)) { p._soft = null; p._gcancel = { a, id }; return true; }   // 通用后摇取消：命中后进入后摇就能接别的攻击技能（game/skill_cancel.js）；在职业柔化之前，后摇里取消不扣柔化次数
   const C = CLASSES[p.cls]; if (C && C.cancelHook && C.cancelHook(p, a, id)) { p._soft = { a, id }; return true; }   // 职业专属柔化（女漫游「花式枪术」等）；真放出来才扣次数（softCommit）
   return false;
 }
@@ -249,24 +264,27 @@ function skillUsable(p, id) {
 }
 // 再按技能键的“无动作”版本：S.recast.instant = true 或 fn(p)（只在 recast.ok(p) 时看）——人物不做动作、不打断当前动作（机械师 G-1 补射、G-3 召回……）
 const recastInstant = (p, S) => !!(S.recast && S.recast.instant && S.recast.ok(p) && (typeof S.recast.instant !== 'function' || S.recast.instant(p)));
+// 冷却圈的分母：决斗里有单独冷却的技能按决斗的算
+const skillCdMax = (p, S) => (game.pvp && S.id === 'gb_retrace' ? 20 : (S.cd || 1) * (game.pvp && S.pvpCd ? S.pvpCd : 1)) * (p.cdMul || 1);
 function castSkill(p, id, viaCmd, key) {
   let S = SKILLS[id]; if (!S || !(S.act || S.instant) || S.passive) return false;
   const human = isHuman(p), slot = barOf(p).indexOf(id), flash = msg => { if (human && slot >= 0) ui.flashSlot(slot, msg); return true; };
   const id0 = id; if (S.morph) { const m = S.morph(p); if (m && m !== id && SKILLS[m]) { id = m; S = SKILLS[m]; } }   // 某些状态下同一个键放另一个技能（没学替代技能时用原技能的等级）
   const lv = skillLvOf(p, id) || skillLvOf(p, id0);
   if (lv <= 0) return flash('未学习');
+  if (p.status && p.status.silence) return flash('被沉默');   // 站在沉默光环里（小怪特性 aura，game/mon_traits.js）
   if (S.job && S.job !== jobOf(p)) return flash('未转职');
   if (typeof skillAllowed === 'function' && !skillAllowed(id, jobOf(p))) return flash('无法使用');
   if (S.req) { const r = S.req(p); if (r !== true) return flash(typeof r === 'string' ? r : '条件不足'); }
   if (S.whenHit && !whenHitOk(p, S)) return flash('受击时才能用');
   if (S.noWtype && S.noWtype.includes(wtypeOf(p))) return flash('武器不符');
   if (human && !tierUnlocked(tierOf(S))) return flash('未觉醒');
-  const dx0 = p.pad.dx();
+  const dx0 = p._qFace || p.pad.dx();   // _qFace：普攻里先打好的指令，按打指令时的朝向放
   // 召唤物 / 放置物在场时再按技能键（召唤框架，见 docs/SKILLS_OFFICIAL_mage.md 第 6 节）：在冷却检查之前
   if (S.recast && S.recast.ok(p)) {
     if ((p.cool[id + '~'] || 0) > 0) return flash('冷却中');
     if (p.mp < (S.recast.mp || 0)) return flash('MP不足');
-    p.cool[id + '~'] = S.recast.cd || 0.3; p.mp -= S.recast.mp || 0;
+    p.cool[id + '~'] = S.recast.cd || 0.3; p.mp -= S.recast.mp || 0; dropBackInvul(p);
     if (recastInstant(p, S)) { S.recast.act(lv, p); const Ci = CLASSES[p.cls]; if (Ci.onCast) Ci.onCast(p, id, null, 'recast'); return true; }   // 不做动作、不改朝向
     if (dx0) p.face = dx0;
     p.doAct(S.recast.act(lv, p), { skill: id, lv, key: key || null, type: S.type || p.dmgType });
@@ -285,23 +303,48 @@ function castSkill(p, id, viaCmd, key) {
   if (S.pvp) extra.pvp = S.pvp;
   if (S.speed || S.cast) extra.speed = S.speed || 'cspd';
   else if (!S.awaken && extra.type !== 'mag') extra.speed = 1 + (aspdOf(p) - 1) * 0.5;   // 物理技能：攻速一半生效（施法类技能看施放速度）
-  const prev = p.act, soft = p._soft, gc = p._gcancel; p._soft = null; p._gcancel = null;
+  const prev = p.act, soft = p._soft, gc = p._gcancel; p._soft = null; p._gcancel = null; dropBackInvul(p);
   if (typeof S.instant === 'function') S.instant(lv, p, extra);
   else { if (p.st === 'hit' || p.st === 'down' || p.st === 'air') { p.interrupt(); p.stun = 0; } p.doAct(S.act(lv, p), extra); }
-  const C = CLASSES[p.cls]; if (soft && soft.a === prev && soft.id === id && C.softCommit) C.softCommit(p, prev, id);
-  else if (gc && prev && gc.a === prev && gc.id === id) skillCancelCommit(p, prev, id);
+  const C = CLASSES[p.cls]; if (soft && soft.a === prev && (soft.id === id || soft.id === id0) && C.softCommit) C.softCommit(p, prev, id);
+  else if (gc && prev && gc.a === prev && (gc.id === id || gc.id === id0)) skillCancelCommit(p, prev, id);
   if (C.onCast) C.onCast(p, id, typeof S.instant === 'function' ? null : p.act);   // 职业的施放钩子：扣完 MP / 冷却 / 装填、动作开始之后调（枪炮师：重火器拔击、精通叠层）；无动作施放 act = null，再按（recast）第 4 个参数 'recast'
   if (human) { game.onSkill(id); bus.emit('skillUse', { id }); }
   return true;
 }
+const sortedCmds = C => C.cmdsSorted || (C.cmdsSorted = [...C.cmds].sort((a, b) => cmdRank(b[0]) - cmdRank(a[0]) || (SKILLS[b[1]] ? SKILLS[b[1]].cd : 0) - (SKILLS[a[1]] ? SKILLS[a[1]].cd : 0) || (SKILLS[b[1]] ? SKILLS[b[1]].lvReq : 0) - (SKILLS[a[1]] ? SKILLS[a[1]].lvReq : 0)));
+// 技能窗口里锁定了指令（只能用快捷栏放）：自己看存档，联机决斗的对手看他带过来的（net/pvp.js）
+const cmdLockedFor = (p, id) => isHuman(p) ? cmdLocked(id) : !!(p.kit && p.kit.cmdLock && p.kit.cmdLock[id]);
+// 只看 2 个方向以上的指令
+function tryLongCmd(p) {
+  const I = p.pad;
+  for (const [seq, id, k2] of sortedCmds(CLASSES[p.cls])) {
+    if (cmdRank(seq) < 2) break;
+    const key = CMD_KEY_OF[k2 || 'cmd'];
+    if (!SKILLS[id] || id === p.act.skill || !I.buffered(key) || !cmdMatch(I, seq, p.face, p) || !skillUsable(p, id) || cmdLockedFor(p, id) || !airOk(p, SKILLS[id]) || (p.cool[id] || 0) > 0 || !canCancelInto(p, id)) continue;
+    I.consume(key); return castSkill(p, id, true, key);
+  }
+  return false;
+}
 function trySkill(p) {
   const I = p.pad, bar = barOf(p);
+  // 普攻里打出来、但不能取消普攻的多方向指令：记着，普攻一收招就放（不然 ↓→+Z 会掉到“单按 Z”、放出别的招）
+  const Q = p._cmdQ;
+  if (Q && (p.st === 'act' && p.act && !p.act.basic || !skillUsable(p, Q.id) || cmdLockedFor(p, Q.id))) p._cmdQ = null;
+  else if (Q && canCancelInto(p, Q.id)) { p._cmdQ = null; p._qFace = Q.face; const ok = castSkill(p, Q.id, true, Q.key); p._qFace = 0; if (ok) return true; }
+  // 里鬼：提前按的技能键 / Z 记在这一刀上，打完这一刀的几下再接（不会重启第一刀）；最后一刀之后再按 = 重新起手
+  if (p.st === 'act' && p.act && p.act.rk && p.act.skill) {
+    const a = p.act, key = 's' + bar.indexOf(a.skill);
+    if (I.buffered(key)) { I.consume(key); a.rkNext = key; }
+    if (a.follow && I.buffered('cmd')) { I.consume('cmd'); a.rkNext = 'cmd'; }
+    if (!a.follow && a.rkNext && p.actT >= a.followWin[0]) return castSkill(p, a.skill, false, a.rkNext);
+  }
   // 追加段（例如三段斩的第 2、3 段）：再按同一个技能键 / Z
   if (p.st === 'act' && p.act && p.act.follow && p.act.skill && p.actT >= p.act.followWin[0]) {
     const slot = bar.indexOf(p.act.skill);
-    if ((slot >= 0 && I.buffered('s' + slot)) || I.buffered('cmd')) {
+    if (p.act.rkNext || (slot >= 0 && I.buffered('s' + slot)) || I.buffered('cmd')) {
       if (slot >= 0) I.consume('s' + slot); I.consume('cmd');
-      const dx = I.dx(); if (dx) p.face = dx;
+      const dx = I.dx(); if (dx && !(game.pvp && p.act.rk)) p.face = dx;   // 决斗里鬼：按住后是原地出刀，不转身
       const a = p.act, nx = a.follow(p); if (!nx) return false;
       p.doAct(nx, { skill: a.skill, lv: a.lv, key: a.key, type: a.type, elem: a.elem }); return true;
     }
@@ -314,20 +357,19 @@ function trySkill(p) {
     if (castSkill(p, id, false, key)) return true;
   }
   // 指令：方向 + Z（cmd）/ Space（cmdB，Buff 类）/ X / C。同一指令只生效一个技能（千海天规则：基础冷却长的优先，一样长时学习等级高的优先）
-  const C = CLASSES[p.cls];
-  if (!C.cmdsSorted) C.cmdsSorted = [...C.cmds].sort((a, b) => cmdRank(b[0]) - cmdRank(a[0]) || (SKILLS[b[1]] ? SKILLS[b[1]].cd : 0) - (SKILLS[a[1]] ? SKILLS[a[1]].cd : 0) || (SKILLS[b[1]] ? SKILLS[b[1]].lvReq : 0) - (SKILLS[a[1]] ? SKILLS[a[1]].lvReq : 0));
+  const L = sortedCmds(CLASSES[p.cls]);
   for (const key of CMD_KEYS) {
     if (!I.buffered(key)) continue;
     const claimed = new Set(); let blocked = false;
-    for (const [seq, id, k2] of C.cmdsSorted) {
+    for (const [seq, id, k2] of L) {
       const kk = CMD_KEY_OF[k2 || 'cmd'];
       if (kk !== key || !SKILLS[id] || !cmdMatch(I, seq, p.face, p)) continue;
       const sig = seq + '|' + kk; if (claimed.has(sig)) continue;
       if (!skillUsable(p, id) || !airOk(p, SKILLS[id])) continue;
-      if (seq !== '' && isHuman(p) && typeof cmdLocked === 'function' && cmdLocked(id)) continue;   // 技能窗口里锁定了指令（界面组 cmdLocked，读 save.data.opts.cmdLock）：只能用快捷栏释放
+      if (seq !== '' && cmdLockedFor(p, id)) continue;
       claimed.add(sig);
       if ((p.cool[id] || 0) > 0 && !(SKILLS[id].recast && SKILLS[id].recast.ok(p))) continue;
-      if (!canCancelInto(p, id)) { blocked = true; continue; }
+      if (!canCancelInto(p, id)) { if (p.act && p.act.basic && cmdRank(seq) >= 2) { I.consume(key); p._cmdQ = { id, key, face: I.dx() || p.face, t: clamp((p.act.dur - p.actT) / (p.act.spd || 1) + 0.1, CMD_HOLD, 0.8) }; return false; } blocked = true; continue; }
       I.consume(key);
       if (castSkill(p, id, seq !== '', key === 'cmdB' ? 'cmdB' : key)) return true;
     }
@@ -340,7 +382,7 @@ function tryAwk(p) {
   const I = p.pad, bar = barOf(p);
   for (let i = 0; i < SKILL_SLOTS; i++) { const id = bar[i], S = id && SKILLS[id]; if (!S || !S.awaken || !I.buffered('s' + i) || !canCancelInto(p, id)) continue; I.consume('s' + i); if (castSkill(p, id, false, 's' + i)) return true; }
   for (const [seq, id, k2] of CLASSES[p.cls].cmds) {
-    const S = SKILLS[id], key = CMD_KEY_OF[k2 || 'cmd']; if (!S || !S.awaken || seq === '' || !I.buffered(key) || !cmdMatch(I, seq, p.face, p) || !skillUsable(p, id) || (p.cool[id] || 0) > 0 || !canCancelInto(p, id)) continue;
+    const S = SKILLS[id], key = CMD_KEY_OF[k2 || 'cmd']; if (!S || !S.awaken || seq === '' || !I.buffered(key) || !cmdMatch(I, seq, p.face, p) || cmdLockedFor(p, id) || !skillUsable(p, id) || (p.cool[id] || 0) > 0 || !canCancelInto(p, id)) continue;
     I.consume(key); if (castSkill(p, id, true, key)) return true;
   }
   return false;
@@ -362,6 +404,7 @@ const CMD_KEY_OF = { cmd: 'cmd', buff: 'cmdB', attack: 'attack', jump: 'jump' };
 const CMD_KEYS = ['cmdB', 'cmd', 'attack', 'jump'];
 // 指令优先级：长指令 > 按住方向 > 单方向 > 无方向
 const cmdRank = s => s === 'hold' || s === 'holdd' || s === 'holdu' ? 1.5 : s === 'hit' ? 0.5 : s === '' ? 0 : s.length + (s.length === 1 ? 0.2 : 0);
+const CMD_HOLD = 0.4;   // 普攻里打出的指令至少记这么久（这一下普攻还没收招就记到收招，最多 0.8 秒；动作时间，顿帧不算）
 const HIT_WIN = 1;   // 「(被击时) Z」：受击 / 倒地中，或受击后 1 秒内
 const HOLD_MIN = 0.18;   // 「按住 ↓ + Z」/「按住 ↑ + Z」（holdd / holdu，格斗家 前踢）：方向键要先按住这么久（避免和 ↓+Z / ↑+Z 抢指令）
 function cmdMatch(I, seq, face, p) {

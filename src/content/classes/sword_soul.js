@@ -94,7 +94,7 @@ defSkill('sb_kaiga', { name: '残影之凯贾', cls: 'sword', job: 'soulbender',
   desc: '【BUFF · 持续时间无限】鬼神凯贾附身：暴击伤害、移动速度提高，身后跟着凯贾的鬼影；开始冲刺（跑动）时 1 秒无敌、身体变得半透明（每 3 秒最多一次）；普攻变为 4 连暗属性魔法攻击，跑动攻击变为凯贾冲刺斩（冲刺开始时短暂无敌，冲刺中可以接鬼影闪）。',
   ai: { kind: 'buff', core: true }, infoExtra: lv => [['暴击伤害', '+' + pct(0.05)], ['移动速度', '+' + pct(Math.min(0.33, 0.14 + 0.021 * (lv - 1)))], ['回避', '+5%']],
   act: (lv) => ({ name: 'sb_kaiga', clip: 'sbSummon', dur: 0.45, noCounter: true, onStart: e => { e.buffs.sb_kaiga = { t: 9999, critDmg: 0.05, mspd: Math.min(0.33, 0.14 + 0.021 * (lv - 1)), evade: 0.05, lv }; sfx.buff(); fxAura(e, '#8a8aff', 1); fxAfterimage(e, '#8a8aff'); } }) });
-const sbHit = (t0, t1, box, dmg, o) => HB(t0, t1, box, dmg, { type: 'mag', elem: 'dark', hs: 0.05, ...o });
+const sbHit = (t0, t1, box, dmg, o) => HB(t0, t1, box, dmg, { type: 'mag', elem: 'dark', hs: 0.07, ...o });
 const SWORD_ACTS_KAIGA = { ...SWORD_ACTS,
   atk1: { name: 'atk1', dur: 0.32, basic: true, speed: 'aspd', chain: [0.12, 0.32], next: 'atk2', move: [[0.02, 0.08, 110]], type: 'mag',
     hits: [sbHit(0.06, 0.12, [0, 98, 34, 10, 110], 1.0, { stun: 0.3, knock: 50 })], events: [slashAt(0.05, { a0: -2.4, a1: 0.7, r: 74, w: 15, off: [14, 58], col: '#a89aff' })] },
@@ -102,8 +102,8 @@ const SWORD_ACTS_KAIGA = { ...SWORD_ACTS,
     hits: [sbHit(0.06, 0.12, [0, 98, 34, 10, 110], 1.05, { stun: 0.32, knock: 55 })], events: [slashAt(0.05, { a0: 1.0, a1: -2.1, r: 72, w: 15, off: [12, 56], col: '#a89aff' })] },
   atk3: { name: 'atk3', dur: 0.4, basic: true, speed: 'aspd', chain: [0.18, 0.4], next: 'atk4', move: [[0.04, 0.12, 160]], type: 'mag',
     hits: [sbHit(0.1, 0.16, [0, 108, 36, 0, 120], 1.3, { stun: 0.45, knock: 120 })], events: [slashAt(0.09, { a0: -2.7, a1: 1.1, r: 84, w: 20, off: [10, 56], col: '#a89aff', heavy: true })] },
-  atk4: { name: 'atk4', dur: 0.46, basic: true, speed: 'aspd', move: [[0.04, 0.14, 180]], type: 'mag',
-    hits: [sbHit(0.08, 0.16, [0, 114, 38, 0, 120], 1.5, { stun: 0.5, knock: 200, heavy: true, shake: 2 })], events: [slashAt(0.07, { a0: -2.8, a1: 1.2, r: 90, w: 22, off: [10, 56], col: '#a89aff', heavy: true })] },
+  atk4: { name: 'atk4', clip: 'rk3', dur: 0.46, basic: true, speed: 'aspd', move: [[0.04, 0.14, 180]], type: 'mag',   // 末刀是上挑（namu 소울브링어/스킬：「4, 1, 2타 모션 후 어퍼슬래시」）
+    hits: [sbHit(0.08, 0.16, [0, 110, 38, 0, 140], 1.5, { launch: 320, knock: 50, heavy: true, shake: 2 })], events: [slashAt(0.07, { a0: 1.4, a1: -1.9, r: 90, w: 22, off: [10, 52], col: '#a89aff', heavy: true })] },
   dash: { name: 'dash', clip: 'dash', dur: 0.42, basic: true, speed: 'aspd', move: [[0, 0.24, 520]], type: 'mag', kaigaDash: true, invul: [0, 0.3], links: ['sb_flash'], noCounter: true,
     hits: [sbHit(0.02, 0.24, [-10, 88, 34, 10, 110], 1.4, { stun: 0.5, knock: 160, heavy: true })],
     events: [evAt(0.01, e => { fxAfterimage(e, '#8a8aff'); fxStreak({ x: e.x - e.face * 20, y: e.y, z: e.z + 58, face: e.face, len: 160, w: 14, col: '#a89aff', dur: 0.22 }); sfx.swing(true); })] },

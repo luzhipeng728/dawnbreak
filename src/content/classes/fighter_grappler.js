@@ -236,12 +236,12 @@ defSkill('fg_gauntlet', { name: '臂铠精通', cls: 'fighter', job: GJ, lvReq: 
   desc: '【被动 · 转职自动学会】柔道家转职技能的冷却时间 -10%（死亡旋律、一字传承·极义震天破、山岳崩颓除外）；装备臂铠时技能 MP 消耗 -20%。不增加武器攻击力。',
   infoExtra: () => [['转职技能冷却', '-10%'], ['装备臂铠时 MP', '-20%']] });
 defSkill('fg_combo', { name: '连环抓取', cls: 'fighter', job: GJ, lvReq: 16, maxLv: 10, passive: true, type: 'phys', col: '#e0b040', pre: { fg_slide: 1 },
-  desc: '【被动】暴击伤害提高。野蛮冲撞、彗星冲击命中后，可以直接取消接 膝击、抛投、霹雳旋踢、无情摔击、浮空凌云踢、疾波猛坠、地狱风火轮、武莲华、黑震旋风、疾风闪电、黑震流·殒灭（彗星冲击不能接野蛮冲撞），接上的技能攻击力再提高。',
+  desc: '【被动】暴击伤害提高。野蛮冲撞、彗星冲击命中后，可以直接取消接 膝击、折颈、金刚碎、抛投、霹雳旋踢、无情摔击、浮空凌云踢、疾波猛坠、地狱风火轮、武莲华、黑震旋风、疾风闪电、黑震流·殒灭（彗星冲击不能接野蛮冲撞），接上的技能攻击力再提高。',
   infoExtra: lv => [['暴击伤害', '+' + pct(0.05 + 0.01 * lv)], ['取消接上时攻击力', '+' + pct(0.08 + 0.008 * lv)]] });
-const FG_CHAIN = ['f_knee', 'fg_fling', 'fg_snapshot', 'fg_breakdown', 'fg_slamkick', 'fg_magnum', 'fg_rolling', 'fg_fury', 'fg_blacktornado', 'fg_stormdiver', 'fg_basalt'];
+const FG_CHAIN = ['f_knee', 'f_seismic', 'fg_necksnap', 'fg_fling', 'fg_snapshot', 'fg_breakdown', 'fg_slamkick', 'fg_magnum', 'fg_rolling', 'fg_fury', 'fg_blacktornado', 'fg_stormdiver', 'fg_basalt'];
 const FG_GRAB_IDS = ['f_knee', 'fg_fling', 'fg_breakdown', 'fg_snapshot', 'fg_slamkick', 'fg_rolling', 'fg_fury', 'fg_blacktornado', 'fg_stormdiver'];
 // 野蛮冲撞 / 彗星冲击：命中后被取消 → 记一下（onCast 里给接上的技能加伤害）
-const fgChainEnd = (e, int) => { if (int && e.hitsDone.size && hasSkill(e, 'fg_combo')) e._fgChain = game.t; };
+function fgChainEnd(e, int) { if (int && hitOk(e, this) && hasSkill(e, 'fg_combo')) e._fgChain = game.t; }   // this = 被取消的那个动作
 
 /* ================= 抛投（Lv16） ================= */
 defSkill('fg_fling', { name: '抛投', cls: 'fighter', job: GJ, lvReq: 16, mp: 20, cd: 7, type: 'phys', grab: true, col: '#d08a3a',
@@ -344,7 +344,7 @@ defSkill('fg_necksnap', { name: '折颈', cls: 'fighter', job: GJ, lvReq: 17, mp
 function fgSnapGrab(e, P) {
   const a = e.act, drive = fgOG(e) && hasSkill(e, 'fg_equanimity');   // 神怡气静 + 暴力抓取：驱赶抓取（站着的也一起抓，最多 5 个）
   const h = { grabInvul: true, grabDown: true, grabMax: drive ? 5 : 1 };
-  const L = ents.filter(t => foe(e, t) && t.invul <= 0 && (drive || t.st === 'down') && (t.x - e.x) * e.face > -34 && (t.x - e.x) * e.face < (drive ? 150 : 84) && Math.abs(t.y - e.y) < 34 && t.z < 40)
+  const L = ents.filter(t => foe(e, t) && t.invul <= 0 && (drive || t.st === 'down' || (game.pvp && t.st === 'air' && t.z < 30 && t.vz < 260)) && (t.x - e.x) * e.face > -34 && (t.x - e.x) * e.face < (drive ? 150 : 84) && Math.abs(t.y - e.y) < 34 && t.z < 40)
     .sort((p, q) => Math.abs(p.x - e.x) - Math.abs(q.x - e.x));
   for (const t of L) {
     if (grabsOf(e).length >= h.grabMax) break;
@@ -398,7 +398,7 @@ defSkill('fg_airsteiner', { name: '空绞锤', cls: 'fighter', job: GJ, lvReq: 1
 // 下劈（把抓着 / 预约时放开的敌人砸向地面）→ 落地：落地伤害 + 落地冲击波
 function fgSlamAxe(e, a, G) {
   const P = a.P, m = a.dmgMul || 1; a.axed = G.slice(); a.axeX = G.length ? G[0].x : e.x + e.face * 40;
-  for (const t of G) { if (t.dead) continue; if (t.heldBy === e) { ungrab(e, t); t.heldBy = null; t.heldClip = null; t.setState('hit'); t.grabProt = isPvp(e, t) ? PVP.grabProt : 0.3; }
+  for (const t of G) { if (t.dead) continue; if (t.heldBy === e) { ungrab(e, t); t.heldBy = null; t.heldClip = null; t.setState('hit'); t.grabProt = isPvp(e, t) ? PVP.throwProt : 0.3; }
     fgHitT(e, t, { dmg: P * 0.33, spike: 760, down: true, bounce: 0.25, knock: 30, hs: 0.1, big: 1.8, shake: 4, throwHit: true, col: '#d8b8ff' }, m); }
 }
 function fgSlamLand(e, a) {

@@ -242,7 +242,7 @@ const touch = {
   face(b, id, p) {
     const S = id && SKILLS[id] ? SKILLS[id] : null;
     if (b._id !== id) { b._id = id; b.style.backgroundImage = S ? `url(${skillIcon(id, 64).toDataURL()})` : 'none'; b.classList.toggle('empty', !S); }
-    const cd = S ? p.cool[id] || 0 : 0, f = cd > 0 ? Math.round(clamp(cd / ((S.cd || 1) * (p.cdMul || 1)), 0, 1) * 100) : 0;
+    const cd = S ? p.cool[id] || 0 : 0, f = cd > 0 ? Math.round(clamp(cd / skillCdMax(p, S), 0, 1) * 100) : 0;
     if (b._f !== f) { b._f = f; b.style.setProperty('--cd', f + '%'); }
     const txt = cd > 0 ? (cd >= 1 ? Math.ceil(cd) + '' : cd.toFixed(1)) : '';
     if (b._t !== txt) { b._t = txt; b._cn.textContent = txt; }

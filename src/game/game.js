@@ -8,7 +8,7 @@ const game = {
   combo: 0, comboT: 0, maxCombo: 0, comboDmg: 0, timeStop: 0, cutin: null, maxAttackers: 2,
   gold: 0, exp: 0, lvl: 1,
   onPlayerHit(t, dmg, crit, counter, back) { this.combo++; this.comboT = 1.6; this.comboDmg += dmg; this.maxCombo = Math.max(this.maxCombo, this.combo); if (this.dungeon) this.dungeon.onHit(t, dmg, counter, back); bus.emit('playerHit', { target: t, dmg, crit, counter, back }); },
-  onPlayerHurt(p, dmg, a) { p.lastHurtT = this.t; if (!(a && a.fighter)) p.invul = Math.max(p.invul, 0.2); if (this.dungeon) this.dungeon.hurt++; bus.emit('playerHurt', { dmg }); },   // 被怪物打中给 0.2 秒保护；决斗场里不给（否则连不上招）
+  onPlayerHurt(p, dmg, a) { p.lastHurtT = this.t; if (!(a && a.fighter)) { if (!(p.invul > 0)) p.hitProtT = this.t; p.invul = Math.max(p.invul, 0.2); } if (this.dungeon) this.dungeon.hurt++; bus.emit('playerHurt', { dmg }); },   // 被怪物打中给 0.2 秒保护；决斗场里不给（否则连不上招）
   onKill(t, a) { if (this.duel) { this.duel.onKill(t, a); return; } if (t.team === 'p') return; for (const e of ents) if (e !== t && !e.dead && e.def_ && e.def_.coward) cowardDrop(e); if (this.dungeon) this.dungeon.onKill(t, a); else { spawnCoins(t, rndi(t.gold ? t.gold[0] : 5, t.gold ? t.gold[1] : 15)); } },
   onSkill(id) { },
   timers: [],
@@ -21,7 +21,7 @@ function step(dt) {
   if (touch.on) touch.tick();
   input.frame(game.t);
   if (game.cutin) { game.cutin.t += dt; if (game.cutin.t >= game.cutin.dur) game.cutin = null; }
-  if (game.timeStop > 0) { game.timeStop -= dt; updateCamera(dt); input.endFrame(); return; }
+  if (game.timeStop > 0) { game.timeStop -= dt; if (MT_HOLD_T > game.t) MT_HOLD_T += dt;   /* 定格时 game.after 不走，“先别清房”也跟着停 */ updateCamera(dt); input.endFrame(); return; }
   const p = game.player;
   if (p) {
     for (const k in p.cool) if (p.cool[k] > 0) p.cool[k] -= dt;
@@ -97,6 +97,7 @@ function renderWorld() {
   list.sort((a, b) => a.y - b.y);
   for (const o of list) o.draw(c);
   for (const e of ents) if (e.status && !e.dead) drawStatus(c, e);
+  if (game.dungeon) game.dungeon.drawRule(c);
   drawBlind(c);
   drawNumbers(c);
   if (jugDbg.on) jugDbg.draw(c);   // ?jugdbg：头顶显示浮空保护（game/jugdbg.js）
@@ -177,6 +178,7 @@ function canvasUnwind(c) {
 }
 /* ---- 测试房间（?test）：暮色林地 + 一群哥布林 ---- */
 function startTestRoom() {
+  msRoomReset();
   ents.length = 0; projs.length = 0; fxList.length = 0; drops.length = 0; groundFx.length = 0;
   game.scene = 'test';
   game.room = { x0: 0, x1: 1600, theme: 'forest', seed: 7 };

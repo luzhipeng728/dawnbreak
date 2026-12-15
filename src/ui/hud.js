@@ -180,7 +180,7 @@ const ui = {
       if (id && SKILLS[id]) {
         const S = SKILLS[id], lv = game.skillLv[id] || 0, jobOk = !S.job || S.job === game.job;
         c.globalAlpha = lv > 0 && jobOk ? 1 : 0.3; c.drawImage(skillIcon(id), x, y, s, s); c.globalAlpha = 1;
-        const cd = (p.cool[id] || 0), cdMax = (S.cd || 1) * (p.cdMul || 1);
+        const cd = (p.cool[id] || 0), cdMax = skillCdMax(p, S);
         if (cd > 0) {
           const cx = x + s / 2, cy = y + s / 2;
           c.save(); c.beginPath(); c.rect(x, y, s, s); c.clip(); c.fillStyle = 'rgba(0,0,0,.62)'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, s, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(cd / cdMax, 0, 1)); c.closePath(); c.fill(); c.restore();
@@ -193,8 +193,8 @@ const ui = {
       }
       uiText(keyName('s' + i), x + 2, y + 14, { size: 13, color: '#fff', sw: 3 });
     }
-    // 后跳-强化（↓+C：技能中强制后跳 / 受击中脱身，共用冷却）：学会后才亮，冷却转圈
-    { const { x, y, r } = HUD.dodge, has = (game.skillLv.c_bsup || 0) > 0, cd = Math.max(0, p.bsCd || 0), cdMax = cd > 30 ? 40 : 30;
+    // 后跳-强化（↓+C：技能中强制后跳 / 受击中脱身，共用冷却）：学会后才亮（决斗场不能用，一直是暗的），冷却转圈
+    { const { x, y, r } = HUD.dodge, has = (game.skillLv.c_bsup || 0) > 0 && !game.pvp, cd = Math.max(0, p.bsCd || 0), cdMax = p.bsCdMax || BSUP_CD_SKILL;
       c.globalAlpha = has ? 1 : 0.35;
       c.fillStyle = '#0c0908'; c.beginPath(); c.arc(x, y, r + 3, 0, TAU); c.fill();
       const g2 = c.createRadialGradient(x - 8, y - 10, 2, x, y, r); g2.addColorStop(0, '#9fe8ff'); g2.addColorStop(1, '#1a6aa8'); c.fillStyle = g2; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();

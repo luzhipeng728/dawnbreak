@@ -20,6 +20,14 @@
      hurtH（动作中的受击盒高度：格斗家 蹲伏 = 压低到只有下段判定打得到；不写 = 身高） }
    ===================================================================== */
 const GRAV = 1500;
+// 决斗：出招自带的小步前冲贴到对手身上就停下，不会从对手身体里穿过去、下一招背对着打空；高速突进（> 520）照常穿过，动作写了 body: true 的（肘击、滑铲）撞到人就停在身前
+function duelBlocked(e, v, body) {
+  if (!(game.pvp && game.duel && e.fighter) || v <= 0 || (v > 520 && !body)) return false;
+  const t = game.duel.a === e ? game.duel.b : game.duel.a, dx = t ? (t.x - e.x) * e.face : -1;
+  return dx >= 0 && dx < (body ? 40 : 30) && !t.dead && Math.abs(t.y - e.y) < 24 && Math.abs(t.z - e.z) < 130;
+}
+// 官方（2026 千海天：“所有职业普通攻击都将在原地，按方向键才会向前移动”）：地面普攻（atkN / 里·鬼剑术 rkN）不按住前方向就站着出，按住前才往前蹭
+const atkInPlace = (e, a) => !!(a.basic && e.fighter && /^(atk|rk)\d/.test(a.name) && !(e.pad && e.pad.dx() * e.face > 0));
 const ents = [];
 let entSeq = 1;
 // 时间窗口：true = 整个动作；[t0,t1]；[[t0,t1],...]
@@ -51,6 +59,12 @@ function lifeSave(t) {
 const aspdOf = e => clamp((e.aspd ?? 1) + buffVal(e, 'aspd'), 0.5, 2.5);
 const cspdOf = e => clamp((e.cspd ?? 1) + buffVal(e, 'cspd'), 0.5, 3);
 const mspdOf = e => clamp((e.mspd ?? 1) + buffVal(e, 'mspd'), 0.5, 2);
+// 强制取消（留白色残影）：普攻 / 技能 → 后跳、普攻 → 技能、技能 → 另一个技能、技能 → 普攻（后摇桥接）。普攻连段、同一技能的追加段、后跳接空中技能不算
+function cancelGhostOk(o, n) {
+  if ((!o.basic && !o.skill) || n.noCancelGhost) return false;
+  if (n.name === 'back') return o.name !== 'back';
+  return n.skill ? n.skill !== o.skill : !!(n.viaCancel && o.skill);
+}
 class Ent {
   constructor(o) {
     Object.assign(this, {
@@ -68,6 +82,9 @@ class Ent {
     }, o);
     this.hpMax = this.hp;
   }
+  // 无敌：普通无敌 _inv + 后跳-强化的落地无敌 bsInv（放别的技能就单独解除，dropBackInvul），各算各的时间、取大的；Math.max(e.invul, x) 写回来的如果就是 bsInv 那份，不混进普通无敌
+  get invul() { return Math.max(this._inv, this.bsInv); }
+  set invul(v) { if (!(v > 0)) this._inv = this.bsInv = 0; else if (v !== this.bsInv) this._inv = v; }
   get grounded() { return this.z <= 0.01 && this.vz <= 0; }
   get busy() { const s = this.st; return s === 'act' || s === 'hit' || s === 'air' || s === 'down' || s === 'getup' || s === 'dead' || s === 'held'; }
   // 可行动（能被输入 / AI 控制）
@@ -76,6 +93,7 @@ class Ent {
   play(name, restart = false) { if (this.clipName !== name || restart) { this.clipName = name; this.animT = 0; } }
   clipOr(...names) { for (const n of names) if (this.clips[n]) return n; return 'idle'; }
   doAct(def, extra) {
+    if (this.fighter && this.act && cancelGhostOk(this.act, { ...def, ...extra })) fxCancelGhost(this);
     if (this.act) { const o = this.act; this.act = null; if (o.onEnd) o.onEnd(this, true); }   // 被新动作取代时也要做收尾
     if (this.grabbed) dropGrab(this);
     const a = this.act = { ...def, ...extra }; this.actT = 0; this.hitsDone.clear(); this.setState('act');
@@ -85,6 +103,7 @@ class Ent {
     if (a.counterEnd === undefined) { let t1 = 0; if (a.hits) for (const h of a.hits) t1 = Math.max(t1, h.t1); a.counterEnd = t1 || a.dur * 0.6; }
     a.dmgMul = a.dmgMul || 1; a.charging = false; a.chargeDone = !a.charge;
     this.play(a.clip || def.name, true);
+    if (this.grounded && atkInPlace(this, a)) this.vx = 0;   // 走着松手出刀：站住，不带着走路的速度往前滑
     if (a.onStart) a.onStart(this);
   }
   endAct() {
@@ -94,15 +113,16 @@ class Ent {
     if (a && a.onEnd) a.onEnd(this);
   }
   // 中断当前动作（被打 / 被抓 / 眩晕）
-  interrupt() { if (this.grabbed) dropGrab(this); if (this.act) { const a = this.act; this.act = null; if (a.onEnd) a.onEnd(this, true); } }
+  interrupt() { this._cmdQ = null; if (this.grabbed) dropGrab(this); if (this.act) { const a = this.act; this.act = null; if (a.onEnd) a.onEnd(this, true); } }
   // 当前的受击盒高度：倒地时很矮、浮空时是横躺的身体
   hurtH() { return this.st === 'down' ? 22 : this.st === 'air' ? this.h * 0.55 : this.st === 'act' && this.act && this.act.hurtH !== undefined ? this.act.hurtH : this.h; }
   update(dt) {
     if (this.flash > 0) this.flash -= dt;
-    if (this.st === 'air' && this.fighter && game.pvp) this.cmb.airT = (this.cmb.airT || 0) + dt;   // 决斗：本轮浮空时长（含打击停顿，JUGGLE.pvpAirT 时间保护）。刷图不计时，没有浮空时限
+    if (this.st === 'air' && this.fighter && game.pvp) this.cmb.airT = (this.cmb.airT || 0) + dt;   // 决斗：本轮浮空时长（含打击停顿，DUEL_JUG.airT 时间保护）。刷图不计时，没有浮空时限
     if (this.hitstop > 0) { this.hitstop -= dt; return; }
     this.stT += dt;
-    if (this.invul > 0) this.invul -= dt;
+    if (this._inv > 0) this._inv -= dt;
+    if (this.bsInv > 0) { if (this.bsFall && this.grounded) this.bsFall = false; if (!this.bsFall) this.bsInv -= dt; }   // 落地后才开始计时
     if (this.superArmor > 0) this.superArmor -= dt;
     if (this.grabProt > 0) this.grabProt -= dt;
     // ---- 被扔出去（throwArc）：位置按弧线走；中途被别的效果改了状态（脱身技能等）就停止 ----
@@ -128,7 +148,7 @@ class Ent {
         }
       } else { this.actT += dt * spd; if (a.recMul && this.actT > a.counterEnd) this.actT += dt * spd * (1 / a.recMul - 1); }   // recMul：最后一个判定结束后的后摇按 recMul 倍时长（暴走 0.5 = 后摇减半）
       if (this.act === a) {
-        if (a.move) for (const m of a.move) if (this.actT >= m[0] && this.actT < m[1]) { this.vx = m[2] * this.face * spd; if (m[3] !== undefined) this.vz = m[3]; if (m[4] !== undefined) this.vy = m[4]; }
+        if (a.move && !atkInPlace(this, a)) for (const m of a.move) if (this.actT >= m[0] && this.actT < m[1]) { this.vx = duelBlocked(this, m[2], a.body) ? 0 : m[2] * this.face * spd; if (m[3] !== undefined) this.vz = m[3]; if (m[4] !== undefined) this.vy = m[4]; }
         if (a.update) a.update(this, dt);
         if (a.events && this.act === a) for (const ev of a.events) if (!ev.done && this.actT >= ev.t) { ev.done = true; ev.fn(this); if (this.act !== a) break; }
         if (this.act === a && this.actT >= a.dur) this.endAct();
@@ -145,11 +165,12 @@ class Ent {
       this.vz -= g * dt; this.z += this.vz * dt;
       if (this.z <= 0) { this.z = 0; this.land(); }
     }
+    if (this.act && this.act.body && duelBlocked(this, this.vx * this.face, true)) this.vx = 0;   // 撞到人就停的招：位移窗口结束后的余速也一样
     this.x += this.vx * dt; this.y += this.vy * dt;
     // 地面摩擦：硬直/倒地/动作结束后滑行减速
     if (this.z <= 0) {
       let moving = this.st === 'walk' || this.st === 'run';
-      if (!moving && this.act && this.act.move) for (const m of this.act.move) if (this.actT >= m[0] && this.actT < m[1]) { moving = true; break; }
+      if (!moving && this.act && this.act.move && !atkInPlace(this, this.act)) for (const m of this.act.move) if (this.actT >= m[0] && this.actT < m[1]) { moving = true; break; }
       if (!moving) { const fr = this.st === 'hit' || this.st === 'down' ? 6 : this.st === 'act' ? 10 : 14; const k = Math.exp(-fr * dt); this.vx *= k; this.vy *= k; }
     } else if (this.st === 'air') this.vx *= Math.exp(-0.8 * dt);
     const R = game.room;
@@ -183,13 +204,14 @@ class Ent {
         if (this._pvpAutoRecover) { this._pvpAutoRecover = false; this.techHold = false; }
         return;
       }   // 决斗浮空保护：强制受身落地
-      if (!this.dead && ((!this.bounced && imp > JUGGLE.bounceImp) || this.bounceNext)) {
-        const forced = this.bounceNext || 0; this.bounced = true; this.bounceNext = 0; this.vz = forced ? Math.max(imp * forced, 260) : imp * JUGGLE.bounceK; this.z = 0.01;
+      const dj = this.fighter && game.pvp ? DUEL_JUG : null; if (dj && this._pvpDrop) this.bounceNext = 0;   // 决斗：轻一点的落地也弹一下（落地瞬间接得上），保护二段之后不弹
+      if (!this.dead && ((!this.bounced && imp > (dj ? dj.bounceImp : JUGGLE.bounceImp) && !(dj && this._pvpDrop)) || this.bounceNext)) {
+        const forced = this.bounceNext || 0; this.bounced = true; this.bounceNext = 0; this.vz = forced ? Math.max(imp * forced, 260) : dj ? clamp(imp * dj.bounceK, dj.bounceMin, dj.bounceMax) : imp * JUGGLE.bounceK; this.z = 0.01;
         fxDust(this.x, this.y, 5, 14); sfx.thud(0.6); this.cmb.bounce = (this.cmb.bounce || 0) + 1; this.bouncing = true; this.play(this.clipOr('bounceUp', 'air'), true); return;
       }
       if (this.js) JUGGLE_CORE.land(this.js);   // 刷图连招会话进入倒地阶段
       const keep = this._popLeft; this._popLeft = null;   // 被倒地追击托起后落回来：接着躺剩下的时间（至少 otgKeep 秒），不再整段重置
-      this.vz = 0; this.bouncing = false; this.setState('down'); this.downTime = this.dead ? 99 : keep !== null && keep !== undefined ? Math.max(keep, jugProf(this).otgKeep) : downTimeOf(this); if (game.pvp && game.duel && this.cmb) this.cmb.landed = true; fxDust(this.x, this.y, 6, 18); sfx.thud(0.8);
+      this.vz = 0; this.bouncing = false; this.setState('down'); this.downTime = this.dead ? 99 : keep !== null && keep !== undefined ? Math.max(keep, jugProf(this).otgKeep) : downTimeOf(this); if (game.pvp && game.duel && this.cmb) { this.cmb.landed = true; if (!this.cmb.landT) this.cmb.landT = game.t; this._pvpSec = false; } fxDust(this.x, this.y, 6, 18); sfx.thud(0.8);
       this.play(this.clipOr('down'), true);
       return;
     }

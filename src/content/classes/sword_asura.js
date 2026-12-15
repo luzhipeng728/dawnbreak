@@ -190,7 +190,7 @@ function asDomainFx(p) {   // 黑暗领域：地面暗紫色光圈 + 飘动的�
 }
 function asSkyEyes(e) {   // 天穹之眼：全屏爆炸（再按一次 / 时间到）
   const B = e.buffs.as_domain; if (!B) return; const lv = B.lv || 1; delete e.buffs.as_domain;
-  cam.flash = 0.35; cam.flashCol = '#d8c8ff'; cam.shake = 12; sfx.boom(1.3); sfx.iai();
+  cam.flash = 0.35; cam.flashCol = '#d8c8ff'; cam.shake = 12; sfx.boom(1.3); sfx.iai(); ult.burst(e, 'as_awaken');
   for (let i = 0; i < 14; i++) game.after(i * 0.04, () => { const x = cam.x + rnd(40, WW - 40), y = rnd(20, DEPTH - 20); fxSpr('rune', x, y, rnd(160, 260), { w: 70, dur: 0.6, col: '#e0d0ff', grow: [0.3, 1.2] }); fxSpr('burst', x, y, 20, { w: 120, dur: 0.4, col: AS_COL }); });
   for (const t of ents) if (hittable(e, t) && Math.abs(t.x - e.x) < WW) applyHit(e, t, { dmg: skillDmg(20, 6, lv), launch: 480, knock: 100, hs: 0.2, big: 2, critBonus: 0.2, downHit: true, sure: true, type: 'indep', col: AS_COL }, { proj: true });
 }

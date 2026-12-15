@@ -650,7 +650,7 @@ function enStageEnd(e, finale) {
   // 谢幕：巨熊撕破幕布，全屏伤害
   enCurtain(e, 1.4, true, St.a3 !== undefined); sfx.boom(1.2); cam.shake = Math.max(cam.shake, 12); cam.flash = 0.2; cam.flashCol = '#ffd0e8';
   e.invul = Math.max(e.invul, 1.2);
-  game.after(0.5, () => { if (!ents.includes(e)) return; for (const t of ents) if (foe(e, t) && t.invul <= 0 && !t.dead)
+  game.after(0.5, () => { if (!ents.includes(e)) return; ult.burst(e, St.a3 !== undefined ? 'en_awaken3' : 'en_awaken'); for (const t of ents) if (foe(e, t) && t.invul <= 0 && !t.dead)
     applyHit(e, t, enH(skillDmg(24, 6, St.lv) * St.fin, { launch: 520, knock: 200, hs: 0.14, big: 2.4, sure: true, downHit: true, snd: 'blunt', col: EN_ROSE }), { proj: true, src: { x: t.x - e.face * 20, y: t.y, z: 0, face: e.face } }); });
 }
 // 暗黑少女悬在熊的上方牵线（人偶剧场中）

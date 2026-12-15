@@ -280,9 +280,11 @@ function fxSpr(name, x, y, z, o = {}) {
 /* ---- 横向光束（激光炮等）：一段光束素材横向拉伸，宽度随时间收缩 ---- */
 function fxBeam(x, y, z, len, face, o = {}) {
   const img = o.col ? fxTint(o.img || 'laser', o.col) : IMG['fx/' + (o.img || 'laser')];
-  return addFx({ x, y: y + 1, z, dur: o.dur || 0.5, add: true, img, len, face, w: o.w || 40, draw(c) {
-    const k = this.t / this.dur, h = this.w * (k < 0.1 ? k / 0.1 : 1 - easeIn(Math.max(0, (k - 0.5) / 0.5)) * 0.9);
+  return addFx({ x, y: y + 1, z, dur: o.dur || 0.5, add: true, img, len, face, w: o.w || 40, ent: o.ent, dx: o.ent ? x - o.ent.x : 0, col: o.col || '#bfe8ff', hold: o.hold, update() { if (this.hold) { if (this.hold()) this.t = Math.min(this.t, this.dur * 0.5); else { this.t = Math.max(this.t, this.dur * 0.5); this.hold = null; } } },   // hold() 为真时一直亮着，变假就收细消失
+    draw(c) {
+    const k = this.t / this.dur, h = this.w * (k < 0.1 ? k / 0.1 : 1 - easeIn(Math.max(0, (k - 0.5) / 0.5)) * 0.9); if (this.ent) this.x = this.ent.x + this.dx;   // ent：粗光束跟着炮口走（后坐力把人推开时不脱节）
     drawSpr(c, this.img, sx(this.x), sy(this.y, this.z), this.len, h, { ax: 0, ay: 0.5, flip: this.face < 0, alpha: k > 0.8 ? (1 - k) / 0.2 : 1 });
+    if (this.w >= 90) { const X = sx(this.x), Y = sy(this.y, this.z), r = h * 0.72 * (1 + 0.06 * Math.sin(game.t * 60)), G = c.createRadialGradient(X, Y, 0, X, Y, r); G.addColorStop(0, '#ffffff'); G.addColorStop(0.45, shade(this.col, 0.3, 0.9)); G.addColorStop(1, shade(this.col, 0, 0)); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : 1; c.fillStyle = G; c.beginPath(); c.arc(X, Y, r, 0, TAU); c.fill(); c.restore(); }   // 粗光束的起点是一团光，不是一刀切的直边
   } });
 }
 /* ---- 蓄力：光点向角色汇聚 ---- */

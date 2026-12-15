@@ -91,6 +91,7 @@ function renderWorld() {
   const zoom = cam.zoom > 1.001; if (zoom) { c.save(); c.translate(cam.zx, cam.zy); c.scale(cam.zoom, cam.zoom); c.translate(-cam.zx, -cam.zy); }   // 重击 / K.O. 推近（engine/hitfeel.js），血条等叠加层不跟着放大
   drawRoomBack(c, R);
   if (game.dungeon) game.dungeon.drawDoors(c);
+  ult.back(c);   // 大招：压暗背景、闪光铺在人后面（engine/ult.js）
   drawGroundFx(c);
   for (const e of ents) if (!(e.dead && e.deadT > 0.9)) e.drawShadow(c);
   drawProjShadows(c); drawDropShadows(c);
@@ -108,9 +109,9 @@ function renderWorld() {
   for (const f of fxList) if (f.over) f.draw(c);   // COUNTER / BACK ATTACK 画在伤害数字上面
   if (jugDbg.on) jugDbg.draw(c);   // ?jugdbg：头顶显示浮空保护（game/jugdbg.js）
   drawRoomFore(c, R);
-  if (game.timeStop > 0) { c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 0, WW, WH); const p = game.player; if (p) p.draw(c); }
+  if (game.timeStop > 0) { c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 0, WW, WH); const p = ult.live && ult.e ? ult.e : game.player; if (p) p.draw(c); }
   if (zoom) c.restore();
-  if (cam.flash > 0) { c.globalAlpha = clamp(cam.flash * 5, 0, 0.85); c.fillStyle = cam.flashCol; c.fillRect(0, 0, WW, WH); c.globalAlpha = 1; }
+  ult.front(c);
   if (game.dungeon) game.dungeon.drawOverlay(c);
   if (game.duel) game.duel.drawOverlay(c);
 }

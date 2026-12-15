@@ -55,6 +55,7 @@ function classTests(cls, job, raw) {
 const RULES = [
   [/^src\/(engine\/(core|pad|rig|entity|combat)|game\/(player|skill_cancel)|content\/sprites)\.js$/, [nodeT('skill_flow'), nodeT('skill_cancel')]],   // 技能连贯（docs/SKILL_FLOW.md）
   [/^src\/(ui\/(hud|duel_hud|skillwin)|engine\/touch|content\/skill_facts)\.js$|^src\/shell_top\.html$|^tools\/gen_skill_facts\.mjs$/, [nodeT('skill_ui')]],   // 技能 / 决斗界面（docs/SKILL_UI.md）
+  [/^src\/(engine\/(ult|fx|hitfeel)|content\/classes\/[^/]+)\.js$/, [nodeT('ultimate')]],   // 大招表现力（docs/ULTIMATE.md）：每个觉醒都有最后一击、不改伤害
   [/^src\/(game\/(combo_lab|duel_tower|duel|skill_cancel|player)|content\/combos|engine\/(combat|entity))\.js$/, [nodeT('combo_lab')]],   // 连招练习（docs/COMBO_LAB.md）：示范每一套都要打得完
   [/^src\/game\/(duel_tower|fighter_style|fighter_ai|duel)\.js$|^src\/net\/arena\.js$/, [nodeT('tower')]],   // 闯塔（docs/TOWER.md）
   [/^src\/engine\/(hitfeel|fx|combat|entity)\.js$/, [nodeT('hit_feel')]],   // 打击感 / 特效上限（docs/HIT_FEEL.md）

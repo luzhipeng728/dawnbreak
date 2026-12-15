@@ -23,7 +23,7 @@ defSkill('pc_awaken', { name: '天启之珠', cls: 'priest', job: PCJ, tier: 1, 
         for (let i = 0; i < n; i++) game.after(0.35 + i * (bat ? 0.06 : 0.08), () => { if (e.dead) return;
           const F = ents.filter(t => foe(e, t) && !t.dead && (bat ? t.x > cam.x - 40 && t.x < cam.x + WW + 40 : (t.x - e.x) * e.face > -100 && Math.abs(t.x - e.x) < 640)), aim = F.length && Math.random() < 0.75 ? F[Math.floor(Math.random() * F.length)] : null;   // 大部分落在敌人身上
           const x = aim ? aim.x + rnd(-40, 40) : bat ? cam.x + rnd(60, WW - 60) : e.x + e.face * rnd(-60, 560), y = clamp(aim ? aim.y + rnd(-15, 15) : e.y + rnd(-70, 70), 4, DEPTH - 4);
-          pcBoltFx(x, y, 320); pcSpearFx(x, y, 120, 160, Math.PI / 2, '#fff6c0', 0.26); fxShock(x, y, 120, '#fff0a0'); if (i % 2 === 0) pcCrossFx(x, y, 60, 96, '#fff2a0', 0.3); if (i % 3 === 0) { sfx.boom(0.55); cam.shake = Math.max(cam.shake, 7); }
+          pcBoltFx(x, y, 320); pcSpearFx(x, y, 120, 160, Math.PI / 2, '#fff6c0', 0.26); fxShock(x, y, 120, '#fff0a0'); if (i % 2 === 0) pcCrossFx(x, y, 60, 96, '#fff2a0', 0.3); if (i % 3 === 0) { sfx.boom(0.55); cam.shake = Math.max(cam.shake, 7); } if (i === n - 1) { cam.shake = 13; pcPillar(x, y, { w: 150, h: 360, dur: 0.5, col: '#fff6c0' }); }   // 最后一道是收尾
           areaHit(e, x, y, bat ? 150 : 120, 0, { dmg: T / n, type: 'indep', elem: 'light', sure: true, launch: 200, knock: 40, hs: 0.045, downHit: true, col: '#fff2a0' }, { zMax: 240 }); });
         if (!bat) game.after(0.9, () => { if (e.dead) return; pcApocBuff(e, lv, 1, 'pc_apoc', 33); for (const m of pcMembers(e, 2400)) pcPillar(m.x, m.y, { w: 90, h: 320, dur: 0.8, col: '#fff6c0' }); pcHolyAdd(e, 1); }); },
       events: [evAt(0.3, e => { cam.flash = 0.12; cam.flashCol = '#fff8d8'; })] }; } });

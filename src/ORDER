@@ -265,6 +265,8 @@ game/achieve.js
 game/duel_tower.js
 # 连招练习：对着木桩练，告诉你断在哪一步、早了还是晚了；窗口页登记在 duel_tower.js 的 DUEL_TABS
 game/combo_lab.js
+# 大招的舞台：压暗背景、推镜头、最后一击（包住上面所有版本的 doAct / applyHit）
+engine/ult.js
 ui/social/common.js
 ui/social/notice.js
 ui/social/mail.js

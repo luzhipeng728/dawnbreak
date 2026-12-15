@@ -122,6 +122,7 @@ run hitfeel   node test/hit_feel.mjs         # 打击感：砍中当帧就是受
 run skillflow node test/skill_flow.mjs       # 技能连贯：全职业每招都有动作、不吞键、搓招放对、蓄力 / 抓取后能接、命中后能走能跳
 run skillui   node test/skill_ui.mjs         # 技能 / 决斗界面：冷却转好、缺蓝、连击伤害、保护条、技能窗标签和时间条
 run tower     node test/tower.mjs            # 闯塔：窗口、赢输、落盘、规则、换打法、回城、五种打法站位不同
+run ultimate  node test/ultimate.mjs         # 大招表现力：每个觉醒都有最后一击、闪光不盖住人、不改伤害和时间
 run combolab  node test/combo_lab.mjs        # 连招练习：每一套示范打得完、断了说得出早 / 晚 / 打空 / 按错
 run pkcombo   node test/pk_combo.mjs   # 决斗连招：官方常用连段能不能接上（普攻 → 技能 → 浮空 → 扫地）、连招上限
 run montraits node test/mon_traits.mjs   # 每只小怪的特色招式 / 特性、每张图的房间规则：数据、逐个触发、地图里真的出现

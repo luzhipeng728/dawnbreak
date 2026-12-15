@@ -832,7 +832,7 @@ defSkill('gm_g0', { name: '改装：G-0 战争领主', cls: 'gun', job: MC, lvRe
       for (const u of U) addFx({ x: u.x, y: u.y + 0.5, z: (u.hz || 40), tx: cx, dur: 0.35, draw(c) { const k = easeIn(this.t / this.dur); drawSpr(c, 'spark', sx(lerp(this.x, this.tx, k)), sy(this.y, lerp(this.z, 80, k)), 40, 0, {}); } });
       dismissSummons(e, GS_Q, 'tf'); gsState(e).stacks = 0; e.cool.gm_g1 = 0;
       const s = summon(e, 'mech_g0', { lv, x: cx, y: clamp(e.y - 2, 4, DEPTH - 4) }); if (s) { s.face = e.face; s.locks = e.act.locks; }
-      cam.shake = 8; sfx.boom(0.8); fxShock(cx, e.y, 240, '#ffb080'); })] }) });
+      cam.shake = 12; sfx.boom(0.8); fxShock(cx, e.y, 240, '#ffb080'); })] }) });
 
 /* =====================================================================
    二觉 / 三觉（第 B 阶段）：HS-12 等离子体发生器、G-4 雷行者、G-X 主宰者（二觉被动）、G-超级猎鹰、高压电磁场、终结者：博尔特 MX（二觉）、

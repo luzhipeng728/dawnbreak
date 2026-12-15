@@ -345,7 +345,7 @@ pmSkill('pm_awk1', { name: '强袭策略：区域肃清', lvReq: 21, maxLv: 3, m
     events: Array.from({ length: 10 }, (_, i) => evAt(1.0 + i * 0.1, e => {
       const L = ents.filter(t => hittable(e, t) && Math.abs(t.x - e.x) < 700 && Math.abs(t.y - e.y) < 200), t = L.length ? L[i % L.length] : null;
       const x = t ? t.x : e.x + e.face * rnd(80, 520), y = t ? t.y : clamp(e.y + rnd(-80, 80), 8, DEPTH - 8);
-      pmSkyLaser(x, y, 0.4, 50); sfx.pmZap(0.8); cam.shake = Math.max(cam.shake, 4);
+      pmSkyLaser(x, y, 0.4, i === 9 ? 110 : 50); sfx.pmZap(0.8); cam.shake = Math.max(cam.shake, i === 9 ? 13 : 4);   // 最后一道是收尾
       blast(e, x, y, 120, { dmg: skillDmg(2.2, 0.6, lv), type: 'indep', stun: 0.5, launch: 260, knock: 40, hs: 0.05, sure: true, downHit: true, col: '#bff4ff', pmTok: e.act }, { zMax: 220 }); })) }) });
 // 医神设备（觉醒用的空中支援平台）：从天上降下来悬停，结束后升空
 function pmMedic(e, dur) {

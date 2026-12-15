@@ -163,10 +163,11 @@ defSkill('gl_awaken', { name: '远古粒子炮', cls: 'gun', job: 'launcher', ti
         for (const t of ents) if (foe(e, t) && !t.dead && inGround(t, x, e.y, 300) && !t.boss && !hasSA(t) && t.st !== 'held' && !duelNoTouch(e, t)) { if (t.act) t.interrupt(); t.setState('hit'); t.stun = Math.max(t.stun || 0, 1.2); t.vx = e.face * 90; } }
       if (e.actT > 0.95 && e.actT < 1.3 && Math.random() < 0.8) fxCharge(e, '#ffd070', 2);
       if (e.actT >= 1.3 && !a.fire) { a.fire = true; a.full = a.pips >= 3; e.play('lAwkFire', true); cam.flash = 0.25; cam.flashCol = '#fff0c0'; sfx.cannon(1.5); sfx.iai(); e.vx = -e.face * 420;   // 后坐力：向后推开
-        fxBeam(e.x + e.face * 70, e.y, e.z + 48, 1400, e.face, { w: a.full ? 210 : 150, dur: 4.1, col: a.full ? '#fff0a0' : '#ffe090' }); }
+        fxBeam(e.x + e.face * 70, e.y, e.z + 48, 1400, e.face, { ent: e, w: a.full ? 210 : 150, dur: 0.7, hold: () => e.act === a && e.actT < 5.15, col: a.full ? '#fff0a0' : '#ffe090' }); }
       if (a.fire && e.actT < 1.55) e.vx = -e.face * 420 * (1 - (e.actT - 1.3) / 0.25);
       if (a.fire && e.actT < 5.3) { const n = Math.floor((e.actT - 1.3) / 0.25), F = a.full ? 1.3 : 1;
-        if (n !== a.n && n < 16) { a.n = n; cam.shake = Math.max(cam.shake, a.full ? 7 : 5); instantHit(e, { box: [40, 1400, a.full ? 95 : 70, 0, 150], dmg: skillDmg(1.3, 0.38, lv) * F, stun: 0.5, knock: 30, airLift: 140, hs: 0.03, col: '#ffe0a0', sure: true, downHit: true, type: 'indep' });
+        if (n !== a.n && n < 16) { a.n = n; cam.shake = Math.max(cam.shake, n === 15 ? 14 : a.full ? 7 : 5); if (n === 15) { cam.flash = 0.2; cam.flashCol = '#fff0c0'; sfx.boom(1.5); }   // 最后一段是收尾
+          instantHit(e, { box: [40, 1400, a.full ? 95 : 70, 0, 150], dmg: skillDmg(1.3, 0.38, lv) * F, stun: 0.5, knock: 30, airLift: 140, hs: 0.03, col: '#ffe0a0', sure: true, downHit: true, type: 'indep' });
           const sy2 = e.y + rnd(-85, 85); fxBeam(e.x + e.face * 60, sy2, e.z + rnd(20, 120), 1000, e.face, { w: 14, dur: 0.2, col: '#fff0a0' });
           instantHit(e, { box: [40, 1000, 90, 0, 170], dmg: skillDmg(0.3, 0.1, lv) * F, stun: 0.2, knock: 0, hs: 0.01, sure: true, type: 'indep' }); }
         // 屏障（3 级起）：炮口前方一段距离内的敌人被推回去

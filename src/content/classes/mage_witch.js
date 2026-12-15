@@ -191,7 +191,7 @@ function rideOff(e) {
 // 机械爆炸（结束 / 引爆）：o = { dmg, elem, r }
 function machBoom(e, m, lv, o = {}) {
   if (!m || m.gone) return;
-  const r = o.r || 120; sfx.boom(0.95); cam.shake = Math.max(cam.shake, 7.5); fxBurst(m.x, m.y, 50, r * 1.8, o.col || '#ffb060'); fxShock(m.x, m.y, r * 1.4, o.col || '#ffb060'); fxShock(m.x, m.y, r * 0.85, '#ffffff'); fxSpr('explosion', m.x, m.y, 30, { w: r * 1.6, dur: 0.5, ay: 0.8 });
+  const r = o.r || 120; sfx.boom(0.95); cam.shake = Math.max(cam.shake, r >= 400 ? 14 : 7.5); fxBurst(m.x, m.y, 50, r * 1.8, o.col || '#ffb060'); fxShock(m.x, m.y, r * 1.4, o.col || '#ffb060'); fxShock(m.x, m.y, r * 0.85, '#ffffff'); fxSpr('explosion', m.x, m.y, 30, { w: r * 1.6, dur: 0.5, ay: 0.8 });
   summonArea(m, m.x, m.y, r, { dmg: o.dmg, launch: 380, knock: 160, hs: 0.1, big: 1.6, type: 'indep', elem: o.elem, downHit: true, shake: 4.5 }, { zMax: 200 });
 }
 // 骑乘中的通用输入：按跳跃（学了引爆实验）= 当场引爆

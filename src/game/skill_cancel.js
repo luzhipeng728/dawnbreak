@@ -7,6 +7,7 @@
      时机：actT ≥ 取消点。默认 = 最后一个攻击判定结束 / 最后一个事件（事件里出手：instantHit、放子弹、换一组判定）里更晚的那个 + 0.05 秒；
            都没有取 60%；不超过动作时长的 80%（动作中途改 hits 的每帧现算）
      到：别的攻击技能（不是同一个、不是 BUFF / 姿态 / 被动 / 无动作施放；觉醒另有 awkCancelOk）
+       命中确认后也可以桥接回一段普攻，形成“普攻 → 技能 → 普攻”的自然循环；觉醒 / 抓取 / 蓄力动作不开放这条桥接。
    数据字段（写在 SKILLS[id] 或动作上，动作上的优先）：
      cancelAt: 秒      这一招的取消点（覆盖默认）；cancelAt: false 或 noCancel: true = 这一招不能被通用取消
      cancelNoHit: true 不需要命中也能在取消点之后取消（位移 / 设置类）
@@ -46,6 +47,24 @@ function skillCancelOk(p, id) {
   if (!scVal(a, A, 'cancelNoHit') && !(a.hitAny || p.hitsDone.size > 0)) return false;
   return skillCancelTarget(p, id, A);
 }
+// 命中确认后的“技能 → 普攻”桥接：只复用通用取消窗口，不改变伤害 / 冷却，避免技能收招时连招被硬切断。
+function skillCancelBasicOk(p) {
+  if (!SKILL_CANCEL.on || p.st !== 'act' || !p.act || !p.act.skill || !p.acts || !p.acts.atk1) return false;
+  const a = p.act, A = SKILLS[a.skill];
+  if (!A || A.awaken || a.basic || a.grab || a.charging || a.hold || p.grabbed || scVal(a, A, 'noBasicCancel')) return false;
+  if (game.pvp && (scVal(a, A, 'pvpNoCancel') || scVal(a, A, 'pvpNoBasicCancel'))) return false;
+  const at = skillCancelAt(a, A);
+  return at !== null && p.actT >= at && (a.hitAny || p.hitsDone.size > 0);
+}
+function tryBasicCancel(p) {
+  if (!skillCancelBasicOk(p) || !p.pad.buffered('attack')) return false;
+  const from = p.act.skill;
+  p.pad.consume('attack');
+  const dx = p.pad.dx ? p.pad.dx() : 0; if (dx) p.face = dx;
+  p.doAct(p.acts.atk1, { viaCancel: from, comboLink: from });
+  p.cancelN = (p.cancelN || 0) + 1;
+  return true;
+}
 // castSkill 放出来以后（p._gcancel 是 canCancelInto 放行时记下的）：决斗冷却加成、计数
 function skillCancelCommit(p, prev, id) {
   if (game.pvp && p.cool[id] > 0) p.cool[id] *= SKILL_CANCEL.pvpCdMul;
@@ -69,5 +88,8 @@ function tryCancelSkill(p) {
   const go = (id, key, viaCmd) => { if (!skillCancelOk(p, id) || !skillUsable(p, id) || (p.cool[id] || 0) > 0 || !airOk(p, SKILLS[id])) return false; I.consume(key); p._gcancel = { a, id }; return castSkill(p, id, viaCmd, key); };
   for (let i = 0; i < SKILL_SLOTS; i++) { const id = bar[i]; if (id && SKILLS[id] && !SKILLS[id].awaken && I.buffered('s' + i) && go(id, 's' + i, false)) return true; }
   for (const [seq, id, k2] of CLASSES[p.cls].cmds) { const key = CMD_KEY_OF[k2 || 'cmd']; if (seq !== '' && SKILLS[id] && !SKILLS[id].awaken && I.buffered(key) && cmdMatch(I, seq, p.face, p) && go(id, key, true)) return true; }
+  if (!p.act.onInput && !p.act.keyLinks && tryBasicCancel(p)) return true;
   return false;
 }
+// 没有 onInput / keyLinks 的普通技能也要走同一条桥接；原 trySkill 仍负责技能栏 / 指令 / 追加段。
+{ const ts0 = trySkill; trySkill = function (p) { if (ts0(p)) return true; return tryBasicCancel(p); }; }

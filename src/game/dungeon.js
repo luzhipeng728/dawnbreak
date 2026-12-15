@@ -19,6 +19,20 @@ function dungeonMob(pool, random = Math.random) {
   for (const [kind, weight] of choices) { r -= weight; if (r < 0) return kind; }
   return choices[choices.length - 1][0];
 }
+// 普通 / 精英房的地图身份：只做“预警 → 反制”，不改房间基础血量。规则由主题兜底，地下城可用 def.roomRule 覆盖。
+const DUNGEON_ROOM_RULES = {
+  ruins: { id: 'thunder', label: '雷鸣落点', counter: '看黄色法阵后横向换位', every: 5.2, n: 2, r: 70, windup: 0.85, dmg: 0.42, elem: 'light', col: '#ffe070' },
+  ruinsPoison: { id: 'venom', label: '毒雾残留', counter: '落点出现后离开紫圈', every: 4.8, n: 2, r: 62, windup: 0.7, dmg: 0.28, elem: 'poison', status: 'poison', linger: 2.2, zone: 'poison', col: '#c080ff' },
+  campFire: { id: 'fire', label: '烈焰地火', counter: '跳出火圈并留意残留', every: 5.4, n: 1, r: 90, windup: 0.95, dmg: 0.5, elem: 'fire', status: 'burn', linger: 2.5, zone: 'fire', col: '#ff7a3a' },
+  frozenWoods: { id: 'frost', label: '冰霜落点', counter: '跳跃或离开冰圈', every: 5.6, n: 2, r: 60, windup: 0.8, dmg: 0.3, elem: 'ice', jump: true, linger: 1.8, zone: 'ice', col: '#8ad8ff' },
+  trHeis: { id: 'fog', label: '雾都毒雾', counter: '不要在雾圈内停留', every: 5.0, n: 2, r: 65, windup: 0.75, dmg: 0.24, elem: 'poison', status: 'poison', linger: 2.4, zone: 'poison', col: '#b05aff' },
+};
+function dungeonRoomRule(def, room) {
+  if (!room || room.cleared || room.type === 'boss' || room.spec?.roomRule === false) return null;
+  const R = room.spec?.roomRule || def.roomRule || DUNGEON_ROOM_RULES[def.theme];
+  if (!R) return null;
+  return typeof R === 'function' ? R(def, room) : { ...R };
+}
 
 /* ---- 生成房间网格：从起点随机游走到领主房，再加若干支路（def.fixed = 固定房间结构，见 genFixedLayout）---- */
 function genLayout(def, seed) {
@@ -82,6 +96,7 @@ class Dungeon {
     this.layout = genLayout(def, this.seed);
     this.t = 0; this.kills = 0; this.hurt = 0; this.combos5 = 0; this.aerial = 0; this.back = 0; this.counter = 0; this.overkill = 0; this.expGot = 0;
     this.roomsEntered = 0; this.transition = null; this.state = 'play'; this.flipStage = 'none'; this.lastComboCounted = 0; this.usedCoins = 0;
+    this.roomRule = null;
     this.guest = !!o.guest; this.hpMul = o.hpMul || 1;
     this.layout.rooms.forEach((r, i) => { r.visited = false; r.cleared = false; r.seed = o.roomSeeds ? o.roomSeeds[i] : (Math.random() * 1e9) | 0; });
   }
@@ -119,11 +134,34 @@ class Dungeon {
     if (carry) { const a = p.act; if (a.onRoom) a.onRoom(p); if (a.charge && a.charge.onRoom) a.charge.onRoom(p); } else { if (p.act) p.endAct(); p.setState('idle'); }
     p.juggle = 0; p.downHits = 0; p.bounced = false; p.stun = 0; p.drawFlip = false;
     cam.x = clamp(p.x - WW / 2, 0, W - WW);
+    this.startRoomRule(room, W, first);
     if (room.type === 'boss' && this.def.bossProps) bossPropsFx(this.def.bossProps, W);
     if (!room.cleared) this.spawnRoom(room, W, first); else this.onCleared(true);
     this.doorsOpen = room.cleared;
     if (first) bus.emit('roomEnter', { id: this.def.id, room, type: room.type });
     if (room.type === 'boss' && !room.cleared) { music.play(bossTrack(this.def)); toastMsg(`领主房 · ${MON[this.def.boss.kind].name}`, '#ff6a4a'); }
+  }
+  startRoomRule(room, W, first) {
+    const P = dungeonRoomRule(this.def, room);
+    if (!P || typeof telegraph !== 'function' || typeof msArea !== 'function') { this.roomRule = null; return; }
+    const R = mulberry(((room.seed || 1) ^ 0x9e3779b9) >>> 0);
+    this.roomRule = { ...P, W, t: 0, next: P.first ?? 2.5, rng: R,
+      source: { name: `环境·${P.label || P.id}`, team: 'e', face: 1, fighter: false, atk: Math.max(80, Math.round((game.player && game.player.atk || 100) * 0.35)), def: 0, lvl: game.lvl || 1, hp: 1, hpMax: 1 } };
+    if (first && P.label) toastMsg(`${P.label}：${P.counter || '注意预警'}`, P.col || '#ffe070');
+  }
+  updateRoomRule(dt) {
+    const P = this.roomRule;
+    if (!P || !this.room || this.room.cleared || this.transition || this.state !== 'play') return;
+    P.t += dt; P.next -= dt; if (P.next > 0) return; P.next = P.every;
+    const e = P.source, L = [];
+    e.atk = Math.max(80, Math.round((game.player && game.player.atk || 100) * 0.35));
+    for (let i = 0; i < (P.n || 1); i++) L.push([Math.round(clamp(70 + P.rng() * Math.max(1, P.W - 140), 70, P.W - 70)), Math.round(12 + P.rng() * (DEPTH - 24))]);
+    for (const [x, y] of L) telegraph({ x, y, r: P.r, dur: P.windup, jump: !!P.jump, col: P.col, fire: g => {
+      if (!this.roomRule || this.roomRule !== P || this.room.cleared) return;
+      fxShock(g.x, g.y, P.r, P.col); fxBurst(g.x, g.y, 20, 90, P.col);
+      msArea(e, g.x, g.y, P.r, { dmg: P.dmg, elem: P.elem, status: P.status, sdur: P.sdur || 2.5 }, P.r0 || 0);
+      if (P.linger && typeof msPoolAt === 'function') msPoolAt(e, g.x, g.y, { r: P.r, linger: P.linger, zone: P.zone || 'poison', tick: 0.6, frac: P.frac || 0.01, col: P.col });
+    } });
   }
   spawnRoom(room, W, first) {
     if (this.guest) { this.waves = []; return; }   // 组队的队员：怪物由队长那边生成后同步过来
@@ -161,6 +199,7 @@ class Dungeon {
     if (this.state === 'dead') { this.deadT -= dt; if (this.deadT < 9.2 && input.hit('attack') && save.data.coins > 0) this.revive(); else if (this.deadT <= 0) this.fail(); return; }
     if (this.state === 'result') return;
     if (p.dead && this.state === 'play') { this.state = 'dead'; this.deadT = 10; sfx.gameOver(); bus.emit('playerDeath', { dungeon: this.def.id }); return; }
+    this.updateRoomRule(dt);
     // 连击统计：一段 ≥5 的连击结束时记一次操作分
     if (game.combo >= 5 && game.combo > this.lastComboCounted) this.pendingCombo = game.combo;
     if (game.combo === 0 && this.pendingCombo) { this.combos5++; this.pendingCombo = 0; }

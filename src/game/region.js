@@ -152,7 +152,7 @@ function defineRegion(spec) {
   for (const [id, G] of Object.entries(spec.dungeons || {})) {
     const L = REGION_LAYOUT[G.layout || 'standard'], lvl = G.lvl || [spec.lvl, spec.lvl + 1];
     defineDungeon(id, { ...L, name: G.name, lvl, theme: G.theme, rooms: G.rooms ?? L.rooms, mobs: G.mobs, elite: G.elite, boss: { kind: G.boss, lvl: G.bossLvl ?? lvl[1] + 1 }, bossAdds: G.bossAdds ?? 2,
-      clearExp: G.clearExp ?? Math.round(540 * lvl[1]), bgm: G.bgm || 'dungeon', bossBgm: G.bossBgm, desc: G.desc, hidden: G.hidden, unlock: G.unlock, region: spec.id,
+      clearExp: G.clearExp ?? Math.round(540 * lvl[1]), bgm: G.bgm || 'dungeon', bossBgm: G.bossBgm, desc: G.desc, hidden: G.hidden, unlock: G.unlock, region: spec.id, roomRule: G.roomRule,
       bossTheme: G.bossTheme, bossProps: G.bossProps, bossAlt: G.bossAlt });   // 领主房单独的背景 / 摆设 / 稀有领主替换（game/dungeon.js）
     if (typeof GATE_ART !== 'undefined' && G.gate) GATE_ART[id] = { portal: [0.5, 0.58, 0.16, 0.3], col: G.gate.col || '200,140,255' };
     if (G.drops) defineDropTable(id, G.drops);

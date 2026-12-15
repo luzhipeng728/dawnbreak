@@ -131,7 +131,7 @@ const netDuel = {
   hitGhost(a, t, h, opt = {}) {
     const V = this.view; if (this.role !== 'guest' || this.state !== 'fight' || !V || V.state !== 'fight' || V.guardT > 0) return false;
     const own = a === V.b || (a && a.summon && a.owner === V.b);
-    if (own && t === V.a && h.grab && a.act && !a.act.netGrab) { a.act.netGrab = true; a.act.relT = undefined; }   // 抓取由主机判定，本地不知道抓没抓住：先当抓住了，松手之前不提前收招（game/skill_cancel.js），免得两边不一样
+    if (own && t === V.a && h.grab && a.act && a.act.netGrab === undefined) { a.act.netGrab = true; a.act.netGrabN = this.inN; a.act.relT = undefined; }   // 抓取由主机判定，本地不知道抓没抓住：先当抓住了，等快照说“抓着 / 松手了 / 没抓到”（onSnap）再放开取消（game/skill_cancel.js）
     if (!own || t !== V.a || h.grab || t.invul > 0 || t.netSt === 'getup' || (t.netSt === 'down' && !pvpOtg(h))) return false;
     const src = opt.src || a, elem = h.elem || opt.elem || (a.act && a.act.elem) || a.atkElem || null, snd = defaultHitSnd(a, h, elem), now = performance.now();
     const hx = (Math.max(Math.min(t.x + t.w, src.x + (h.box ? h.box[1] : 20) * src.face), t.x - t.w) + t.x) / 2, hz = clamp((src.z || 0) + (h.box ? (h.box[3] + h.box[4]) / 2 : 40), t.z + 10, t.z + t.hurtH() - 8);
@@ -224,6 +224,7 @@ const netDuel = {
       p.hp = hp; p.mp = mp; p.hpMax = hpMax; p.mpMax = mpMax; p.invul = inv ? 0.05 : 0; p.superArmor = sa ? 0.05 : 0; p.burning = !!burn; p.cmb.airDmg = ad; p.cmb.downDmg = dd; p.cmb.standDmg = sd; p.cmb.secDmg = scd;
       p.dead = !!dead; p.last = { x, y, z, f, t: now };
     }
+    const G = B.act; if (G && G.netGrab && G.relT === undefined) { if (V.a.netSt === 'held') G.netHeld = true; else if (G.netHeld) G.relT = B.actT; else if (d.iq > G.netGrabN + 2) G.netGrab = false; }
     V.timer = d.tm; V.round = d.r; V.wins = d.w; if (d.st === 'ko' && V.state === 'fight' && V.timer > 0) { const L = d.a[14] ? V.a : V.b, K = L === V.a ? V.b : V.a; feelKO(L, L.x < K.x ? -1 : 1); } V.state = d.st; V.guardT = +d.gd || 0;
     const msg = this.flip(d.msg);
     if (msg !== V.msg || d.mt > V.msgT + 0.3) { V.msg = msg; V.msgT = d.mt; V.msgDur = d.md; }

@@ -81,6 +81,8 @@ const HUD = {
   skill: { x: 1040, y: 962, s: 52, gap: 60, row: 58 },   // 技能栏 2×7：第 1 排 s0..s5 + s12（左 Shift），第 2 排 s6..s11 + s13
   dodge: { x: 912, y: 1018, r: 30 },                    // 后跳-强化的冷却（原来的闪避位置；字段名保留，别的模块可能在读）
 };
+// 占位用的冷却（空中的鹰踏记 99、变身记 1000000）：不是真的要等这么久，格子里不写数字
+const cdBusy = (p, S, cd) => cd > 60 && cd > skillCdMax(p, S) * 1.6;
 // 右上角小地图有 4 行时比较高：连击数和地下城里的任务追踪栏跟着往下挪，不和小地图重叠（小地图见 dungeon.drawUI：y0=70，格子 34）
 const hudComboDy = () => { const L = game.dungeon && game.dungeon.layout; return L ? Math.max(0, 70 + L.rows * 34 + 22 - 186) : 0; };
 const hudL = () => (game.duel ? HUD_DUEL : HUD);   // 现在用的底栏布局（画、点、提示框都从这里取）
@@ -114,11 +116,11 @@ const ui = {
   trackReady(p) {
     if (this.rdyP !== p) { this.rdyP = p; this.cdPrev = {}; this.cdTop = {}; this.rdy = {}; }
     const fight = game.scene === 'dungeon' || game.scene === 'test';
-    for (const id of game.skillBar) { if (!id || !SKILLS[id]) continue;
+    for (const id0 of game.skillBar) { if (!id0 || !SKILLS[id0]) continue; const id = skillNow(p, id0);
       const cd = Math.max(0, p.cool[id] || 0), was = this.cdPrev[id] || 0; this.cdPrev[id] = cd;
-      if (cd > 0) { this.cdTop[id] = Math.max(this.cdTop[id] || 0, cd); continue; }
+      if (cd > 0) { this.cdTop[id] = cd > was + 0.3 ? cd : Math.max(this.cdTop[id] || 0, cd); continue; }   // cdTop = 这一次冷却真正的总长（各转职的减冷却都算在里面），冷却圈用它当分母
       if (!(was > 0)) continue;
-      const top = this.cdTop[id] || 0; this.cdTop[id] = 0;
+      const top = Math.min(this.cdTop[id] || 0, skillCdMax(p, SKILLS[id])); this.cdTop[id] = 0;   // 鹰踏在空中临时记 99 秒，不算大招
       if (top < 1 || game.t - (this.rdy[id] ?? -9) < 0.5) continue;   // 联机时本地和主机的冷却差一点点，别闪两次
       this.rdy[id] = game.t; if (top >= 8 && fight && !p.dead && game.t - this.rdySnd > 0.25) { this.rdySnd = game.t; sfx.ready(); }
     }
@@ -236,16 +238,16 @@ const ui = {
   /* ---- 一格技能（DNF：一眼看出能不能放）：
      冷却 = 转圈 + 秒数，最后 3 秒数字变黄放大；刚转好 = 白闪 0.12 秒 + 金边往外扩；缺蓝 = 图标变灰 + 红字 MP（按实际消耗算，枪炮师的减耗也算进去）；放不出来的原因直接写在格子里 ---- */
   skillCell(c, p, i, id, x, y, s) {
-    const S = SKILLS[id], k = s / 52, lv = game.skillLv[id] || 0, jobOk = !S.job || S.job === game.job, cx = x + s / 2, cy = y + s / 2;
-    const cd = p.cool[id] || 0, re = S.recast && lv > 0 && S.recast.ok(p), noMp = lv > 0 && jobOk && cd <= 0 && !re && p.mp < skillMpOf(p, id);
+    const S0 = SKILLS[id], k = s / 52, lv = game.skillLv[id] || 0, jobOk = !S0.job || S0.job === game.job, cx = x + s / 2, cy = y + s / 2, on = skillNow(p, id), S = SKILLS[on];
+    const cd = p.cool[on] || 0, top = this.cdTop[on] || skillCdMax(p, S), re = S.recast && lv > 0 && S.recast.ok(p), noMp = lv > 0 && jobOk && cd <= 0 && !re && p.mp < skillMpOf(p, on);
     c.globalAlpha = lv > 0 && jobOk ? 1 : 0.3; c.drawImage(noMp ? skillIconGrey(id) : skillIcon(id), x, y, s, s); c.globalAlpha = 1;
-    if (cd > 0) {
-      c.save(); c.beginPath(); c.rect(x, y, s, s); c.clip(); c.fillStyle = 'rgba(0,0,0,.62)'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, s, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(cd / skillCdMax(p, S), 0, 1)); c.closePath(); c.fill(); c.restore();
-      const soon = cd <= 3, sz = (soon ? 26 : 20) * k; uiText(cd >= 1 ? Math.ceil(cd) + '' : cd.toFixed(1), cx, cy + sz * 0.37, { size: sz, align: 'center', color: soon ? '#ffe14a' : '#fff', sw: 4 * k, weight: 900 });
+    if (cd > 0 && !(re && cd > 999)) {   // 开着的变身类用超大的数占住冷却：能再按一次就只画绿框
+      c.save(); c.beginPath(); c.rect(x, y, s, s); c.clip(); c.fillStyle = 'rgba(0,0,0,.62)'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, s, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(cd / top, 0, 1)); c.closePath(); c.fill(); c.restore();
+      const soon = cd <= 3, sz = (soon ? 26 : 20) * k; if (!cdBusy(p, S, cd)) uiText(cd >= 1 ? Math.ceil(cd) + '' : cd.toFixed(1), cx, cy + sz * 0.37, { size: sz, align: 'center', color: soon ? '#ffe14a' : '#fff', sw: 4 * k, weight: 900 });
     } else if (noMp) uiText('MP', cx, cy + 8 * k, { size: 20 * k, align: 'center', color: '#ff6a5a', sw: 4 * k, weight: 900 });
-    if (S.charges) { const q = p.charges && p.charges[id], n = q ? q.n : S.charges; uiText('×' + n, x + s - 3, y + s - 4, { size: 14 * k, align: 'right', color: n > 0 ? '#ffe070' : '#ff8a7a', sw: 3 }); }   // 装填次数（G-14 手雷等）
+    if (S.charges) { const q = p.charges && p.charges[on], n = q ? q.n : S.charges; uiText('×' + n, x + s - 3, y + s - 4, { size: 14 * k, align: 'right', color: n > 0 ? '#ffe070' : '#ff8a7a', sw: 3 }); }   // 装填次数（G-14 手雷等）
     if (re) { c.strokeStyle = '#6aff6a'; c.lineWidth = 3; c.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3); }   // 召唤物在场，可以再按
-    const r = game.t - (this.rdy[id] ?? -9);
+    const r = game.t - (this.rdy[on] ?? -9);
     if (r >= 0 && r < 0.35) {
       if (r < 0.12) { c.fillStyle = `rgba(255,255,255,${0.85 * (1 - r / 0.12)})`; c.fillRect(x, y, s, s); }
       const g = 7 * easeOut(r / 0.35) * k; c.strokeStyle = `rgba(255,214,80,${1 - r / 0.35})`; c.lineWidth = 4 * k; c.strokeRect(x - g, y - g, s + g * 2, s + g * 2);
@@ -278,7 +280,7 @@ const ui = {
       if (n >= 2) { L.shown = n; L.t = 0; L.dmg = dmg; L.hp = hp; } else L.t += 1 / 60;
       const a = n >= 2 ? 1 : clamp((1.5 - L.t) / 0.3, 0, 1); if (!(L.shown >= 2) || a <= 0) return;
       const m = L.shown, col = !right ? '#ff7a6a' : m >= 20 ? '#ff5a3a' : m >= 10 ? '#ffd23a' : '#fff', al = right ? 'right' : 'left', f = '"Arial Black",Impact,sans-serif';
-      const pop = 1 + 0.5 * Math.pow(clamp((t - 1.44) / 0.16, 0, 1), 2), sg = right ? -1 : 1, y = 250 + dy;
+      const pop = 1 + 0.5 * Math.pow(clamp((t - 1.44) / 0.16, 0, 1), 2), sg = right ? -1 : 1, y = 250 + dy + (!right && touch.on ? 96 : 0);   // 手机上左边先让给增益图标和能量条
       c.save(); c.globalAlpha = a;
       if (right) { uiText('HIT', x, y, { size: big * 0.44, align: al, color: col, sw: 5, font: f, weight: 'italic 900' }); uiText(m + '', x - big * 1.02, y, { size: big * pop, align: al, color: col, sw: 8, font: f, weight: 'italic 900' }); }
       else { uiText(head, x, y - big * 0.95, { size: 22, align: al, color: '#ffc0b0', sw: 4 }); uiText(m + ' HIT', x, y, { size: big * pop, align: al, color: col, sw: 7, font: f, weight: 'italic 900' }); }

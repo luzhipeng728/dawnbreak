@@ -26,7 +26,6 @@ const SETTLE_K = {
   pm_breakout: 0.83, en_lovesting: 0.97,
   mg_eel: 0.82,
   el_quake: 0.91, el_symphony: 0.87,
-  bm_double: 0.96, bm_press: 1, bm_light: 1,
   fn_pillar: 0.92, fn_moon: 0.86,
   fg_blacktornado: 0.75, fg_basalt: 0.73,
   pc_judge: 0.83,

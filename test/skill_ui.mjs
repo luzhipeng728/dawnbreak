@@ -46,6 +46,19 @@ try {
     for (const id of ['g_gatling', 'gl_cannon', 'gl_laser', 'g_launch'].filter(i => SKILLS[i])) { game.skillLv[id] = 1; p.cool = {}; p.act = null; p.setState('idle'); p.mp = 500; const c = skillMpOf(p, id); if (castSkill(p, id)) r.push([id, SKILLS[id].mp, c, Math.round(500 - p.mp)]); S(2); p.interrupt(); S(2); }
     return r; });
   ok(m.length >= 2 && m.every(x => x[2] === x[3]) && m.some(x => x[2] < x[1]), '缺蓝 / 说明用的 MP = 真正扣掉的（枪炮师减耗也算）', m);
+  // ---- 换招的格子 / 决斗连击只算对手（第 2 轮审查发现的问题）----
+  await open('?duel=fighter&vs=mage&job=nenmaster&vjob=summoner&mute');
+  const x = await page.evaluate(() => {
+    const o = {}, p = game.player, b = duel.b; b.control = null; S(330); const id = game.skillBar.find(i => i && skillNow(p, i) !== i) || ['f_clone', 'f_nenshot'].find(i => skillNow(p, i) !== i), on = id && skillNow(p, id);
+    o.id = [id, on]; if (id) { game.skillBar[0] = id; p.cool = {}; ui.draw(); p.cool[on] = 5; ui.draw(); o.top = ui.cdTop[on]; const T = []; const u0 = uiText; uiText = (s, ...a) => { T.push(String(s)); return u0(s, ...a); }; uctx.save(); ui.skillCell(uctx, p, 0, id, 900, 900, 52); uctx.restore(); uiText = u0; o.txt = T; p.cool[on] = 1e6; const T2 = []; uiText = (s, ...a) => { T2.push(String(s)); return u0(s, ...a); }; ui.skillCell(uctx, p, 0, id, 900, 900, 52); uiText = u0; o.big = T2; p.cool = {}; }
+    S(120); const s = { summon: true, owner: b, team: 'e' }; game.combo = 0; game.comboDmg = 0; game.onPlayerHit(s, 100); o.sum = [game.combo, game.comboDmg];
+    p.x = 420; b.x = 480; applyHit(p, b, { dmg: 1, stun: 0.5 }); const d0 = game.comboDmg, h0 = b.hp; addStatus(b, 'bleed', 3, { dps: 500, src: p }); for (let i = 0; i < 40; i++) updateStatus(b, 1 / 60); o.dot = [game.combo, Math.round(game.comboDmg - d0), Math.round(h0 - b.hp)];
+    ui.combo.shown = 9; duel.resetRound(); o.reset = ui.combo.shown; return o; });
+  ok(x.id[1] && x.id[0] !== x.id[1] && x.top === 5 && x.txt.includes('5'), '会换招的格子（气功师分身 / 念气波）显示真正放的那一招的冷却', [x.id, x.top, x.txt]);
+  ok(!x.big.some(t => /\d{3,}/.test(t)), '占位用的超大冷却不写在格子里', x.big);
+  ok(x.sum[0] === 0 && x.sum[1] === 0, '决斗里打召唤物不算连击', x.sum);
+  ok(x.dot[0] === 1 && x.dot[1] > 0 && x.dot[1] === x.dot[2], '出血扣的血算进连击伤害，段数不变', x.dot);
+  ok(x.reset === 0, '新一局开始时清掉上一局的连击显示', x.reset);
   // ---- 技能窗 ----
   await open('?test&cls=sword&mobs=0&mute&fresh');
   const w = await page.evaluate(() => {

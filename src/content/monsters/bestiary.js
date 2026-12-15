@@ -82,7 +82,7 @@ function statusOnHit(t, a, dmg, h) {
   if (S.shock && !h.shockProc && game.t - (t._shockT || -9) >= 0.1) {
     t._shockT = game.t; const src = S.shock.src || a;
     const x = Math.max(1, Math.round(S.shock.hitDmg || (src ? atkOf(src, 'mag') * 0.1 : dmg * 0.1)));
-    t.hp -= x; addNumber(x, t.x, t.y, t.z + 10, { player: t.team === 'p' && !t.summon, col: STATUS_COL.shock });
+    t.hp -= x; game.comboDot(t, x); addNumber(x, t.x, t.y, t.z + 10, { player: t.team === 'p' && !t.summon, col: STATUS_COL.shock });
     if (Math.random() < 0.5) fxSpr('spark', t.x + rnd(-8, 8), t.y + 1, t.z + t.h * 0.6, { w: 30, dur: 0.15 });
     if (t.hp <= 0 && !t.dead) { t.hp = 0; killEnt(t, src || t, {}); }
   }
@@ -95,7 +95,7 @@ function updateStatus(t, dt) {
   const S = t.status; if (!S) return;
   for (const k in S) {
     const s = S[k]; s.t -= dt;
-    if (s.dps) { s.tick -= dt; if (s.tick <= 0) { s.tick = 0.5; const dmg = Math.max(1, Math.round(s.dps * 0.5)); t.hp -= dmg; addNumber(dmg, t.x, t.y, t.z, { player: t.team === 'p' && !t.summon, col: STATUS_COL[k] }); if (t.hp <= 0 && !t.dead) { t.hp = 0; killEnt(t, s.src || t, {}); return; } } }
+    if (s.dps) { s.tick -= dt; if (s.tick <= 0) { s.tick = 0.5; const dmg = Math.max(1, Math.round(s.dps * 0.5)); t.hp -= dmg; game.comboDot(t, dmg); addNumber(dmg, t.x, t.y, t.z, { player: t.team === 'p' && !t.summon, col: STATUS_COL[k] }); if (t.hp <= 0 && !t.dead) { t.hp = 0; killEnt(t, s.src || t, {}); return; } } }
     if (STATUS_HARD[k]) {
       const sa = t.superArmor > 0 || (t.act && t.act.superArmor);
       if (t.st !== 'hit' && t.st !== 'air' && t.st !== 'down' && t.st !== 'getup' && t.st !== 'held' && (!sa || k === 'hold')) { if (t.act) { const a = t.act; t.act = null; if (a.onEnd) a.onEnd(t, true); } t.setState('hit'); t.stun = s.t; }

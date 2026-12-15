@@ -227,7 +227,7 @@ const duel = {
     this.resetRound();
   },
   resetRound() {
-    projs.length = 0; groundFx.length = 0; game.timeStop = 0; game.cutin = null; game.slowmo = false; game.combo = game.comboDmg = game.foeCombo = game.foeComboDmg = 0;
+    projs.length = 0; groundFx.length = 0; game.timeStop = 0; game.cutin = null; game.slowmo = false; game.combo = game.comboDmg = game.foeCombo = game.foeComboDmg = 0; ui.combo = { shown: 0, t: 9 }; ui.foe = { shown: 0, t: 9 };
     [[this.a, 330, 1], [this.b, 790, -1]].forEach(([p, x, f]) => {
       Object.assign(p, { x, y: DEPTH / 2, z: 0, vx: 0, vy: 0, vz: 0, face: f, dead: false, hp: p.hpMax, mp: p.mpMax, invul: 0, superArmor: 0, stun: 0, hitstop: 0, act: null, status: {}, buffs: {}, cool: {}, chasers: [], rot: 0, reboundCd: 0, bsCd: 0, charges: {}, burning: false, pvpLockT: 0, pvpDownT: 0, pvpImm: {}, techHold: false, _pvpAutoRecover: false });
       if (p.brain) p.brain.reset();

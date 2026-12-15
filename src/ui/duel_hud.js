@@ -75,7 +75,8 @@ function drawDuelSide(c, p, right) {
   if (G) t(`${G[0]}  ${Math.round(G[1] * 100)} / ${Math.round(G[2] * 100)}%`, x + gw + 10, gy + 7.5, 10.5, G[1] / G[2] >= 0.8 ? '#fff' : shade(G[3], 0.35));
 }
 function drawDuelTop(c, D) {
-  drawDuelSide(c, D.a, false); drawDuelSide(c, D.b, true);
+  const inset = touch.on ? (touch.hudX - 20) / 2 + 2 : 0, k = inset > 4 ? 1 - inset / (WW / 2) : 1;   // 窄屏手机：按键列压在画面里，血条整体往中间收，别盖住头像
+  c.save(); if (k < 1) { c.translate(WW / 2, 0); c.scale(k, k); c.translate(-WW / 2, 0); } drawDuelSide(c, D.a, false); drawDuelSide(c, D.b, true); c.restore();
   // 计时牌
   const X = WW / 2, tm = Math.max(0, Math.ceil(D.timer)), low = tm <= 10 && D.state === 'fight', fr = D.timer - Math.floor(D.timer), pop = low ? 1 + 0.16 * Math.max(0, fr - 0.6) / 0.4 : 1;
   c.save(); c.lineJoin = 'round';

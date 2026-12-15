@@ -266,6 +266,8 @@ function skillUsable(p, id) {
 }
 // 再按技能键的“无动作”版本：S.recast.instant = true 或 fn(p)（只在 recast.ok(p) 时看）——人物不做动作、不打断当前动作（机械师 G-1 补射、G-3 召回……）
 const recastInstant = (p, S) => !!(S.recast && S.recast.instant && S.recast.ok(p) && (typeof S.recast.instant !== 'function' || S.recast.instant(p)));
+// 这一格现在按下去真正放的是哪一招（气功师分身 → 念气分身、散打闪步 → 瞬步、阿修罗领域里的三招……）：冷却 / MP 都看它的
+const skillNow = (p, id) => { const S = SKILLS[id], m = S && S.morph ? S.morph(p) : null; return m && SKILLS[m] ? m : id; };
 // 冷却圈的分母：决斗里有单独冷却的技能按决斗的算
 const skillCdMax = (p, S) => (game.pvp && S.id === 'gb_retrace' ? 20 : (S.cd || 1) * (game.pvp && S.pvpCd ? S.pvpCd : 1)) * (p.cdMul || 1);
 // 实际要花的 MP（算上职业的消耗修正：枪炮师「重火器精通」、臂铠……）：施放、技能格变灰、技能说明都用它

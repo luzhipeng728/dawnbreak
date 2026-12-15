@@ -34,7 +34,7 @@
 | [`tools/admin/remote.js`](../tools/admin/remote.js) | 在服务器上跑的数据库小工具（由 tools/admin/*.sh 通过 ssh 调用，用服务端自带的 node 运行）。 |
 | [`tools/admin/verify_save.mjs`](../tools/admin/verify_save.mjs) | 校验 maxout 的结果：把 maxed.json 里每个角色进城一次、截个人信息图，确认存档能正常加载 |
 
-### 数据与资源体检（8）
+### 数据与资源体检（9）
 
 | 脚本 | 作用 |
 |---|---|
@@ -43,6 +43,7 @@
 | [`tools/dup_globals.mjs`](../tools/dup_globals.mjs) | 同名全局函数检查：src/ 按 src/ORDER 拼成一个全局作用域，顶层 function 重名不会报错，后加载的悄悄覆盖前面的 |
 | [`tools/gen_identity.mjs`](../tools/gen_identity.mjs) | 把小怪 / 地图特色设计稿（docs/data/monster_traits.json）归一化成游戏数据 src/content/monsters/identity.js；改设计稿后重跑：node tools/gen_identity.mjs |
 | [`tools/gen_scripts_index.mjs`](../tools/gen_scripts_index.mjs) | 脚本索引生成器：扫描 build.mjs / tools / test / server/test / art/tools 里每个脚本的文件头注释，按文件名规则分类，写成 docs/SCRIPTS.md |
+| [`tools/gen_skill_facts.mjs`](../tools/gen_skill_facts.mjs) | 技能实测表：每个技能在测试房间里真放一次，量出段数、出手 / 能接 / 收招时间、有没有霸体 / 无敌 / 抓取 / 浮空 / 异常状态，写进 src/content/skill_facts.js（技能窗的标签和数值用它）。改了技能动作后重跑：node build.mjs --offline &… |
 | [`tools/item_catalog.mjs`](../tools/item_catalog.mjs) | 物品 / 职业目录（给后台管理 /admin 的物品选择器和服务端的物品 key 校验用）： |
 | [`tools/skillgrid.mjs`](../tools/skillgrid.mjs) | 技能范围格子体检：人物站在 x=300，木桩摆成 17 列（身后 400 到身前 900）× 5 行（纵深 ±90），每个技能放一次，记下打到了哪些格子， |
 | [`tools/srv_load.mjs`](../tools/srv_load.mjs) | 服务端压力测量（只在本机跑，不要对线上用）：独立进程起一个临时服务端，用假客户端模拟 R 个组队房间（每间 M 人，按实测的消息大小 / 频率发组队流量） |
@@ -185,7 +186,7 @@
 | [`test/vanity.mjs`](../test/vanity.mjs) | 面子系统测试：node test/vanity.mjs [shots]（先 node build.mjs） |
 | [`test/weapons.mjs`](../test/weapons.mjs) | 武器外观测试：node test/weapons.mjs（先 node build.mjs） |
 
-### 技能、战斗与动作手感（18）
+### 技能、战斗与动作手感（19）
 
 | 脚本 | 作用 |
 |---|---|
@@ -203,6 +204,7 @@
 | [`test/skill_flow.mjs`](../test/skill_flow.mjs) | 技能连贯的单测（docs/SKILL_FLOW.md）：全职业每一招都画自己的动作（不画成站姿）、空中 / 冷却快好时按的键不吞、提前搓的招放对、蓄力点按和抓取松手后能接招、接招中间不闪站姿、命中后的后摇能跳能走 |
 | [`test/skill_layout.mjs`](../test/skill_layout.mjs) | 技能页签布局回归：转职技能较多时，每行不能被网格压扁，觉醒技能必须能滚动到并选中。 |
 | [`test/skill_sa.mjs`](../test/skill_sa.mjs) | 技能霸体：地下城里玩家放技能不会被怪物打断（普攻照常会被打断）；决斗场不受影响 |
+| [`test/skill_ui.mjs`](../test/skill_ui.mjs) | 技能 / 决斗界面（docs/SKILL_UI.md）：冷却转好的提示、缺蓝按实际消耗、连击伤害%和对手连击、保护条文字、决斗底栏布局、破招提示、技能标签来自实测、提示框数值和实际一致 |
 | [`test/skillaudit.mjs`](../test/skillaudit.mjs) | 技能机制体检（skill audit）：逐帧推进（暂停游戏循环、确定性），对着木桩逐个施放某职业 / 转职的全部主动技能，量出“手感数据”， |
 | [`test/skillseq.mjs`](../test/skillseq.mjs) | 技能行为连拍（鬼剑士）：一次施放拍不到的流程——再按 / 方向键 / 吸血成形 / 三觉代替收尾 / 追加输入——按脚本逐帧推进并截图，拼成一张总览图。 |
 | [`test/skillshots.mjs`](../test/skillshots.mjs) | 技能连拍体检：测试房间里对着木桩（冻结的哥布林）逐个施放某职业 / 转职的全部主动技能， |

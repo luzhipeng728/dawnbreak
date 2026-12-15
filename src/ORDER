@@ -228,6 +228,7 @@ game/flow.js
 ui/artlab.js
 game/bot.js
 game/fighter_ai.js
+game/fighter_style.js
 game/duel.js
 # 联机（账号 / 云存档 / 同屏 / 聊天 / 好友 / 组队 / 好友决斗）：放在所有玩法之后、boot.js 之前（启动时要先读登录状态、切到账号存档）
 net/net.js
@@ -258,6 +259,8 @@ net/arena.js
 # 成就（定义 / 规则；单机也能用，社交类成就要登录）
 content/achievements.js
 game/achieve.js
+# 闯塔：15 层单挑，每层对手打法不同（game/fighter_style.js）；窗口页接在决斗场窗口上，进度和成就依赖上面几个
+game/duel_tower.js
 ui/social/common.js
 ui/social/notice.js
 ui/social/mail.js

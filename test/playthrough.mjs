@@ -345,7 +345,8 @@ async function duel() {
   check(await goScene('hendon_myre'), '走不到市政街'); check(await P.talk('vier'), '和维尔·克鲁对话失败'); await P.shot('vier');
   const sv = await page.evaluate(() => [...menus.wins.npc.querySelectorAll('.npcmenu .btn')].map(b => b.textContent)); step('维尔·克鲁菜单：' + sv.join(' '));
   await P.npcService('决斗场'); await wait(400);
-  await page.click('.duelwin .btn.big'); await page.waitForFunction(() => window.__READY && game.duel, null, { timeout: 30000 }); await wait(1500);
+  await page.evaluate(() => [...document.querySelectorAll('.duelwin .itab')].find(t => t.textContent.startsWith('练习')).click()); await wait(150);   // 没登录时窗口停在「闯塔」页
+  await page.locator('.duelwin .btn.big:visible').first().click(); await page.waitForFunction(() => window.__READY && game.duel, null, { timeout: 30000 }); await wait(1500);
   await P.shot('duel-start');
   // 用键盘打：靠近 → 普攻 / 技能，被打飞了按 C 受身
   const t0 = Date.now(); let k = 0;

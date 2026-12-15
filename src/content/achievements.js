@@ -29,6 +29,7 @@ function defineAch(id, def) {
   T('title_ach_smith', '神之手', 1, 4, { str: 12, int: 12, vit: 12, spr: 12 }, { hardness: 10 }, '成就「神之手」：把一件装备增幅到 +12。');
   T('title_ach_rich', '大富翁', 1, 3, { str: 10, int: 10, vit: 10, spr: 10 }, { goldUp: 0.03 }, '成就「大富翁」：同时持有 100 万金币。');
   T('title_ach_explorer', '阿拉德漫游者', 1, 3, { str: 10, int: 10, vit: 10, spr: 10 }, { mspd: 0.02 }, '成就「阿拉德漫游者」：通关全部隐藏地下城。');
+  T('title_ach_tower', '登顶者', 1, 3, { str: 10, int: 10, vit: 10, spr: 10 }, { crit: 0.01, mcrit: 0.01 }, '成就「登顶者」：闯塔打到第 15 层。');
   T('title_ach_duel', '决斗王', 1, 4, { str: 12, int: 12, vit: 12, spr: 12 }, { crit: 0.01, mcrit: 0.01 }, '成就「决斗王」：好友决斗胜利 30 次。');
   T('title_ach_star', '人气王', 1, 3, { str: 10, int: 10, vit: 10, spr: 10 }, { mpRegen: 0.05 }, '成就「人气王」：拥有 10 位好友。');
   T('title_ach_pillar', '公会之柱', 1, 4, { str: 12, int: 12, vit: 12, spr: 12 }, { expUp: 0.02 }, '成就「公会之柱」：累计公会贡献 5000。');
@@ -140,6 +141,9 @@ defineAch('coop1', { cat: 'social', tier: 1, name: '并肩作战', desc: '组队
 defineAch('coop20', { cat: 'social', tier: 2, name: '默契搭档', desc: '组队通关 20 次地下城', val: X => X.c.coop || 0, n: 20, reward: R(250), online: true });
 defineAch('coop100', { cat: 'social', tier: 3, name: '生死之交', desc: '组队通关 100 次地下城', val: X => X.c.coop || 0, n: 100, reward: R(700), online: true });
 defineAch('coop4', { cat: 'social', tier: 2, name: '四人成行', desc: '4 人满员组队通关地下城', val: X => X.c.coop4 || 0, reward: R(200), online: true });
+defineAch('tower5', { cat: 'fight', tier: 1, name: '守层人', desc: '闯塔打过第 5 层', val: X => X.c.tower || 0, n: 5 });
+defineAch('tower15', { cat: 'fight', tier: 3, name: '登顶者', desc: '闯塔打过第 15 层', val: X => X.c.tower || 0, n: 15, reward: { title: 'title_ach_tower' } });
+defineAch('towerStar', { cat: 'fight', tier: 3, name: '满天星', desc: '闯塔拿到 40 颗星', val: X => X.c.towerStar || 0, n: 40 });
 defineAch('duel1', { cat: 'social', tier: 1, name: '切磋', desc: '和好友决斗一次', val: X => X.c.duel || 0, reward: R(50), online: true });
 defineAch('duelWin10', { cat: 'social', tier: 2, name: '决斗高手', desc: '好友决斗胜利 10 次', val: X => X.c.duelWin || 0, n: 10, reward: R(250), online: true });
 defineAch('duelWin30', { cat: 'social', tier: 3, name: '决斗王', desc: '好友决斗胜利 30 次', val: X => X.c.duelWin || 0, n: 30, reward: R(600, { title: 'title_ach_duel' }), online: true });

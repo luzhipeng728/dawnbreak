@@ -18,7 +18,7 @@ html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--txt
 body.touchui #dom{font-size:max(calc(var(--u) * 16px), 8.6px)}
 #dom>*{pointer-events:auto}
 .hidden{display:none!important}
-#touch{position:fixed;inset:0;pointer-events:none;z-index:5;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#touch{position:fixed;inset:0;pointer-events:none;z-index:5;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:opacity .15s}#touch.cut{opacity:.18!important}
 #touch .tzone{position:absolute;left:0;top:25%;width:45%;bottom:0;pointer-events:auto;touch-action:none}#touch .tzone.swap{left:auto;right:0}
 #touch .tbase{position:absolute;border-radius:50%;box-sizing:border-box;background:radial-gradient(circle,rgba(255,255,255,.03) 40%,rgba(255,240,200,.15));border:.3em solid rgba(255,235,190,.4);opacity:.45;transition:opacity .12s}#touch .tbase.act{opacity:1}
 #touch .tknob{position:absolute;left:50%;top:50%;border-radius:50%;background:radial-gradient(circle at 38% 32%,rgba(255,244,214,.95),rgba(205,150,70,.75));box-shadow:0 0 1.2em rgba(0,0,0,.55)}

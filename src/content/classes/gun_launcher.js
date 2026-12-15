@@ -163,7 +163,7 @@ defSkill('gl_awaken', { name: '远古粒子炮', cls: 'gun', job: 'launcher', ti
         for (const t of ents) if (foe(e, t) && !t.dead && inGround(t, x, e.y, 300) && !t.boss && !hasSA(t) && t.st !== 'held' && !duelNoTouch(e, t)) { if (t.act) t.interrupt(); t.setState('hit'); t.stun = Math.max(t.stun || 0, 1.2); t.vx = e.face * 90; } }
       if (e.actT > 0.95 && e.actT < 1.3 && Math.random() < 0.8) fxCharge(e, '#ffd070', 2);
       if (e.actT >= 1.3 && !a.fire) { a.fire = true; a.full = a.pips >= 3; e.play('lAwkFire', true); cam.flash = 0.25; cam.flashCol = '#fff0c0'; sfx.cannon(1.5); sfx.iai(); e.vx = -e.face * 420;   // 后坐力：向后推开
-        fxBeam(e.x + e.face * 70, e.y, e.z + 48, 1400, e.face, { ent: e, w: a.full ? 210 : 150, dur: 0.7, hold: () => e.act === a && e.actT < 5.15, col: a.full ? '#fff0a0' : '#ffe090' }); }
+        fxBeam(e.x + e.face * 70, e.y, e.z + 48, 1400, e.face, { ent: e, w: a.full ? 210 : 150, dur: 0.7, hold: () => e.act === a && e.actT < 5.15 && ents.includes(e), col: a.full ? '#fff0a0' : '#ffe090' }); }
       if (a.fire && e.actT < 1.55) e.vx = -e.face * 420 * (1 - (e.actT - 1.3) / 0.25);
       if (a.fire && e.actT < 5.3) { const n = Math.floor((e.actT - 1.3) / 0.25), F = a.full ? 1.3 : 1;
         if (n !== a.n && n < 16) { a.n = n; cam.shake = Math.max(cam.shake, n === 15 ? 14 : a.full ? 7 : 5); if (n === 15) { cam.flash = 0.2; cam.flashCol = '#fff0c0'; sfx.boom(1.5); }   // 最后一段是收尾

@@ -313,11 +313,16 @@ const ui = {
     uiText(`Lv.${t.lvl ?? ''} ${t.name || ''}`, x + 6, y + hh + 22, { size: 20, color: boss ? '#ffd23a' : '#fff', sw: 4 });
     if (boss) uiText(`×${idx + 1}`, x + w - 4, y + hh + 24, { size: 24, align: 'right', color: '#fff', sw: 5 });
   },
+  // 插图右边缘渐隐：斜带比图宽，直接画会露出一条竖直的硬边
+  cutArt(art) {
+    if (art._cut) return art._cut; const v = document.createElement('canvas'); v.width = art.width; v.height = art.height; const x = v.getContext('2d'); x.drawImage(art, 0, 0);
+    const G = x.createLinearGradient(v.width * 0.8, 0, v.width, 0); G.addColorStop(0, '#000'); G.addColorStop(1, 'rgba(0,0,0,0)'); x.globalCompositeOperation = 'destination-in'; x.fillStyle = G; x.fillRect(0, 0, v.width, v.height); return art._cut = v;
+  },
   // 觉醒插图：一觉一条斜带，二觉更宽、多一条副带，三觉铺满全屏；颜色跟着技能走（tier / col 由 engine/ult.js 填）
   drawCutin(c) {
-    const Q = game.cutin; if (!Q.tier && ult.live) { Q.tier = ult.tier; Q.col = ult.col; }   // 动作开始以后才出插图的（魔女的载具）
-    const k = Q.t / Q.dur, a = k < 0.08 ? k / 0.08 : k > 0.86 ? (1 - k) / 0.14 : 1, T = Q.tier || 1, col = Q.col || '#ffbe3c', who = Q.who, art = who && IMG[`cutin/${who.cls}`];
-    const H = [0, 320, 470, 1300][T], ease = easeOutBack(Math.min(1, k / 0.2)), out = k > 0.86 ? (k - 0.86) / 0.14 : 0, drift = k * 50, ff = '"PingFang SC","Microsoft YaHei",serif';
+    const Q = game.cutin; if (!Q.tier && ult.star && ult.star.live) { Q.tier = ult.star.tier; Q.col = ult.star.col; }   // 动作开始以后才出插图的（魔女的载具）
+    const k = Q.t / Q.dur, a = k < 0.08 ? k / 0.08 : k > 0.86 ? (1 - k) / 0.14 : 1, T = Q.tier || 1, col = Q.col || '#ffbe3c', who = Q.who, art0 = who && IMG[`cutin/${who.cls}`], art = art0 && (T === 3 ? art0 : this.cutArt(art0));
+    const H = [0, 320, 470, 1480][T], ease = easeOutBack(Math.min(1, k / 0.2)), out = k > 0.86 ? (k - 0.86) / 0.14 : 0, drift = k * 50, ff = '"PingFang SC","Microsoft YaHei",serif';
     c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(4,2,8,.55)'; c.fillRect(0, 0, 1920, 1080);
     c.save(); c.translate(0, 540); c.transform(1, -0.08, 0, 1, 0, 0); c.scale(1, (1 - out * 0.9) * Math.min(1, k / 0.07));
     if (T === 2) { c.fillStyle = shade(col, -0.2, 0.9); c.fillRect(-40, -H / 2 - 34, 2000, 16); c.fillRect(-40, H / 2 + 18, 2000, 16); }
@@ -326,13 +331,13 @@ const ui = {
     c.globalCompositeOperation = 'lighter'; c.fillStyle = shade(col, 0.6);
     for (let i = 0; i < 16 + T * 14; i++) { const y = ((i * 97 + game.t * 900 * (i % 3 + 1)) % H) - H / 2, x = (i * 331 + game.t * (2600 + T * 500)) % 2500 - 350; c.globalAlpha = a * (0.07 + (i % 4) * 0.05); c.fillRect(x, y, 260 + (i % 5) * 90, 2 + (i % 3)); }
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = a;
-    if (art) { const hh = [0, 560, 760, 1120][T], w = art.width * hh / art.height, x = -420 + ease * 520 - w * 0.06 + drift; if (T > 1) { c.globalAlpha = a * 0.28; c.drawImage(art, x - 130 + drift * 2.4, -hh / 2 - 46, w * 1.12, hh * 1.12); c.globalAlpha = a; } c.drawImage(art, x, -hh / 2 - (T === 3 ? 10 : 20), w, hh); }
+    if (art) { const hh = [0, 560, 760, 1240][T], w = art.width * hh / art.height, x = -420 + ease * 520 - w * 0.06 + drift; if (T > 1) { c.globalAlpha = a * 0.28; c.drawImage(art, x - 130 + drift * 2.4, -hh / 2 - 46, w * 1.12, hh * 1.12); c.globalAlpha = a; } c.drawImage(art, x, -hh / 2 + (T === 3 ? 30 : -20), w, hh); }
     else if (who) { c.translate(-200 + ease * 620, 98 * 8 + 40); c.scale(8, 8); who.model.draw(c, P(POSE.idle, { uaF: 150, faF: 40, wF: 25, head: 2, torso: -4 }), game.t, { glow: 1 }); }
     c.restore();
     if (T < 3) { c.save(); c.translate(0, 540); c.transform(1, -0.08, 0, 1, 0, 0); c.globalAlpha = a * (1 - out); c.fillStyle = shade(col, 0.55); c.fillRect(-40, -H / 2 - 3, 2000, 5); c.fillRect(-40, H / 2 - 2, 2000, 5); c.restore(); }
     if (T === 3) { const D = c.createLinearGradient(760, 0, 1500, 0); D.addColorStop(0, 'rgba(6,3,8,0)'); D.addColorStop(1, 'rgba(6,3,8,.72)'); c.fillStyle = D; c.fillRect(760, 640, 1160, 210); }   // 全屏立绘上垫一条暗底，字才看得清
     // 名字：砸下来，落定时亮一下
-    const q = clamp((k - 0.14) / 0.12, 0, 1), sc = 1 + 0.9 * (1 - easeOut(q)), ny = T === 3 ? 760 : 575, nx = 1400 - drift * 0.6, size = Math.min([0, 104, 112, 126][T], 940 / Math.max(4, Q.name.length));
+    const q = clamp((k - 0.14) / 0.12, 0, 1), sc = 1 + 0.9 * (1 - easeOut(q)), ny = T === 3 ? 760 : 575, nx = (T === 2 ? 1450 : 1400) - drift * 0.6, size = Math.min([0, 104, 112, 126][T], (T === 2 ? 820 : 940) / Math.max(4, Q.name.length));
     if (q > 0) { c.save(); c.globalAlpha = a * q; c.translate(nx, ny); c.scale(sc, sc); uiText(Q.name, 0, 0, { size, align: 'center', color: '#fffaf0', sw: 14, stroke: shade(col, -0.82), font: ff, weight: 900 }); c.restore();
       c.globalAlpha = a * q; if (Q.tier) uiText(['', '一次觉醒', '二次觉醒', '三次觉醒'][T], nx, ny + 58, { size: 32, align: 'center', color: shade(col, 0.5), sw: 6, stroke: '#0c0608', weight: 900 }); }
     const s = clamp(1 - Math.abs(k - 0.28) / 0.07, 0, 1); if (s > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = s * 0.8; const G = c.createLinearGradient(nx - 620, 0, nx + 620, 0); G.addColorStop(0, 'rgba(255,255,255,0)'); G.addColorStop(0.5, '#ffffff'); G.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = G; c.fillRect(nx - 620, ny + 12, 1240, 5); }

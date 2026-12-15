@@ -109,7 +109,7 @@ function renderWorld() {
   for (const f of fxList) if (f.over) f.draw(c);   // COUNTER / BACK ATTACK 画在伤害数字上面
   if (jugDbg.on) jugDbg.draw(c);   // ?jugdbg：头顶显示浮空保护（game/jugdbg.js）
   drawRoomFore(c, R);
-  if (game.timeStop > 0) { c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 0, WW, WH); const p = ult.live && ult.e ? ult.e : game.player; if (p) p.draw(c); }
+  if (game.timeStop > 0) { c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 0, WW, WH); const p = ult.star && ult.star.live ? ult.star.e : game.player; if (p) p.draw(c); }
   if (zoom) c.restore();
   ult.front(c);
   if (game.dungeon) game.dungeon.drawOverlay(c);

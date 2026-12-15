@@ -209,7 +209,7 @@ const touch = {
   // 每个逻辑帧开始时：摇杆 → 虚拟方向键（新按下的方向记为“按下沿”，双击跑 / ↓→ 这类指令照样能用）
   tick() {
     if (!this.el) return;
-    const hide = !this.editing && (game.scene === 'title' || !game.player || menus.stack.length > 0);
+    const hide = !this.editing && (game.scene === 'title' || !game.player || menus.stack.length > 0 || tower.state === 'end');   // 闯塔打完：结果面板上的按钮不能被摇杆区盖住
     if (hide !== this.hid) { this.hid = hide; this.el.classList.toggle('hidden', hide); if (hide) this.releaseAll(); }
     for (let i = this.pulses.length - 1; i >= 0; i--) { const q = this.pulses[i]; if (--q.n <= 0) { if (!this.held.has(q.a)) delete input.virt[q.a]; this.pulses.splice(i, 1); } }
     if (this.castQ) { const id = this.castQ; this.castQ = null; if (!this.editing && !hide && game.player) castSkill(game.player, id, true); }
@@ -228,6 +228,7 @@ const touch = {
     const p = game.player; if (!p || !this.el) return;
     const town = game.scene === 'town' && !this.editing; if (town !== this.town) { this.town = town; this.el.classList.toggle('town', town); }
     if (town) return;
+    const cut = !!game.cutin && uiPref('cutin') && !this.editing; if (cut !== this.cut) { this.cut = cut; this.el.classList.toggle('cut', cut); }   // 出觉醒插图时按钮变淡，不挡技能名
     const bar = game.skillBar, aw = [];
     bar.forEach((id, i) => { if (id && SKILLS[id] && SKILLS[id].awaken) aw.push(i); });
     aw.sort((a, b) => tierOf(SKILLS[bar[b]]) - tierOf(SKILLS[bar[a]]) || a - b); this.awSlots = aw.slice(0, 2);

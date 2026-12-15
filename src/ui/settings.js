@@ -34,6 +34,7 @@ Object.assign(menus, {
     else if (tab === 'video') page = h('div', { class: 'col' },
       toggle('伤害数字', 'dmgNum', '打中敌人时弹出的数字'),
       toggle('屏幕震动', 'shake', '重击、爆炸时的镜头震动'),
+      toggle('全屏闪光', 'flash', '大爆炸时整个画面亮一下；对闪烁敏感就关掉，只留一点点'),
       toggle('技能插图特效', 'cutin', '觉醒技能的角色插图'),
       toggle('掉落物名称', 'dropNames', `快捷键 ${keyName('dropNames')}`),
       toggle('进图自动修理', 'autoRepair', '进地下城前自动把装备修好（金币够才修）；物品栏里也能一键修理'),

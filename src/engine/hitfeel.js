@@ -85,7 +85,7 @@ function feelLand(e, imp) {
   if (k > 0.25) feelRing(e.x, e.y, 1, 40 + 50 * k, '#d8c8a8', 0.2, true);
   cam.kz = clamp((cam.kz || 0) - 5 * k * feelMine(null, e), -8, 8);
 }
-function feelZoom(z, t, hold) { if (z < (cam.zoom || 1)) return; cam.zoom = z; cam.zx = sx(t.x); cam.zy = sy(t.y, t.z + (t.h || 90) * 0.5); cam.zoomT = hold; }
+function feelZoom(z, t, hold) { if (z < (cam.zoom || 1)) return; cam.zoom = z; cam.zx = clamp(sx(t.x), 0, WW); cam.zy = clamp(sy(t.y, t.z + (t.h || 90) * 0.5), 0, WH); cam.zoomT = hold; }
 // 决斗分出胜负：定格 → 慢放推近
 function feelKO(t, dir = 1) {
   if (!t) return; cam.flash = 0.07; cam.flashCol = '#fff'; feelZoom(1.2, t, 0.34); cam.kx = dir * 9;

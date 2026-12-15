@@ -144,6 +144,8 @@ defineAch('coop4', { cat: 'social', tier: 2, name: '四人成行', desc: '4 人�
 defineAch('tower5', { cat: 'fight', tier: 1, name: '守层人', desc: '闯塔打过第 5 层', val: X => X.c.tower || 0, n: 5 });
 defineAch('tower15', { cat: 'fight', tier: 3, name: '登顶者', desc: '闯塔打过第 15 层', val: X => X.c.tower || 0, n: 15, reward: { title: 'title_ach_tower' } });
 defineAch('towerStar', { cat: 'fight', tier: 3, name: '满天星', desc: '闯塔拿到 40 颗星', val: X => X.c.towerStar || 0, n: 40 });
+defineAch('lab1', { cat: 'fight', tier: 1, name: '接上了', desc: '在连招练习里连上一套连招', val: X => X.c.lab || 0 });
+defineAch('lab3', { cat: 'fight', tier: 2, name: '行云流水', desc: '在连招练习里连上 3 套不同的连招', val: X => X.c.lab || 0, n: 3 });
 defineAch('duel1', { cat: 'social', tier: 1, name: '切磋', desc: '和好友决斗一次', val: X => X.c.duel || 0, reward: R(50), online: true });
 defineAch('duelWin10', { cat: 'social', tier: 2, name: '决斗高手', desc: '好友决斗胜利 10 次', val: X => X.c.duelWin || 0, n: 10, reward: R(250), online: true });
 defineAch('duelWin30', { cat: 'social', tier: 3, name: '决斗王', desc: '好友决斗胜利 30 次', val: X => X.c.duelWin || 0, n: 30, reward: R(600, { title: 'title_ach_duel' }), online: true });

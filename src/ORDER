@@ -258,9 +258,13 @@ net/social_guild.js
 net/arena.js
 # 成就（定义 / 规则；单机也能用，社交类成就要登录）
 content/achievements.js
+# 连招练习的连招表（出处在 test/data/pk_combos.json）
+content/combos.js
 game/achieve.js
 # 闯塔：15 层单挑，每层对手打法不同（game/fighter_style.js）；窗口页接在决斗场窗口上，进度和成就依赖上面几个
 game/duel_tower.js
+# 连招练习：对着木桩练，告诉你断在哪一步、早了还是晚了；窗口页登记在 duel_tower.js 的 DUEL_TABS
+game/combo_lab.js
 ui/social/common.js
 ui/social/notice.js
 ui/social/mail.js

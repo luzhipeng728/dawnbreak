@@ -156,14 +156,17 @@ const tower = {
   try { dr0.call(this, c); } finally { this.state = s; this.msgT = mt; this.msgDur = md; }
   tower.drawCard(c);
 }; }
+// 决斗场窗口里多出来的页（闯塔、连招练习）：{ id, name, draw(box) }，夹在「排位赛」和「练习赛」中间
+const DUEL_TABS = [{ id: 'tower', name: '闯塔', draw(box) { tower.box = box; tower.draw(); } }];
 { const w0 = menus.w_duel; menus.w_duel = function (arg) {
   const el = w0.call(this, arg), bd = el && el.querySelector('.duelwin'), tabs = bd && bd.querySelector('.itabs'); if (!tabs) return el;
-  const box = tower.box = h('div', { class: 'col', style: 'gap:.55em' }), panes = [...tabs.parentNode.children].slice([...tabs.parentNode.children].indexOf(tabs) + 1); bd.appendChild(box);
-  const tab = h('div', { class: 'itab' }, '闯塔'), show = on => { box.hidden = !on; tab.classList.toggle('on', on); if (on) { arena.tab = 'tower'; for (const p of panes) p.hidden = true; for (const t of tabs.children) if (t !== tab) t.classList.remove('on'); tower.draw(); } };
-  const want = arena.tab0 === undefined ? (arena.tab0 = 1, !arena.on()) : arena.tabT;   // 没登录时第一次打开就停在这一页
-  const put = () => { if (tab.parentNode !== tabs) tabs.insertBefore(tab, tabs.children[1] || null); };
-  tabs.addEventListener('click', e => { const t = e.target.closest('.itab'); if (!t) return; if (t === tab) { arena.tabT = true; show(true); } else { arena.tabT = false; put(); show(false); } });
-  put(); arena.tabT = !!want; show(arena.tabT); return el;
+  const all = [...tabs.parentNode.children], panes = all.slice(all.indexOf(tabs) + 1);
+  const X = DUEL_TABS.map(T => { const box = h('div', { class: 'col', style: 'gap:.55em' }); bd.appendChild(box); return { T, box, tab: h('div', { class: 'itab' }, T.name) }; });
+  const show = id => { arena.xtab = id; for (const x of X) { const on = x.T.id === id; x.box.hidden = !on; x.tab.classList.toggle('on', on); if (on) x.T.draw(x.box); }
+    if (id) { arena.tab = id; for (const p of panes) p.hidden = true; for (const t of tabs.children) if (!X.some(x => x.tab === t)) t.classList.remove('on'); } };
+  const put = () => { const at = tabs.children[1] || null; if (!X[0].tab.parentNode) for (const x of X) tabs.insertBefore(x.tab, at); };   // 点原来的两页时整排会重画，再插回去
+  tabs.addEventListener('click', e => { const t = e.target.closest('.itab'); if (!t) return; const x = X.find(q => q.tab === t); put(); show(x ? x.T.id : null); });
+  put(); show(arena.xtab === undefined ? (arena.on() ? null : 'tower') : arena.xtab); return el;   // 没登录时第一次打开停在闯塔
 }; }
 addStyle('.twcells{display:grid;grid-template-columns:repeat(5,1fr);gap:.35em}.twc{border:.08em solid rgba(232,194,106,.35);border-radius:.25em;padding:.25em 0;text-align:center;cursor:pointer;background:rgba(0,0,0,.3);display:flex;flex-direction:column;min-height:2.7em}.twc b{font-size:1.1em}.twc i{font-style:normal;font-size:.72em;color:#ffd24a;letter-spacing:.05em}' +
   '.twc.boss{border-color:#ff7a5a}.twc.now{border-color:#ffe08a;box-shadow:0 0 .5em rgba(255,208,90,.45)}.twc.lock{opacity:.4;cursor:default}.twc.sel{background:rgba(232,194,106,.28)}.twcard{border-left:.25em solid;padding:.4em .7em;background:rgba(0,0,0,.28);display:flex;flex-direction:column;gap:.2em}' +

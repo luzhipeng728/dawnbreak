@@ -41,14 +41,14 @@ const jobs = await page.evaluate(async () => {
   K.run = (cls, job, steps, o = {}) => {
     K.setup(cls, job, steps, o.dist, o.vs, o.start); const { A, B } = K, R = steps.map(s => ({ s, start: null, hit: null, hits: 0 })), late = Math.round((o.late || 0) * 0.06), nh = o.noHit || [];
     prep(A, job);
-    let i = 0, ready = 0, freeAt = null, broke = null, seen = 0, lastHit = null, tail = 0, hpm = B.hpMax;
+    let i = 0, ri = 0, ready = 0, freeAt = null, broke = null, seen = 0, lastHit = null, tail = 0, hpm = B.hpMax;
     const free = () => B.st === 'idle' || B.st === 'walk' || B.st === 'run' || B.st === 'getup' || B.st === 'act' || B.st === 'jump';
     for (K.f = 0; K.f < 60 * (o.max || 9); K.f++) {
       const f = K.f, dx = B.x - A.x, S = R[i], prev = R[i - 1];
       K.hold = dx * A.face < -8 || (Math.abs(dx) > (o.keep || 46) && (!A.act || Math.abs(dx) > 70)) ? Math.sign(dx) : 0;   // 对手在身后 / 够不着：按住方向（出招时顺便转身）
       if (S && S.start === null) {
         const pa = prev && prev.act, go = !prev || prev.hit !== null || (nh.includes(prev.s) && prev.start !== null && f - prev.start > 6) || (prev.s === S.s && S.s === 'X' && prev.start !== null && f - prev.start > 4) || prev.s === 'jump' || prev.s === 'run' || prev.s === 'back' || (prev.start !== null && f - prev.start > 24 && A.act !== pa);
-        if (go) ready++; else ready = 0;
+        if (ri !== i) { ri = i; ready = 0; } if (go) ready++; else ready = 0;   // 换到下一步就重新计时（原来不清零，LATE 只拖慢了第一步）
         if (go && ready > late && (f % 4 === 0)) {
           if (S.s === 'X') K.q.push('attack');
           else if (S.s === 'jump') K.q.push('jump');

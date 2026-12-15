@@ -53,12 +53,14 @@ const npcPortrait = (N, cls = 'npcpt') => IMG[N.art] ? h('img', { class: cls, sr
 // 台词前缀：「我：」是玩家说的；「@npcId：」是别的 NPC 说的
 function npcSpeaker(N, line) {
   if (line.startsWith('我：')) return { who: (save.data && save.data.name) || '我', me: true, text: line.slice(2) };
-  const m = line.match(/^@(\w+)：/); if (m && NPCS[m[1]]) return { who: NPCS[m[1]].name, text: line.slice(m[0].length) };
-  return { who: N.name, text: line };
+  const m = line.match(/^@(\w+)：/); if (m && NPCS[m[1]]) return { who: NPCS[m[1]].name, npc: NPCS[m[1]], text: line.slice(m[0].length) };
+  return { who: N.name, npc: N, text: line };
 }
 addStyle(`
 .npcwin{align-items:stretch}
 .npcwin .npctalk{min-width:0}
+.npcwin .npcpt{transition:filter .18s}.npcwin .npcpt.dim{filter:brightness(.5) saturate(.7)}.npcwin .npcpt.in{animation:npcptin .2s ease-out}
+@keyframes npcptin{from{transform:translateX(-.8em);opacity:.2}}
 .npcwin .qline{cursor:pointer;position:relative;min-height:5.2em;white-space:pre-line}
 .npcwin .qline .spk{display:block;font-size:.8em;font-weight:900;color:#ffd24a;margin-bottom:.2em}.npcwin .qline .spk.me{color:#8fd8ff}
 .npcwin .qline .more{position:absolute;right:.6em;bottom:.3em;color:#ffd24a;font-size:.8em;animation:npcmore .8s ease-in-out infinite alternate}
@@ -96,6 +98,10 @@ Object.assign(menus, {
     list.append(h('button', { class: 'btn', onclick: () => { sfx.click(); npcSet(N, 'greet'); this.refresh('npc', N); } }, '闲聊'), h('button', { class: 'btn blue', onclick: () => { sfx.click(); this.close('npc'); } }, '离开'));
     // 中间：台词（打字机效果，点击 / X / 空格 / 回车推进）
     const sp = npcSpeaker(N, U.pages[U.page] || '……');
+    // 立绘跟着说话的人换（「我：」时留着刚才那位、变暗）；别的 NPC 不在这个场景里，立绘可能还没加载
+    const face = sp.npc || (U.face && U.page > 0 ? U.face : N), swap = !!U.face && U.face !== face; U.face = face;
+    const ptCls = 'npcpt' + (sp.me ? ' dim' : swap ? ' in' : ''), pt = npcPortrait(face, ptCls);
+    if (!IMG[face.art] && typeof loadArtKeys === 'function') loadArtKeys([face.art]).then(() => { if (IMG[face.art] && pt.isConnected) pt.replaceWith(npcPortrait(face, ptCls)); });
     const txt = h('span'), more = h('span', { class: 'more' }, '▼');
     const line = h('div', { class: 'npcline qline', onclick: () => npcAdvance() }, h('span', { class: 'spk' + (sp.me ? ' me' : '') }, sp.who), txt, last ? null : more);
     let k = 0; const full = sp.text;
@@ -117,8 +123,8 @@ Object.assign(menus, {
     else if (q && U.mode === 'doing' && q.goals.some(g => g.type === 'job') && typeof jobAvailable === 'function' && jobAvailable(N)) btns.append(h('button', { class: 'btn big', onclick: () => { sfx.click(); this.open('job', N); } }, '去转职'));   // 转职任务：直接从这里打开转职窗口
     else if (U.mode !== 'greet') btns.append(h('button', { class: 'btn', onclick: () => { sfx.click(); npcSet(N, 'greet'); this.refresh('npc', N); } }, '确定'));
     const el = h('div', { class: 'npcwin', 'data-block': '1', 'data-hud': 'hide' },
-      npcPortrait(N),
-      h('div', { class: 'npctalk' }, h('div', { class: 'npcname' }, N.name, N.title ? h('span', { class: 'npctitle' }, N.title) : null), line, showExtra ? extra : null, btns),
+      pt,
+      h('div', { class: 'npctalk' }, h('div', { class: 'npcname' }, face.name, face.title ? h('span', { class: 'npctitle' }, face.title) : null), line, showExtra ? extra : null, btns),
       list);
     el._arg = N; return el;
   },

@@ -186,6 +186,8 @@ content/raids/ozma_raid.js
 content/raids/siroco_raid.js
 # 安徒恩团本节点（docs/RAID_ANTON.md）：精英 / 领主 / 地下城；规则在 game/raid_anton.js，奖励在 content/items/raid_anton.js
 content/raids/anton_raid.js
+# 第八章 · 安徒恩（单人剧情区域）：精灵和场景主题用团本的，要在 raids/anton_raid.js 后面
+content/regions/anton.js
 # 装备深化：深渊派对（深渊地下城、深渊柱与两轮派对、额外掉落、资格 / 每日任务、NPC 功能入口）；要在 ui/worldmap.js 的内容校验之前
 content/abyss.js
 # 小怪 / 地图特色数据（tools/gen_identity.mjs 生成）：改 MON / DUNGEONS，要在所有区域、团本、深渊之后

@@ -75,7 +75,7 @@ const OZMA_RAID_SCRIPTS = {
 if (typeof defineBossMech === 'function') defineBossMech('ozmaLock', { defaults: { floor: 0.5, unlockGbuff: null, unlockKey: null },
   start(m, st) { st.warned = false; },
   update(m, st, p) {
-    const S = typeof raidNet !== 'undefined' ? raidNet.S : null;
+    const C = game.dungeon && game.dungeon.raid, S = C && raidNet.S && raidNet.S.sid === C.sid ? raidNet.S : null;   // 只认这张图所属的会话：从野外的门单独进来时，不受还没清掉的团本会话影响
     const free = !S || S.graph === 'guide' || (p.unlockGbuff && (S.gbuffs || []).some(b => b.id === p.unlockGbuff)) || (p.unlockKey && S.keys && S.keys[p.unlockKey]);
     if (free) { if (st.locked) { st.locked = false; if (typeof msMulSet === 'function') msMulSet(m, 'ozmaLock', null); if (typeof msSay === 'function') msSay(m, '锁链崩断了！', '#ffe070', 15); } return; }
     const fl = p.floor * m.hpMax;

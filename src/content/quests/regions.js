@@ -337,6 +337,29 @@ defineRegionQuests('siroco', { chapter: '第七章 · 支线', scene: 'siroco_to
   ] },
 });
 
+/* ---------------- 第八章 · 安徒恩 ---------------- */
+defineRegionQuests('anton', { chapter: '第八章 · 支线', scene: 'anton_deck', npc: 'jackter',
+  dailies: [
+    { id: 'd_at_patrol', name: '舰队巡逻', lvl: 60, pre: 'q_at07',
+      desc: '安徒恩倒下了，可它背上的塔尔坦人和黑雾还没散。通关黑雾舱、擎天之柱、黑色火山中的任意 2 次。',
+      goals: [{ type: 'clear', dungeon: ['an_hull', 'an_pillar', 'an_volcano'], n: 2, text: '通关黑雾舱 / 擎天之柱 / 黑色火山' }],
+      talk: { offer: ['大家伙睡了，身上的小东西还醒着。', '巡两趟。回来喝口热的。'], doing: ['黑雾舱的灯，记得顺手打亮。'], done: ['今天的航线干净了。辛苦。'] },
+      reward: D(6500, [QI('m_cosmos', 2), QI('m_contra', 3)]) },
+  ],
+  sides: [
+    { id: 's_at_names', name: '名单', lvl: 60, pre: 'q_at03',
+      desc: '杰克特想把船腹里那些船员的名牌找回来。在「船腹 · 黑雾舱」收集 8 枚船员名牌。',
+      goals: [{ type: 'collect', key: 'q_at_tag', item: '船员名牌', icon: 'q_scroll', from: ['atCrew'], dungeon: ['an_hull'], rate: 0.55, n: 8, desc: '边角磨得发亮的金属名牌，背面刻着家乡。' }],
+      talk: { offer: ['名单我写了一半，写不下去了。有几个人，我只记得外号。', '他们身上都有名牌。能带回来几枚，就带回来几枚。'], doing: ['别着急。他们不会怪你的。'], done: ['……原来“土豆”叫这个名字。', '我会一封一封写信，寄到他们家里去。'] },
+      reward: { exp: 0.06, gold: 9000, items: [QI('m_cosmos', 2)] } },
+    { id: 's_at_heartbeat', name: '心跳录音', npc: 'naien', lvl: 60, pre: 'q_at07',
+      desc: '奈恩·希格想知道安徒恩的心脏有没有重新跳动。再进一次「安徒恩的心脏」，打倒它。',
+      goals: [{ type: 'kill', kind: 'atHeart', boss: true, dungeon: 'an_heart', text: '在安徒恩的心脏打倒安徒恩的心脏' }],
+      talk: { offer: ['录音机昨晚自己响了。很轻，两下。', '使徒没那么容易死。去听听看，它在说什么。'], doing: ['如果它还在说“想回家”……回来告诉我。'], done: ['它说什么？', '我：什么也没说。睡得很沉。', '……那就好。这卷带子，我收起来了。'] },
+      reward: { exp: 0.08, gold: 12000, items: [QI('m_cosmos', 3)] } },
+  ],
+});
+
 /* ---------------- 里程碑（赛丽亚，对应成就「百战精英」「超越极限」「破晓之巅」；不能一键完成） ---------------- */
 {
 const M = (id, def) => defineQuest(id, { type: 'side', chapter: '里程碑', npc: 'seria', noQuick: true, ...def });

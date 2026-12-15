@@ -387,7 +387,7 @@ if (parts.includes('abyss')) {
       if (A.region && !abyssPool(A).length) E.push(`${aid}: 区域 ${A.region} 没有深渊专属史诗`);
       for (const k of abyssPool(A)) if (!has('icon/item_' + k)) E.push(`${aid}: 深渊专属 ${k} 没有图标`);
     }
-    if (!(REGIONS[id].abyss || []).length) E.push(`区域 ${id} 没有 abyss 块`);
+    if (!(REGIONS[id].abyss || []).length && REGIONS[id].spec.abyss !== null) E.push(`区域 ${id} 没有 abyss 块`);
     return E;
   }, id);
   for (const e of errs) check(false, e);

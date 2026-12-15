@@ -35,7 +35,7 @@ Object.assign(BG_GRADE, {
 // 素材按键零散加载（路人只需要站立 / 走 / 跑几帧，不必把整套职业精灵拉下来）；和 loadBundles 共用同一个缓存
 function loadArtKeys(keys) {
   return Promise.all(keys.filter(k => ASSET_SRC[k] && !IMG[k]).map(k => bundleLoads[k] || (bundleLoads[k] = new Promise(res => {
-    const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = () => { console.warn('素材加载失败', k); res(); }; im.src = ASSET_SRC[k];
+    const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = () => { delete bundleLoads[k]; console.warn('素材加载失败', k); res(); }; im.src = ASSET_SRC[k];
   }))));
 }
 /* ---- 进入场景 ----
@@ -60,12 +60,12 @@ function exitSpawn(S, ex) {
 }
 function setupScene(S, spawn) {
   const prev = world && world.S;
-  game.scene = 'town'; game.dungeon = null; game.paused = false; game.timers.length = 0; game.slowmo = false; save.daily();
+  game.scene = 'town'; game.dungeon = null; game.paused = false; game.timers.length = 0; game.slowmo = false; msRoomReset(); save.daily();
   ents.length = 0; projs.length = 0; drops.length = 0; fxList.length = 0; numList.length = 0; groundFx.length = 0;
   game.room = { x0: 0, x1: S.width, theme: S.theme, seed: S.id.length * 7 + 3, scene: S.id };
   buildRoomArt(game.room);
   const p = game.player;
-  p.dead = false; p.status = {}; p.invul = 0; p.act = null; p.setState('idle'); p.z = 0; p.vx = p.vy = p.vz = 0; p.cool = {}; p.buffs = {};
+  p.dead = false; p.status = {}; p.act = null; clearCombatCarry(p); p.setState('idle'); p.z = 0; p.vx = p.vy = p.vz = 0; p.cool = {}; p.buffs = {};
   if (p.hp <= 0) p.hp = 1;
   let pos = null;
   if (spawn && spawn.from) { const ex = S.exits.find(e => e.to === spawn.from); if (ex) pos = exitSpawn(S, ex); }
@@ -131,7 +131,8 @@ function worldUpdate(dt) {
   if (world.exitLock <= 0) for (const ex of S.exits) if (exitTouched(ex, p)) { useExit(ex); return; }
   // 地下城门口：走到门前（靠后墙）弹出地下城选择
   let inGate = null;
-  for (const g of S.gates) if (gateVisible(g) && !world.revealing[g.dungeon] && Math.abs(p.x - g.x) < GATE_W * 0.32 && p.y < 26) inGate = g;
+  const want = typeof guide !== 'undefined' && guide.auto && guide.cur && guide.cur.T && guide.cur.T.gate;   // 自动前往某张图：路过别的门不弹窗（弹窗会打断自动前往）
+  for (const g of S.gates) if ((!want || g.dungeon === want) && gateVisible(g) && !world.revealing[g.dungeon] && Math.abs(p.x - g.x) < GATE_W * 0.32 && p.y < 26) inGate = g;
   if (inGate && world.gateLock !== inGate) { world.gateLock = inGate; save.data.loc = { scene: S.id, x: Math.round(inGate.x), y: 34 }; menus.open('dungeon', { dungeon: inGate.dungeon, scene: S.id }); sfx.open(); p.vx = p.vy = 0; }
   else if (!inGate) world.gateLock = null;
   if (game.t % 2 < dt) save.data.loc = { scene: S.id, x: Math.round(p.x), y: Math.round(p.y) };

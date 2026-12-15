@@ -106,7 +106,7 @@ const ozmaBoss = (M, region, i, final = false) => {
     mechs: [{ use: 'groggy', max: final ? 125 : 110, dur: final ? 8 : 6, mul: final ? 1.65 : 1.5 }, { use: 'enrage', t: final ? 360 : 240, atk: 1.7, speed: 1.25 }],
     phases: [
       { at: 1, skills: OZMA_ATTACKS.slice(i % 2, i % 2 + 3).map((s, n) => ({ ...s, col, cd: s.cd && [s.cd[0] + n * .25, s.cd[1] + n * .25] })) },
-      { at: final ? .62 : .56, enter: { say: `${M.boss}释放了${phase2.use === 'safezone' ? '毁灭冲击' : '混沌机制'}！`, col, mechs: [phase2] }, skills: [{ ...OZMA_ATTACKS[(i + 2) % OZMA_ATTACKS.length], col, dmg: 1.2 }, { use: 'mech', mech: phase2, cd: [26, 32], col }] },
+      { at: final ? .62 : .56, enter: { say: `${OZMA_LORD_NAME[M.id] || M.boss}释放了${phase2.use === 'safezone' ? '毁灭冲击' : '混沌机制'}！`, col, mechs: [phase2] }, skills: [{ ...OZMA_ATTACKS[(i + 2) % OZMA_ATTACKS.length], col, dmg: 1.2 }, { use: 'mech', mech: phase2, cd: [26, 32], col }] },
       ...(phase3 ? [phase3] : []),
     ],
     _ozmaGatekeeper: gate.name,
@@ -135,7 +135,7 @@ for (const A of OZMA_AREA_DEFS) {
       name: `奥兹玛 · ${M.name}`, lvl: [OZMA_LEVEL, OZMA_LEVEL], theme: A.theme, layout: 'raid', rooms: 4, branches: 0, rows: 1, cols: 4,
       mobs: OZMA_MOB_LIST, elite: gate, eliteSpec: OZMA_ELITE_OF[A.id], boss: boss, bossAdds: 0, bossLvl: OZMA_LEVEL, bgm: 'dungeon', bossBgm: 'boss', raid: true, hidden: false,
       gate: { scene: 'ozma_field', x: OZMA_GATE[A.id] + i * 145, col: '170,120,255' }, preBoss: { kind: gate, say: `${M.gatekeeper}挡住了通往领主房的路！` },
-      desc: `${M.name}：清理小怪波次，击败门将与${M.boss}。Boss 攻击、阶段和失败机制按奥兹玛攻坚清单执行。`,
+      desc: `${M.name}：清理小怪波次，击败门将与${OZMA_BOSSES[boss].name}。Boss 攻击、阶段和失败机制按奥兹玛攻坚清单执行。`,
       drops: { boss: [['crystal', .04]], mats: [['crystal', .09, 6], ['m_soul', .004, 1]] },
       ozma: { coreMap: M.id, area: A.id, role: i === 0 ? 'area' : i === 1 ? 'major' : i === 2 ? 'liberation' : i === 3 ? 'chaos' : 'side', gatekeeper: gate, boss, waves: M.waves, phases: M.phases, mechanics: M.mechanics, fail: M.fail },
     };
@@ -145,9 +145,9 @@ for (const [i, M] of (OZMA_CORE_MAPS.filter(M => M.id.startsWith('p2_'))).entrie
   const boss = `ozma_boss_${M.id}`;
   OZMA_BOSSES[boss] = ozmaBoss(M, 'elerinon', i + 20, true);
   OZMA_DUNGEONS[`ozma_${M.id}`] = {
-      name: `奥兹玛 · ${M.name}`, lvl: [OZMA_LEVEL, OZMA_LEVEL], theme: 'ozmaElerinon', layout: 'raid', rooms: 5, branches: 0, rows: 1, cols: 5,
+      name: `奥兹玛 · ${M.name}`, lvl: [OZMA_LEVEL, OZMA_LEVEL], theme: 'ozmaElerinon', layout: 'raid', rooms: 4, branches: 0, rows: 1, cols: 4,
     mobs: OZMA_MOB_LIST, elite: 'ozma_gate_terror', eliteSpec: OZMA_ELITE_OF[M.id], boss, bossAdds: 0, bossLvl: OZMA_LEVEL, bgm: 'abyss', bossBgm: 'boss', raid: true, hidden: false,
-    gate: { scene: 'ozma_field', x: 2360 + i * 150, col: '120,160,255' }, preBoss: { kind: 'ozma_gate_terror', say: '王座门将出现了！' },
+    gate: { scene: 'ozma_field', x: 2610 + i * 150, col: '120,160,255' }, preBoss: { kind: 'ozma_gate_terror', say: '王座门将出现了！' },
     desc: `${M.name}：终局地图。队伍共享奥兹玛王座血量，失败会触发狂暴/终焉机制。`,
     drops: { boss: [['crystal', .06]], mats: [['crystal', .12, 8], ['m_soul', .006, 1]] },
     ozma: { coreMap: M.id, area: 'elerinon', role: 'final', gatekeeper: 'ozma_gate_terror', boss, waves: M.waves, phases: M.phases, mechanics: M.mechanics, fail: M.fail },
@@ -162,16 +162,54 @@ const OZMA_SPEC = {
   bosses: OZMA_BOSSES,
   dungeons: OZMA_DUNGEONS,
   scenes: {
-    ozma_town: { name: '圣者之地', area: '奥兹玛攻坚营地', kind: 'town', width: 2800, theme: 'ozmaElerinon', bgm: 'guild', ambient: 'magic', map: [32, -12], npcs: [{ npc: 'ozmaQuarter', x: 1180, y: 54 }], exits: [{ side: 'down', x: 1400, to: 'siroco_town' }, { side: 'right', to: 'ozma_field' }] },
+    ozma_town: { name: '圣者之地', area: '奥兹玛攻坚营地', kind: 'town', width: 2800, theme: 'ozmaElerinon', bgm: 'guild', ambient: 'magic', map: [32, -12], npcs: [{ npc: 'michel', x: 1560, y: 50 }, { npc: 'ozmaQuarter', x: 1180, y: 54 }], exits: [{ side: 'down', x: 1400, to: 'siroco_town' }, { side: 'right', to: 'ozma_field' }] },
     ozma_field: { name: '黑暗一侧', area: '奥兹玛攻坚地图', kind: 'field', width: 3000, theme: 'ozmaRuin', bgm: 'field', ambient: 'wisps', map: [35, -16], exits: [{ side: 'left', to: 'ozma_town' }] },
   },
   npcs: {
+    michel: { name: '米歇尔', title: '圣者 · 封印的守护人', h: 118, services: ['quest'],
+      greet: ['欢迎。请小声一点，这里睡着很多人。'], lines: ['他们叫我圣者。其实我只是活得比较久，久到把朋友都送走了。', '混沌不是从外面来的。它一开始，只是一个人觉得不公平。', '闭着眼睛也能看路。重要的东西，大多不是用眼睛看的。'],
+      look: 'Michael, the first holy crusader saint: a serene handsome young man with long flowing golden hair, gently closed eyes, elegant white and gold priest robes with a long white cape, a golden cross pendant, holding an old leather-bound holy book' },
     ozmaQuarter: { name: '混沌军需官', title: '奥兹玛攻坚商人 · 融合装备', art: 'world/npc_agonzo', h: 112, services: ['shop:ozma_raid', 'repair'],
       greet: ['混沌的怨念，换成称手的融合装备吧。'],
       lines: ['理智归零别慌：第一次会被拉进小游戏，稳住心神就能回来；第二次就真的倒下了。', '混沌等级越高，翻出来的怨念越多——双剑图可以把它推高。'],
       look: 'A grizzled raid quartermaster in dark crimson-violet armor with a tattered cloak, a brass ledger and a lantern, standing beside crates of glowing violet chaos shards' },
   },
-  story: null,
+  // 第九章主线（2026-12-15）。官方依据：https://dnf.qq.com/act/a20220812yz/apostle/detail-aozima.html 、https://dnfcn.huijiwiki.com/wiki/奥兹玛 ——
+  //   奥兹玛曾是佩鲁斯帝国的法师，和挚友卡赞打败狂龙赫斯后被皇帝陷害，恋人丽兹被夺走，和死神交易成为混沌之神；暗黑圣战里被米歇尔等圣职者封印；贝利亚斯 / 提亚马特（泰玛特）/ 阿斯特罗斯是它的三骑士。对话为本作原创。
+  story: { chapter: '第九章 · 混沌之神奥兹玛', prefix: 'q_oz', pre: 'q_at08', npc: 'michel', scene: 'ozma_town', steps: [
+    { t: 'arrive', npc: 'jackter', to: 'michel', name: '开始流血的名字', scene: 'ozma_town', reward: { exp: 0.05, gold: 4000 },
+      desc: '几百年前被封印的名字又开始流血。从魔界的暗黑城往上走，去圣者之地见米歇尔。',
+      talk: { offer: ['圣职者们从暗黑城送来一块石板。你看，它在流血。', '上面只有三个字：奥兹玛。', '我：时空之门里，我见过那场圣战。', '那你比我清楚。从暗黑城往上走，圣者之地。等你的人叫米歇尔。', '……就是传说里的那个米歇尔。别问我他几岁，我也想知道。'], doing: ['圣者之地在暗黑城上方，Lv.60 才能进去。'],
+        done: ['你来了。请小声一点，这里睡着很多人。', '我是米歇尔。圣战结束以后，我一直守在这里，听封印下面的声音。', '昨晚，那个声音喊了一个名字。不是诅咒，是一个人的名字。'] } },
+    { t: 'talk', with: 'michel', npc: 'michel', name: '混沌之前的名字', reward: { exp: 0.04, gold: 4000 },
+      desc: '听米歇尔讲奥兹玛还是人的时候的事。',
+      talk: { offer: ['在讨伐它之前，我想让你先认识它。愿意听吗？'], doing: ['不急。听完再走。'],
+        done: ['很久以前，佩鲁斯帝国有两个朋友。一个用剑，叫卡赞；一个用魔法，叫奥兹玛。', '他们一起打败了狂龙赫斯。整个帝国都在喊他们的名字——皇帝听见了，睡不着觉。', '于是英雄成了叛徒。卡赞被挑断手筋，流放到雪山；奥兹玛的恋人丽兹，被送进了皇宫。', '我：……后来呢？', '后来有人在牢里问奥兹玛：你想要公道，还是想要所有人都和你一样疼？', '它选了后一个。从那天起，世上没有了法师奥兹玛，只有混沌之神。'] } },
+    { t: 'boss', dungeon: 'ozma_ruin_beyond', name: '毁灭的贝利亚斯', reward: { exp: 0.12, gold: 7000 },
+      desc: '奥兹玛的三骑士守着通往王座的路。先去毁灭区域，打倒贝利亚斯。',
+      talk: { offer: ['通往王座的路，由三个骑士看守。毁灭、绝望、恐怖。', '贝利亚斯是毁灭。它不恨谁，它只是觉得，什么都没有的地方最安静。', '在黑暗一侧，地图左边。'], doing: ['门将挡在领主房前面。先过它那一关。'],
+        done: ['你身上有灰的味道。', '圣战那年，我见过贝利亚斯站在一座烧光的村子里。它问我：现在，安静了吧？', '我到今天都没想好怎么回答它。'] } },
+    { t: 'boss', dungeon: 'ozma_despair_lunen', name: '绝望的提亚马特', reward: { exp: 0.12, gold: 7000 },
+      desc: '第二个骑士提亚马特在绝望区域的寂静之森。打倒它。',
+      talk: { offer: ['提亚马特会给你看你最怕的东西。', '不用装作不怕。怕着往前走，就够了。'], doing: ['光和暗轮着来的时候，看清楚自己脚下。'],
+        done: ['它给你看了什么？', '我：……', '不想说也没关系。走到这里的人，都看见过一点什么。'] } },
+    { t: 'boss', dungeon: 'ozma_terror_martyr', name: '挚友卡赞', reward: { exp: 0.14, gold: 8000 },
+      desc: '恐怖区域的尽头站着奥兹玛曾经的挚友——被唤醒的卡赞。让他停下来。',
+      talk: { offer: ['恐怖的骑士阿斯特罗斯解开了另一道封印。封印里的人，是卡赞。', '他早就不记得自己是谁了，可是听见奥兹玛的名字，还是会站起来。', '……朋友就是这样的。', '我：打倒他，能让他想起来吗？', '不能。但能让他休息。'], doing: ['殉道者的礼拜堂在恐怖区域的右边。'],
+        done: ['他倒下的时候，说话了吗？', '我：他说，“赫斯已经死了，我们回家吧。”', '……谢谢你。这句话，我会告诉奥兹玛的。'] } },
+    { t: 'boss', dungeon: 'ozma_p2_armis', name: '恐怖的阿斯特罗斯', reward: { exp: 0.12, gold: 8000 },
+      desc: '最后一个骑士阿斯特罗斯退守在王座前的阿尔米斯。打倒它，王座的门才会打开。',
+      talk: { offer: ['阿斯特罗斯守着最后一道门。', '它最擅长让人互相猜忌。血之诅咒就是它的主意——让你看谁都像怪物。', '记住，你不是一个人走到这里的。'], doing: ['影子会沿着你走过的路追上来，把它引进光圈里。'],
+        done: ['门开了。', '几百年了，我第一次离它这么近。'] } },
+    { t: 'raid', dungeon: 'ozma_p2_throne', name: '混沌之神奥兹玛', reward: { exp: 0.2, gold: 15000, coins: 3 },
+      desc: '混沌王座。打倒混沌之神奥兹玛。',
+      talk: { offer: ['圣战那年我们封印了它，因为杀不掉。', '它的混沌来自所有恨过别人的人。只要还有人在恨，它就不会死。', '我：那这次要怎么做？', '打倒它，然后由我来跟它说话。封印锁得住力气，锁不住委屈。', '去吧。我跟在你后面。'], doing: ['它读条的时候打断它；光圈出现就站进去。'],
+        done: ['它安静了。', '我把卡赞那句话告诉了它。', '它想了很久，问我：丽兹呢？', '我说，她的家族建了一座城，叫艾罗雷诺。城门上刻着一行字：等一个法师回家。', '……它哭了。混沌之神，哭得像个走丢的孩子。'] } },
+    { t: 'handin', to: 'alice', name: '数使徒的人', reward: { exp: 0.1, gold: 10000, items: [{ key: 'raid_ozma_grudge', n: 5 }, { key: 'm_cosmos', n: 5 }] },
+      desc: '奥兹玛在牢里遇到的那个“有人”是谁？米歇尔建议你去问一个最会听故事的人——艾丽丝。',
+      talk: { offer: ['奥兹玛睡着之前，说了最后一件事。', '当年在牢里问它问题的，是个女人。她不是死神，是替死神传话的。', '希洛克、安徒恩、奥兹玛……每一次，都有一个女人的声音。', '你认识一位唱歌的女士吧？去问问她。'],
+        done: ['哎呀，你居然来问我。米歇尔还是这么会给人添麻烦。', '我只唱歌，不说谎。可是有些歌，唱出来会死人的。', '我：那个在数使徒的人，是谁？', '……她叫赫尔德。第二使徒，哭泣之眼。', '很久很久以前，有人告诉她，只要使徒都死光，魔界就能活过来。她信了。', '所以啊，冒险家，你每打倒一个使徒，她就在心里说一声“谢谢”。', '这句话，你就当是一首歌的开头吧。下一段，要等你再强一点，我才敢唱。', '——混沌之神奥兹玛篇 · 完——'] } },
+  ] },
 };
 
 const OZMA_REGION_SPEC = OZMA_SPEC;
@@ -217,3 +255,15 @@ if (typeof bus !== 'undefined' && typeof bus.on === 'function') bus.on('dungeonE
   const meta = d && OZMA_RUNTIME.maps[d.id];
   if (meta && typeof game !== 'undefined') game.ozmaRuntime = { mapId: d.id, ...meta };
 });
+/* 第九章的剧情图就是攻坚战的图，难度按组队定的：一个人为了主线进来时，米歇尔的祝福让受到的伤害少 35%，
+   领主的灭团机制按引导模式算（没解开只掉三成血，不会直接倒下，raid_mech_rt.js 的 rmRaidMode）。
+   组队、攻坚战里，以及这一步主线已经做完之后都没有。进新房间时补上（复活会清掉 BUFF）。 */
+function ozStorySync() {
+  const D = game.dungeon, p = game.player; if (!p || !D || D.raid || !OZMA_RUNTIME.maps[D.def.id]) return;
+  D.storySolo = !(typeof coop !== 'undefined' && coop.active()) && activeQuests().some(q => q.type === 'main' && !questReady(q.id) && q.goals.some(g => g.dungeon === D.def.id));
+  const scr = D.boss && (D.boss.msMechs || []).find(s => s.S && s.S.C && s.S.C.mode); if (scr) scr.S.C.mode = rmRaidMode();   // 领主比 roomEnter 先刷出来（组队中途变单人时会走到这里）：把它的脚本难度改过来
+  if (!D.storySolo) { delete p.buffs.oz_bless; return; }
+  if (!p.buffs.oz_bless) toastMsg('米歇尔的祝福：受到的伤害减少 35%，灭团机制不会一击致命', '#ffe8a8');
+  p.buffs.oz_bless = { t: 9999, taken: -0.35, name: '米歇尔的祝福', col: '#ffe8a8' };
+}
+if (typeof bus !== 'undefined' && typeof bus.on === 'function') { bus.on('roomEnter', ozStorySync); bus.on('questAbandon', ozStorySync); }

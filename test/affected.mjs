@@ -86,6 +86,7 @@ const RULES = [
   [/^src\/ui\/raid_ozma\.js$|^src\/content\/(raids\/ozma_raid|items\/raid_ozma)\.js$|^test\/ozma_ui\.mjs$/, [nodeT('ozma_ui')]],   // 奥兹玛理智 HUD / 内容注册（浏览器冒烟）
   [/^server\/(modules\/admin|admin\/)|^src\/ui\/social\/gm\.js$/, [srvT('admin'), nodeT('admin_console')]],
   [/^src\/game\/(mon_traits|room_rules|mon_skills|mon_skills_ext|region|dungeon)\.js$|^src\/content\/(monsters|regions)\/|^tools\/gen_identity\.mjs$/, [nodeT('mon_traits')]],   // 小怪特性 / 地图规则（docs/MONSTER_TRAITS.md）
+  [/^src\/(game|ui)\/beast\.js$|^src\/content\/monsters\/|^src\/game\/mon_(skills|skills_ext|traits)\.js$|^docs\/data\/monster_traits\.json$/, [nodeT('beast')]],   // 怪物图鉴：说明和打法对得上（docs/BESTIARY.md）
   [/^src\/game\/(mon_traits|room_rules)\.js$|^src\/net\/coop_mech\.js$/, [nodeT('mp_traits')]],
   [/^src\/game\/room_rules_power\.js$|^src\/content\/regions\/power(_bosses)?\.js$/, [nodeT('power_station'), nodeT('map_identity'), T('mp_traits_pw', 'test/mp_traits.mjs', 'boiler,belt')]],   // 能源中心（docs/POWER_STATION.md）
   [/^src\/game\/(mon_skills|mon_skills_ext|region)\.js$|^src\/content\/regions\/siroco/, [T('region_siroco', 'test/region.mjs', 'siroco', 'data,skills,mechs')]],

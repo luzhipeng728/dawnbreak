@@ -52,6 +52,7 @@ function addStatus(t, kind, dur, o = {}) {
   if (t._noStatusT === game.t && !o.force) return;   // 受击前钩子 noStatus：这一帧不附加状态
   if ((kind === 'root' || kind === 'bind') && t.boss && !o.force) kind = 'slow';   // 领主：定身 / 束缚改为减速
   if (STATUS_HARD[kind] && t.team === 'p' && !game.pvp && !o.force && o.src && o.src.team === 'e') { if (t.ccFreeT > game.t) return; t.ccFreeT = game.t + dur + 1.5; }   // 怪的硬控不能一个接一个：解除后 1.5 秒内不再吃（领主机制用 force 的照常）
+  if (kind === 'bind' && t.team === 'p' && !game.pvp && !o.force && o.src && o.src.team === 'e') { if (t.bindFreeT > game.t) return; t.bindFreeT = game.t + dur + 2.5; }   // 束缚同理：一群蜘蛛不能轮流缠到人走不动
   const sa = t.superArmor > 0 || (t.act && t.act.superArmor), hard = !!STATUS_HARD[kind], hold = kind === 'hold';
   if (hold ? t.boss : hard && (t.boss || sa) && !o.force) dur *= 0.3;   // 强制硬直：霸体照样打断，只有领主缩短
   t.status = t.status || {};
@@ -82,7 +83,7 @@ function statusOnHit(t, a, dmg, h) {
   if (S.shock && !h.shockProc && game.t - (t._shockT || -9) >= 0.1) {
     t._shockT = game.t; const src = S.shock.src || a;
     const x = Math.max(1, Math.round(S.shock.hitDmg || (src ? atkOf(src, 'mag') * 0.1 : dmg * 0.1)));
-    t.hp -= x; game.comboDot(t, x); addNumber(x, t.x, t.y, t.z + 10, { player: t.team === 'p' && !t.summon, col: STATUS_COL.shock });
+    t.hp -= x; beast.hurt(t, src, x, { mv: STATUS_NAME.shock }); game.comboDot(t, x); addNumber(x, t.x, t.y, t.z + 10, { player: t.team === 'p' && !t.summon, col: STATUS_COL.shock });
     if (Math.random() < 0.5) fxSpr('spark', t.x + rnd(-8, 8), t.y + 1, t.z + t.h * 0.6, { w: 30, dur: 0.15 });
     if (t.hp <= 0 && !t.dead) { t.hp = 0; killEnt(t, src || t, {}); }
   }
@@ -95,7 +96,7 @@ function updateStatus(t, dt) {
   const S = t.status; if (!S) return;
   for (const k in S) {
     const s = S[k]; s.t -= dt;
-    if (s.dps) { s.tick -= dt; if (s.tick <= 0) { s.tick = 0.5; const dmg = Math.max(1, Math.round(s.dps * 0.5 * (t.dotMul ?? 1))); t.hp -= dmg; game.comboDot(t, dmg); addNumber(dmg, t.x, t.y, t.z, { player: t.team === 'p' && !t.summon, col: STATUS_COL[k] }); if (t.hp <= 0 && !t.dead) { t.hp = 0; killEnt(t, s.src || t, {}); return; } } }
+    if (s.dps) { s.tick -= dt; if (s.tick <= 0) { s.tick = 0.5; const dmg = Math.max(1, Math.round(s.dps * 0.5 * (t.dotMul ?? 1))); t.hp -= dmg; beast.hurt(t, s.src, dmg, { mv: STATUS_NAME[k] }); game.comboDot(t, dmg); addNumber(dmg, t.x, t.y, t.z, { player: t.team === 'p' && !t.summon, col: STATUS_COL[k] }); if (t.hp <= 0 && !t.dead) { t.hp = 0; killEnt(t, s.src || t, {}); return; } } }
     if (STATUS_HARD[k]) {
       const sa = t.superArmor > 0 || (t.act && t.act.superArmor);
       if (t.st !== 'hit' && t.st !== 'air' && t.st !== 'down' && t.st !== 'getup' && t.st !== 'held' && (!sa || k === 'hold')) { if (t.act) { const a = t.act; t.act = null; if (a.onEnd) a.onEnd(t, true); } t.setState('hit'); t.stun = s.t; }

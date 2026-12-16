@@ -103,7 +103,7 @@ defineRegion({
         { at: 1, skills: [
           { use: 'swipe', clip: 'slam', n: 2, reach: 110, width: 34, dmg: 1.15, cd: [1.8, 2.6], w: 1.6 },
           { use: 'dash', id: 'spin', spin: true, len: 300, speed: 460, windup: 0.9, hw: 40, dmg: 1.15, cd: [7, 9], w: 1.6, say: '旋转斩——他转起来了，别贴着站！' },
-          { use: 'plant', id: 'totem', clip: 'sigB', kind: 'crocPillar', n: 1, at: 'target', root: true, fuse: 4.2, hits: 4, onFuse: 'explode', r: 120, dmg: 1.5, max: 2, label: '图腾', col: '#8aa05a', cd: [12, 15], w: 1.3, say: '鳄鱼图腾——被定住了，先打掉它！' },
+          { use: 'plant', id: 'totem', clip: 'sigB', kind: 'crocPillar', n: 1, at: 'target', root: true, fuse: 4.2, hits: 4, onFuse: 'explode', r: 120, dmg: 1.5, max: 2, label: '图腾', col: '#8aa05a', cd: [12, 15], w: 1.3, say: '鳄鱼图腾——走不动了，先打掉它！' },
           { use: 'leap', id: 'slam', clip: 'sigA', crouch: 0.25, up: 0.35, track: 0.55, fall: 0.45, r: 160, hover: 560, jump: true, dmg: 1.7, col: '#8aa05a', cd: [10, 13], w: 1.4, say: '起跳砸地——落地的瞬间跳起来！' }] },
         { at: 0.55, enter: { say: '铁鳞海贼团，全员开炮！', col: '#ffb050', summon: { kind: 'crocPirate', n: 2 } },
           skills: [{ use: 'summon', kind: 'crocPirate', n: 2, max: 4, cd: [16, 20], say: '上来吧，小的们！' }] },
@@ -121,7 +121,7 @@ defineRegion({
             { use: 'blink', to: 'behind', dist: 80, col: '#ff7a3a' },
             { use: 'cone', ang: 70, len: 340, windup: 0.95, dur: 1.1, tick: 0.2, dmg: 0.32, status: 'burn', col: '#ff7a3a' }] },
           { use: 'aoe', id: 'punch', clip: 'slam', shape: 'circle', at: 'self', r: 320, windup: 1.05, dmg: 1.35, jump: true, down: true, col: '#ff7a3a', cd: [11, 14], w: 1.2, say: '烈焰重拳——跳起来！' }] },
-        { at: 0.5, enter: { say: '波迪尔的冲锋更猛了——无敌的时候别硬接！', col: '#ff7a3a' } },
+        { at: 0.5, enter: { say: '波迪尔的冲锋更猛了——会来回撞两趟！', col: '#ff7a3a' }, skills: [{ use: 'dash', clip: 'sigA', len: 480, speed: 780, windup: 0.95, bounces: 2, dmg: 1.2, status: 'burn', knock: 320, col: '#ff7a3a', cd: [8, 11], w: 1.3 }] },
       ] },
     // 弗拉丁：整场雾 + 掩体。被瞄准要躲到掩体后面（和施法者、自己不在一条纵深）。皮埃尔沿纵深冲。炸弹打掉就没事。
     fladin: { name: '范·弗拉丁', lvl: 55, size: [16, 13, 126], speed: 105, art: 'trFladin', scale: 1.2, pref: 190, traits: { sa: 'cast' },

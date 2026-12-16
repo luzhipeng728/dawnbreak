@@ -224,7 +224,7 @@ MS_TRAIT_HOOKS.cmd = { update(m, c, dt) {
   const g = ents.filter(t => mtAlly(m, t) && t.free && mtGap(m, t) < (c.r || 320) && t.def_.msAll && t.def_.msAll.some(A => A.ms === 'explode')).sort((a, b) => a.hp / a.hpMax - b.hp / b.hpMax)[0]; if (!g) return;
   mtText(m, '你，上！', '#ffe070', 15); fxAura(g, '#ffe070', 1); warnMark(g, '#ffe070'); (g.msQueue ??= []).unshift(g.def_.msAll.find(A => A.ms === 'explode')); mtStat('cmd'); } };
 // 怕某种属性：{ elem: 'fire', mult: 2 }（打中多掉血 + 打断）
-MS_TRAIT_HOOKS.weakTo = { damaged(m, c, a, dmg, crit, h) { const el = h.elem || (a && a.act && a.act.elem); if (el !== c.elem || !msAuth(m)) return; m.hp = Math.max(0, m.hp - Math.round(dmg * ((c.mult || 2) - 1))); if (!(m.mtWkT > game.t)) { m.mtWkT = game.t + 1; mtText(m, '弱点！', '#ffd23a', 14); } } };
+MS_TRAIT_HOOKS.weakTo = { damaged(m, c, a, dmg, crit, h) { const el = h.elem || (a && a.act && a.act.elem) || (a && a.atkElem); if (el !== c.elem || !msAuth(m)) return; m.hp = Math.max(0, m.hp - Math.round(dmg * ((c.mult || 2) - 1))); if (!(m.mtWkT > game.t)) { m.mtWkT = game.t + 1; mtText(m, '弱点！', '#ffd23a', 14); } } };
 // 受击喷一摊：{ zone, r, linger, chance, cd }
 MS_TRAIT_HOOKS.hitPool = { damaged(m, c) { if (!msAuth(m) || m.mtHpT > game.t || Math.random() > (c.chance ?? 0.35)) return; m.mtHpT = game.t + (c.cd ?? 4); const L = [[Math.round(m.x), Math.round(m.y)]], p = mtPoolP(c); msPoolDrop(m, p, L, true); mtNet(m, 'mtPool', { p, l: L }); } };
 const mtPoolP = c => ({ zone: c.zone || 'poison', r: c.r || 50, linger: c.linger || 3, tick: 0.5, frac: c.frac ?? 0.01, boom: 1.2, dmg: 0, ...(c.col ? { col: c.col } : {}) });

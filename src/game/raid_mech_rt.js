@@ -62,7 +62,7 @@ function rmHurt(m, t, frac, down) {
   if (!t || t.dead || t.ghost || frac <= 0) return;
   if (down) { t.invul = 0; msTrueHit(m, t, frac); return; }
   if (t.invul > 0) return;
-  const d = Math.max(1, Math.round(t.hpMax * frac)); t.hp -= d; addNumber(d, t.x, t.y, t.z, { player: t.team === 'p' });
+  const d = Math.max(1, Math.round(t.hpMax * frac)); t.hp -= d; beast.hurt(t, m, d, { mv: '大招' }); addNumber(d, t.x, t.y, t.z, { player: t.team === 'p' });
   if (t.team === 'p' && !t.summon) game.onPlayerHurt(t, d, m);
   if (t.hp <= 0) { t.hp = 0; killEnt(t, m, {}); }
 }

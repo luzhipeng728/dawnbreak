@@ -294,7 +294,7 @@ function applyHit(a, t, h, opt = {}) {
   dmg = Math.max(1, Math.round(dmg));
   if (pvp && PVP.hitCap) dmg = Math.min(dmg, Math.max(1, Math.round(t.hpMax * PVP.hitCap)));   // 决斗：单下封顶，大技能不能一击跨过两段保护
   if (opt.duelHit) opt.duelHit.dmg = dmg;
-  t.hp -= dmg; t.lastDmg = dmg; t.lastHitBy = a;
+  t.hp -= dmg; t.lastDmg = dmg; t.lastHitBy = a; beast.hurt(t, a, dmg, { use: h.msUse, shot: !!opt.srcProj });
   if (bh && bh.minHp !== undefined && t.hp < bh.minHp) t.hp = bh.minHp;
   const c = t.cmb; c.hits++; c.dmg += dmg;
   if (t.st === 'air' || t.z > 2) c.airDmg += dmg;

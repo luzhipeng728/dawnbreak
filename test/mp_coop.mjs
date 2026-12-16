@@ -67,13 +67,14 @@ try {
     if (!shotMid && Date.now() - t0 > 6000) { shotMid = true; await Promise.all(pages.map((P, i) => P.screenshot({ path: `${out}/03-fight-${names[i]}.png` }))); }
   }
   ok(done.every(d => d && d.rank), `全队通关、各自结算（${Math.round((Date.now() - t0) / 1000)} 秒）`, done);
-  const st = await Promise.all(pages.map(P => P.evaluate(() => ({ stats: coop.stats, kills: game.dungeon && game.dungeon.kills, hurt: game.dungeon && game.dungeon.hurt, exp: game.exp, lvl: game.lvl, items: inv.items.length, gold: game.gold, result: menus.isOpen('result'), state: coop.state }))));
+  const st = await Promise.all(pages.map(P => P.evaluate(() => ({ stats: coop.stats, kills: game.dungeon && game.dungeon.kills, beast: Object.values(beast.data().k).reduce((s, n) => s + n, 0), hurt: game.dungeon && game.dungeon.hurt, exp: game.exp, lvl: game.lvl, items: inv.items.length, gold: game.gold, result: menus.isOpen('result'), state: coop.state }))));
   console.log(JSON.stringify(st));
   ok(st[0].stats.remoteHits > 0, `主机收到队员的命中 ${st[0].stats.remoteHits} 次`);
   const drop = st[0].stats.hitDrop || {};
   ok(!drop.none && !drop.gone && !drop.nomate, '队员的命中没有因为主机找不到怪而丢掉（只有打在刚死的怪上的会作废）', drop);
   ok(st.slice(1).every(s => s.stats.sentHits > 0 && s.stats.kills > 0 && s.stats.monActs > 0), '队员：自己打中傀儡、收到击杀事件、看到怪物出招', st.slice(1).map(s => s.stats));
   ok(st.every(s => s.kills === st[0].kills), `击杀数一致（${st[0].kills}）`, st.map(s => s.kills));
+  ok(st.every(s => s.beast > 0 && s.beast === st[0].beast), `怪物图鉴：每个人都记了 ${st[0].beast} 只，不多不少`, st.map(s => s.beast));
   ok(st.every((s, i) => s.exp !== exp0[i].exp || s.lvl > exp0[i].lvl), '每个人都拿到了经验');
   console.log('  各自被击次数（谁挨打谁结算）：' + st.map(s => s.hurt).join(' / '));
   ok(st.every(s => s.stats.mateActs > 0), '看到队友出招（影子重放）', st.map(s => s.stats.mateActs));

@@ -33,6 +33,7 @@ g4() { for t in sword gunner mage enchantress summoner awkcancel; do run 4 $t no
   run 4 region node test/region.mjs siroco data,skills,mechs,scenes,quest,abyss   # 区域流水线的快速部分（怪物逐个 / 机器人通关在 all.sh）
   run 4 power node test/power_station.mjs; run 4 mapid node test/map_identity.mjs   # 能源中心的规则 / 领主；新区域不照抄
   run 4 montraits node test/mon_traits.mjs data   # 小怪特色 / 地图规则的数据检查（逐个触发在 all.sh）
+  run 4 beast node test/beast.mjs   # 怪物图鉴（docs/BESTIARY.md）：说明齐全、计数 / 奖励 / 卡片 / 倒下说明、说明和打法对得上
   run 4 raidmech node test/raid_mech_lab.mjs   # 团本领主机制运行时（docs/RAID_SIROCO.md §10）：每个谜题真的刷物件 / 标记、能解开、灭团掉血
   run 4 raidbosses node test/raid_bosses.mjs   # 希洛克团本每个领主的官方机制（docs/RAID_SIROCO.md §11）：出场无敌、虚弱池逐个解开、不操作灭团、机制招按解法没事
   run 4 bossprims node test/boss_prims.mjs   # 领主差异化原语（docs/BOSS_SPEC.md）：挨打 / 生路、解开 / 失败、特性、defineBossKit、领主房

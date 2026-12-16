@@ -97,7 +97,7 @@ if (parts.includes('skills')) {
   a = await move(false); b = await move(true);
   check(a.d > 0 && b.d === 0, `mark move：站着不动掉血 ${a.d}、一直移动没事 ${b.d}`, { a, b });
   await page.evaluate(() => { T.clear(); const m = T.spawn('msLab', 700); T.put(300); spawnMonster('msCover', 500, 100, { lvl: 40 }); monForceSkill(m, { use: 'mark', mode: 'cover', delay: 1.5, frac: 0.2 }); }); await simWait(0.8); await shot('skill-mark-cover');
-  // plant：打掉的没事；到点的爆炸 / 孵化；root 定住目标，打掉物件就解开
+  // plant：打掉的没事；到点的爆炸 / 孵化；root 绊住目标（走不了、能出手），打掉物件就解开
   const pl = await page.evaluate(async speed => {
     T.clear(); const m = T.spawn('msLab', 700); T.put(300); const s0 = { ...MS_STATS.mech };
     monForceSkill(m, { use: 'plant', n: 2, at: 'spots', fuse: 1.2, r: 90, onFuse: 'explode' }); SIM(0.9);
@@ -106,11 +106,11 @@ if (parts.includes('skills')) {
     monForceSkill(m, { use: 'plant', n: 1, at: 'self', fuse: 0.6, onFuse: 'hatch:msCrystal' }); SIM(1.8);
     const hatched = ents.filter(e => e.kind === 'msCrystal' && !e.dead).length;
     monForceSkill(m, { use: 'plant', n: 1, at: 'target', root: true, fuse: 3, hits: 3 }); SIM(0.9);
-    const rooted = hasStatus(game.player, 'root'), o = ents.find(e => e.kind === 'msPlant' && !e.dead); let hits = 0; while (o && !o.dead && hits < 10) { T.hit(o, { dmg: 99999 }); hits++; }
+    const rooted = hasStatus(game.player, 'bind') && !hasStatus(game.player, 'root'), o = ents.find(e => e.kind === 'msPlant' && !e.dead); let hits = 0; while (o && !o.dead && hits < 10) { T.hit(o, { dmg: 99999 }); hits++; }
     SIM(0.3);
-    return { spawned: objs.length, broken: (MS_STATS.mech.plantBroken || 0) - (s0.plantBroken || 0), fused: (MS_STATS.mech.plantFuse || 0) - (s0.plantFuse || 0), hatched, rooted, hits, unrooted: !hasStatus(game.player, 'root') };
+    return { spawned: objs.length, broken: (MS_STATS.mech.plantBroken || 0) - (s0.plantBroken || 0), fused: (MS_STATS.mech.plantFuse || 0) - (s0.plantFuse || 0), hatched, rooted, hits, unrooted: !hasStatus(game.player, 'bind') };
   }, speed);
-  check(pl.spawned === 2 && pl.broken >= 1 && pl.fused >= 2 && pl.hatched === 1 && pl.rooted && pl.hits === 3 && pl.unrooted, `plant：刷 ${pl.spawned} 个、打掉 ${pl.broken}、到点 ${pl.fused}、孵化 ${pl.hatched}、定身 ${pl.rooted} → 打 ${pl.hits} 下解开 ${pl.unrooted}`, pl);
+  check(pl.spawned === 2 && pl.broken >= 1 && pl.fused >= 2 && pl.hatched === 1 && pl.rooted && pl.hits === 3 && pl.unrooted, `plant：刷 ${pl.spawned} 个、打掉 ${pl.broken}、到点 ${pl.fused}、孵化 ${pl.hatched}、绊住 ${pl.rooted} → 打 ${pl.hits} 下解开 ${pl.unrooted}`, pl);
   await page.evaluate(() => { T.clear(); const m = T.spawn('msLab', 700); T.put(300); monForceSkill(m, { use: 'plant', n: 3, at: 'spots', fuse: 6, kind: 'skasaEgg', onFuse: 'hatch:babySkasa', label: '孵化' }); }); await simWait(2.0); await shot('skill-plant');
   // pool：站在毒区里中毒、外面没事；油被火点着连环爆
   const pool = await page.evaluate(async speed => {

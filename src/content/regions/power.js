@@ -49,7 +49,7 @@ defineRegion({
       skills: [{ use: 'retreatShot', dist: 110, dmg: 0.75, cd: [4, 5.5], w: 1.6 }, { use: 'shot', mode: 'arc', n: 1, r: 58, dmg: 0.8, elem: 'fire', cd: [4.5, 6], w: 1.4, then: { use: 'pool', zone: 'fire', at: 'target', r: 50, windup: 0.5, linger: 3, frac: 0.01 } }] },
     pwGranet: { name: '自爆格莱尼', tier: 'normal', arch: 'aggressive', size: [17, 13, 58], weight: 1.4, speed: 112, elem: 'fire', art: 'pwGranet', noGrab: false,
       traits: { lowHp: { at: 0.35, speed: 1.5, say: '壳里亮起来了！' } },
-      skills: [{ use: 'dash', spin: true, len: 300, speed: 620, windup: 0.75, dmg: 0.55, cd: [4.5, 6.5], w: 1.6 }, { use: 'swipe', reach: 60, dmg: 0.9, cd: [1.8, 2.8], w: 1.2 }, { use: 'explode', hp: 0.35, r: 110, windup: 1.25, dmg: 1.8, cd: [0.5, 1], w: 9 }] },
+      skills: [{ use: 'dash', spin: true, len: 300, speed: 620, windup: 0.75, dmg: 0.55, cd: [4.5, 6.5], w: 1.6 }, { use: 'swipe', reach: 60, dmg: 0.9, cd: [1.8, 2.8], w: 1.2 }, { use: 'explode', hp: [0, 0.35], r: 110, windup: 1.25, dmg: 1.8, cd: [0.5, 1], w: 9 }] },
     pwPit: { name: '燃烧的皮兹', tier: 'elite', arch: 'aggressive', size: [16, 13, 118], weight: 2, elem: 'fire', art: 'pwPit', traits: { pwCollapse: { r: 230, boom: 120, dur: 1.7, dmg: 2 } },
       skills: [{ use: 'swipe', n: 2, reach: 84, dmg: 1.05, cd: [1.8, 2.8], w: 2 }, { use: 'shot', mode: 'homing', n: 3, spread: 70, speed: 190, turn: 1.6, r: 22, dmg: 1.0, elem: 'fire', status: 'burn', cd: [6, 8], w: 1.6, say: '三颗火球——慢，但会跟人！', col: '#ff9a3a' }] },
 
@@ -110,7 +110,7 @@ defineRegion({
       phases: [
         { at: 1, skills: [{ use: 'swipe', clip: 'bite', reach: 110, width: 30, windup: 0.6, dmg: 1.25, cd: [2, 3], w: 2 },
           { use: 'hold', id: 'drink', clip: 'sip', sig: '喝钢水', dur: 2.8, phase: 99, cd: [999, 999] },
-          { use: 'shot', id: 'fan', clip: 'sigA', mode: 'arc', n: 3, spread: 170, r: 70, windup: 0.9, dmg: 1.0, elem: 'fire', cd: [6, 8], w: 1.5, say: '全部给我熔掉！', col: '#ff9a3a' },
+          { use: 'shot', id: 'fan', clip: 'sigA', mode: 'arc', n: 3, spread: 170, r: 70, at: 0.9, dmg: 1.0, elem: 'fire', cd: [6, 8], w: 1.5, say: '全部给我熔掉！', col: '#ff9a3a' },
           { use: 'leap', clip: 'sigB', track: 0.9, fall: 0.55, r: 118, dmg: 1.5, cd: [10, 13], w: 1.2, say: '碾碎你们！' }] },
         { at: 0.6, skills: [{ use: 'cone', clip: 'sigA', ang: 64, len: 330, windup: 1.0, dur: 1.8, sweep: 34, dmg: 0.34, elem: 'fire', status: 'burn', cd: [10, 13], w: 1.4, say: '烧焦吧！——绕到背后', col: '#ff7a2a' }] },
       ] },
@@ -119,7 +119,7 @@ defineRegion({
       phases: [
         { at: 1, skills: [{ use: 'swipe', n: 2, reach: 108, width: 26, dmg: 1.1, status: 'shock', sdur: 1, cd: [1.8, 2.8], w: 2 },
           { use: 'hold', id: 'feast', clip: 'sigA', sig: '电能吸收', dur: 2.6, phase: 99, cd: [999, 999] }, { use: 'hold', id: 'storm', clip: 'cast', dur: 7, phase: 99, cd: [999, 999] },
-          { use: 'seq', id: 'arrow', cd: [7, 10], w: 1.6, say: '站住。', col: '#9ad0ff', steps: [{ use: 'blink', to: 'away', dist: 120, col: '#9ad0ff' }, { use: 'aoe', clip: 'sigB', shape: 'line', at: 'self', len: 620, hw: 24, windup: 0.85, dmg: 1.25, elem: 'light', status: 'shock', down: false }] },
+          { use: 'seq', id: 'arrow', cd: [7, 10], w: 1.6, say: '站住。', col: '#9ad0ff', steps: [{ use: 'blink', to: 'away', dist: 120, col: '#9ad0ff' }, { use: 'aoe', clip: 'sigB', shape: 'line', at: 'self', maxLen: 620, hw: 24, windup: 0.85, dmg: 1.25, elem: 'light', status: 'shock', down: false }] },
           { use: 'aoe', shape: 'ring', at: 'self', r: 170, r0: 70, windup: 0.95, dmg: 1.1, status: 'shock', cd: [8, 11], w: 1.1 }] },
         { at: 0.55, enter: { say: '灯暗了一下。他把整层楼的电都要走了。', col: '#9ad0ff' }, skills: [{ use: 'lanes', kind: 'bolt', lanes: 4, hit: 2, windup: 1.1, dmg: 1.1, col: '#9ad0ff', cd: [11, 14], w: 1.3, say: '四条线，两条有电' }] },
       ] },

@@ -25,6 +25,7 @@ const msFoes = e => ents.filter(t => (t.team !== e.team || rival(e, t)) && t.tea
 // 命中参数：伤害倍率 / 硬直 / 击退 / 浮空 / 倒地 / 属性 / 异常状态
 function msHit(p, o = {}) {
   const h = { dmg: (p.dmg ?? 1) * (p.punish ? msPunishK() : 1), stun: p.stun ?? 0.4, knock: p.knock ?? 120, hs: 0.07, snd: p.snd || 'blunt', shake: p.shake ?? 2, ...o };
+  if (p.use) h.msUse = p.use;   // 哪一招（倒下说明用）
   if (p.elem) h.elem = p.elem;
   if (p.down) h.down = true;
   if (p.launch) h.launch = p.launch;
@@ -49,9 +50,9 @@ const msShown = e => !e.remove && ents.includes(e);   // 藏起来（主机 msHi
 const msNetEv = (m, st, ev, d) => { if (msNet && m && m.nid && !m.puppet) msNet(m, st, ev, d); };
 const msSelf = () => game.realPlayer || game.player;   // 本机玩家（组队主机跑怪物 AI 时 game.player 临时换成了 AI 的目标，见 net/coop.js hostMonster）
 // 真实伤害（按最大 HP 的比例）：安全区机制没站对位置时用
-function msTrueHit(m, t, frac) {
+function msTrueHit(m, t, frac, mv) {
   if (t.dead || t.invul > 0 || t.ghost) return;   // 队友的影子：由队友自己的客户端结算
-  const d = Math.max(1, Math.round(t.hpMax * frac)); t.hp -= d; addNumber(d, t.x, t.y, t.z, { player: t.team === 'p' }); cam.shake = Math.max(cam.shake, 7);
+  const d = Math.max(1, Math.round(t.hpMax * frac)); t.hp -= d; beast.hurt(t, m, d, { mv: mv || '大招' }); addNumber(d, t.x, t.y, t.z, { player: t.team === 'p' }); cam.shake = Math.max(cam.shake, 7);
   if (t.team === 'p' && !t.summon) game.onPlayerHurt(t, d, m);
   if (t.hp <= 0) { t.hp = 0; killEnt(t, m, {}); return; }
   sfx.hit('crit', false); t.flash = 0.1; t.hitstop = Math.max(t.hitstop, 0.09);
@@ -244,11 +245,12 @@ defineMonSkill('explode', { clip: 'roar', sa: true, desc: '自爆 / 死亡爆炸
   act: p => ({ dur: p.windup + 0.15, events: [evAt(0.05, e => msExplodeAt(e, e.x, e.y, p, e))] }) });
 function msExplodeAt(e, x, y, p, follow) {
   const col = msCol({ ...p, col: p.col || '#ff7a3a' });
-  telegraph({ x, y, r: p.r, dur: p.windup, col, follow: follow || null, fire: g => {
+  const G0 = telegraph({ x, y, r: p.r, dur: p.windup, col, follow: follow || null, fire: g => {
     meteorImpact(g, 0.6); msArea(e, g.x, g.y, p.r, p);
     if (p.linger && p.zone) msPoolAt(e, g.x, g.y, { ...MON_SKILLS.pool.defaults, ...p });   // 炸完留一滩
     if (p.suicide && follow && !follow.dead) { follow.hp = 0; killEnt(follow, game.player || follow, {}); }
   } });
+  if (follow) msTicker(() => { const i = groundFx.indexOf(G0); if (i < 0) return true; if (!follow.dead && !follow.remove) return false; if (follow.puppet && G0.dur - G0.t < 0.35) return true; groundFx.splice(i, 1); return true; });   // 抢在爆炸前打倒它：圈跟着没了（死后才炸的那种 follow 是空的，照炸；组队队员这边，它自爆的死讯会比圈早到一点，最后 0.35 秒不撤）
 }
 // 连招：steps 里的技能依次放出（领主的“剧本招式”），例如 瞬移到背后 → 连斩 → 冲击波
 defineMonSkill('seq', { clip: 'cast', desc: '连招（多个技能依次放出）', defaults: { steps: [] }, range: [0, 700], dy: 700, cd: [10, 14],
@@ -398,7 +400,7 @@ function msOnDamaged(m, a, dmg, crit, h) {
   if (m.msRegen) m.msRegen.last = game.t;
   if (m.msShieldHp > 0) { const take = Math.min(m.msShieldHp, dmg); m.msShieldHp -= take; m.hp += take; }
   if (m.msGuard && !m.msGuard.fired && m.act && m.act.msGuard) { m.msGuard.fired = true; m.msCounterNow = true; }
-  if (T.reflect && a && a.team === 'p' && h && h.box && !a.dead) { const r = Math.round(dmg * T.reflect); if (r > 0 && a.hp > r) { a.hp -= r; addNumber(r, a.x, a.y, a.z, { player: true }); } }
+  if (T.reflect && a && a.team === 'p' && h && h.box && !a.dead) { const r = Math.round(dmg * T.reflect); if (r > 0 && a.hp > r) { a.hp -= r; beast.hurt(a, m, r, { mv: '反弹' }); addNumber(r, a.x, a.y, a.z, { player: true }); } }
   msTraitCall(m, 'damaged', a, dmg, crit, h || {});
   if (m.champ && !m.champ.done) champHit(m, a);   // 强化怪（game/mon_champ.js）
   if (m.rrShell) rrShellHit(m);   // 地图规则「护壳」（game/room_rules.js）
@@ -421,7 +423,7 @@ function msTick(m, dt) {
   if (m.msRegen) msRegenTick(m, dt);
   if (m.msCdMul) m.aiCd -= dt * (1 / m.msCdMul - 1);
   if (m.champ && !m.champ.done && champTick(m, dt)) return true;
-  if (m.msCounterNow) { m.msCounterNow = false; const C = m.msGuard && m.msGuard.counter; m.msGuard = null; if (C) { msStart(m, C); return true; } }
+  if (m.msCounterNow) { m.msCounterNow = false; const C = m.msGuard && m.msGuard.counter; m.msGuard = null; if (C && !hasStatus(m, 'stun')) { msStart(m, C); return true; } }   // 同一下破了盾：眩晕优先，不反击
   if (m.msQueue && m.msQueue.length && !m.busy && !(m.stun > 0)) { msStart(m, m.msQueue.shift()); return true; }
   if ((m.mtBag || m.mtFleeT > game.t) && mtRunaway(m, dt)) return true;   // 偷了东西 / 被吓到：只顾着跑（game/mon_traits.js）
   if (m.msIdle && !m.busy) { m.aiCd = Math.max(m.aiCd, 0.3); if (m.msIdle === 'still' && m.free) { m.vx = m.vy = 0; m.setState('idle'); return true; } }   // gauntlet 观战 / 机制接管：不出招
@@ -968,12 +970,13 @@ defineBossMech('gauntlet', { defaults: { waves: [], boss: 'watch', elite: true, 
 defineBossMech('arena', { defaults: { kind: 'fog', dur: 0, r: 260, vx: -70, cols: 6, hot: 0.5, every: 6, warn: 1.2, frac: 0.05, tick: 0.5, n: 3, cover: 'msCover', slide: 0.92, say: '', col: '#ff7a3a' },
   start(m, st, p) {
     if (p.kind === 'tiles') { st.mask = msTileMask(p); st.warnT = p.warn; st.next = p.every; }
-    if (p.kind === 'cover') { const W = msRoomW(); st.objs = []; for (let i = 0; i < p.n; i++) { const o = spawnMonster(p.cover, W * (0.2 + 0.6 * i / Math.max(1, p.n - 1)), i % 2 ? DEPTH * 0.3 : DEPTH * 0.7, { lvl: m.lvl, ...skyMul() }); st.objs.push(o); } }
+    if (p.kind === 'cover') { const W = msRoomW(); st.objs = []; st.cvT = []; st.cvAt = i => spawnMonster(p.cover, W * (0.2 + 0.6 * i / Math.max(1, p.n - 1)), i % 2 ? DEPTH * 0.3 : DEPTH * 0.7, { lvl: m.lvl, ...skyMul() }); for (let i = 0; i < p.n; i++) st.objs.push(st.cvAt(i)); }
     msArenaLook(m, st, p);
   },
   update(m, st, p, dt) {
     if (p.dur && st.t >= p.dur) { st.done = true; return; }
     if (p.kind === 'tiles') { st.next -= dt; if (st.next <= 0) { st.next = p.every; st.mask = msTileMask(p); st.warnT = p.warn; msNetEv(m, st, 'tl', { m: st.mask }); } }
+    if (p.kind === 'cover') st.objs.forEach((o, i) => { if (!o.dead && !o.remove) return; st.cvT[i] = (st.cvT[i] ?? 9) - dt; if (st.cvT[i] <= 0) { st.cvT[i] = undefined; st.objs[i] = st.cvAt(i); } });   // 打碎的掩体 9 秒后补一块，不然后面的狙击没处躲
     msArenaSelf(m, st, p, dt);
   },
   end(m, st) { msGroundOff(st.g); if (st.objs) for (const o of st.objs) if (!o.dead) { o.remove = true; } },

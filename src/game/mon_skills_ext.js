@@ -236,28 +236,30 @@ defineMonSkill('mark', { clip: 'cast', sa: true, desc: '头顶标记延迟结算
     for (const t of tg) { msMarkRun(e, p, t); msNetEv(e, null, 'hook', { h: 'msMark', mi: msActIdx(e), tgE: t }); }
   })] }) });
 function msMarkRun(e, p, tg) {
-  if (!tg) return; const col = msCol(p), K = msPunishK();
-  const txt = { burst: '标记：离队友远一点！', share: '标记：和队友站在一起分摊！', move: '标记：不要停下！', cover: '被瞄准了：躲到掩体后面！' }[p.mode];
+  if (!tg) return; const col = msCol(p), K = msPunishK(), one = p.mode === 'burst';
+  // 单人爆炸的圈最后一段停住、变白，留够反应和跑出去的时间（圈越大停得越早）；倒数太短的补长一点
+  const lock = one ? 0.25 + p.r / 200 : 0, wait = one ? Math.max(p.delay, lock + 0.35) : p.delay;
+  const txt = { burst: msPlayers().length > 1 ? '标记：离队友远一点，圈停住就跑开！' : '标记：圈停住就跑开！', share: '标记：和队友站在一起分摊！', move: '标记：不要停下！', cover: '被瞄准了：躲到掩体后面！' }[p.mode];
   if (tg === msSelf()) toastMsg(p.say || txt, col);
   if (p.mode === 'move') tg.msMarkMove = game.t + p.delay + p.dur; else if (p.mode === 'cover') tg.msMarkCover = { until: game.t + p.delay, e };   // 给机器人看（game/bot.js → msBotThreat）
-  addFx({ x: tg.x, y: tg.y + 3, z: 0, dur: p.delay + (p.mode === 'move' ? p.dur : 0), update() { this.x = tg.x; this.y = tg.y + 3; },
-    draw(c) { const X = sx(tg.x), Y = sy(tg.y, tg.z + tg.h + 34), left = p.delay - this.t;
+  addFx({ x: tg.x, y: tg.y + 3, z: 0, dur: wait + (p.mode === 'move' ? p.dur : 0), update() { this.x = tg.x; this.y = tg.y + 3; },
+    draw(c) { const X = sx(tg.x), Y = sy(tg.y, tg.z + tg.h + 34), left = wait - this.t;
       c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6 + 0.3 * Math.sin(game.t * 12); c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(X, Y, 15, 0, TAU); c.stroke(); c.restore();
       uiTextWorld(c, left > 0 ? left.toFixed(1) : p.mode === 'move' ? '动！' : '!', X, Y + 10, col); } });
   if (p.mode === 'burst' || p.mode === 'share') {
-    const g = telegraph({ x: tg.x, y: tg.y, r: p.r, dur: p.delay, col, track: true, fire: g => {
+    const g = telegraph({ x: tg.x, y: tg.y, r: p.r, dur: wait, col, track: true, fire: g => {
       if (e.dead) return; fxShock(g.x, g.y, p.r * 1.1, col); sfx.boom(0.8); cam.shake = Math.max(cam.shake, 6);
       const share = p.mode === 'share' ? Math.max(1, msPlayers().filter(t => inGround(t, g.x, g.y, p.r)).length) : 1;
       if (share > 1) fxText(`分摊 ×${share}`, g.x, g.y, 90, { col, size: 16 });
-      for (const t of msMine(e)) { if (t.invul > 0 || !inGround(t, g.x, g.y, p.r) || (p.jump && t.z >= 12)) continue; if (p.frac) msTrueHit(e, t, p.frac * K / share); else applyHit(e, t, { ...msHit({ ...p, dmg: p.dmg * K / share }), box: null }, { proj: true, src: { x: g.x, y: g.y, z: 0, face: e.face } }); }
+      for (const t of msMine(e)) { if (t.invul > 0 || !inGround(t, g.x, g.y, p.r) || (p.jump && t.z >= 12)) continue; if (p.frac) msTrueHit(e, t, p.frac * K / share, '标记'); else applyHit(e, t, { ...msHit({ ...p, dmg: p.dmg * K / share }), box: null }, { proj: true, src: { x: g.x, y: g.y, z: 0, face: e.face } }); }
     } });
-    msTicker(() => { if (!groundFx.includes(g) || tg.dead) return true; g.x = tg.x; g.y = tg.y; return false; });
+    msTicker(() => { if (!groundFx.includes(g) || tg.dead) return true; if (g.t >= g.dur - lock) { if (g.track) { g.track = false; g.col = '#ffffff'; g.img = null; } return false; } g.x = tg.x; g.y = tg.y; return false; });
     return;
   }
   if (p.mode === 'move') {
     let lx = tg.x, ly = tg.y, tk = p.tick, t = 0;
     msTicker(dt => { t += dt; if (t > p.delay + p.dur) return true; if (t < p.delay || tg !== msSelf() || tg.dead) { lx = tg.x; ly = tg.y; return false; } tk -= dt; if (tk > 0) return false; tk = p.tick;
-      const moved = Math.hypot(tg.x - lx, tg.y - ly); lx = tg.x; ly = tg.y; if (moved < p.still * p.tick * 2) { const s0 = msNetSrc; msNetSrc = msNetSrc || 'mark'; try { msTrueHit(e, tg, (p.frac || 0.03) * K); } finally { msNetSrc = s0; } fxText('别停下！', tg.x, tg.y, tg.z + 70, { col, size: 12 }); } return false; });
+      const moved = Math.hypot(tg.x - lx, tg.y - ly); lx = tg.x; ly = tg.y; if (moved < p.still * p.tick * 2) { const s0 = msNetSrc; msNetSrc = msNetSrc || 'mark'; try { msTrueHit(e, tg, (p.frac || 0.03) * K, '标记'); } finally { msNetSrc = s0; } fxText('别停下！', tg.x, tg.y, tg.z + 70, { col, size: 12 }); } return false; });
     return;
   }
   if (p.mode === 'cover') {
@@ -266,7 +268,7 @@ function msMarkRun(e, p, tg) {
       sfx.boom(0.6); if (tg !== msSelf() || tg.dead || tg.invul > 0) return;
       const safe = ents.some(o => !o.dead && !o.remove && (o.kind === p.cover || (o.def_ && o.def_.msCover)) && Math.abs(o.y - tg.y) < 30 && (o.x - E.x) * (o.x - tg.x) < 0);
       if (safe) { fxText('躲过了狙击', tg.x, tg.y, tg.z + 60, { col: '#e8f4ff', size: 12 }); msLog('solve', e, { id: 'mark' }); return; }
-      if (p.frac) msTrueHit(e, tg, p.frac * K); else applyHit(e, tg, { ...msHit({ ...p, dmg: p.dmg * K }), box: null }, { proj: true, src: { x: tg.x - Math.sign(tg.x - E.x) * 10, y: tg.y, z: 0, face: Math.sign(tg.x - E.x) || 1 } });
+      if (p.frac) msTrueHit(e, tg, p.frac * K, '狙击'); else applyHit(e, tg, { ...msHit({ ...p, dmg: p.dmg * K }), box: null }, { proj: true, src: { x: tg.x - Math.sign(tg.x - E.x) * 10, y: tg.y, z: 0, face: Math.sign(tg.x - E.x) || 1 } });
       msLog('fail', e, { id: 'mark' });
     });
   }
@@ -306,13 +308,13 @@ function msPlantRun(e, p, mi) {
 }
 function msPlantFx(e, p, L, root) {
   for (const o of L) { o.msFuseT = 0; o.msFuseMax = p.fuse; msHeadBar(o, () => 1 - o.msFuseT / p.fuse, p.col, p.label || '', () => !o.dead && !o.remove && o.msFuseT < p.fuse); }   // 引信：主机的计时器推进 msFuseT；队员这边的头顶条本地走
-  if (root && root === msSelf()) { addStatus(root, 'root', p.fuse, { src: e, force: true }); toastMsg('被定住了——打掉身边的物件！', p.col); }
+  if (root && root === msSelf()) { addStatus(root, 'bind', p.fuse, { src: e, force: true }); toastMsg('走不动了——打掉身边的物件就能挣脱！', p.col); if (L.length) msTicker(() => { if (!hasStatus(root, 'bind')) return true; if (!L.every(o => o.dead || o.remove)) return false; delete root.status.bind; return true; }); }   // 束缚：走不了、跳不了，但能出招（定身连手都动不了，就没法自己解了）
   if (p.say) msSay(e, p.say, p.col, 14);
 }
 function msPlantDone(e, o, root, fused) {
   if (o.msPlantDone) return; o.msPlantDone = true;
   if (!fused) { MS_STATS.mech.plantBroken = (MS_STATS.mech.plantBroken || 0) + 1; msLog('solve', e, { id: 'plant' }); }
-  if (root) { if (root === msSelf() && root.status) delete root.status.root; msNetEv(e, null, 'hook', { h: 'msUnroot', tgE: root }); }
+  if (root) { if (root === msSelf() && root.status) delete root.status.bind; msNetEv(e, null, 'hook', { h: 'msUnroot', tgE: root }); }
 }
 function msPlantFuse(e, p, o, mi) {
   MS_STATS.mech.plantFuse = (MS_STATS.mech.plantFuse || 0) + 1; msLog('fail', e, { id: 'plant', why: p.onFuse });
@@ -326,7 +328,7 @@ function msPlantFuse(e, p, o, mi) {
 const msPlantBoom = (e, p, x, y) => msExplodeAt(e, x, y, { r: p.r, windup: 0.6, dmg: p.dmg, elem: p.elem, col: p.col, punish: true, down: true }, null);
 MS_MIRROR.msPlant = (m, d) => { const p = msMiP(m, d.mi); if (!p) return; const L = (d.o || []).map(id => msNetEnt(id)).filter(Boolean); msPlantFx(m, p, L, d.tgE || null); for (const o of L) msTicker(dt => { if (o.dead || o.remove || o.msFuseT >= p.fuse) return true; o.msFuseT += dt; return false; }); };
 MS_MIRROR.msFuse = (m, d) => { const p = msMiP(m, d.mi); if (p) msPlantBoom(m, p, d.x, d.y); };
-MS_MIRROR.msUnroot = (m, d) => { const t = d.tgE; if (t && t === msSelf() && t.status) delete t.status.root; };
+MS_MIRROR.msUnroot = (m, d) => { const t = d.tgE; if (t && t === msSelf() && t.status) delete t.status.bind; };
 
 /* ================= pool 地面残留区（毒 / 油 / 冰 / 减速 / 失明 / 火） ================= */
 // 落点预警 windup 秒 → 落地（dmg > 0 时有一下冲击）→ 地上留 linger 秒的区域；站在里面每 tick 秒按 zone 生效（各自判定自己）：
@@ -352,7 +354,7 @@ function msPoolAt(e, x, y, p) {
   const col = p.col || MS_POOL_COL[p.zone] || '#b05aff', P = { x, y, r: p.r, zone: p.zone, owner: e, p, t0: game.t, lit: false };
   MS_POOLS.push(P);
   P.g = msGround((c, g) => { const k = (game.t - P.t0) / p.linger, X = sx(P.x), Y = sy(P.y, 0), a = k > 0.85 ? (1 - k) / 0.15 : 1;
-    c.save(); c.globalAlpha = 0.45 * a; c.fillStyle = col; c.beginPath(); c.ellipse(X, Y, P.r, P.r * GR, 0, 0, TAU); c.fill(); c.globalAlpha = 0.7 * a; c.strokeStyle = shade(col, 0.3, 1); c.lineWidth = 2; c.stroke();
+    c.save(); c.globalAlpha = 0.45 * a; c.fillStyle = col; c.beginPath(); c.ellipse(X, Y, P.r, P.r * GR, 0, 0, TAU); if (p.r0) { c.moveTo(X + p.r0, Y); c.ellipse(X, Y, p.r0, p.r0 * GR, 0, 0, TAU); } c.fill('evenodd'); c.globalAlpha = 0.7 * a; c.strokeStyle = shade(col, 0.3, 1); c.lineWidth = 2; c.stroke();
     if (P.zone === 'oil') { c.globalAlpha = 0.25 * a; c.fillStyle = '#c8b070'; c.beginPath(); c.ellipse(X - P.r * 0.2, Y - 2, P.r * 0.35, P.r * 0.1, 0, 0, TAU); c.fill(); } c.restore(); },
     { dur: p.linger, fire: () => msPoolOff(P) });
   let tk = 0;
@@ -361,16 +363,16 @@ function msPoolAt(e, x, y, p) {
 }
 function msPoolOff(P) { const i = MS_POOLS.indexOf(P); if (i >= 0) MS_POOLS.splice(i, 1); msGroundOff(P.g); }
 function msPoolTick(P) {
-  const t = msSelf(), p = P.p; if (!t || t.dead || t.invul > 0 || t.z > 20 || !inGround(t, P.x, P.y, P.r - t.w)) return;
+  const t = msSelf(), p = P.p; if (!t || t.dead || t.invul > 0 || t.z > 20 || !inGround(t, P.x, P.y, P.r - t.w) || p.r0 && Math.hypot(t.x - P.x, (t.y - P.y) / GR) < p.r0) return;
   const s0 = msNetSrc; msNetSrc = msNetSrc || 'pool:' + P.zone;
   try {
     if (P.zone === 'poison') addStatus(t, 'poison', 2, { src: P.owner, dps: P.owner.atk * 0.06 });
     else if (P.zone === 'oil' || P.zone === 'ice' || P.zone === 'slow') addStatus(t, 'slow', 1, { src: P.owner });
     else if (P.zone === 'blind') addStatus(t, 'blind', 1.2, { src: P.owner });
     else if (P.zone === 'thorn') { addStatus(t, 'bleed', 1.2, { src: P.owner, dps: P.owner.atk * 0.04 }); addStatus(t, 'slow', 0.5, { src: P.owner }); }
-    else if (P.zone === 'steam') msTrueHit(P.owner, t, p.frac * msPunishK());
-    else if (P.zone === 'lightning') { addStatus(t, 'shock', 1.2, { src: P.owner }); msTrueHit(P.owner, t, p.frac * 0.6 * msPunishK()); }
-    else if (P.zone === 'fire') { addStatus(t, 'burn', 1.5, { src: P.owner, dps: P.owner.atk * 0.06 }); msTrueHit(P.owner, t, p.frac * msPunishK()); }
+    else if (P.zone === 'steam') msTrueHit(P.owner, t, p.frac * msPunishK(), BEAST_MV.pool);
+    else if (P.zone === 'lightning') { addStatus(t, 'shock', 1.2, { src: P.owner }); msTrueHit(P.owner, t, p.frac * 0.6 * msPunishK(), BEAST_MV.pool); }
+    else if (P.zone === 'fire') { addStatus(t, 'burn', 1.5, { src: P.owner, dps: P.owner.atk * 0.06 }); msTrueHit(P.owner, t, p.frac * msPunishK(), BEAST_MV.pool); }
   } finally { msNetSrc = s0; }
 }
 // 火落在油上：这块油和挨着的油依次爆炸（每一块隔 0.25 秒，先闪一下）
@@ -423,7 +425,7 @@ function msPullDraw(c, S, p, mode, k, live) {
 // carry 顶着第一个撞到的人一路推到墙边，撞墙连打 3 下再扔出去 | spin 旋转着冲（多段）| bounces:n 撞墙反弹 n 次（整条纵深都是危险区）
 // | wallStun 撞到墙自己晕 wallStun 秒（反击窗口）| frac 撞中按最大 HP 结算（frac × 难度系数）
 function msDashPlus(p) {
-  const hitBase = p.frac ? { dmg: 0.01, onHit: (a, t) => { if (t.ghost || t.dead) return; const d = Math.max(1, Math.round(t.hpMax * p.frac * msPunishK())); t.hp -= d; addNumber(d, t.x, t.y, t.z + 20, { player: t.team === 'p' }); } } : {};   // 被击次数 applyHit 已经记过（0.01 那一下）
+  const hitBase = p.frac ? { dmg: 0.01, onHit: (a, t) => { if (t.ghost || t.dead) return; const d = Math.max(1, Math.round(t.hpMax * p.frac * msPunishK())); t.hp -= d; beast.hurt(t, a, d, { use: 'dash' }); addNumber(d, t.x, t.y, t.z + 20, { player: t.team === 'p' }); } } : {};   // 被击次数 applyHit 已经记过（0.01 那一下）
   const hit = { t0: p.windup, t1: 99, box: p.spin ? [-54, 54, p.hw + 2, 0, 110] : [-6, 50, p.hw + 2, 0, 110], ...msHit(p, { stun: 0.5, hs: 0.08, snd: 'slash', shake: 4 }), ...hitBase };
   if (p.carry) Object.assign(hit, { grab: true, grabMaxW: 9, dmg: (p.dmg ?? 1.2) * 0.4, stun: 0.2, knock: 0 });
   if (p.spin) Object.assign(hit, { rep: 0.16, max: 8, dmg: (p.frac ? 0.01 : (p.dmg ?? 1.2) * 0.3), knock: 60, stun: 0.3 });
@@ -489,10 +491,10 @@ MS_MIRROR.msRefl = (m, d) => { const C = { ...MS_REFL_DEF, ...(typeof m.def_.msT
 function msReflectHit(m, a, dmg, h, R) {
   if (!a || a.ghost || a.dead || a.team !== 'p' || a.summon || !(a === msSelf() || a === game.player)) return;
   const type = (h && h.type) || (a.act && a.act.type) || a.dmgType || 'phys', ranged = msRanged(h || {});
-  const ok = R.type === 'all' || R.type === type || (R.type === 'ranged' && ranged) || (R.type === 'melee' && !ranged); if (!ok) return;
+  const ok = R.type === 'all' || R.type === type || (R.type === 'magic' && type === 'mag') || (R.type === 'ranged' && ranged) || (R.type === 'melee' && !ranged); if (!ok) return;
   const frac = Math.min(0.06, dmg * (R.k ?? 0.3) / a.hpMax); if (frac <= 0) return;
   if (!(m.msReflFx > game.t)) { m.msReflFx = game.t + 0.5; fxText('反弹！', a.x, a.y, a.z + 70, { col: R.col || '#ffe070', size: 13 }); }
-  msTrueHit(m, a, frac);
+  msTrueHit(m, a, frac, '反弹');
 }
 // rooted: true —— 固定不动（不走、不被击退）
 MS_TRAIT_HOOKS.rooted = { spawn(m) { m.msRooted = true; m.weight = Math.max(m.weight || 1, 30); } };
@@ -602,7 +604,7 @@ function msBotThreat(p) {
     if (g.jump) return g.dur - g.t < 0.3 ? { jump: true, why: 'jump' } : { stay: true, why: 'jump' };
   }
   // 伤害类残留区：走出去（油 / 冰 / 减速只减速，不躲）
-  for (const P of MS_POOLS) if ((P.zone === 'poison' || P.zone === 'fire' || P.zone === 'blind') && inGround(p, P.x, P.y, P.r)) return { ...away(P.x, P.y, P.r), why: 'pool' };
+  for (const P of MS_POOLS) if ((P.zone === 'poison' || P.zone === 'fire' || P.zone === 'blind') && inGround(p, P.x, P.y, P.r)) { const r0 = P.p.r0 || 0; if (r0 && inGround(p, P.x, P.y, r0)) continue; return r0 > p.w + 20 && inGround(p, P.x, P.y, (P.r + r0) / 2) ? { x: P.x, y: P.y, why: 'pool' } : { ...away(P.x, P.y, P.r), why: 'pool' }; }   // 留着内圈的：在里面就待着，离里面近就往里走
   return null;
 }
 const msBotInLine = (p, g) => { const x0 = Math.min(g.x, g.x + g.len * g.face), x1 = Math.max(g.x, g.x + g.len * g.face); return p.x + p.w >= x0 && p.x - p.w <= x1 && Math.abs(p.y - g.y) <= Math.max(g.hw || 10, 16) + p.w * 0.6; };

@@ -395,6 +395,7 @@ class Dungeon {
       uiText('你倒下了……', 960, 420, { size: 64, align: 'center', color: '#ff6a6a', sw: 8 });
       uiText(`${Math.ceil(this.deadT)}`, 960, 540, { size: 120, align: 'center', color: '#fff', sw: 10, font: '"Arial Black",sans-serif' });
       uiText(save.data.coins > 0 ? `按${kt(` ${keyName('attack')} `, '攻击键')}使用复活币原地复活（剩余 ${save.data.coins} 枚）` : '没有复活币了，倒计时结束后返回城镇', 960, 630, { size: 30, align: 'center', color: '#ffe8a8', sw: 5 });
+      beastRecapDraw(c);
     }
     // 提示横幅（结算 / 倒地时先排队，不和结算画面、倒地倒计时叠在一起）
     if (this.state !== 'dead' && !menus.isOpen('result')) drawToastBanner(c);

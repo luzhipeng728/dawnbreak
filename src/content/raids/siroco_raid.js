@@ -143,7 +143,7 @@ const SIROCO_RAID_SCRIPTS = {
     atk: [{ every: [22, 28], first: 10, puzzle: { use: 'burial', name: '举斧 · 锤进地面', hits: 10, dur: 5, hurt: 0.35 } }, { every: [30, 36], first: 20, puzzle: RS_CROUCH('慢动作砸地') }],
     lines: { intro: '碾碎！', low: '破坏……一切……' } },
   // 第 3 界 · 噩梦：W 形路径爆炸后中央砸地；没有破防 [NAMU-C32] → 地板路线做成定时机制招（只走安全的路）
-  siRaidBoss_nightmare: { intro: { dur: 2.5 }, atk: [{ every: [30, 36], first: 14, puzzle: { use: 'path', name: 'W 形爆炸', cols: 6, rows: 3, dur: 12, hurt: 0.15, maxFalls: 99 } }] },
+  siRaidBoss_nightmare: { intro: { dur: 2.5 }, atk: [{ every: [30, 36], first: 14, puzzle: { use: 'path', name: 'W 形爆炸', cols: 6, rows: 3, dur: 12, hurt: 0.15, maxFalls: 99, failHurt: 0.2 } }] },
   // 第 2 界 · 老妪：破防「逃不掉的恐惧」（把激光反射到老妪身上 → 站进泪水洼）；眼波（看着会眩晕 → 背对）[NAMU-C32]；引导模式 1 分钟读条后自动破防 [DFO]
   siRaidBoss_crone: { intro: { dur: 2.5 },
     atk: [{ every: [22, 28], first: 12, puzzle: { use: 'facing', name: '眼波', mode: 'away', windup: 2.2, hurt: 0.15 } }],
@@ -151,11 +151,11 @@ const SIROCO_RAID_SCRIPTS = {
     onSolve: { dur: 8, mul: 1.5 }, lines: { intro: '嘻嘻嘻……做个好梦吧。', cast: '逃不掉的！', solve: '我的眼睛……' } },
   // 第 2 界 · 意识之棺的希洛克：进场无敌 3~4 秒；希洛克的气息（轮流吸，条满还吸 = 大爆炸）；唯一的破防来源是老妪被击杀（P1 的跨图效果）[NAMU-C32][3DM-意]
   siRaidBoss_phantom: { intro: { dur: 3, say: '无形之希洛克：进场无敌' },
-    atk: [{ every: [34, 40], first: 18, puzzle: { use: 'absorb', name: '希洛克的气息', need: 6, dur: 24 } }],
+    atk: [{ every: [34, 40], first: 18, puzzle: { use: 'absorb', name: '希洛克的气息', need: 6, dur: 24, failHurt: 0.15 } }],
     lines: { intro: '渺小的东西……', low: '我的结界……！' } },
   // 第 1 界 · 否定（噩梦 v2）：3 次全屏冲击波后破防 [NAMU-C1]
   siRaidBoss_nightmare2: { intro: { dur: 2.5 },
-    weak: { every: 40, pool: [{ use: 'crouch', name: '全屏冲击波 ×3', windup: 2.4, hurt: 0.25, cast: { name: '全屏冲击波' } }] }, onSolve: { dur: 6, mul: 1.5 }, onFail: { frac: 0.3, down: true } },
+    weak: { every: 40, pool: [{ use: 'crouch', name: '全屏冲击波', windup: 2.4, hurt: 0.25, cast: { name: '全屏冲击波' } }] }, onSolve: { dur: 6, mul: 1.5 }, onFail: { frac: 0.3, down: true } },
   // 第 1 界 · 压抑（凯恩）：分身按波出现，击杀真身 3 次 → 破防（引导 2 波）[NAMU-C1]
   siRaidBoss_kain: { intro: { dur: 2.5, say: '迷雾中的暗杀者凯恩' },
     weak: { at: [0.6, 0.25], pool: [{ use: 'realBody', name: '残影', n: 4, rounds: 3, dur: 22, every: 2.2, col: '#8a8aa0', maxWrong: 2 }] }, onSolve: { dur: 8, mul: 1.5 },

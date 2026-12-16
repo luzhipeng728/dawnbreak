@@ -30,7 +30,7 @@ function raidNodeDef(dg, e) {
   const base = DUNGEONS[RAID_FALLBACK_DG[dg]] || DUNGEONS.siroco_coffin;
   if (!base) return null;
   const lvl = e && e.scale && e.scale.lvl;
-  const D = { ...base, id: dg, name: (e && e.name) || base.name, raid: true, raidFallback: base.id, beforeEnter: undefined, preBoss: undefined, hidden: true,
+  const D = { ...base, id: dg, name: (e && e.name) || base.name, raid: true, raidFallback: base.id, beforeEnter: undefined, preBoss: undefined, preBossKind: undefined, hidden: true,
     desc: `【团本节点】临时使用「${base.name}」的地图（RA3 做好团本地下城后替换）`, boss: { ...base.boss, lvl: lvl || base.boss.lvl } };
   if (raidNet.fast) Object.assign(D, { rooms: 1, branches: 0, bossAdds: 0 });
   DUNGEONS[dg] = D;

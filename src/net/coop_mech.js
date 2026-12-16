@@ -157,7 +157,7 @@ COOP_HIT_KEYS.push('mel', 'grb');
 const _cmLocal = coop.localHit;
 coop.localHit = function (t, a, dmg, crit, h) {
   const n = this.hitQ.length, r = _cmLocal.call(this, t, a, dmg, crit, h), q = this.hitQ[this.hitQ.length - 1];
-  if (this.hitQ.length > n && q && q.h && h) { if (h.box) q.h.mel = 1; if (h.grab) q.h.grb = 1; const el = h.elem || (a && a.act && a.act.elem); if (typeof el === 'string' && ELEM_COL[el]) q.h.elem = el; }
+  if (this.hitQ.length > n && q && q.h && h) { if (h.box) q.h.mel = 1; if (h.grab) q.h.grb = 1; const el = h.elem || (a && a.act && a.act.elem) || (a && a.atkElem); if (typeof el === 'string' && ELEM_COL[el]) q.h.elem = el; }
   return r;
 };
 const _cmPuppet2 = coop.makePuppet;

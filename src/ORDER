@@ -207,6 +207,9 @@ content/abyss.js
 content/monsters/identity.js
 # 怪的台词 + 叫声 / 台词 / 环境声的规矩（docs/SOUND.md）：要在所有怪之后
 content/monsters/lines.js
+# 怪物图鉴（docs/BESTIARY.md）：每种怪一句"会什么" + 一句"怎么打"；规则（打倒次数、星星、死因）；窗口在 ui/beast.js
+content/monsters/guide.js
+game/beast.js
 game/mon_voice.js
 # 每张图一首曲子（docs/SOUND.md）；领主曲用到它的旋律，放在 music_bosses 前面
 content/music_maps.js
@@ -296,6 +299,7 @@ ui/social/achieve.js
 ui/touchmenu.js
 # 新手引导（docs/NEWBIE.md）：情境提示 / 好装备卡片 / 菜单按等级出现；开场小剧情（用到地图规则框架和能源中心的笼子）
 ui/coach.js
+ui/beast.js
 content/prologue.js
 # 在线更新：发现新版本提示、存档后刷新、刷新后回到原来的位置（依赖存档 / 云存档 / 队伍 / 聊天 / 决斗 / 组队；启动流程 game/flow.js 的 boot 调用）
 net/liveupdate.js

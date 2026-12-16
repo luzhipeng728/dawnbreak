@@ -167,6 +167,7 @@ class Ent {
       if (this.z <= 0) { this.z = 0; this.land(); }
     }
     if (this.act && this.act.body && duelBlocked(this, this.vx * this.face, true)) this.vx = 0;   // 撞到人就停的招：位移窗口结束后的余速也一样
+    if (this.st === 'act' && this.z <= 2 && this.team === 'p' && !game.pvp && hasStatus(this, 'bind')) this.vx = this.vy = 0;   // 被缠住：招式带的位移也走不动（被打飞照常）
     this.x += this.vx * dt; this.y += this.vy * dt;
     // 地面摩擦：硬直/倒地/动作结束后滑行减速
     if (this.z <= 0) {

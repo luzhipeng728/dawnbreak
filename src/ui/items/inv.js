@@ -89,7 +89,8 @@ Object.assign(menus, {
         acctMaxLvN() > 0 && game.lvl < MAX_LVL ? h('button', { class: 'btn sm', 'data-maxlv': 1, style: 'background:linear-gradient(180deg,#c8902a,#7a4a10);border-color:#ffd070', title: '账号共享：任何角色都能用', onclick: () => { if (acctMaxLvUse()) itemsRefresh(); } }, `一键满级 ×${acctMaxLvN()}`) : null,
         (() => { const c = repairCost(); return h('button', { class: 'btn sm' + (c ? '' : ' off'), 'data-repair': 1, title: '修理身上和背包里所有装备（任何地方都能用）', onclick: () => { if (repairAll(true)) itemsRefresh(); } }, c ? `一键修理 ${fmtNum(c)} G` : '无需修理'); })(),
         menus.w_status ? h('button', { class: 'btn sm blue', onclick: () => { sfx.click(); if (!menus.isOpen('status')) menus.open('status'); } }, '个人信息') : null,
-        h('button', { class: 'btn sm blue', onclick: () => { sfx.click(); if (!menus.isOpen('codex')) menus.open('codex'); } }, '图鉴'));
+        h('button', { class: 'btn sm blue', onclick: () => { sfx.click(); if (!menus.isOpen('codex')) menus.open('codex'); } }, '图鉴'),
+        h('button', { class: 'btn sm blue', onclick: () => { sfx.click(); if (!menus.isOpen('beast')) menus.open('beast'); } }, '怪物'));
       const acts = invActions(IW.invSel, el);
       const hint = onTouch() ? null : h('div', { class: 'ihint' }, menus.isOpen('shop') ? '右键 / 拖进商店：出售' : menus.isOpen('storage') ? '右键：存入仓库' : '▲ 比身上的好 · ▼ 比身上的差 · 右键：穿戴 / 使用 · 拖动：换位置、放进快捷栏 · 拖到窗外：丢弃');
       return [tabs, grid, quests, bar, acts, hint];

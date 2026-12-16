@@ -92,7 +92,7 @@ const AN_CROUCH = (name, o = {}) => ({ use: 'crouch', name, windup: 2.0, hurt: 0
 const ANTON_RAID_SCRIPTS = {
   // 内尔贝：蓝色电球（每人拦一颗，漏了回血 → 用 clear 法阵表示拦截）；落雷电晕后躲角落罩子（蹲伏 / 躲开）[研]
   anBoss_nelbe: { intro: { dur: 2.5, say: '歼灭之内尔贝：黑雾之源的领主' },
-    atk: [{ every: [26, 32], first: 14, puzzle: { use: 'clear', name: '蓝色电球拦截', get n() { return anOrbN(); }, hold: 0.8, grow: 0, r: 46, dur: 14, col: '#6ab8ff', label: '电球', failHurt: 0.2 } }, { every: [34, 40], first: 28, puzzle: AN_CROUCH('落雷 · 躲进角落的罩子') }],
+    atk: [{ every: [26, 32], first: 14, puzzle: { use: 'clear', name: '蓝色电球拦截', get n() { return anOrbN(); }, hold: 0.8, grow: 0, r: 46, dur: 14, col: '#6ab8ff', label: '电球', failHurt: 0.2 } }, { every: [34, 40], first: 28, puzzle: AN_CROUCH('落雷') }],
     weak: { at: [0.6, 0.25], pool: [{ use: 'dps', name: '雷阵过载', need: 0.06, dur: 12 }] }, onSolve: { dur: 8, mul: 1.5 }, onFail: { frac: 1, down: true },
     lines: { intro: '雷霆，将这里夷为平地。', cast: '落雷！', solve: '电流……乱了？' } },
   anBoss_ioli: { intro: { dur: 2.5 }, atk: [{ every: [24, 30], first: 12, puzzle: AN_CROUCH('冲击波') }],
@@ -100,21 +100,21 @@ const ANTON_RAID_SCRIPTS = {
   anBoss_freines: { intro: { dur: 2.5 }, atk: [{ every: [26, 32], first: 14, puzzle: { use: 'burial', name: '炔药柱眩晕', hits: 9, dur: 6, hurt: 0.3 } }],
     weak: { at: [0.65, 0.3], pool: [{ use: 'realBody', name: '玩家幻影', n: 4, rounds: 2, dur: 22, every: 2.2, col: '#c090ff', maxWrong: 2 }] }, onSolve: { dur: 8, mul: 1.5 }, onFail: { frac: 1, down: true, say: '幻影读条完成：全屏湮灭！' }, lines: { intro: '湮灭……', cast: '看着你的影子。' } },
   anBoss_boarder: { intro: { dur: 2 }, atk: [{ every: [30, 36], first: 18, puzzle: AN_CROUCH('红色警报 · 舰炮齐射') }],
-    weak: { at: [0.75, 0.5, 0.25], pool: [{ use: 'dps', name: '舰炮充能', need: 0.05, dur: 14, onSolve: { dur: 0, say: '右舷炮充能 +1！' }, cast: { name: '舰炮充能（守右侧炮）' } }] }, onFail: { frac: 1, down: true, say: '舰炮故障！' } },
+    weak: { at: [0.75, 0.5, 0.25], pool: [{ use: 'dps', name: '舰炮充能', need: 0.05, dur: 14, onSolve: { dur: 0, say: '右舷炮充能 +1！' }, cast: { name: '舰炮充能（快打领主）' } }] }, onFail: { frac: 1, down: true, say: '舰炮故障！' } },
   anBoss_agnes: { intro: { dur: 2.5 }, atk: [{ every: [22, 28], first: 10, puzzle: { use: 'reflect', name: '睁眼 · 禁止攻击', dur: 14, on: 3, off: 3, hurt: 0.04, maxBad: 5 } }],
     weak: { at: [0.7, 0.4, 0.15], pool: [{ use: 'realBody', name: '炽炎分身', n: 4, rounds: 2, dur: 22, every: 2.2, col: '#ff8a4a', maxWrong: 2 }] }, onSolve: { dur: 8, mul: 1.5 }, lines: { intro: '看着我，然后燃烧。', cast: '别睁眼看——不，别动手！', solve: '眼睛……闭上了。' } },
   anBoss_egaleCore: { intro: { dur: 2.5 }, atk: [{ every: [28, 34], first: 14, puzzle: AN_CROUCH('能量过载') }], weak: { at: [0.6], pool: [{ use: 'dps', name: '核心裸露', need: 0.06, dur: 12 }] }, onSolve: { dur: 8, mul: 1.5 } },
   anBoss_hatchGuard: { intro: { dur: 2 }, atk: [{ every: [28, 34], first: 14, puzzle: AN_CROUCH('孵化冲击') }], weak: { at: [0.6], pool: [{ use: 'dps', name: '破壳', need: 0.06, dur: 12 }] }, onSolve: { dur: 8, mul: 1.5 } },
   anBoss_infectGuard: { intro: { dur: 2 }, atk: [{ every: [36, 40], first: 8, puzzle: { use: 'gauge', name: '紫色感染', dur: 24, rate: 4.5, bump: 14, hurt: 0.3, maxBad: 9 } }] },
   // 玛特伽：反伤罩常驻；上勾拳后罩子消失（虚弱池里的「破招」= dps 窗口）→ 打字机制（属性球 = 金土血风，机制球 4→2）→ 精英合围后虚弱 [研][存疑]
-  anBoss_mateka: { intro: { dur: 3, say: '全能之玛特伽：反伤罩展开' }, atk: [{ every: [24, 30], first: 12, puzzle: AN_CROUCH('上勾拳 · 震地') }],
-    weak: { at: [0.75, 0.5, 0.25], pool: [{ use: 'orbs', name: '打字：金 · 土 · 血 · 风', get hits() { return anGuide() ? 2 : 3; }, dur: 22 }, { use: 'dps', name: '破招：上勾拳', need: 0.06, dur: 12 }] },
-    onSolve: { dur: 9, mul: 1.6 }, onFail: { frac: 1, down: true, say: '反伤罩爆发！' }, lines: { intro: '全能……是我。', cast: '字，落下。', solve: '罩子……碎了？' } },
+  anBoss_mateka: { intro: { dur: 3, say: '全能之玛特伽' }, atk: [{ every: [24, 30], first: 12, puzzle: AN_CROUCH('上勾拳 · 震地') }],
+    weak: { at: [0.75, 0.5, 0.25], pool: [{ use: 'orbs', name: '打字：按顺序打碎属性球', get hits() { return anGuide() ? 2 : 3; }, dur: 22 }, { use: 'dps', name: '破招：上勾拳', need: 0.06, dur: 12 }] },
+    onSolve: { dur: 9, mul: 1.6 }, onFail: { frac: 1, down: true, say: '四种属性一起炸开！' }, lines: { intro: '全能……是我。', cast: '字，落下。', solve: '罩子……碎了？' } },
   // 心脏【原创】
   anBoss_heart1: { intro: { dur: 2 }, atk: [{ every: [26, 32], first: 14, puzzle: { use: 'burial', name: '血栓掩埋', hits: 9, dur: 6 } }], weak: { at: [0.6], pool: [{ use: 'dps', name: '搏动停顿', need: 0.06, dur: 12 }] }, onSolve: { dur: 8, mul: 1.5 } },
   anBoss_heart2: { intro: { dur: 2 }, atk: [{ every: [34, 40], first: 6, puzzle: { use: 'gauge', name: '血压升高', dur: 24, rate: 4.5, bump: 14, hurt: 0.3, maxBad: 9 } }], weak: { at: [0.6], pool: [{ use: 'dps', name: '瓣膜裸露', need: 0.06, dur: 12 }] }, onSolve: { dur: 8, mul: 1.5 } },
   anBoss_heart3: { intro: { dur: 2 }, atk: [{ every: [26, 32], first: 14, puzzle: { use: 'facing', name: '血流冲击', mode: 'random', windup: 2.4, hurt: 0.2 } }], weak: { at: [0.6], pool: [{ use: 'dps', name: '血管破裂', need: 0.06, dur: 12 }] }, onSolve: { dur: 8, mul: 1.5 } },
-  anBoss_heart4: { intro: { dur: 2 }, atk: [{ every: [30, 36], first: 14, puzzle: { use: 'path', name: '静脉迷宫', cols: 6, rows: 3, dur: 12, hurt: 0.15, maxFalls: 99 } }], weak: { at: [0.6], pool: [{ use: 'clear', name: '栓塞清除', n: 3, hold: 1, grow: 0, r: 44, dur: 16, col: '#ff6a8a', label: '栓塞' }] }, onSolve: { dur: 8, mul: 1.5 } },
+  anBoss_heart4: { intro: { dur: 2 }, atk: [{ every: [30, 36], first: 14, puzzle: { use: 'path', name: '静脉迷宫', cols: 6, rows: 3, dur: 12, hurt: 0.15, maxFalls: 99, failHurt: 0.2 } }], weak: { at: [0.6], pool: [{ use: 'clear', name: '栓塞清除', n: 3, hold: 1, grow: 0, r: 44, dur: 16, col: '#ff6a8a', label: '栓塞' }] }, onSolve: { dur: 8, mul: 1.5 } },
   anBoss_heart5: { intro: { dur: 3, say: '安徒恩的心脏开始搏动' }, atk: [{ every: [24, 30], first: 12, puzzle: AN_CROUCH('心跳震荡') }, { every: [34, 40], first: 26, puzzle: { use: 'burial', name: '血潮吞没', hits: 9, dur: 6 } }],
     weak: { at: [0.7, 0.4, 0.15], pool: [{ use: 'dps', name: '心跳停顿', need: 0.06, dur: 12 }, { use: 'clear', name: '栓塞清除', n: 4, hold: 1, grow: 0, r: 44, dur: 16, col: '#ff6a8a', label: '栓塞' }] }, onSolve: { dur: 9, mul: 1.6 }, onFail: { frac: 1, down: true, say: '心脏爆裂！' }, lines: { intro: '咚——咚——', low: '安徒恩……不会停。' } },
 };

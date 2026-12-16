@@ -64,6 +64,7 @@
 | [`MONSTER_TRAITS.md`](MONSTER_TRAITS.md) | 现行 | 小怪与地图特色：每种怪的招牌招式 / 特性、每张图的房间规则，标明有来源 / 原创；数据 [`data/monster_traits.json`](data/monster_traits.json) 生成游戏用的 `identity.js` |
 | [`LOADING.md`](LOADING.md) | 现行 | 打开速度：素材分包、图标边玩边下、进度条；前后数字、写代码要注意什么、怎么验 |
 | [`SOUND.md`](SOUND.md) | 现行 | 声音：每张图的曲子、怪物叫声和台词、环境声；怎么加、怎么验、来源 |
+| [`BESTIARY.md`](BESTIARY.md) | 现行 | 怪物图鉴：新怪卡片、倒下说明、星和奖励；说明文字怎么写、顺手修的规则、已知出入 |
 | [`BOSS_SPEC.md`](BOSS_SPEC.md) | 现行 | 领主 spec 写法与原语速查 |
 | [`BOSS_PLAN.md`](BOSS_PLAN.md) · [`boss_inventory.json`](boss_inventory.json) | 过程记录 | 领主差异化规划与盘点数据（`tools/boss_inventory.mjs` 生成） |
 | [`RAID_PLAN.md`](RAID_PLAN.md) | 过程记录 | 团本规划（文件内标明了已接入与待实现的部分） |

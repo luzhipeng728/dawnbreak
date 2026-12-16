@@ -5717,11 +5717,13 @@
     },
     {
      "use": "aoe",
-     "shape": "ring",
+     "shape": "circle",
      "status": "stun",
      "r": 160,
      "windup": 1,
-     "dmg": 0.8
+     "dmg": 0.8,
+     "at": "self",
+     "r0": 0
     }
    ],
    "traits": {
@@ -6056,11 +6058,13 @@
     },
     {
      "use": "aoe",
-     "shape": "ring",
+     "shape": "circle",
      "status": "shock",
      "r": 110,
      "windup": 0.8,
-     "dmg": 0.8
+     "dmg": 0.8,
+     "at": "self",
+     "r0": 0
     }
    ],
    "traits": {
@@ -6101,12 +6105,14 @@
     },
     {
      "use": "aoe",
-     "shape": "ring",
+     "shape": "circle",
      "status": "shock",
      "r": 100,
      "windup": 0.8,
      "dmg": 0.8,
-     "trigger": "near"
+     "trigger": "near",
+     "at": "self",
+     "r0": 0
     }
    ],
    "traits": {
@@ -10408,7 +10414,7 @@
      "kind": "iceCart",
      "n": 1,
      "max": 1,
-     "collapse": false,
+     "collapse": true,
      "share": 0.5,
      "windup": 0.9,
      "cd": [
@@ -14018,7 +14024,8 @@
       "dmg": 1,
       "col": "#ff8a3a"
      }
-    }
+    },
+    "rooted": true
    },
    "arch": "guard",
    "windup": 1,
@@ -16347,7 +16354,7 @@
     {
      "use": "mark",
      "windup": 1,
-     "dmg": 0,
+     "dmg": 0.7,
      "col": "#e0b0ff",
      "cd": [
       9,

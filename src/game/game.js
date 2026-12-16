@@ -49,7 +49,7 @@ function step(dt) {
     updateDrops(dt);
     if (game.dungeon) game.dungeon.update(dt);
     if (game.duel) game.duel.update(dt);
-    else if (!game.paused) { try { monVoice.tick(dt); } catch (err) { frameErr('monVoice', err); } }   // 怪的叫声、台词、环境声（game/mon_voice.js）
+    else if (!game.paused) { try { beast.tick(); } catch (err) { frameErr('beast', err); } try { monVoice.tick(dt); } catch (err) { frameErr('monVoice', err); } }   // 怪的叫声、台词、环境声（game/mon_voice.js）
   } else if (game.scene === 'town') { worldUpdate(dt); }
   for (let i = game.timers.length - 1; i >= 0; i--) { const T = game.timers[i]; T.t -= dt * (game.slowmo ? 1 / 0.35 : 1); if (T.t <= 0) { game.timers.splice(i, 1); T.fn(); } }
   updateFx(dt); updateFeel(dt);

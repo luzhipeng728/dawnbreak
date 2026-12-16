@@ -124,7 +124,7 @@ defineRegion({
           { use: 'swipe', id: 'sunder', clip: 'slam', reach: 110, width: 34, windup: 0.9, dmg: 1.0, status: 'curse', sdur: 6, cd: [7, 9], w: 1.2, say: '破甲斩——防具暂时失效！', col: '#b070ff' },
           { use: 'lanes', id: 'pack', clip: 'sigA', kind: 'runner', runner: 'quakeHound', lanes: 4, hit: 3, n: 2, gap: 1.0, speed: 900, windup: 1.1, cd: [12, 15], w: 1.3, say: '猎犬群突击——找空道！' },
           { use: 'summon', kind: 'quakeHound', n: 2, max: 4, cd: [15, 19], w: 0.8, say: '上吧！' }] },
-        { at: 0.5, enter: { say: '摩震的替身术越来越快了——它挨重击就会换位！', col: '#c890ff' },
+        { at: 0.5, enter: { say: '摩震红了眼——獠牙标记停住的时候就跑开！', col: '#c890ff' },
           skills: [{ use: 'buff', kind: 'enrage', target: 'allies', r: 400, dur: 8, cd: [16, 20], say: '狂吠！' },
             { use: 'mark', id: 'fang', clip: 'sigB', mode: 'burst', delay: 1.5, r: 130, dmg: 1.6, cd: [13, 16], w: 1.2, say: '獠牙标记——离开队友！', col: '#a070ff' },
             { use: 'mech', mech: GENT_MZ_CHARGE, cd: [24, 30], gap: 16, w: 1.2 }] },

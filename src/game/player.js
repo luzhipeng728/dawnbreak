@@ -99,7 +99,8 @@ function playerControl(p, dt) {
   if ((p.st === 'down' && p.stT > 0.1) || (p.st === 'getup' && !p.tech)) { if (tryKeyLinks(p, CLASSES[p.cls].getupLinks, I)) { p.downHits = 0; p.juggle = 0; p.invul = Math.max(p.invul, 0.15); return; } }
   if (!p.free && p.st !== 'act') return;   // 硬直 / 浮空 / 倒地 / 起身 / 被抓
   // 后跳：↓ + C（站立、普攻中随时；技能中要有后跳-强化）
-  if (I.buffered('jump') && I.is('down') && !downJumpCmd(p, I)) { const m = backstepMode(p); if (m) { I.consume('jump'); doBackstep(p, m); return; } }
+  const bound = !game.pvp && hasStatus(p, 'bind');   // 束缚：走不了、跳不了、后跳不了，技能也带不动人，能转身、能出招（决斗里不算：平衡是按不算调的）
+  if (!bound && I.buffered('jump') && I.is('down') && !downJumpCmd(p, I)) { const m = backstepMode(p); if (m) { I.consume('jump'); doBackstep(p, m); return; } }
   // 觉醒取消先于动作自己的输入处理（天雷落点、连按追加这类 onInput 会吞掉按键）
   if (p.st === 'act' && p.act && (p.act.onInput || p.act.keyLinks) && tryAwk(p)) return;
   if (p.st === 'act' && p.act && (p.act.onInput || p.act.keyLinks) && tryCancelSkill(p)) return;   // 通用后摇取消同样先于动作自己的输入处理（game/skill_cancel.js）
@@ -135,7 +136,7 @@ function playerControl(p, dt) {
     return;
   }
   // ---- 地面 ----
-  if (I.consume('jump')) { p.vz = p.jumpV; p.z = 0.5; p.jumpRun = p.st === 'run'; p.airAtk = 0; p.setState('jump'); sfx.jump(); return; }
+  if (!bound && I.consume('jump')) { p.vz = p.jumpV; p.z = 0.5; p.jumpRun = p.st === 'run'; p.airAtk = 0; p.setState('jump'); sfx.jump(); return; }
   if (I.buffered('attack') && isHuman(p) && tryPickup(p)) { I.consume('attack'); return; }
   if (I.consume('attack')) {
     if (p.st === 'run') { p.doAct(p.acts.dash); return; }
@@ -144,7 +145,8 @@ function playerControl(p, dt) {
   // 按住 X 一直打：一轮连击打完、被打断起身后，只要还按着就接着从第一下开始（不用松开再按）；跑动中不自动出冲刺攻击
   if (I.is('attack') && p.st !== 'run' && p.acts.atk1 && p.acts.atk1.hold !== false) { faceInput(p, dx); p.doAct(p.acts.atk1); return; }
   const running = I.runDir !== 0 && dx === I.runDir;
-  if (dx || dy) {
+  if (dx && bound) p.face = dx;
+  if ((dx || dy) && !bound) {
     if (dx) p.face = dx;
     const sp = (running ? p.runSpeed : p.speed) * mspdOf(p);
     p.vx = dx * sp; p.vy = dy * sp * (running ? 0.72 : 0.88);

@@ -99,7 +99,7 @@ const ozmaBoss = (M, region, i, final = false) => {
     : i % 4 === 1 ? { use: 'safezone', windup: 3.2, n: 2, r: 72, frac: .42, col, say: '毁灭冲击——站进安全区！' }
       : i % 4 === 2 ? { use: 'shield', hp: .045, dur: 14, punish: 'heal', onBreak: 'groggy', col, say: '混沌护盾——在读条结束前击破！' }
         : { use: 'hazard', kind: 'fire', every: 3.6, n: 2, r: 54, dmg: 1.05, col, say: '黑焰地火蔓延——移动！' };
-  const phase3 = final ? { at: .25, enter: { say: '王座终焉读条——分队同时打断！', mechs: [{ use: 'stagger', windup: 3.6, need: .05, onBreak: 'groggy', col }] }, skills: [{ ...OZMA_ATTACKS[4], dmg: 1.2, cd: [5.5, 7.5] }, { use: 'mech', mech: { use: 'safezone', windup: 2.8, n: 3, r: 68, frac: .45, col }, cd: [19, 24] }] } : null;
+  const phase3 = final ? { at: .25, enter: { say: '王座终焉读条——打断他！', mechs: [{ use: 'stagger', windup: 3.6, need: .05, onBreak: 'groggy', col, skill: { use: 'aoe', shape: 'circle', at: 'self', r: 420, windup: 1.1, dmg: 1.7, jump: true, down: true, col, say: '没打断——跳起来！' } }] }, skills: [{ ...OZMA_ATTACKS[4], dmg: 1.2, cd: [5.5, 7.5] }, { use: 'mech', mech: { use: 'safezone', windup: 2.8, n: 3, r: 68, frac: .45, col }, cd: [19, 24] }] } : null;
   return {
     name: OZMA_LORD_NAME[M.id] || M.boss, tier: 'raid', lvl: final ? 65 : 64, art: OZMA_LORD_ART[M.id] || OZMA_BOSS_ART[i % OZMA_BOSS_ART.length], size: [20, 16, 138], scale: final ? 1.42 : 1.26,
     elem: region === 'terror' || final ? 'fire' : 'dark', pref: 150, hook: null,

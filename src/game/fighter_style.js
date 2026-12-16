@@ -12,10 +12,10 @@ const AI_STYLES = {
   counter: { name: '反击', col: '#7ac8ff', desc: '不先动手，专等你放空', tip: '别在远处空挥。走进去再停一下，骗它先出手', L: b => ({ aggr: 0.25, def: Math.min(0.95, b.def * 1.5), react: b.react * 0.75 }), want: 135, sway: 34, punish: 1, patience: 2.4 },
   zone: { name: '牵制', col: '#c08aff', desc: '站在远处不停放招', tip: '上下走位躲开再靠近，贴身以后它不会防', L: b => ({ aggr: Math.min(1, b.aggr + 0.2), def: b.def * 0.4 }), want: 265, prefer: ['proj', 'poke', 'aoe', 'gap'] },
   kite: { name: '风筝', col: '#8ae89a', desc: '边打边退，一靠近就跑', tip: '把它逼到墙边，它就没地方退了', L: b => ({ aggr: Math.min(1, b.aggr + 0.15), def: b.def }), want: 300, flee: 135, prefer: ['proj', 'poke'] },
-  grab: { name: '抓取', col: '#ffd24a', desc: '贴上来就抓，格挡也没用', tip: '跳起来就抓不到；它扑空的时候就是机会', L: b => ({ aggr: Math.min(1, b.aggr + 0.3), def: b.def * 0.5 }), want: 44, prefer: ['grab'] },
+  grab: { name: '抓取', col: '#ffd24a', desc: '贴上来就抓，格挡也没用', tip: '抓取只有贴身才够得着：隔开一点，它扑空的时候就是机会', L: b => ({ aggr: Math.min(1, b.aggr + 0.3), def: b.def * 0.5 }), want: 44, prefer: ['grab'] },
 };
 // 难度可以是小数：1.5 = 简单和普通的正中间；低于 1 = 比简单再弱一点（最低 0）
-function aiLevelMix(v) { const i = clamp(Math.floor(v), 1, 2), k = v - i, A = AI_LEVELS[i], B = AI_LEVELS[i + 1], o = {}; for (const q in A) o[q] = Math.max(0.02, A[q] + (B[q] - A[q]) * k); return o; }
+function aiLevelMix(v) { const i = clamp(Math.floor(v), 1, 2), k = v - i, A = AI_LEVELS[i], B = AI_LEVELS[i + 1], o = {}; for (const q in A) o[q] = Math.max(q === 'react' || q === 'think' ? 0.02 : 0, A[q] * (1 - k) + B[q] * k); return o; }
 class StyleBrain extends FighterBrain {
   constructor(p, level, style) { super(p, 2); this.base = aiLevelMix(level); this.setStyle(style); }
   setStyle(s) { this.style = AI_STYLES[s] ? s : 'rush'; this.S = AI_STYLES[this.style]; this.L = { ...this.base, ...this.S.L(this.base) }; this.lastTouch = this.t; }

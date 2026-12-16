@@ -14,6 +14,7 @@ const srv = await startServer({ graceMs: 20000 });
 const { players, close } = await launchPlayers(2);
 const [A, B] = players.map(p => p.page);
 const shift = ms => { const C = srv.app.ctx.cfg; C.raidShift = (C.raidShift || 0) + ms; srv.app.ctx.mods.raid.tick(); };
+{ const DAY = 86400e3, left = DAY - (Date.now() + 2 * 3600e3) % DAY; if (left < 3600e3) shift(left + 60e3); }   // 东八区 06:00 次数重置：测试会把钟往前拨，离重置不到一小时就先拨过去再开始
 const PREP = () => { testLoadout(60); const d = qdata(); for (const id in QUESTS) if (/^q_si\d+$/.test(id)) { d.questDone[id] = Date.now(); delete d.quests[id]; } save.data.coins = 5; recalcStats(game.player); save.write(); netTown.hello(true);
   const f = raidNet.onFx; raidNet.onFx = function (m) { (window.__fx = window.__fx || []).push({ kind: m.kind, node: m.node, id: m.p && m.p.id, T: Date.now() }); return f.call(this, m); }; return game.lvl; };
 const toCamp = async P => { await P.evaluate(() => { menus.closeAll(); return worldTravel('siroco_town'); }); return until(P, () => world && world.S.id === 'siroco_town' && game.scene === 'town'); };

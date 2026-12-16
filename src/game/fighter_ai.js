@@ -3,11 +3,12 @@
    - 防守：看到对手出招（有反应延迟）→ 后跳 / 纵深走位躲投射物 / 格挡 / 抢招破招；倒地按 C 受身；长时间挨打用后跳-强化脱身（官方没有闪避键）
    - 进攻：对齐纵深 → 近身 / 保持射程 → 普攻起手 → 技能取消普攻 → 浮空追击（跳攻 / 射击托空 / 再次挑空）→ 终结技；有觉醒时找机会放
    - 难度 1..3：反应时间、进攻欲望、防守概率、受身概率、连招完整度
+   - 照连招表打、抓放空、不裸放慢招：game/fighter_combo.js（plan 想到用连招的概率、late 手慢几秒、slip 每步失误概率、steps 最多接几步、tol 只打容错不低于它的连招、blind 打空了还愣着往下按、punish 抓放空）
    ===================================================================== */
 const AI_LEVELS = {
-  1: { react: 0.36, think: 0.26, aggr: 0.45, def: 0.25, tech: 0.35, combo: 0.45, escape: 0.1, awaken: 0.3 },
-  2: { react: 0.24, think: 0.17, aggr: 0.65, def: 0.45, tech: 0.65, combo: 0.75, escape: 0.25, awaken: 0.55 },
-  3: { react: 0.15, think: 0.11, aggr: 0.8, def: 0.65, tech: 0.9, combo: 0.95, escape: 0.4, awaken: 0.8 },
+  1: { react: 0.36, think: 0.26, aggr: 0.45, def: 0.25, tech: 0.35, combo: 0.45, escape: 0.1, awaken: 0.3, plan: 0.35, late: 0.2, slip: 0.3, steps: 3, tol: 500, blind: 0.6, punish: 0.1 },
+  2: { react: 0.24, think: 0.17, aggr: 0.65, def: 0.45, tech: 0.65, combo: 0.75, escape: 0.25, awaken: 0.55, plan: 0.7, late: 0.11, slip: 0.12, steps: 5, tol: 240, blind: 0.25, punish: 0.45 },
+  3: { react: 0.15, think: 0.11, aggr: 0.8, def: 0.65, tech: 0.9, combo: 0.95, escape: 0.4, awaken: 0.8, plan: 0.95, late: 0.05, slip: 0.04, steps: 9, tol: 0, blind: 0, punish: 0.8 },
 };
 // 技能种类优先级（组 AI 的技能栏用）
 const AI_KIND_RANK = { launch: 0, grab: 1, awaken: 2, burst: 3, gap: 4, aoe: 5, poke: 6, proj: 7, otg: 7.5, buff: 8, stance: 9, air: 10, mode: 11, guard: 12, escape: 13 };
@@ -22,7 +23,8 @@ function duelWtype(cls, job, w) {
 }
 function aiKit(cls, job, lv = 30) {
   const ids = classSkills(cls, job).filter(id => { const S = SKILLS[id]; return S && !S.passive && (S.act || S.instant) && S.lvReq <= lv && S.ai; });
-  ids.sort((a, b) => (SKILLS[b].ai.core ? 1 : 0) - (SKILLS[a].ai.core ? 1 : 0) || (AI_KIND_RANK[SKILLS[a].ai.kind] ?? 20) - (AI_KIND_RANK[SKILLS[b].ai.kind] ?? 20) || (SKILLS[b].job ? 1 : 0) - (SKILLS[a].job ? 1 : 0));
+  const inCombo = new Set(aiCombos(cls, job).flatMap(E => E.st)), top = id => SKILLS[id].ai.core || inCombo.has(id) ? 1 : 0;   // 连招用得到的先放上技能栏
+  ids.sort((a, b) => top(b) - top(a) || (AI_KIND_RANK[SKILLS[a].ai.kind] ?? 20) - (AI_KIND_RANK[SKILLS[b].ai.kind] ?? 20) || (SKILLS[b].job ? 1 : 0) - (SKILLS[a].job ? 1 : 0));
   const bar = ids.slice(0, SKILL_SLOTS); while (bar.length < SKILL_SLOTS) bar.push(null);
   const L = {}; for (const id of classSkills(cls, job)) { const S = SKILLS[id]; if (S.lvReq <= lv) L[id] = Math.max(1, Math.min(S.maxLv, 1 + Math.floor((lv - S.lvReq) / 3))); }
   const K = { bar, lv: L, job: job || null, wtype: duelWtype(cls, job) };
@@ -47,8 +49,8 @@ const AI_F_MASH = new Set(['fb_lariat', 'fg_awaken2', 'fn_awaken2']);
 const AI_F_TOWARD = new Set(['f_seismic', 'fn_awaken', 'fn_pillar']);
 const AI_F_OTG = new Set(['f_lowkick', 'f_seismic', 'fb_mount']);   // 能打 / 能抓倒地的（ai.kind 'otg' 之外）
 class FighterBrain {
-  constructor(p, level = 2) { this.p = p; this.L = AI_LEVELS[level] || AI_LEVELS[2]; this.t = 0; this.nextThink = 0; this.seenAct = null; this.seenT = 0; this.hold = null; this.holdUntil = 0; this.follow = null; this.yWob = 0; this.techRoll = null; }
-  reset() { this.t = 0; this.nextThink = 0; this.seenAct = null; this.seenT = 0; this.hold = null; this.holdUntil = 0; this.follow = null; this.techRoll = null; this.airPlan = null; this.fDirAct = null; }   // 新回合
+  constructor(p, level = 2) { this.p = p; this.L = AI_LEVELS[level] || AI_LEVELS[2]; this.t = 0; this.nextThink = 0; this.seenAct = null; this.seenT = 0; this.hold = null; this.holdUntil = 0; this.follow = null; this.yWob = 0; this.techRoll = null; this.plan = null; }
+  reset() { this.plan = this.pun = this.punA = this.lastA = null; this.nX = this.planNo = this.backTo = 0; this.planUsed = {}; this.t = 0; this.nextThink = 0; this.seenAct = null; this.seenT = 0; this.hold = null; this.holdUntil = 0; this.follow = null; this.techRoll = null; this.airPlan = null; this.fDirAct = null; }   // 新回合
   target() { let best = null, bd = 1e9; for (const o of ents) if (foe(this.p, o) && !rrProp(o)) { const d = Math.abs(o.x - this.p.x) + Math.abs(o.y - this.p.y) * 2 + (o.fighter ? -300 : 0); if (d < bd) { bd = d; best = o; } } return best; }
   ready(id) {
     const p = this.p, S = SKILLS[id]; if (!S || !skillUsable(p, id) || (barOf(p).indexOf(id) < 0 && !(p.kit && p.kit.pool && p.kit.pool.includes(id)))) return false;
@@ -104,6 +106,7 @@ class FighterBrain {
     if (this.follow && this.t >= this.follow.t) { P.tap(this.follow.key); this.follow = null; }
     const o = this.target(); if (!o) return;
     const dx = o.x - p.x, adx = Math.abs(dx), dy = o.y - p.y, ady = Math.abs(dy), dir = Math.sign(dx) || p.face;
+    this.countX(); if (!p.free && p.st !== 'act') this.plan = null;
     // ---- 受身蹲伏：倒地后按 C；挨了长连段就用后跳-强化脱身 ----
     if (p.st === 'down' || (p.st === 'air' && p.z < 24 && p.vz < 0)) {
       if (p.st === 'down' && bsupReady(p) && p.cmb.hits >= 5 && Math.random() < L.escape) { P.hold('down'); P.tap('jump'); return; }
@@ -123,6 +126,8 @@ class FighterBrain {
     if (!p.free && p.st !== 'act') return;
     if (p.cls === 'fighter' && p.st === 'act') this.fBusy(o, dir, adx);
     if (game.duel && game.duel.state === 'fight' && game.duel.guardT > 0) { this.guardTick(o, dx, dy, adx, ady, dir); return; }   // 开局倒计时：只走位、放 BUFF
+    if (this.plan && this.plan.cur && this.planTick(o, dx, dy, adx, ady, dir)) return;   // 连招打到一半：先接完
+    this.punishSee(o, adx);
     // ---- 防守：对手出招（反应延迟后）或飞行道具逼近 ----
     if (o.st === 'act' && o.act !== this.seenAct) { this.seenAct = o.act; this.seenT = this.t; this.defRoll = Math.random(); }
     if (o.st !== 'act') this.seenAct = null;
@@ -131,6 +136,7 @@ class FighterBrain {
     const projThreat = this.projThreat(p);
     if ((meleeThreat || projThreat) && this.defRoll < L.def && (p.free || canBackstep(p))) { if (this.defend(o, dir, meleeThreat, projThreat, adx)) return; }
     // ---- 进攻 ----
+    if (this.plan && this.planTick(o, dx, dy, adx, ady, dir)) return;
     const A = p.st === 'act' && p.act;   // 原地平 A 不会自己往前走：够不着就一直按住前
     if (A && A.basic && A.hits && /^(atk|rk)\d/.test(A.name) && dir === p.face && adx > Math.max(...A.hits.map(h => h.box[1])) + o.w) P.hold(dir > 0 ? 'right' : 'left');
     if (this.t < this.nextThink) { this.move(o, dx, dy, adx, ady, dir); return; }
@@ -163,6 +169,7 @@ class FighterBrain {
     const p = this.p, P = p.pad; if (!p.free) return;
     const fr = p.cls === 'fighter' ? aiFRange(p) : 0, ranged = fr ? fr > 100 : p.cls !== 'sword' && p.cls !== 'priest' && !(p.cls === 'mage' && jobOf(p) === 'battlemage');   // 圣职者：巨兵近战（转职的立回距离由圣职者决斗块细调）
     let want = fr || (ranged ? 200 : 62); if (o.st === 'down' || o.st === 'getup') want = fr ? (ranged ? 150 : 70) : ranged ? 160 : 110;
+    if (this.t < (this.backTo || 0)) want = Math.max(want, 165);   // 对手霸体：先退开
     if (this.yWob <= 0 || Math.random() < 0.01) this.yWob = rnd(-1, 1) * (ranged ? 30 : 8);
     const gx = o.x - dir * want, gy = clamp(o.y + (adx > 150 ? this.yWob : 0), 8, DEPTH - 8), ex = gx - p.x, ey = gy - p.y;
     if (Math.abs(ex) > 14) { const d = Math.sign(ex); P.hold(d > 0 ? 'right' : 'left'); if (Math.abs(ex) > 180) P.runDir = d; }
@@ -175,13 +182,15 @@ class FighterBrain {
     // 觉醒取消：自己的技能打中对手（硬直 / 浮空 / 被抓）时中途切入觉醒
     if (busySkill && !inAir && this.t > 6 && o.lastHitBy === p && (o.st === 'hit' || o.st === 'air' || o.st === 'held') && o.hp > o.hpMax * 0.2 && Math.random() < L.awaken * 0.25) {
       const a = this.pickSkill(['awaken'], adx, ady, false); if (a && canCancelInto(p, a) && this.cast(a, dir)) return; }
-    if (busySkill) return;
+    if (busySkill) { if (o.lastHitBy === p && AI_HURT.has(o.st)) this.planTry(o, dx, dy, adx, ady, dir, inAir); return; }   // 打中以后后摇能取消：接下一招（只有连招表知道接什么）
     // BUFF：开局 / 过期后补上
     if (p.free && Math.random() < 0.5) { const b = this.pickSkill(['buff'], adx, ady, false); if (b && !p.buffs[b]) { this.cast(b, dir); return; } }
     // 觉醒：对手在范围内、血量不低
     // 觉醒：开局一段时间后，对手被打中（硬直 / 浮空 / 被抓）或就在身边出招时才放；对手血量太低不浪费
     const openAwk = o.st === 'hit' || o.st === 'air' || o.st === 'held' || (adx < 140 && o.st === 'act');
     if (!inAir && this.t > 6 && openAwk && o.hp > o.hpMax * 0.2 && Math.random() < L.awaken * 0.5) { const a = this.pickSkill(['awaken'], adx, ady, false); if (a && this.cast(a, dir)) return; }
+    if (!inAir && this.armored(o, adx, ady, dir)) { if (p.act && p.act.skill) return; this.move(o, dx, dy, adx, ady, dir); return; }
+    if (this.planTry(o, dx, dy, adx, ady, dir, inAir)) return;
     if (p.cls === 'fighter' && this.fAttack(o, adx, ady, dir, inAir)) return;
     const oAir = o.st === 'air' || o.z > 6, oStun = o.st === 'hit' || o.st === 'held', oDown = o.st === 'down' || o.st === 'getup';
     const melee = adx < 90 && ady < 22;
@@ -213,11 +222,11 @@ class FighterBrain {
     if (Math.random() > L.aggr) { this.move(o, dx, dy, adx, ady, dir); return; }
     if (ady > 26) { this.move(o, dx, dy, adx, ady, dir); return; }
     if (melee && adx < 70) {
-      const id = Math.random() < 0.45 ? this.pickSkill(['launch', 'grab', 'poke', 'burst', 'aoe'], adx, ady, inAir) : null;
+      const id = Math.random() < 0.45 ? this.rawSkill(['launch', 'grab', 'poke', 'burst', 'aoe'], adx, ady, inAir) : null;
       if (id && this.cast(id, dir)) return;
       P.hold(dir > 0 ? 'right' : 'left'); P.tap('attack'); return;
     }
-    const id = this.pickSkill(['gap', 'proj', 'poke', 'burst', 'aoe', 'launch', 'grab'], adx, ady, inAir);
+    const id = this.rawSkill(['gap', 'proj', 'poke', 'burst', 'aoe', 'launch', 'grab'], adx, ady, inAir);
     if (id && Math.random() < 0.6) { this.cast(id, dir); return; }
     if (p.cls === 'gun' && adx < 360 && Math.random() < 0.6) { P.hold(dir > 0 ? 'right' : 'left'); P.tap('attack'); return; }
     if (p.cls === 'mage' && adx < 360 && Math.random() < 0.3 && this.ready('mg_orb')) { this.cast('mg_orb', dir); return; }

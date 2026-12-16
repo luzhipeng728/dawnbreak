@@ -34,13 +34,14 @@
 | [`tools/admin/remote.js`](../tools/admin/remote.js) | 在服务器上跑的数据库小工具（由 tools/admin/*.sh 通过 ssh 调用，用服务端自带的 node 运行）。 |
 | [`tools/admin/verify_save.mjs`](../tools/admin/verify_save.mjs) | 校验 maxout 的结果：把 maxed.json 里每个角色进城一次、截个人信息图，确认存档能正常加载 |
 
-### 数据与资源体检（10）
+### 数据与资源体检（11）
 
 | 脚本 | 作用 |
 |---|---|
 | [`tools/asset_audit.mjs`](../tools/asset_audit.mjs) | 素材盘点：找出 art/final 里游戏从来不用的文件（docs/ASSET_AUDIT.md）。先 node build.mjs（data / trace 要用构建好的页面） |
 | [`tools/boss_inventory.mjs`](../tools/boss_inventory.mjs) | 领主清单 + 查重（docs/BOSS_PLAN.md §4.2 P0-C）：在 Node 的 vm 里把 src/ 跑一遍（照 tools/item_catalog.mjs 的做法，浏览器接口换成替身）， |
 | [`tools/dup_globals.mjs`](../tools/dup_globals.mjs) | 同名全局函数检查：src/ 按 src/ORDER 拼成一个全局作用域，顶层 function 重名不会报错，后加载的悄悄覆盖前面的 |
+| [`tools/gen_dodge.mjs`](../tools/gen_dodge.mjs) | 逐招实测「怎么躲」（决斗回顾的提示用，docs/DUEL_AI.md）：对着站着的人放一次，0.25 秒后按一种躲法，看还挨不挨打；结果写进 src/content/dodge.js |
 | [`tools/gen_identity.mjs`](../tools/gen_identity.mjs) | 把小怪 / 地图特色设计稿（docs/data/monster_traits.json）归一化成游戏数据 src/content/monsters/identity.js；改设计稿后重跑：node tools/gen_identity.mjs |
 | [`tools/gen_scripts_index.mjs`](../tools/gen_scripts_index.mjs) | 脚本索引生成器：扫描 build.mjs / tools / test / server/test / art/tools 里每个脚本的文件头注释，按文件名规则分类，写成 docs/SCRIPTS.md |
 | [`tools/gen_skill_facts.mjs`](../tools/gen_skill_facts.mjs) | 技能实测表：每个技能在测试房间里真放一次，量出段数、出手 / 能接 / 收招时间、有没有霸体 / 无敌 / 抓取 / 浮空 / 异常状态，写进 src/content/skill_facts.js（技能窗的标签和数值用它）。改了技能动作后重跑：node build.mjs --offline &… |
@@ -104,12 +105,13 @@
 | [`test/svc_host.mjs`](../test/svc_host.mjs) | 社交服务测试的服务端：用联机组的真实服务端（server/index.js 的 start()）在临时数据库上起一个本机实例，顺带托管网页版 dist/web |
 | [`test/svc_play.mjs`](../test/svc_play.mjs) | 社交服务端到端测试：本机起真实服务端（临时数据库，test/svc_host.mjs），1 个无头浏览器里开 2 个互相隔离的玩家上下文（最多同时 2 个，测完立刻关） |
 
-### 决斗与 PvP（7）
+### 决斗与 PvP（8）
 
 | 脚本 | 作用 |
 |---|---|
 | [`test/arena.mjs`](../test/arena.mjs) | 决斗场排位赛（2 个玩家）：窗口里点“开始匹配” → 两个真人互相匹配 → 好友决斗同一套联机流程 → 结算积分 → 回城； |
 | [`test/duel.mjs`](../test/duel.mjs) | 决斗场测试：AI 对 AI 自动打完三局两胜（?duel=A&vs=B&auto），统计双方施放的技能、造成的伤害、受身 / 后跳 / 后跳-强化次数、抓取、保护触发、帧率 |
+| [`test/duel_review.mjs`](../test/duel_review.mjs) | 打完决斗的回顾（docs/DUEL_AI.md）：数得对不对（放空被抓、倒地蹲伏、一套几招、连击伤害和屏幕一致）、面板什么时候出、去练一套、联机收到的数据要清洗 |
 | [`test/duel_rules.mjs`](../test/duel_rules.mjs) | 决斗场规则单测（B9，docs/PVP.md §5）：逐帧 step()、不渲染，约 10 秒 |
 | [`test/duel_stats.mjs`](../test/duel_stats.mjs) | 决斗节奏统计（B9）：一局打多久（击杀用时 / 超时比例）、连招多长（每次连招的段数 / 时长 / 伤害占 HP 比例），AI 难度 3 循环赛，无渲染快进 |
 | [`test/duel_wakeup.mjs`](../test/duel_wakeup.mjs) | 决斗“一定站得起来”（2026-09-30 线上反馈：靠近阿修罗就一直被打在地上站不起来）：逐帧 step()、不渲染 |
@@ -294,10 +296,11 @@
 | [`test/ui.mjs`](../test/ui.mjs) | 界面与操作测试：角色创建 / 选择 / 删除 / 切换（各自存档）、快捷键 → 窗口、改键生效并持久化、技能拖到技能栏、 |
 | [`test/walk.mjs`](../test/walk.mjs) | 以玩家视角把联机和新玩法走一遍（本机临时服务端，不连线上；1 个浏览器里 2 个玩家）： |
 
-### 其他（21）
+### 其他（22）
 
 | 脚本 | 作用 |
 |---|---|
+| [`test/ai_combo.mjs`](../test/ai_combo.mjs) | 电脑对手像不像真人：让电脑互打（不渲染、直接跑 step），量每一套连招接了几招、是不是连招表里的、一招打中以后接没接、对手放空以后抓没抓 |
 | [`test/anton_bosses.mjs`](../test/anton_bosses.mjs) | 安徒恩团本领主 / 精英逐个测试（浏览器）：领主 = 出场无敌 → 虚弱池逐项按解法解开 → 不操作 = 灭团 → 定时机制招按解法没事 → AI 开着正常打； |
 | [`test/anton_rules.mjs`](../test/anton_rules.mjs) | 安徒恩攻坚战规则测试（纯规则核心，不开浏览器）：节点图 / 引导削弱 / 震颤倒计时回退 / 精英解锁孵化所 / 擎天之柱 ×2 / 火山 → 心脏 → 通关 / 奖励表 / 服务端同款 vm 加载 |
 | [`test/anton_ui.mjs`](../test/anton_ui.mjs) | 安徒恩团本 UI 冒烟（浏览器，离线本地规则核心，不登录）： |

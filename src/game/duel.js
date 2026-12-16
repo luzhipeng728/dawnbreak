@@ -77,11 +77,11 @@ const duelLying = t => t.st === 'down' || t.st === 'getup' || !!(t.cmb && t.cmb.
 const PVP_SKILL = { awaken: 0.5, grab: 0.8, summon: 0.8, burst: 0.85, aoe: 0.9 };
 // 职业（转职）整体修正：AI 循环赛（node test/pvp_balance.mjs 6 all 6）自动调出来的，1 = 不修正；数组 = [造成伤害, 受到伤害]（未转职技能太少，只加伤害追不上）
 const PVP_JOB = {
-  'sword:': [1.34, 0.55], 'sword:blade': 0.89, 'sword:berserker': 0.81, 'sword:asura': [0.3, 1.35], 'sword:soulbender': 0.6, 'sword:ghostblade': 0.98,
-  'gun:': [2.05, 0.65], 'gun:ranger': 1.32, 'gun:launcher': 2.08, 'gun:spitfire': 0.56, 'gun:mechanic': 0.67, 'gun:paramedic': 1.23,
-  'mage:': 1.7, 'mage:elemental': 1.83, 'mage:battlemage': 1.16, 'mage:summoner': 2.55, 'mage:witch': 1.53, 'mage:enchantress': 1.85,
-  'fighter:': [1.45, 0.6], 'fighter:nenmaster': [0.268, 1.18], 'fighter:striker': 0.77, 'fighter:brawler': 0.42, 'fighter:grappler': 0.7,
-  'priest:': [2.65, 0.6], 'priest:crusader': 1.5, 'priest:monk': 1.6, 'priest:exorcist': 1.2, 'priest:avenger': 1.14,
+  'sword:': [1.22, 0.6], 'sword:blade': 0.89, 'sword:berserker': 0.81, 'sword:asura': [0.28, 1.43], 'sword:soulbender': 0.6, 'sword:ghostblade': 0.98,
+  'gun:': [2.05, 0.65], 'gun:ranger': 1.48, 'gun:launcher': 1.92, 'gun:spitfire': 0.56, 'gun:mechanic': 0.67, 'gun:paramedic': 1.17,
+  'mage:': 1.7, 'mage:elemental': 1.83, 'mage:battlemage': 1.4, 'mage:summoner': 1.9, 'mage:witch': 1.74, 'mage:enchantress': 1.58,
+  'fighter:': [1.62, 0.56], 'fighter:nenmaster': [0.268, 1.18], 'fighter:striker': 0.77, 'fighter:brawler': 0.44, 'fighter:grappler': 0.82,
+  'priest:': [2.65, 0.6], 'priest:crusader': 1.5, 'priest:monk': 1.6, 'priest:exorcist': 1.2, 'priest:avenger': 1.2,
 };
 /* ---- 官方写明的决斗场数值（韩服第 7 季开放剑影、小魔女时的公告，原文见 docs/PVP_HITSTUN.md）：cd 决斗冷却（秒）、start 开局冷却（秒，0 = 开局可用）、noSA 决斗里没有霸体 ---- */
 const DUEL_OFFICIAL = {
@@ -166,7 +166,7 @@ const duelSkPvp = id => { const S = id && SKILLS[id]; return S && S.pvp !== unde
 { const su0 = summon; summon = function (owner, key, o) { const s = su0(owner, key, o); if (s && !s.fromSkill && owner && owner.act) s.fromSkill = owner.act.skill || null; return s; }; }
 { const sh0 = summonHit; summonHit = function (s, t, h, o) { const c0 = duelSumCtx; duelSumCtx = s; try { return sh0(s, t, h, o); } finally { duelSumCtx = c0; } }; }
 // 召唤为主的转职：召唤物单独一个倍率（和 PVP_JOB 分开调；只加总倍率会让它的普通法术也一起变得离谱：召唤师 4 下打掉 63% HP）
-const PVP_SUMMON = { 'mage:summoner': 3.2 };
+const PVP_SUMMON = { 'mage:summoner': 2.2 };
 const duelSumPvp = s => { const S = s && s.fromSkill && SKILLS[s.fromSkill], o = s && s.owner; return (S && S.pvp !== undefined ? S.pvp : PVP_SKILL.summon) * ((o && PVP_SUMMON[o.cls + ':' + ((o.kit && o.kit.job) || '')]) || 1); };
 { const ah0 = applyHit; applyHit = function (a, t, h, opt) {
   const own = a && a.summon ? a.owner : a;   // 跟随型召唤物出手：按主人打的算（单下上限、保护条、受击修正两边一样）

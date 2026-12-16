@@ -54,6 +54,9 @@ try {
   const res = [await A.evaluate(() => window.__pvp), await B.evaluate(() => window.__pvp)];
   ok(res[0].length === 1 && res[1].length === 1, 'pvpResult 事件各发一次', res);
   if (res[0][0] && res[1][0]) ok(res[0][0].draw ? res[1][0].draw : res[0][0].win !== res[1][0].win, '胜负一致（一方赢一方输）', res);
+  const nm = await Promise.all([A, B].map(p => p.evaluate(() => save.data.name)));
+  const rv = await Promise.all([A, B].map(p => p.evaluate(() => { const v = review.last; menus.open('duel'); const t = document.querySelector('.rvlast'), b = t && t.nextElementSibling, r = { v: v && { win: v.win, draw: v.draw, foe: v.foe, me: v.me, it: v.it }, txt: t && t.textContent, open: !!b && !b.hidden, html: b ? b.textContent.slice(0, 200) : '' }; menus.closeAll(); return r; })));
+  ok(rv[0].v && rv[1].v && rv[0].open && rv[1].open && rv[0].v.foe === nm[1] && rv[1].v.foe === nm[0] && JSON.stringify(rv[0].v.me) === JSON.stringify(rv[1].v.it) && JSON.stringify(rv[0].v.it) === JSON.stringify(rv[1].v.me) && rv[0].v.win === res[0][0].win && rv[1].v.win === res[1][0].win, '回城后双方的决斗场窗口都有这一局的回顾，数字对得上、各看各的', rv);
   ok(res[0][0] && res[0][0].vs === 'bob' && res[1][0].vs === 'alice', 'pvpResult.vs 是对方用户名');
   const after = await A.evaluate(() => ({ lvl: game.lvl, gold: game.gold, items: inv.items.length, quick: inv.quick.slice() }));
   ok(JSON.stringify(after) === JSON.stringify(before), '决斗不影响等级 / 金币 / 背包 / 快捷栏', { before, after });

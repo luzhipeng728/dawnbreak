@@ -62,7 +62,7 @@ try {
     return { R, same, prac: duel.b.brain instanceof StyleBrain };
   });
   ok(sty.R.rush < sty.R.counter && sty.R.counter < sty.R.zone && sty.R.rush < sty.R.kite && sty.R.grab < sty.R.counter, '站位不同：抢攻 / 抓取贴身，反击在中间，牵制 / 风筝在远处', sty.R);
-  ok(sty.same && !sty.prac, '整数难度和练习赛的一样；练习赛的电脑还是原来的大脑', sty);
+  ok(sty.same && !sty.prac, '整数难度和练习赛的一样；练习赛不带闯塔的打法', sty);
 } catch (e) { ok(false, '流程中断', String(e && e.stack || e).slice(0, 400)); }
 const errs = logs.filter(l => l.type === 'pageerror'); ok(!errs.length, '没有页面报错', errs.slice(0, 3));
 await browser.close(); console.log(`\n${pass} 通过，${fail} 失败`); process.exit(fail ? 1 : 0);

@@ -104,7 +104,8 @@ if (MODES.includes('status')) {
     T.reset(); m = T.dummy(160); T.cast('fb_net'); T.run(40); out.net = st(m);
     // 擒月炎：0 个异常 vs 3 个异常（中毒 / 出血 / 减速）的伤害比
     const hook = pre => { T.reset(); p.mcrit = p.crit = p.baseCrit = 0; const m = T.dummy(70); if (pre) { addStatus(m, 'poison', 30); addStatus(m, 'bleed', 30); addStatus(m, 'slow', 30); } const h0 = m.hp; const L = T.dmgLog(); Math.random = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(); T.cast('fb_hook'); T.run(70); L.stop(); return { dmg: h0 - m.hp, hits: L.L.map(x => Math.round(x.d)) }; };
-    const r0 = Math.random; const a = hook(false), b = hook(true); Math.random = r0; out.hook = { a, b, ratio: +(b.dmg / a.dmg).toFixed(2) };
+    const r0 = Math.random; hook(false); const a = hook(false), b = hook(true);   // 先空跑一次：上一项留下的加成会让第一下偏高
+    Math.random = r0; out.hook = { a, b, ratio: +(b.dmg / a.dmg).toFixed(2) };
     // 挑衅：光环内的敌人异常持续时间变长；被打中的敌人受到伤害加深
     T.reset(); m = T.dummy(90); T.cast('fb_taunt'); T.run(40); out.taunt = { buff: !!p.buffs.fb_taunt, taunted: !!(m.status && m.status.taunt), aura: m._fbAura > game.t };
     T.cast('fb_needle'); T.run(30); out.taunt.ti = !!(m.buffs && m.buffs.fb_ti && m.buffs.fb_ti.taken > 0);

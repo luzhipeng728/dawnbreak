@@ -251,8 +251,8 @@ if (parts.includes('buffer')) {
         const { A, B } = __T.start(c, null, 'sword'); __T.toFight(true); B.x = A.x + 400; A.mp = 1e6;
         const L = A.kit.bar.filter(id => id && SKILLS[id].act && !SKILLS[id].awaken && !SKILLS[id].air && !SKILLS[id].airOnly && !SKILLS[id].charge);
         for (const id of L) A.cool[id] = 0;
-        // 先放一个长一点、不能取消的技能，结束前 lead 秒按下另一个技能
-        const first = L.find(id => { A.act = null; A.setState('idle'); if (!castSkill(A, id)) return false; const a = A.act; const ok2 = a && !a.links && !a.cancelable && a.dur > 0.5; A.act = null; A.setState('idle'); A.cool[id] = 0; return ok2; });
+        // 先放一个长一点、不能取消、也不是按住才持续的技能，结束前 lead 秒按下另一个技能
+        const first = L.find(id => { A.act = null; A.setState('idle'); if (!castSkill(A, id)) return false; const a = A.act; const ok2 = a && !a.links && !a.cancelable && !a.onInput && a.dur > 0.5; A.act = null; A.setState('idle'); A.cool[id] = 0; return ok2; });
         const second = L.find(id => id !== first);
         if (!first || !second) { res.push({ lead, skip: true }); continue; }
         castSkill(A, first); A.act.noCancel = true; const dur = A.act.dur, s2 = A.kit.bar.indexOf(second);   // 远程技能会打中 400px 外的人：通用后摇取消（game/skill_cancel.js）在这里关掉，只测缓冲

@@ -82,7 +82,7 @@ body.touchui #chatbox.open .chattop{display:none}body.touchui .iqty .btn{white-s
 body.touchui #chatbox.open{left:23%;width:52%;max-width:none;bottom:auto;top:1%;z-index:70}body.touchui #chatbox.open .chatlog{max-height:5.5em}body.touchui #chatbox.open :is(input,button){min-height:30px}
 body.touchui :is(.twbt,.npcbtns) .kbd{display:none}
 /* 背包：格子自己滚，下面的操作按钮一直看得见 */
-body.touchui .win[data-win=inv] .igrid{max-height:calc(var(--u) * 1080px - 19em);overflow-y:auto}
+body.touchui .win[data-win=inv] .igrid{max-height:calc(var(--u) * 1080px - 19em);overflow-y:auto}body.touchui .win[data-win=inv] .ibar{gap:.35em}body.touchui .win[data-win=inv] .ibar .btn{padding-left:.4em;padding-right:.4em;white-space:nowrap}
 /* 技能窗：一屏放下，只有技能列表自己滚；加减点在右边详情里按大按钮 */
 body.touchui .win:has(.skwin){height:calc(var(--u) * 1080px)}body.touchui .win:has(.skwin)>.bd{flex:1;overflow:hidden;display:flex;padding:.5em .8em}
 body.touchui .skwin{flex:1;min-height:0;gap:.4em}body.touchui .skmain{flex:1;min-height:0}

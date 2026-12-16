@@ -98,7 +98,7 @@ report('受身蹲伏：蹲着无敌、按住一直蹲、松开起身 + 霸体、
 report('起身上旋踢：倒地时 X / 滑铲中 X', R.getupSpin === 'g_spin' && R.dashSpin === 'g_spin', { down: R.getupSpin, dash: R.dashSpin });
 report('G-14：装填 3 颗、第 4 次没弹、2 秒补 1 颗', R.grenade.casts.join() === 'true,true,true,false' && R.grenade.left === 0 && R.grenade.after2s === 1, R.grenade);
 report('银弹按发数：25 发，普攻一轮扣 4 发', R.silver.start === 25 && R.silver.after === 21, R.silver);
-report('格林机枪每秒 7 发', R.gatling1s >= 6 && R.gatling1s <= 8, { shots: R.gatling1s });
+report('格林机枪每秒 15 发', R.gatling1s >= 14 && R.gatling1s <= 16, { shots: R.gatling1s });
 report('通用技能 后跳-强化（10 级 / 不花 SP）在技能表里；学习间隔 lvStep', R.common.inList && R.common.lvReq === 10 && R.common.sp === 0 && R.lvStep.knee === 10 && R.lvStep.gat === 9, { ...R.common, ...R.lvStep });
 report('v4 → v5 迁移：技能重置、SP 全额返还、技能栏 14 格保留位置、清指令锁定', R.migrate.v === 5 && R.migrate.sp === R.migrate.want && R.migrate.lv.g_knee === 1 && !R.migrate.lv.g_spin && R.migrate.len === 14 && R.migrate.bar[0] === 'g_spin' && R.migrate.bar[1] === 'g_knee' && R.migrate.bar[4] === null && R.migrate.bar[11] === 'g_launch' && !R.migrate.lock.g_knee, R.migrate);
 const errs = logs.filter(l => l.type !== 'warning'); report('无报错', errs.length === 0, errs.slice(0, 3));

@@ -26,7 +26,7 @@ const guide = {
   goPlayer(id, name) {
     if (game.scene !== 'town') { toastMsg('在城镇里才能自动前往', '#ffb0a0'); sfx.error(); return false; }
     this.follow = { id, name, t0: performance.now(), waitT: 0 }; this.pin = null; this.followT = 0; this.auto = true; this.arrived = false; if (this.el) this.el._sig = null;
-    toastMsg(`自动前往 ${name} 身边（按方向键取消）`, '#8aff9a', 'log'); return true;
+    toastMsg(`自动前往 ${name} 身边（${kt('按方向键', '推一下摇杆')}取消）`, '#8aff9a', 'log'); return true;
   },
   goFriend(f) {
     if (!f || !f.online) { toastMsg(`${f ? f.name : '好友'} 不在线`, '#ffb0a0'); sfx.error(); return false; }

@@ -117,7 +117,7 @@ Object.assign(menus, {
       if (U.mode !== 'done') extra.append(h('div', { class: 'lbl' }, '任务目标'), questGoalsEl(q));
       extra.append(h('div', { class: 'lbl' }, '任务奖励'), questRewardsEl(q));
     }
-    if (!last) btns.append(h('button', { class: 'btn', onclick: () => npcAdvance() }, '下一页 ▶'), h('button', { class: 'btn blue', title: '跳过剧情，直接到接受 / 完成', onclick: () => npcSkip() }, `跳过 ${keyName('menu')}`));
+    if (!last) btns.append(h('button', { class: 'btn', onclick: () => npcAdvance() }, '下一页 ▶'), h('button', { class: 'btn blue', title: '跳过剧情，直接到接受 / 完成', onclick: () => npcSkip() }, kt(`跳过 ${keyName('menu')}`, '跳过')));
     else if (q && U.mode === 'offer') btns.append(h('button', { class: 'btn big', onclick: () => { if (questAccept(q.id)) { npcSet(N, 'after', q.id); this.refresh('npc', N); } } }, '接受'), h('button', { class: 'btn blue', onclick: () => { sfx.click(); npcSet(N, 'greet', null, ['……是吗，那等你改变主意了再来找我吧。']); this.refresh('npc', N); } }, '拒绝'));
     else if (q && U.mode === 'done') btns.append(h('button', { class: 'btn big', onclick: () => npcFinish(N, q) }, '完成任务'));
     else if (q && U.mode === 'doing' && q.goals.some(g => g.type === 'job') && typeof jobAvailable === 'function' && jobAvailable(N)) btns.append(h('button', { class: 'btn big', onclick: () => { sfx.click(); this.open('job', N); } }, '去转职'));   // 转职任务：直接从这里打开转职窗口

@@ -126,6 +126,9 @@ function achToast(A) {
   achPopNext();
 }
 function achPopNext() {
+  const D = game.dungeon, V = game.duel;
+  if (onTouch() && menus.top()) return;   // 手机上窗口占了大半个屏幕：关了再弹
+  if ((D && D.state === 'play' && D.room && !D.room.cleared) || (V && V.state === 'fight')) return;   // 正在打：不挡视线，清完房间 / 打完再弹（系统消息里已经有一行）
   if (achPop.busy >= 2 || !achPop.q.length) return;   // 同时最多 2 条，其余排队
   const A = achPop.q.shift(); achPop.busy++;
   const p = h('div', { class: 'p t' + A.tier }, achMedal(A), h('div', {}, h('div', { class: 'h' }, `成就达成 · ${ACH_TIER[A.tier].name}`), h('div', { class: 'nm' }, A.name)), h('div', { class: 'pt' }, `+${ACH_TIER[A.tier].pts} 成就点`));
@@ -139,6 +142,7 @@ if (typeof MENUBAR !== 'undefined') {
   const i = MENUBAR.findIndex(b => b[0] === 'cash'), add = [['achieve', '成就'], ['guild', '公会']].filter(b => !MENUBAR.some(x => x[0] === b[0]));
   MENUBAR.splice(i >= 0 ? i : MENUBAR.length, 0, ...add);
 }
+setInterval(achPopNext, 1000);
 setInterval(() => { const b = typeof menubar !== 'undefined' && menubar.btns && menubar.btns.achieve; if (!b || !save.data || !game.player) return; b.classList.toggle('ach-dot', achUnclaimed() > 0); }, 1500);
 // 系统菜单（Esc，触屏也能打开）里加“成就”
 { const ws0 = menus.w_system; menus.w_system = function () { const el = ws0.apply(this, arguments); const col = el && el.querySelector('.sysmenu'); if (col && game.player) col.insertBefore(h('button', { class: 'btn', onclick: () => { sfx.click(); this.close('system'); this.show('achieve'); } }, '成就', h('span', { class: 'kbd' }, keyName('achieve'))), col.children[2] || null); return el; }; }

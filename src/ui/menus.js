@@ -73,8 +73,21 @@ const menus = {
   mount(name, el) {
     el.dataset.win = name; dom.appendChild(el); this.wins[name] = el; this.stack.push(name);
     el.addEventListener('pointerdown', () => this.focus(el.dataset.win), true);
-    if (el.classList.contains('win')) { this.place(name, el); this.makeDraggable(el); this.pack(); }
+    if (el.classList.contains('win')) { this.place(name, el); this.makeDraggable(el); this.pack(); this.watch(el); }
     this.focus(name);
+  },
+  // 窗口大小变了（先显示“加载中”、数据到了才撑高；切页签）：整个窗口留在屏幕里。手机上窗口几乎占满屏幕，没被拖过的重新居中；电脑上不挪位置（正在点的东西不能跑）
+  watch(el) {
+    if (typeof ResizeObserver === 'undefined') return;
+    let h0 = el.offsetHeight;
+    const ro = new ResizeObserver(() => {
+      const n = el.dataset.win; if (!el.isConnected) { ro.disconnect(); return; }
+      const hh = el.offsetHeight; if (hh === h0) return;
+      const alone = this.stack.filter(k => this.wins[k] && this.wins[k].classList.contains('win')).length === 1;
+      const grew = hh > h0; h0 = hh;
+      if (onTouch() && grew && alone && el.dataset.drag !== '0' && !(uiPref('winPos') || {})[n]) this.place(n, el); else this.moveWin(el, el.offsetLeft, el.offsetTop);
+    });
+    ro.observe(el);
   },
   // 自动并排：同时开着的几个窗口（都没被玩家拖过）左右放得下就并排（M 左、K 中、I 右）；
   // 放不下时技能窗口 K 改成紧凑版（隐藏右侧详情，悬停图标看说明），1280 宽也能同时摆下 I / M / K
@@ -132,7 +145,7 @@ const menus = {
     if (old.dataset.placed) { el.style.left = old.style.left; el.style.top = old.style.top; el.style.transform = 'none'; el.dataset.placed = '1'; }
     old.replaceWith(el); this.wins[name] = el;
     el.addEventListener('pointerdown', () => this.focus(el.dataset.win), true);
-    if (el.classList.contains('win')) { if (!el.dataset.placed) this.place(name, el); else this.moveWin(el, el.offsetLeft, el.offsetTop); this.makeDraggable(el); }
+    if (el.classList.contains('win')) { if (!el.dataset.placed) this.place(name, el); else this.moveWin(el, el.offsetLeft, el.offsetTop); this.makeDraggable(el); this.watch(el); }
   },
   drawUI() { },
   win(title, body, { w, onClose, id, block, at, drag } = {}) {
@@ -327,6 +340,7 @@ const menus = {
   },
   /* ---------------- 操作说明（按当前键位生成） ---------------- */
   w_help() {
+    if (onTouch()) return this.touchHelp();
     const cls = game.player ? game.player.cls : 'sword', C = CLASSES[cls] || CLASSES.sword;
     const K = a => keyName(a, true);
     const cmds = (C.cmds || []).filter(c => SKILLS[c[1]] && (!SKILLS[c[1]].job || SKILLS[c[1]].job === game.job) && (game.skillLv[c[1]] || 0) > 0)
@@ -354,6 +368,29 @@ const menus = {
       row('连招', '攻击类技能可以随时取消普攻（Buff 类不行），技能之间只有特定的衔接能互相取消；打断正在出招的敌人触发 COUNTER（伤害 ×1.25）；从背后攻击触发 BACK ATTACK；把敌人挑到空中连击可以提高评价。'));
     return this.win('操作说明', body, { w: 56 });
   },
+};
+menus.touchHelp = function () {
+  const row = (k, t) => [h('b', {}, k), h('span', {}, t)], sec = t => h('div', { class: 'helpsec' }, t);
+  const body = h('div', { class: 'help' },
+    sec('战斗'),
+    row('左手', '按住左半边屏幕任意位置拖动 = 移动；推到底 = 跑；按住的地方如果是按钮，点一下就是按那个按钮'),
+    row('攻击键', '按住 = 连续普攻；跑动中 = 冲刺攻击；站在掉落物上 = 拾取；城镇里站在 NPC 旁边 = 对话'),
+    row('跳跃键', '点一下 = 跳；按住往下滑 = 后跳；倒地时点 = 受身（蹲着时无敌，冷却 5 秒）'),
+    row('技能键', '攻击键周围 10 个圆键，点一下直接放；蓄力 / 持续类技能按住；放进技能栏的觉醒技能在最外圈（金框）'),
+    row('滑屏键', '虚线圆键：按住往 上 / 右 / 下 / 左 滑 = 另外 4 个技能；点一下 = 上次滑的那个'),
+    row('后跳键', '往后跳开一段；学了后跳-强化以后，出招中、挨打时也能按它脱身'),
+    row('状态键', '右边缘的小圆键：没放进技能栏的 BUFF / 受击技能，点一下就放'),
+    row('派生键', '有的招式中途能接动作（流心的升 / 狂、枪刃、恶魔残影、移动射击调头……）：能接的时候，扇形左边冒出一个紫色的键'),
+    row('HP / MP', '左边缘：喝药（用物品栏里放进快捷栏 1、2 格的药）'),
+    sec('窗口'),
+    row('菜单', '左上角「菜单」：所有功能都在里面；有没领的奖励、新邮件时亮红点'),
+    row('物品', '点一下物品 = 看说明，同时下方出现 穿戴 / 使用 / 丢弃；上下滑 = 翻页'),
+    row('技能', '点技能 → 右边「升级」；再点下方技能栏的格子放进去，点同一格 = 取下。按钮位置、大小在 菜单 → 设置 → 手机按钮 里改'),
+    row('地图', '点右上角小地图也能打开；左上角「自动前往」角色会自己走过去'),
+    sec('技巧'),
+    row('躲避', '领主头顶出现红色“!”是霸体重招，赶紧后跳或拉开距离；地上的黄圈 / 红色六芒星 / 冲撞路线是预警；地震、陨石、爆炸这类地面攻击可以跳起来躲；4 秒没挨打会自动回血'),
+    row('连招', '攻击类技能可以随时取消普攻，技能之间只有特定的衔接能互相取消；打断正在出招的敌人触发 COUNTER（伤害 ×1.25）；从背后攻击触发 BACK ATTACK；把敌人挑到空中连击可以提高评价'));
+  return this.win('操作说明', body, { w: 56 });
 };
 const cmdText = seq => seq === '' ? '' : seq === 'hold' ? '按住→' : seq.split('').map(ch => ({ f: '→', b: '←', d: '↓', u: '↑' })[ch]).join('');
 const skillCost = (S, lv) => Math.round((S.spBase || (S.awaken ? 120 : 20)) * (1 + lv * 0.25));

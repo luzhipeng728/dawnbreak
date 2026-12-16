@@ -266,7 +266,7 @@ function cashDetail(G, el) {
   out.push(h('div', { class: 'cash-pv' }, preview, game.player && preview && preview.tagName === 'CANVAS' && (D.slot || '').startsWith('av_') && !D.pet && !D.aura ? h('span', { class: 'cls' }, '试穿') : null));
   out.push(h('div', { class: `t q${G.whole ? 1 : D.rar}` }, cashGoodsName(G)));
   out.push(h('div', { class: 'st' }, G.whole ? `高级装扮 · 整套 8 件（单买合计 ${fmtNum(AV_PIECE_SLOTS.reduce((s, k) => s + CASH_SLOT_PRICE[k], 0))}）` : `${RARITY[D.rar].name} · ${itemTypeName({ ...D, key: G.key })}`));
-  out.push(h('div', { class: 'ds' }, D.desc || ''));
+  out.push(h('div', { class: 'ds' }, keyText(D.desc || '')));
   if (D.contract) {
     const S = contractStatus(), until = D.contract.kind === 'vip' ? S.vipUntil : S.conquerorUntil;
     const active = D.contract.kind === 'vip' ? S.vipActive : S.conquerorActive;

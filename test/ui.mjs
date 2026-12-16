@@ -354,7 +354,7 @@ await tap('[data-win="skills"] .hd .x');
 await okOn(mp, '手机：✕ 关闭窗口后虚拟按键恢复', () => !menus.isOpen('skills') && !touch.el.classList.contains('hidden'), null, tst);
 await tap('#touch .tcol:has-text("菜单")');
 await okOn(mp, '手机：≡ 打开系统菜单', () => menus.isOpen('system'), null, tst);
-await tap('.sysmenu button:has-text("游戏设置")'); await tap('[data-win="settings"] .sktab[data-tab="touch"]'); await mshot('m04-settings-touch');
+await tap('.tmb[data-tm="settings"]'); await tap('[data-win="settings"] .sktab[data-tab="touch"]'); await mshot('m04-settings-touch');
 await mev(() => { setPref('touchSize', 1.2); setPref('touchSwap', true); touch.applyPrefs(); menus.closeAll(); }); await mwait(200);
 const atk = await mp.locator('#touch .atk').boundingBox();
 ok(atk.x < 300, '手机：左右互换后攻击键在左边', String(Math.round(atk.x)));

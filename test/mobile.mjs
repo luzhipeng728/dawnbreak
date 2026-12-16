@@ -26,7 +26,7 @@ const fingers = {};
 const touch = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(fingers).map(([id, [x, y]]) => ({ x, y, id: +id, radiusX: 4, radiusY: 4, force: 1 })) });
 const down = async (id, x, y) => { fingers[id] = [x, y]; await touch('touchStart'); };
 const move = async (id, x, y) => { fingers[id] = [x, y]; await touch('touchMove'); };
-const up = async (id) => { const rest = { ...fingers }; delete rest[id]; for (const k in fingers) delete fingers[k]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: Object.entries(rest).map(([i, [x, y]]) => ({ x, y, id: +i })) }); Object.assign(fingers, rest); };
+const up = async id => { const pt = fingers[id]; delete fingers[id]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: pt[0], y: pt[1], id: +id }] }); };   // CDP 的 touchEnd 松开的是列出来的手指（列剩下的手指会把摇杆松掉、攻击键一直按着）
 const center = async sel => { const b = await page.locator(sel).first().boundingBox(); return b ? [b.x + b.width / 2, b.y + b.height / 2] : null; };
 const tap = async (sel, ms = 60, id = 5) => { const c = await center(sel); await down(id, ...c); await wait(ms); await up(id); await wait(60); };
 const shot = async name => { if (SHOTS) await page.screenshot({ path: `${out}/${name}.png` }); };
@@ -211,7 +211,7 @@ await page.setViewportSize({ width: 844, height: 390 }); await wait(300);
 await ev(() => { for (const e of __G.ents) if (e.team === 'e' && e._x0 !== undefined) { e.x = e._x0; e.hitstop = 0; } const p = game.player; p.hp = p.hpMax; });
 const t0 = Date.now(); let atkDown = false, stickOn = false;
 while (Date.now() - t0 < 25000) {
-  const s = await ev(() => { const p = game.player, L = __G.ents.filter(e => e.team === 'e' && !e.dead && e.hp > 0); if (!L.length || game.dungeon.room.cleared) return null; L.sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x)); const e = L[0]; p.hp = p.hpMax; p.mp = p.mpMax; return { dx: e.x - p.x, dy: e.y - p.y, n: L.length }; });
+  const s = await ev(() => { const p = game.player, L = __G.ents.filter(e => e.team === 'e' && !e.dead && e.hp > 0 && !rrProp(e)); if (!L.length || game.dungeon.room.cleared) return null; L.sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x)); const e = L[0]; p.hp = p.hpMax; p.mp = p.mpMax; return { dx: e.x - p.x, dy: e.y - p.y, n: L.length }; });
   if (!s) break;
   const near = Math.abs(s.dx) < 70 && Math.abs(s.dy) < 18;
   const jx = near ? 0 : Math.sign(s.dx) * 45, jy = Math.abs(s.dy) > 12 ? Math.sign(s.dy) * 30 : 0;

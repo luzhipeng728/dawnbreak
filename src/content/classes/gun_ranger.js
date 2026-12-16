@@ -202,7 +202,7 @@ const MOVING_AMMO = { revolver: 30, autopistol: 50, rifle: 30, handcannon: 20, b
 defSkill('g_moving', { name: '移动射击', cls: 'gun', job: 'ranger', lvReq: 19, mp: 40, cd: 24.3, type: 'phys', col: '#6a8a3a',
   desc: '进入移动射击模式：方向键自由移动，X（或按住技能键）射击，Z 调转方向，C 退出。子弹打完就结束（左轮 30 发、自动手枪 50、步枪 30、手炮 20、手弩 45）。地下城中全程霸体并发射贯穿敌人的破裂子弹（决斗场中无霸体、发射普通子弹）。', pow: lv => skillDmg(0.4, 0.04, lv) * 30,
   infoExtra: () => [['弹数', '左轮 30 发'], ['地下城', '霸体 + 贯穿破裂子弹']], ai: { kind: 'mode' },
-  act: (lv) => ({ name: 'g_moving', clip: 'moveShot', dur: 20, noCounter: true, superArmor: !game.pvp,
+  act: (lv) => ({ name: 'g_moving', clip: 'moveShot', dur: 20, zKey: '调头', noCounter: true, superArmor: !game.pvp,
     onStart: e => { e.act.ammo = MOVING_AMMO[wtypeOf(e)] || 30; },
     onInput: (e, I) => {
       const a = e.act, dx = I.dx(), dy = I.dy(), sp = e.speed * mspdOf(e) * 0.75;

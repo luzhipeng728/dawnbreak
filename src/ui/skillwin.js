@@ -134,15 +134,15 @@ function skillTipHtml(id) {
   let s = `<div class="nm" style="color:#ffe070">${S.name}</div><div class="dim small">${kind}${S.type ? ' · ' + (SK_TYPE[S.type] || S.type) : ''}${S.elem ? ' · ' + (SK_ELEM[S.elem] || S.elem) + '属性' : ''} · Lv.${lv}/${max}</div><hr>`;
   const tg = skillTags(id); if (tg.length) s += `<div class="sktg">${tg.map(([n, c]) => `<i style="--c:${c}">${n}</i>`).join('')}</div>`;
   if (!S.passive) s += `MP ${skMpText(S)} · 冷却 ${skCdText(S)}<br>`;
-  if (cmd) s += `<span class="gold">指令：${cmd}</span>${cmdLocked(id) ? ' <span style="color:#ff8a8a">（已锁定）</span>' : ''}<br>`;
-  s += `<span class="small">${S.desc || ''}</span>`;
+  if (cmd && !onTouch()) s += `<span class="gold">指令：${cmd}</span>${cmdLocked(id) ? ' <span style="color:#ff8a8a">（已锁定）</span>' : ''}<br>`;
+  s += `<span class="small">${keyText(S.desc || '', id)}</span>`;
   if (detail) {
     const T = skillTiming(id); if (T) s += `<br><span class="small dim">出手 ${T.s(T.first)} 秒${T.hits > 1 ? ` · ${T.hits} 段` : ''}${T.can ? ` · 打中后 ${T.s(T.can)} 秒能接技能` : ''} · 全程 ${T.s(T.end)} 秒</span>`;
     const cur = skillInfo(id, lv), nxt = lv < max ? skillInfo(id, lv + 1) : [];
     if (cur.length) s += `<hr><span class="small dim">当前等级 Lv.${lv}</span><br>` + cur.map(([k, v]) => `${k} <b>${v}</b>`).join('<br>');
     if (lv < max) s += `<hr><span class="small dim">下一等级 Lv.${lv + 1}</span><br>` + (nxt.length ? nxt.map(([k, v]) => `${k} <b style="color:#8aff9a">${v}</b>`).join('<br>') + '<br>' : '') + `<span class="small">需要等级 ${skLvReq(S, lv + 1)} · SP ${skCost(S, lv)}</span>`;
     const pre = Object.entries(S.pre || {}); if (pre.length) s += `<hr><span class="small">前置技能：${pre.map(([p, l]) => `<span style="color:${(game.skillLv[p] || 0) >= l ? '#8aff9a' : '#ff8a8a'}">${SKILLS[p] ? SKILLS[p].name : p} Lv.${l}</span>`).join('、')}</span>`;
-    s += `<hr><span class="small dim">${S.passive ? '' : '拖到技能栏使用 · '}${cmd ? '右键：锁定 / 解锁指令释放 · ' : ''}${keyName('tipDetail')} 切换简略说明</span>`;
+    s += onTouch() ? '' : `<hr><span class="small dim">${S.passive ? '' : '拖到技能栏使用 · '}${cmd ? '右键：锁定 / 解锁指令释放 · ' : ''}${keyName('tipDetail')} 切换简略说明</span>`;
   }
   return s;
 }
@@ -196,12 +196,12 @@ Object.assign(menus, {
       const skBody = h('div', { class: 'skbody' }, ...[
         h('div', { class: 'row skhd' }, icon(sel, 64), h('div', { class: 'col', style: 'gap:.1em;min-width:0' }, h('b', { class: 'sknm' }, S.name), h('span', { class: 'small dim' }, `${S.awaken ? '觉醒技能' : S.passive ? '被动技能' : '主动技能'}${S.type ? ' · ' + (SK_TYPE[S.type] || S.type) : ''} · Lv.${lv}/${skillMaxLv(S)}`))),
         skillTags(sel).length ? h('div', { class: 'sktg' }, skillTags(sel).map(([n, c, d]) => h('i', { style: `--c:${c}`, title: d }, n))) : null,
-        h('div', { class: 'small skdesc' }, S.desc || ''),
+        h('div', { class: 'small skdesc' }, keyText(S.desc || '', sel)),
         (T => T ? h('div', { class: 'sktm', title: '从按下算起（一般攻速）；绿色 = 打中人之后这段时间可以直接接别的技能' },
           h('div', { class: 'b' }, h('i', { class: 'w', style: `width:${T.first / T.end * 100}%` }), h('i', { class: 'h', style: `width:${((T.can || T.end) - T.first) / T.end * 100}%` }), T.can ? h('i', { class: 'c', style: `width:${(T.end - T.can) / T.end * 100}%` }) : null),
           h('div', { class: 'small t' }, h('span', { style: 'color:#b8b0a8' }, `出手 ${T.s(T.first)}`), h('span', { style: 'color:#ff8a7a' }, T.hits > 1 ? `打 ${T.hits} 段` : '打 1 下'), h('span', { style: 'color:#8aff9a' }, T.can ? `${T.s(T.can)} 起能接` : ''), h('span', {}, `全程 ${T.s(T.end)} 秒`))) : null)(skillTiming(sel)),
         !S.passive ? h('div', { class: 'kv' }, h('span', {}, 'MP / 冷却'), h('b', {}, `${skMpText(S)} / ${skCdText(S)}`)) : null,
-        cmd ? h('div', { class: 'kv' }, h('span', {}, '指令'), h('b', { class: 'gold' }, cmd, cmdLocked(sel) ? h('span', { style: 'color:#ff8a8a' }, '（已锁定）') : null)) : null,
+        cmd && !onTouch() ? h('div', { class: 'kv' }, h('span', {}, '指令'), h('b', { class: 'gold' }, cmd, cmdLocked(sel) ? h('span', { style: 'color:#ff8a8a' }, '（已锁定）') : null)) : null,
         Object.keys(S.pre || {}).length ? h('div', { class: 'kv' }, h('span', {}, '前置技能'), h('b', {}, Object.entries(S.pre).map(([p, l]) => `${SKILLS[p] ? SKILLS[p].name : p} Lv.${l}`).join('、'))) : null,
         cur.length ? h('div', { class: 'sksec' }, h('div', { class: 'small dim' }, `当前 Lv.${lv}`), kv(cur)) : null,
         lv < skillMaxLv(S) ? h('div', { class: 'sksec' }, h('div', { class: 'small dim' }, `下一级 Lv.${lv + 1} · 需要等级 ${skLvReq(S, lv + 1)} · SP ${skCost(S, lv)}`), kv(nxt, '#8aff9a')) : h('div', { class: 'small gold' }, '已达到最高等级'),
@@ -211,26 +211,26 @@ Object.assign(menus, {
         h('div', { class: 'skacts' },
           h('button', { class: 'btn' + (upWhy && !skPreOnly(upWhy) ? ' off' : ''), onclick: () => { if (skillUp(sel)) rf(); } }, skPreOnly(upWhy) ? '学前置并学习' : lv ? '升级' : '学习'),
           h('button', { class: 'btn' + (skillDownBlock(sel) ? ' off' : ''), onclick: () => { if (skillDown(sel)) rf(); } }, '降级'),
-          cmd ? h('button', { class: 'btn', onclick: () => { toggleCmdLock(sel); rf(); } }, cmdLocked(sel) ? '解锁指令' : '锁定指令') : null,
+          cmd && !onTouch() ? h('button', { class: 'btn', onclick: () => { toggleCmdLock(sel); rf(); } }, cmdLocked(sel) ? '解锁指令' : '锁定指令') : null,
           S.switchOpt ? h('button', { class: 'btn sksw', onclick: () => { toggleSwitchOpt(sel); rf(); } }, switchBtnText(sel)) : null),
         why].filter(Boolean));
     }
     // 技能栏预览（可以拖进来、点键位设置、右键清空）
-    const bar = h('div', { class: 'skbar' }, [0, 1, 2, 3, 4, 5, 12, 6, 7, 8, 9, 10, 11, 13].map(i => {   // 两排各 7 格：第 7 格是 s12 / s13
+    const bar = h('div', { class: 'skbar' }, (onTouch() ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] : [0, 1, 2, 3, 4, 5, 12, 6, 7, 8, 9, 10, 11, 13]).map(i => {   // 两排各 7 格：第 7 格是 s12 / s13；手机上排一行：1~10 = 圆键从里到外，滑 = 滑屏键四个方向
       const id = game.skillBar[i] || null, cell = h('div', { class: 'bs' + (id && id === sel ? ' on' : ''), 'data-slot': i }, id && SKILLS[id] ? h('img', { src: skillIcon(id, 48).toDataURL(), draggable: 'false' }) : null, h('span', { class: 'k' }, keyName('s' + i)));
       if (typeof dnd !== 'undefined') {
         dnd.target(cell, { accept: p => p.type === 'skill' && SKILLS[p.id] && !SKILLS[p.id].passive, drop: p => { skillBarPut(i, p.id, p.from === 'bar' ? p.slot : undefined); rf(); } });
         if (id) dnd.source(cell, () => ({ type: 'skill', id, from: 'bar', slot: i, onVoid: () => { skillBarClear(i); rf(); } }));
       }
       if (id && SKILLS[id]) this.tipOn(cell, () => skillTipHtml(id));
-      cell.addEventListener('click', () => { if (cell._dndJustDropped) return; if (sel && game.skillLv[sel] > 0 && !SKILLS[sel].passive) { skillBarPut(i, sel); sfx.click(); rf(); } });
+      cell.addEventListener('click', () => { if (cell._dndJustDropped) return; if (onTouch() && id && id === sel) { skillBarClear(i); sfx.click(); rf(); return; } if (sel && game.skillLv[sel] > 0 && !SKILLS[sel].passive) { skillBarPut(i, sel); sfx.click(); rf(); } });
       cell.addEventListener('contextmenu', ev => { ev.preventDefault(); skillBarClear(i); sfx.click(); rf(); });
       return cell;
     }));
     const reset = () => this.ask({ title: '重置技能', text: '把所有技能降回初始等级，并返还全部 SP？', okText: '重置', danger: true, ok: () => { resetSkills(); rf(); } });
     const body = h('div', { class: 'col skwin' }, tabs,
       h('div', { class: 'row skmain' }, list, detail),
-      h('div', { class: 'row small dim', style: 'justify-content:space-between' }, h('span', {}, '技能栏：拖入技能 / 选中技能后点格子；拖出或右键清空'), h('span', { class: 'row', style: 'gap:.4em' }, h('button', { class: 'btn', 'data-autolearn': 1, style: 'font-size:.9em;padding:.2em .8em;background:linear-gradient(180deg,#c8902a,#7a4a10);border-color:#ffd070', title: '按学习等级从低到高自动升级所有能学的技能（前置会先学）', onclick: () => { if (skillAutoLearn()) rf(); } }, '一键加点'), h('button', { class: 'btn', style: 'font-size:.9em;padding:.2em .8em', onclick: reset }, '重置技能'))),
+      h('div', { class: 'row small dim', style: 'justify-content:space-between' }, h('span', {}, kt('技能栏：拖入技能 / 选中技能后点格子；拖出或右键清空', '选中技能 → 点下面的格子放进去；再点同一格 = 取下')), h('span', { class: 'row', style: 'gap:.4em' }, h('button', { class: 'btn', 'data-autolearn': 1, style: 'font-size:.9em;padding:.2em .8em;background:linear-gradient(180deg,#c8902a,#7a4a10);border-color:#ffd070', title: '按学习等级从低到高自动升级所有能学的技能（前置会先学）', onclick: () => { if (skillAutoLearn()) rf(); } }, '一键加点'), h('button', { class: 'btn', style: 'font-size:.9em;padding:.2em .8em', onclick: reset }, '重置技能'))),
       bar);
     return this.win('技能', body, { w: 54 });
   },

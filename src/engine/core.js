@@ -65,13 +65,22 @@ function keyLabel(code) {
   if (/^Numpad\d$/.test(code)) return '小键盘' + code.slice(6);
   return code.replace(/^Numpad/, '小键盘');
 }
-// 动作当前绑定的按键文字（默认第一个键；all=true 时全部，用“/”隔开）
-function keyName(a, all) { const ks = KEYMAP[a] || []; return all ? (ks.map(keyLabel).join(' / ') || '—') : keyLabel(ks[0]); }
+// 正在用触屏界面吗（body.touchui 由 engine/touch.js 切换）。给玩家看的操作说明：电脑写 pc，手机写 tc
+const onTouch = () => document.body.classList.contains('touchui');
+const kt = (pc, tc) => onTouch() ? tc : pc;
+const TOUCH_KEY = { attack: '攻击键', jump: '跳跃键', cmd: '技能键', cmdB: '状态键', inv: '「物品」', status: '「菜单→个人」', skills: '「技能」', quests: '「任务」', map: '「地图」', menu: '「菜单」', s10: '滑↑', s11: '滑→', s12: '滑↓', s13: '滑←', i0: 'HP 键', i1: 'MP 键', raidBt: '「轨迹」' };
+// 技能说明里写的键盘键，手机上换成屏幕按钮
+// id：这段说明是哪个技能的；招式中途才接的动作（TOUCH_DERIVED）按的是「派生键」，别的 Z / Space 就是点技能键
+const TOUCH_DERIVED = new Set(['flow_rise', 'flow_frenzy', 'flow', 'g_blade', 'g_bl_dive', 'g_bl_rush', 'g_bl_up', 'g_moving', 'wt_drill', 'pi_mgjab', 'pa_devil', 'gs_nitro']);
+const keyText = (s, id) => !onTouch() ? s : String(s).replace(/右键打开，获得/g, '打开后获得').replace(/方向键/g, '摇杆').replace(/(^|[^A-Za-z0-9])(X|C|Z|Space)(?! ?[形轴]|[A-Za-z0-9-])/g, (m, a, k) => a + ({ X: '攻击键', C: '跳跃键' }[k] || (TOUCH_DERIVED.has(id) ? '派生键' : '技能键'))).replace(/快捷键/g, '技能键');
+// 动作当前绑定的按键文字（默认第一个键；all=true 时全部，用“/”隔开）；手机上换成屏幕按钮的名字
+function keyName(a, all) { if (onTouch()) return TOUCH_KEY[a] || (/^s\d$/.test(a) ? String(+a[1] + 1) : '—'); return keyNamePc(a, all); }
+function keyNamePc(a, all) { const ks = KEYMAP[a] || []; return all ? (ks.map(keyLabel).join(' / ') || '—') : keyLabel(ks[0]); }
 function actionsOf(code) { const r = []; for (const a in KEYMAP) if (KEYMAP[a].includes(code)) r.push(a); return r; }
 
 /* ---- 界面偏好（本机保存，与角色无关）：按键、音量、画面选项、窗口位置、手机按钮 ---- */
 const UI_PREF_KEY = 'dawnbreak_ui_v1';
-const PREF_DEFAULT = { music: 0.6, sfx: 0.9, autoRepair: true, dmgNum: true, shake: true, flash: true, cutin: true, fps: false, dropNames: true, hideRank: false, tipDetail: true, hudMode: 'full', winPos: {}, touchSize: 1, touchAlpha: 1, touchSwap: false, questGuide: true, minimap: true };
+const PREF_DEFAULT = { gfx: 'auto', music: 0.6, sfx: 0.9, autoRepair: true, dmgNum: true, shake: true, flash: true, cutin: true, fps: false, dropNames: true, hideRank: false, tipDetail: true, hudMode: 'full', winPos: {}, touchSize: 1, touchAlpha: 1, touchSwap: false, questGuide: true, minimap: true };
 const uiPrefs = JSON.parse(JSON.stringify(PREF_DEFAULT));
 function uiPref(k) { return k in uiPrefs ? uiPrefs[k] : PREF_DEFAULT[k]; }
 function setPref(k, v) { uiPrefs[k] = v; savePrefs(); }

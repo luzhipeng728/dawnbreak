@@ -270,7 +270,7 @@
 | [`test/music.mjs`](../test/music.mjs) | 音乐测试：逐首播放，采样 RMS / 峰值，检查无报错、不静音、不削波 |
 | [`test/music_bosses.mjs`](../test/music_bosses.mjs) | 领主曲测试：每个区域的领主房选到自己的曲目（bossTrack），12 首领主曲逐首播放——不静音、不削波、无报错 |
 
-### 界面、移动端与整体流程（14）
+### 界面、移动端与整体流程（16）
 
 | 脚本 | 作用 |
 |---|---|
@@ -281,7 +281,9 @@
 | [`test/kbplay.mjs`](../test/kbplay.mjs) | 真实按键试玩的公共部分：像玩家一样用键盘 / 鼠标操作（只读游戏状态来“看屏幕”，不改状态） |
 | [`test/mobile.mjs`](../test/mobile.mjs) | 触屏测试：iPhone 13 横屏模拟（hasTouch / isMobile），用 CDP Input.dispatchTouchEvent 发真实触摸（多指、按住、滑动），不用 ?touch |
 | [`test/mobile_buff.mjs`](../test/mobile_buff.mjs) | 手机状态键：没放进技能栏的 Buff（方向 + 空格那类）/ 受击技能出现在最右边一列，点一下就放 |
+| [`test/mobile_derive.mjs`](../test/mobile_derive.mjs) | 手机上的「派生键」：键盘上出招中途按 Z / 空格接的动作（流心·升 / 狂、枪刃俯冲斩 / 起身斩、移动射击调头、恶魔残影、推进器急降……），触屏上能接的那一刻才冒出按钮，点了真的放出来 |
 | [`test/mobile_fighter.mjs`](../test/mobile_fighter.mjs) | 手机操作 · 男格斗家（B9）：iPhone 13 横屏模拟 + CDP 真实触摸（不用 ?touch），网址带 ?fighter=1 |
+| [`test/mobile_ui.mjs`](../test/mobile_ui.mjs) | 手机界面体检：iPhone 13 / iPhone SE 横屏模拟（登录状态），把所有窗口逐个打开，查 出界 / 双层滚动 / 键鼠用语 / 太小的点击目标；再查菜单入口齐不齐、背包能不能用手指滚和操作 |
 | [`test/perf.mjs`](../test/perf.mjs) | 帧率测试：测试房间里持续战斗（普攻 + 轮流放技能），统计逻辑 step / 渲染的耗时与帧率。node test/perf.mjs sword,gun,mage [秒] |
 | [`test/play.mjs`](../test/play.mjs) | 自动操作冒烟测试：载入测试房间，脚本化按键（移动、普攻三连、跑攻、跳攻、技能、指令），截图 + 收集报错 |
 | [`test/playthrough.mjs`](../test/playthrough.mjs) | 真实试玩：像玩家一样用键盘 / 鼠标从头玩（kbplay.mjs），每一步截图，记录发现的问题 |

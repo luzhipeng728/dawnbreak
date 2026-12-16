@@ -74,7 +74,7 @@ Object.assign(menus, {
         const it = list[i];
         grid.append(itemSlot(it, {
           quick: true, sel: it && it === IW.invSel, onRight: () => invPrimary(it, el), onDbl: () => invPrimary(it, el),
-          onClick: () => { IW.invSel = it && IW.invSel !== it ? it : null; el._render(); },
+          onClick: () => { IW.invSel = it && IW.invSel !== it ? it : null; el._render(); if (onTouch()) { if (IW.invSel) touchItemTip(it, el); else hideItemTip(); } },
           drag: it ? () => ({ type: 'item', item: it, key: it.key, from: 'inv', onVoid: () => { if (!ptrOverWindow()) invDiscard(it, el); } }) : null,
           drop: invDropTarget(it),
         }));
@@ -91,7 +91,7 @@ Object.assign(menus, {
         menus.w_status ? h('button', { class: 'btn sm blue', onclick: () => { sfx.click(); if (!menus.isOpen('status')) menus.open('status'); } }, '个人信息') : null,
         h('button', { class: 'btn sm blue', onclick: () => { sfx.click(); if (!menus.isOpen('codex')) menus.open('codex'); } }, '图鉴'));
       const acts = invActions(IW.invSel, el);
-      const hint = h('div', { class: 'ihint' }, menus.isOpen('shop') ? '右键 / 拖进商店：出售' : menus.isOpen('storage') ? '右键：存入仓库' : '▲ 比身上的好 · ▼ 比身上的差 · 右键：穿戴 / 使用 · 拖动：换位置、放进快捷栏 · 拖到窗外：丢弃');
+      const hint = onTouch() ? null : h('div', { class: 'ihint' }, menus.isOpen('shop') ? '右键 / 拖进商店：出售' : menus.isOpen('storage') ? '右键：存入仓库' : '▲ 比身上的好 · ▼ 比身上的差 · 右键：穿戴 / 使用 · 拖动：换位置、放进快捷栏 · 拖到窗外：丢弃');
       return [tabs, grid, quests, bar, acts, hint];
     }, { w: 29, at: 'right' });
     return el;

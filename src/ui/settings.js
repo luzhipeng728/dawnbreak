@@ -9,7 +9,7 @@ Object.assign(menus, {
   w_settings(arg) {
     if (arg && arg.tab) this.setTab = arg.tab;
     const tab = this.setTab || 'sound', rf = () => this.refresh(this.isOpen('settings') ? 'settings' : 'keyconfig');
-    const tabs = h('div', { class: 'sktabs' }, [['sound', '声音'], ['video', '画面'], ['keys', '按键设置'], ['touch', '手机按钮']].map(([id, t]) =>
+    const tabs = h('div', { class: 'sktabs' }, [['sound', '声音'], ['video', '画面'], ['keys', '按键设置'], ['touch', '手机按钮']].filter(([id]) => id !== 'keys' || !onTouch()).map(([id, t]) =>
       h('div', { class: 'sktab' + (tab === id ? ' on' : ''), 'data-tab': id, onclick: () => { this.setTab = id; this.capturing = null; sfx.click(); rf(); } }, t)));
     const slider = (label, k, min, max, step, fmt, after) => {
       const val = h('b', { class: 'sv' }, fmt(uiPref(k)));
@@ -36,14 +36,16 @@ Object.assign(menus, {
       toggle('屏幕震动', 'shake', '重击、爆炸时的镜头震动'),
       toggle('全屏闪光', 'flash', '大爆炸时整个画面亮一下；对闪烁敏感就关掉，只留一点点'),
       toggle('技能插图特效', 'cutin', '觉醒技能的角色插图'),
-      toggle('掉落物名称', 'dropNames', `快捷键 ${keyName('dropNames')}`),
+      toggle('掉落物名称', 'dropNames', kt(`快捷键 ${keyName('dropNames')}`, '')),
       toggle('进图自动修理', 'autoRepair', '进地下城前自动把装备修好（金币够才修）；物品栏里也能一键修理'),
       toggle('小地图', 'minimap', '城镇 / 区域地图右上角的小地图（点击打开世界地图）'),
       toggle('任务指引', 'questGuide', '左上角的任务路线、头顶的指引箭头和“自动前往”'),
-      toggle('实时评价', 'hideRank', `右下角的操作 / 技巧评价，快捷键 ${keyName('hideRank')}`, true),
-      toggle('详细说明', 'tipDetail', `技能 / 装备提示框显示详细数值，快捷键 ${keyName('tipDetail')}`),
+      toggle('实时评价', 'hideRank', kt(`右下角的操作 / 技巧评价，快捷键 ${keyName('hideRank')}`, '小地图旁边的操作 / 技巧评价'), true),
+      toggle('详细说明', 'tipDetail', `技能 / 装备提示框显示详细数值${kt(`，快捷键 ${keyName('tipDetail')}`, '')}`),
       toggle('显示帧率', 'fps', '右上角显示 FPS'),
-      h('div', { class: 'setrow' }, h('span', {}, '界面显示', h('span', { class: 'small dim' }, `  快捷键 ${keyName('uiMode')}`)),
+      h('div', { class: 'setrow' }, h('span', {}, '画面精细度', h('span', { class: 'small dim' }, kt('  觉得卡就选流畅', '  自动：按屏幕清晰度画，掉帧时自动调低'))),
+        h('div', { class: 'row seg' }, [['auto', '自动'], ['high', '高'], ['low', '流畅']].map(([v, t]) => h('button', { class: 'btn' + (uiPref('gfx') === v ? ' on' : ''), 'data-gfx': v, onclick: () => { setPref('gfx', v); gfxA.drop = 0; gfxA.off = false; gfxA.ref = gfxA.sum = gfxA.n = 0; worldScale(); sfx.click(); rf(); } }, t)))),
+      h('div', { class: 'setrow' }, h('span', {}, '界面显示', h('span', { class: 'small dim' }, kt(`  快捷键 ${keyName('uiMode')}`, ''))),
         h('div', { class: 'row seg' }, [['full', '完整'], ['lite', '简洁']].map(([v, t]) => h('button', { class: 'btn' + (uiPref('hudMode') === v ? ' on' : ''), 'data-hud': v, onclick: () => { setPref('hudMode', v); sfx.click(); rf(); } }, t)))),
       h('div', { class: 'row', style: 'margin-top:.4em' },
         h('button', { class: 'btn', onclick: () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } }, '全屏切换'),

@@ -225,14 +225,18 @@ PRIEST_ACT_PICK.push(p => !paOn(p) ? null : paDemon(p) ? { ...pActsOf(p), ...PA_
 
 /* ---- 恶魔之力：复仇者技能动画中按 Z / X / C 放恶魔残影（耗 30 能量；半魔化不耗、更强）；普攻 / 地狱之门 / 末日浩劫 / 二三觉 / 魔化中不能用 ---- */
 const PA_NODEVIL = new Set(['pa_gate', 'pa_disaster', 'pa_howl', 'pa_smite', 'pa_awaken2', 'pa_stream', 'pa_awaken3', 'pa_awaken', 'pa_execute', 'pa_meta', 'pa_fall']);
-function paDevilInput(p, I) {
+function paDevilOk(p) {
   if (!paOn(p) || !skLv(p, 'pa_devil') || paDemon(p) || p.st !== 'act' || !p.act || !p.act.skill || p.actT < 0.08) return false;
-  const S = SKILLS[p.act.skill]; if (!S || S.job !== PA || PA_NODEVIL.has(p.act.skill)) return false;
+  const S = SKILLS[p.act.skill]; return !!S && S.job === PA && !PA_NODEVIL.has(p.act.skill);
+}
+function paDevilInput(p, I) {
+  if (!paDevilOk(p)) return false;
   const k = I.buffered('attack') ? 'attack' : I.buffered('jump') ? 'jump' : I.buffered('cmd') && !I.dx() && !I.dy() ? 'cmd' : null; if (!k) return false;
   if ((p._paDevilT || 0) > game.t && k !== 'attack') return false;
   if (!paSpend(p, 30)) { fxText('恶魔能量不足', p.x, p.y, p.z + 100, { col: '#b0a0c0', size: 10, dur: 0.4 }); I.consume(k); return false; }
   I.consume(k); p._paDevilT = game.t + 0.5; paDevil(p, k === 'cmd' ? 'z' : k === 'attack' ? 'x' : 'c'); return false;
 }
+{ const td0 = CLASSES.priest.touchDerive; CLASSES.priest.touchDerive = p => (td0 && td0(p)) || (paDevilOk(p) && !((p._paDevilT || 0) > game.t) ? { key: 'cmd', name: '残影', still: true } : null); }
 { const pc0 = CLASSES.priest.preControl; CLASSES.priest.preControl = (p, I, dt) => (pc0 ? pc0(p, I, dt) : false) || paDevilInput(p, I); }
 function paDevil(p, kind) {
   const lv = Math.max(1, skLv(p, 'pa_devil')), H = paHalf(p), evo = skLv(p, 'pa_evil') > 0, col = evo ? PA_COL.pink : PA_COL.dark, x = p.x + p.face * 50;

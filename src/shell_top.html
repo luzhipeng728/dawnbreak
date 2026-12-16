@@ -25,7 +25,7 @@ body.touchui #dom{font-size:max(calc(var(--u) * 16px), 8.6px)}
 #touch .tbtn{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;text-shadow:0 .1em .2em #000;background:rgba(28,20,14,.55) center/cover no-repeat;border:.25em solid rgba(255,220,150,.6);box-sizing:border-box;font-size:2.8em;box-shadow:0 .15em .5em rgba(0,0,0,.45)}
 #touch .tbtn.on{filter:brightness(1.6);transform:scale(.93)}
 #touch .atk{background:radial-gradient(circle at 40% 32%,rgba(230,112,72,.9),rgba(110,24,14,.88));border-color:rgba(255,214,150,.85)}#touch .atk svg{width:58%;height:58%;filter:drop-shadow(0 .05em .1em #000)}
-#touch .jump{background:radial-gradient(circle at 40% 32%,rgba(90,150,230,.85),rgba(20,50,120,.85))}#touch .dodge{background:radial-gradient(circle at 40% 32%,rgba(90,210,230,.85),rgba(16,90,120,.85))}#touch .tl{font-size:.8em}
+#touch .bt{background:radial-gradient(circle at 40% 32%,rgba(190,140,255,.95),rgba(70,30,130,.9));border-color:#e0c8ff;box-shadow:0 0 .5em #c090ff}#touch .jump{background:radial-gradient(circle at 40% 32%,rgba(90,150,230,.85),rgba(20,50,120,.85))}#touch .dodge{background:radial-gradient(circle at 40% 32%,rgba(90,210,230,.85),rgba(16,90,120,.85))}#touch .tl{font-size:.8em}
 #touch .sk{background-color:rgba(20,16,24,.72)}#touch .sk.empty{opacity:.3}#touch .sk.lock{filter:grayscale(1) brightness(.6)}
 #touch .sk .cd{position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(0,0,0,.7) var(--cd,0%),transparent 0);pointer-events:none}
 #touch .sk .cn{position:relative;font-size:1em}#touch .sk .ch{position:absolute;right:-.15em;bottom:-.25em;font-style:normal;font-size:.55em;color:#ffe070}
@@ -42,7 +42,7 @@ body.touchui #dom{font-size:max(calc(var(--u) * 16px), 8.6px)}
 #touch .slide.open .pt{opacity:1;transform:scale(1.7)}#touch .slide .pt.sel{border-color:#ffd23a;box-shadow:0 0 .4em #ffd23a}#touch .slide .pt :is(.cn,.ch){display:none}
 #touch .tcol{border-radius:.35em;font-size:2.3em;background:rgba(28,20,14,.62)}
 #touch .pot.hp{background:linear-gradient(rgba(200,50,50,.85),rgba(110,10,20,.85))}#touch .pot.mp{background:linear-gradient(rgba(60,110,220,.85),rgba(15,40,130,.85))}
-#touch.town .sk,#touch.town .dodge{display:none}
+#touch.town .sk,#touch.town .dodge,#touch.town .bt{display:none}
 #touch.editing .tbtn{outline:.1em dashed #ffd23a;outline-offset:.08em;animation:twig .8s ease-in-out infinite alternate}#touch.editing .aw.hidden{display:flex!important}
 #touch.editing .tzone{background:rgba(255,210,60,.06);outline:.2em dashed rgba(255,210,60,.4);outline-offset:-.2em}#touch.editing .tbase{opacity:1}
 @keyframes twig{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}

@@ -4,7 +4,8 @@
    - UI 层：按设备像素比的高清画布，逻辑坐标 1920×1080
    ===================================================================== */
 const WW = 960, WH = 540;                 // 世界层逻辑分辨率
-const RS = 2;                             // 世界层实际按 2 倍像素渲染（手绘美术需要高清）
+const RS = 2;                             // 手绘美术的像素密度：素材和离屏画布都按 2 倍做
+let WS = RS;                              // 世界画布实际按几倍像素画（1~2）：电脑端固定 2；手机上按屏幕真实像素来，见 worldScale / gfxAuto
 const UW = 1920, UH = 1080;               // UI 逻辑分辨率
 const FLOOR_Y = 318;                      // 地面纵深 y=0 对应的屏幕 y
 const DEPTH = 196;                        // 可行走纵深范围（y ∈ [0, DEPTH]）
@@ -21,14 +22,36 @@ function resize() {
   ucan.width = Math.round(stageW * dpr); ucan.height = Math.round(stageH * dpr);
   uiScale = ucan.width / UW;
   document.documentElement.style.setProperty('--u', (stageW / UW).toFixed(4));
+  worldScale();
+}
+/* ---- 画面精细度（设置 → 画面）：自动 / 高 / 流畅 ----
+   手机屏幕装不下 1920×1080 时，多画的像素全是白费电（实测 CPU ×4 降速下 13 帧 → 30 帧以上），所以自动档按屏幕真实像素画；
+   真机还是持续掉帧就再降一档，降了没变快（系统锁帧 / 瓶颈不在这）就退回来，不再试 */
+const GFX_COARSE = matchMedia('(pointer: coarse)').matches;
+const gfxA = { drop: 0, sum: 0, n: 0, ref: 0, off: false, at: '', skip: 0 };
+function worldScale() {
+  const mode = uiPref('gfx'), fit = GFX_COARSE ? stageW * (devicePixelRatio || 1) / WW : RS;
+  WS = mode === 'high' ? RS : mode === 'low' ? 1 : Math.min(RS, Math.max(1, Math.min(RS, fit) * 0.75 ** gfxA.drop));
+  const w = Math.round(WW * WS), h = Math.round(WH * WS);
+  if (wcan.width !== w || wcan.height !== h) { wcan.width = w; wcan.height = h; }
+}
+// 每 0.5 秒喂一次帧率（game.js frameBody），4 秒算一次平均
+function gfxAuto(f) {
+  if (!GFX_COARSE || gfxA.off || uiPref('gfx') !== 'auto') return;
+  const at = `${game.scene}|${game.dungeon ? game.dungeon.def.id : ''}`;
+  if (at !== gfxA.at) { gfxA.at = at; gfxA.skip = 4; gfxA.sum = gfxA.n = 0; if (gfxA.ref) { gfxA.ref = 0; gfxA.drop--; worldScale(); } }   // 换了地方：两边的帧率不能比，刚降的那档撤回重新量；刚进场加载素材的 2 秒不算
+  if (gfxA.skip > 0) { gfxA.skip--; return; }
+  gfxA.sum += f; if (++gfxA.n < 8) return;
+  const avg = gfxA.sum / gfxA.n; gfxA.sum = gfxA.n = 0;
+  if (gfxA.ref) { if (avg < gfxA.ref * 1.1) { gfxA.drop--; gfxA.off = true; worldScale(); } gfxA.ref = 0; return; }
+  if (avg < 42 && WS > 1) { gfxA.ref = avg; gfxA.drop++; worldScale(); }
 }
 addEventListener('resize', resize); resize();
-wcan.width = WW * RS; wcan.height = WH * RS;
 
 const cam = { x: 0, shake: 0, shx: 0, shy: 0, zoom: 1, flash: 0, flashCol: '#fff' };
 // 世界坐标 → 世界画布坐标
-const sx = x => Math.round((x - cam.x + cam.shx) * RS) / RS;
-const sy = (y, z = 0) => Math.round((FLOOR_Y + y - z + cam.shy) * RS) / RS;
+const sx = x => Math.round((x - cam.x + cam.shx) * WS) / WS;
+const sy = (y, z = 0) => Math.round((FLOOR_Y + y - z + cam.shy) * WS) / WS;
 
 /* ---- 颜色 ---- */
 function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }

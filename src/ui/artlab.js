@@ -10,7 +10,7 @@ function artLab() {
   function frame() {
     t += 1 / 60;
     const c = wctx;
-    c.setTransform(RS, 0, 0, RS, 0, 0);
+    c.setTransform(WS, 0, 0, WS, 0, 0);
     c.fillStyle = '#3a4a5a'; c.fillRect(0, 0, WW, WH);
     c.fillStyle = '#2a3440'; c.fillRect(0, 380, WW, 160);
     c.strokeStyle = '#8fa'; c.beginPath(); c.moveTo(0, 380.5); c.lineTo(WW, 380.5); c.stroke();

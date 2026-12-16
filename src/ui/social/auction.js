@@ -32,7 +32,7 @@ Object.assign(menus, {
       render: (el, d) => {
         const tabs = h('div', { class: 'itabs' }, [['buy', '购买'], ['sell', '出售'], ['mine', '我的拍卖']].map(([id, nm]) => h('div', { class: 'itab' + (SXA.tab === id ? ' on' : ''), onclick: () => { if (SXA.tab === id) return; const was = SXA.tab === 'buy'; SXA.tab = id; sfx.click(); if (was || id === 'buy') { el._data = undefined; el._reload(); } el._render(); } }, nm)));
         const body = SXA.tab === 'buy' ? sxaBuy(el, d) : SXA.tab === 'sell' ? sxaSell(el, d) : sxaMine(el, d);
-        return [tabs, ...body, h('div', { class: 'ibar' }, h('span', { class: 'igold' }, `${fmtNum(game.gold)} G`), h('span', { class: 'sp' }), h('span', { class: 'ihint' }, '买到的物品、卖出的金币都会通过邮件送达（屏幕左侧的“邮件”）。'))];
+        return [tabs, ...body, h('div', { class: 'ibar' }, h('span', { class: 'igold' }, `${fmtNum(game.gold)} G`), h('span', { class: 'sp' }), h('span', { class: 'ihint' }, `买到的物品、卖出的金币都会通过邮件送达（${kt('屏幕左侧的', '菜单里的')}“邮件”）。`))];
       },
     });
     el.classList.add('sxauc');

@@ -325,7 +325,7 @@ Object.assign(menus, {
       if (arg.select) {
         const keys = cashSelectKeys(arg.select), list = h('div', { class: 'igrid ctk-list', 'data-sk': 'tk' });
         for (const k of keys) list.append(itemSlot(makeItem(k), { cmp: true, sel: CTK.target === k, onClick: () => { CTK.target = k; sfx.click(); el._render(); } }));
-        return [h('div', { class: 'cash-note' }, keys.length ? '选择 1 件（鼠标悬停看属性）：' : '现在没有可以选的物品（等级再高一点再来）。'), list,
+        return [h('div', { class: 'cash-note' }, keys.length ? kt('选择 1 件（鼠标悬停看属性）：', '选择 1 件（按住看属性）：') : '现在没有可以选的物品（等级再高一点再来）。'), list,
           h('div', { class: 'row', style: 'gap:.4em' }, h('button', { class: 'btn' + (CTK.target ? '' : ' off'), style: CTK.target ? '' : 'opacity:.45;pointer-events:none', onclick: () => {
             const r = cashOpenSelect(arg.select, CTK.target); if (r.err) { toastMsg(r.err, '#ff6a6a'); sfx.error(); return; }
             menus.close('ticket'); itemsRefresh(); cashShowGot(ITEMS[arg.select].name, r.results[0].items);
@@ -378,7 +378,7 @@ Object.assign(menus, {
       const tot = {}; for (const s of ['av_pet', 'av_petR', 'av_petB', 'av_petG']) { const it = inv.equip[s]; if (it) for (const k in it.st) tot[k] = (tot[k] || 0) + it.st[k]; }
       return [h('div', { class: 'cpet' }, pv, slots),
         h('div', { class: 'cash-note' }, Object.keys(tot).length ? '宠物与宠物装备合计：' + Object.keys(tot).map(k => statLine(k, tot[k])).join('，') : '还没有宠物。商城“宠物”页可以买宠物和宠物蛋，节日礼包也送宠物。'),
-        h('div', { class: 'ihint' }, '把背包“时装”页里的宠物 / 宠物装备 / 光环拖到格子上，或右键直接穿戴。宠物会跟在你身后，城镇和地下城里都会出现。')];
+        h('div', { class: 'ihint' }, kt('把背包“时装”页里的宠物 / 宠物装备 / 光环拖到格子上，或右键直接穿戴。', '在物品栏“时装”页里点宠物 / 宠物装备 / 光环 → 穿戴。') + '宠物会跟在你身后，城镇和地下城里都会出现。')];
     }, { w: 30, at: 'left' });
     return el;
   },

@@ -393,7 +393,7 @@ defSkill('pi_mgjab', { name: '刺拳猛击', cls: 'priest', job: PIJ, lvReq: 19,
   desc: '飞快地连打 15 记刺拳（连按技能键 / 攻击键打得更快，按 Z 立即出终结），最后一拳往下砸（打得到倒地的敌人，会把弹起的敌人重新挑高）；砸完后再按攻击键 / 技能键追加一记上勾拳。连打中霸体，终结时解除。学了技巧精通：连打时把周围（150px + 17px/级）的敌人吸到面前。',
   pow: lv => piMgDmg(lv).jab * 15 + piMgDmg(lv).fin + piMgDmg(lv).up, ai: { kind: 'burst', r: [0, 120], dy: 30 },
   act: (lv, p) => { const D = piMgDmg(lv), tl = skLv(p, 'pi_tech'), pullR = tl ? 150 + 17 * tl : 0;
-    return { name: 'pi_mgjab', clip: 'piRush', dur: 2.4, noCounter: true, superArmor: [0, 1.2],
+    return { name: 'pi_mgjab', clip: 'piRush', dur: 2.4, zKey: '收尾', noCounter: true, superArmor: [0, 1.2],
       onStart: e => { const a = e.act; a.n = 0; a.next = 0.05; a.mash = -9; fxText('Rush!', e.x, e.y, e.z + 50, { col: PI_COL.hot, size: 11, dur: 0.4 }); },
       onInput: (e, I) => { const a = e.act; if (!a.fin && ((a.key && I.buffered(a.key)) || I.buffered('attack'))) { if (a.key) I.consume(a.key); I.consume('attack'); a.mash = e.actT; return true; }
         if (!a.fin && I.buffered('cmd')) { I.consume('cmd'); a.n = 15; return true; }

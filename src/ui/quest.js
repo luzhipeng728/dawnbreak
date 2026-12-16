@@ -112,7 +112,7 @@ function drawQuestTracker(c) {
   c.fillStyle = bg; c.fillRect(x0 - 30, y0, W + 30, H);
   c.fillStyle = 'rgba(232,194,106,.5)'; c.fillRect(x0 + 40, y0, W - 40, 2);
   uiText('任务追踪', x0 + 8, y0 + 27, { size: 19, color: '#e8c26a', sw: 3 });
-  uiText(`${typeof keyName === 'function' ? keyName('quests') : 'F1 / L'} 任务日志`, x1 - 6, y0 + 26, { size: 14, align: 'right', color: '#9a8f7c', sw: 3 });
+  uiText(kt(`${keyName('quests')} 任务日志`, '菜单 ▸ 任务'), x1 - 6, y0 + 26, { size: 14, align: 'right', color: '#9a8f7c', sw: 3 });
   let y = y0 + 40;
   for (const r of rows) {
     if (r.head) {
@@ -214,7 +214,7 @@ Object.assign(menus, {
       else if (st === 'soon') btns.append(h('span', { class: 'small dim' }, `需要等级 Lv.${q.lvl}（当前 Lv.${game.lvl}）`));
       else if (st === 'done') btns.append(h('span', { class: 'small', style: 'color:#8aff9a' }, q.type === 'daily' ? '今天已经完成，明天 06:00 后可以再接' : '✔ 已完成'));
       if (game.scene === 'town' && typeof guide !== 'undefined' && ['avail', 'active', 'ready'].includes(st) && guide.focus && (() => { const p = guide.pin; guide.pin = q.id; const t = guide.focus(); guide.pin = p; return t && t.q === q && !t.none; })())
-        btns.prepend(h('button', { class: 'btn', style: 'border-color:#ffd23a;color:#ffe070', title: '角色自己走过去（按任意方向键取消）', onclick: () => { sfx.click(); guide.goTo(q.id); this.close('quests'); } }, '自动前往'));
+        btns.prepend(h('button', { class: 'btn', style: 'border-color:#ffd23a;color:#ffe070', title: kt('角色自己走过去（按任意方向键取消）', '角色自己走过去（推一下摇杆取消）'), onclick: () => { sfx.click(); guide.goTo(q.id); this.close('quests'); } }, '自动前往'));
       det.append(btns);
     } else det.append(h('div', { class: 'dim' }, '选择左侧的任务查看详情'));
     const nAct = Object.keys(d.quests).length;

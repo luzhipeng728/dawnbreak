@@ -70,7 +70,7 @@ Object.assign(menus, {
       const k = IW.codexSel && keys.includes(IW.codexSel) ? IW.codexSel : null, D = k && ITEMS[k], e = k && C[k];
       const det = h('div', { class: 'cdet' }, D ? [h('img', { src: itemIconSrc(codexItemOf(k), 40), style: 'width:2.4em;height:2.4em' }),
         h('div', {}, h('div', { class: `q${D.rar}`, style: 'font-weight:900' }, `${D.name}  Lv.${D.lvl}`), e ? h('div', {}, `获得于 ${fmtDate(e.t)}（Lv.${e.lv}）· `, h('span', { class: 'src' }, e.src), e.n > 1 ? ` · 共获得 ${e.n} 次` : '') : h('div', { class: 'dim' }, '未获得 · 获取途径：', h('span', { class: 'src' }, itemSourceText(k) || '—')))]
-        : h('span', { class: 'dim' }, '点击图标查看获得记录；把鼠标放在图标上看属性。'));
+        : h('span', { class: 'dim' }, kt('点击图标查看获得记录；把鼠标放在图标上看属性。', '点图标看获得记录，按住看属性。')));
       return [sum, search, tabs, query ? h('div', { class: 'ihint' }, `搜索结果：${keys.length} 件（全部分类）`) : null, keys.length ? grid : h('div', { class: 'ihint' }, '没有匹配的装备'), det];
     }, { w: 38 });
     el.classList.add('codexwin');

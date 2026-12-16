@@ -35,6 +35,7 @@ function equipSlotEl(slot, win) {
     label: DOLL_LABEL[slot] || SLOT_NAME[slot], cmp: false, worn: true,
     onRight: () => { if (it && inv.unwear(slot)) { save.write(); itemsRefresh(); } },
     onDbl: () => { if (it && inv.unwear(slot)) { save.write(); itemsRefresh(); } },
+    acts: () => [['卸下', () => { if (inv.unwear(slot)) { save.write(); itemsRefresh(); } }]],
     drag: it ? () => ({ type: 'item', item: it, from: 'equip', slot }) : null,
     drop: { accept: p => p.type === 'item' && p.from === 'inv' && p.item.kind === 'equip' && p.item.slot === slot, drop: p => { if (inv.wear(p.item)) { save.write(); itemsRefresh(); } } },
   });
@@ -111,7 +112,7 @@ Object.assign(menus, {
     inv.ensure();
     const el = itemWin('status', '个人信息', el => {
       if (!game.player) return [];
-      return [statusBody(el, statusSelf()), h('div', { class: 'ihint' }, '把背包里的装备拖到对应的格子上穿戴；右键装备栏卸下。')];
+      return [statusBody(el, statusSelf()), h('div', { class: 'ihint' }, kt('把背包里的装备拖到对应的格子上穿戴；右键装备栏卸下。', '在物品栏里点装备 → 穿戴；点这里穿着的装备可以卸下。'))];
     }, { w: 42, at: 'left' });
     return el;
   },

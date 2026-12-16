@@ -192,7 +192,7 @@ function sxgBoard(el, d, G, me, off) {
       : h('div', { class: 'post' }, h('span', { class: 'w' }, p.char || p.user), p.text, h('span', { class: 'tm' }, sxDate(p.at)),
         p.uid === myId || off ? h('span', { class: 'x', title: '删除', onclick: () => guildDo('DELETE', `/api/guild/post/${p.id}`) }, '✕') : null)) : h('div', { class: 'sxload' }, '还没有留言')),
     h('div', { class: 'row' }, inp, h('button', { class: 'btn sm', onclick: post }, '留言')),
-    h('div', { class: 'ihint' }, '聊天框里按 Tab 切到“公会”频道（或输入 /g 内容）可以和在线的成员聊天。')];
+    h('div', { class: 'ihint' }, `聊天框里${kt('按 Tab ', '')}切到“公会”频道（或输入 /g 内容）可以和在线的成员聊天。`)];
 }
 function sxgShop(el, d, G, me) {
   const items = d.shop.filter(S => ITEMS[S.key]);

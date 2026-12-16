@@ -86,8 +86,9 @@ function sfPreControl(p, I, dt) {
   return false;
 }
 // 空中 Space（CLASSES.gun.airControl，trySkill 没有放出技能时才会走到）：急降
+const sfDiveOk = p => jobOf(p) === SF && !(p.z < 8 || standbyOn(p) || nitroLeft(p) < 1 || (game.pvp && p.nitroCd > 0) || (p.act && !(p.act.basic || p.act.sfNitro)) || (p.act && p.act.name === 'sfDive'));
 function sfAirControl(p, I) {
-  if (!I.hit('cmdB') || p.z < 8 || standbyOn(p) || nitroLeft(p) < 1 || (game.pvp && p.nitroCd > 0) || (p.act && !(p.act.basic || p.act.sfNitro)) || (p.act && p.act.name === 'sfDive')) return false;
+  if (!I.hit('cmdB') || !sfDiveOk(p)) return false;
   I.consume('cmdB'); useNitro(p, 1); if (game.pvp) p.nitroCd = nitroCfg().cd; const dx = I.dx(); if (dx) p.face = dx;   // 决斗：急降也算一次推进，吃同一个间隔
   p.doAct(SF_DIVE); p.vx = dx * 320; return true;
 }
@@ -647,6 +648,7 @@ const sfCutin = (e, n) => IMG['cutin/spitfire' + n] ? { cls: 'spitfire' + n, mod
 {
   const C = CLASSES.gun;
   const pre0 = C.preControl; C.preControl = (p, I, dt) => (isSf(p) && sfPreControl(p, I, dt)) || (pre0 ? pre0(p, I, dt) : false);
+  const td0 = C.touchDerive; C.touchDerive = p => (td0 && td0(p)) || (sfDiveOk(p) ? { key: 'cmdB', name: '急降' } : null);
   const air0 = C.airControl; C.airControl = (p, I, dt) => (isSf(p) && sfAirControl(p, I, dt)) || (air0 ? air0(p, I, dt) : false);
   // 空中技能许可：转职技能各自写了 airIf；基础技能里 G-14 在有推进器次数时也能在空中投（Buff 类只能在地面放，避免和空中 Space 急降抢键）
   const SF_AIR_BASE = ['g_grenade'];

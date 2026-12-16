@@ -11,7 +11,7 @@ const chat = {
     this.logEl = h('div', { class: 'chatlog' });
     this.chBtn = h('button', { class: 'chatch', title: '切换频道（Tab）', onclick: () => this.cycle() }, '世界');
     this.toEl = h('input', { class: 'chatto', placeholder: '私聊对象', maxlength: 16, spellcheck: 'false', autocomplete: 'off' });
-    this.inp = h('input', { class: 'chatinp', placeholder: '回车发送，Esc 收起', maxlength: 100, spellcheck: 'false', autocomplete: 'off' });
+    this.inp = h('input', { class: 'chatinp', placeholder: kt('回车发送，Esc 收起', '点这里输入'), maxlength: 100, spellcheck: 'false', autocomplete: 'off' });
     for (const el of [this.inp, this.toEl]) el.addEventListener('keydown', e => this.key(e));
     this.inp.addEventListener('focus', () => { this.open = true; input.clearAll(); this.el.classList.add('open'); });
     const blur = () => setTimeout(() => { if (document.activeElement !== this.inp && document.activeElement !== this.toEl && this.open) { this.open = false; this.el.classList.remove('open'); this.idleT = 0; } }, 0);
@@ -42,12 +42,13 @@ const chat = {
     if (!this.top) return;
     const fr = typeof netFriends !== 'undefined' ? netFriends.list.filter(f => f.online).length : 0, P = typeof netParty !== 'undefined' && netParty.p;
     const rtt = net.connected ? Math.round(net.rtt) : -1, col = rtt < 0 ? '#ff6a5a' : rtt < 100 ? '#6aff8a' : rtt < 300 ? '#ffd24a' : '#ff8a4a';
-    const sig = `${fr}|${P ? P.members.length : 0}|${rtt}|${typeof netFriends !== 'undefined' ? netFriends.incoming.length : 0}`;
+    const tc = onTouch(), sig = `${tc}|${fr}|${P ? P.members.length : 0}|${rtt}|${typeof netFriends !== 'undefined' ? netFriends.incoming.length : 0}`;
     if (sig === this.topSig) return; this.topSig = sig;
-    this.top.replaceChildren(
+    this.top.replaceChildren(...[
+      tc ? h('button', { class: 'chatbtn', onclick: () => { sfx.click(); this.focus(); } }, '发言') : null,
       h('button', { class: 'chatbtn', onclick: () => { sfx.click(); menus.show('friends'); } }, '好友', h('span', { class: 'n' }, `${fr}`), typeof netFriends !== 'undefined' && netFriends.incoming.length ? h('span', { class: 'dot' }) : null),
       h('button', { class: 'chatbtn', onclick: () => { sfx.click(); menus.show('party'); } }, '队伍', h('span', { class: 'n' }, P ? `${P.members.length}/4` : '—')),
-      h('span', { class: 'chatping', style: `color:${col}`, title: '到服务器的延迟' }, rtt < 0 ? '● 未连接' : `● ${rtt} ms`));
+      h('span', { class: 'chatping', style: `color:${col}`, title: '到服务器的延迟' }, rtt < 0 ? '● 未连接' : `● ${rtt} ms`)].filter(Boolean));
   },
   focus() { if (!this.shown) return; this.el.classList.add('open'); this.inp.focus(); },   // 输入行平时是 display:none，先展开才能聚焦
   close() { this.open = false; this.inp.blur(); this.toEl.blur(); this.el.classList.remove('open'); this.idleT = 0; input.clearAll(); },

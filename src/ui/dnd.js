@@ -11,10 +11,12 @@ const dnd = {
   source(el, getPayload, ghostSrc) {
     el.addEventListener('pointerdown', ev => {
       if (ev.button !== 0) return;
-      const x0 = ev.clientX, y0 = ev.clientY;
-      const move = e => { if (!this.cur && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { const p = getPayload(); if (p) this.begin(p, e, ghostSrc || (el.querySelector('img') || {}).src); } if (this.cur) this.moveTo(e); };
-      const up = e => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); if (this.cur) { this.end(e); el._dndJustDropped = true; setTimeout(() => { el._dndJustDropped = false; }, 0); } };
-      addEventListener('pointermove', move); addEventListener('pointerup', up);
+      const x0 = ev.clientX, y0 = ev.clientY, pid = ev.pointerId;
+      const move = e => { if (e.pointerId !== pid) return; if (!this.cur && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) { const p = getPayload(); if (p) this.begin(p, e, ghostSrc || (el.querySelector('img') || {}).src); } if (this.cur) this.moveTo(e); };
+      const off = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); };
+      const cancel = e => { if (e.pointerId !== pid) return; off(); if (this.cur) this.drop(); };   // 手指上下滑 = 浏览器接过去滚动列表，这次不算拖放
+      const up = e => { if (e.pointerId !== pid) return; off(); if (this.cur) { this.end(e); el._dndJustDropped = true; setTimeout(() => { el._dndJustDropped = false; }, 0); } };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
     });
   },
   target(el, t) { el._dnd = t; el.classList.add('dnd-target'); },
@@ -34,10 +36,13 @@ const dnd = {
     while (el && !el._dnd) el = el.parentElement;
     return el && el._dnd.accept(this.cur) ? el : null;
   },
-  end(e) {
-    const p = this.cur, t = this.hitTarget(e);
+  drop() {
     this.ghost.remove(); this.ghost = null; this.cur = null; document.body.classList.remove('dnd-on');
     document.querySelectorAll('.dnd-hot').forEach(x => x.classList.remove('dnd-hot'));
+  },
+  end(e) {
+    const p = this.cur, t = this.hitTarget(e);
+    this.drop();
     if (t) { t._dnd.drop(p); return; }
     const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * UW, y = (e.clientY - r.top) / r.height * UH;   // HUD 画布（ucan）的逻辑坐标
     for (const fn of this.canvasFns) if (fn(p, x, y)) return;

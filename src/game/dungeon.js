@@ -336,8 +336,8 @@ class Dungeon {
   drawUI(c) {
     const L = this.layout, cs = 34, x0 = 1880 - L.cols * cs, y0 = 70;
     c.fillStyle = 'rgba(8,6,10,.72)'; c.fillRect(x0 - 12, y0 - 52, L.cols * cs + 24, L.rows * cs + 64);
-    uiText(this.def.name, 1880, y0 - 26, { size: 22, align: 'right', color: '#ffe8a8', sw: 4 });
-    uiText(this.D.name, x0 - 4, y0 - 26, { size: 18, color: this.D.col, sw: 4 });
+    uiText(this.def.name, 1880, y0 - 31, { size: 22, align: 'right', color: '#ffe8a8', sw: 4 });
+    uiText(this.D.name, x0 - 4, y0 - 31, { size: 18, color: this.D.col, sw: 4 });
     { const P = this.roomRule, K = P && !this.room.cleared && ROOM_RULES[P.kind], s = K && K.hud && K.hud(P); if (s) uiText(s, 1880, y0 + L.rows * cs + 44, { size: 20, align: 'right', color: '#ffe8a8', sw: 4 }); }
     for (const r of L.rooms) {
       const x = x0 + r.gx * cs, y = y0 + r.gy * cs;
@@ -353,19 +353,25 @@ class Dungeon {
     if (!(typeof uiPref === 'function' && uiPref('hideRank'))) {   // End 键 / 设置里可以隐藏
       const S = this.score(), rk = rankOf(S.total);
       const mb = typeof menubar !== 'undefined' && menubar.el && !menubar.el.hidden ? menubar.el : null;
+      if (onTouch()) {   // 手机：右下角全是技能按钮，评价缩成一小格放在小地图左边
+        const rx = x0 - 120; c.fillStyle = 'rgba(8,6,10,.6)'; c.fillRect(rx, 18, 100, 88);
+        uiText(rk[0], rx + 50, 72, { size: 50, align: 'center', color: RANK_COL[rk[0]], sw: 6, font: '"Arial Black",sans-serif', weight: 900, stroke: '#1a0a00' });
+        uiText(`被击 ${this.hurt}`, rx + 50, 97, { size: 18, align: 'center', color: '#ff9a9a', sw: 3 });
+      } else {
       const ry = mb ? Math.min(700, Math.round(mb.offsetTop / (dom.clientHeight || 1) * 1080) - 106) : 830;   // 右下角留给菜单按钮栏（按它实际的高度），评价面板放在它上方
       c.fillStyle = 'rgba(8,6,10,.6)'; c.fillRect(1640, ry, 260, 96);
       uiText(rk[0], 1890, ry + 72, { size: 62, align: 'right', color: RANK_COL[rk[0]], sw: 7, font: '"Arial Black",sans-serif', weight: 900, stroke: '#1a0a00' });
       uiText(`操作 ${S.ops}`, 1652, ry + 30, { size: 18, color: '#ffe8c0', sw: 3 });
       uiText(`技巧 ${S.tech}`, 1652, ry + 56, { size: 18, color: '#ffe8c0', sw: 3 });
       uiText(`被击 ${this.hurt}`, 1652, ry + 82, { size: 18, color: '#ff9a9a', sw: 3 });
+      }
     }
-    uiText(`${Math.floor(this.t / 60)}:${String(Math.floor(this.t % 60)).padStart(2, '0')}`, 1880, 58, { size: 18, align: 'right', color: '#ccc', sw: 3 });
+    uiText(`${Math.floor(this.t / 60)}:${String(Math.floor(this.t % 60)).padStart(2, '0')}`, 1880, 62, { size: 16, align: 'right', color: '#ccc', sw: 3 });
     if (this.state === 'dead') {
       c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, 0, 1920, 1080);
       uiText('你倒下了……', 960, 420, { size: 64, align: 'center', color: '#ff6a6a', sw: 8 });
       uiText(`${Math.ceil(this.deadT)}`, 960, 540, { size: 120, align: 'center', color: '#fff', sw: 10, font: '"Arial Black",sans-serif' });
-      uiText(save.data.coins > 0 ? `按 ${typeof keyName === 'function' ? keyName('attack') : 'X'} 使用复活币原地复活（剩余 ${save.data.coins} 枚）` : '没有复活币了，倒计时结束后返回城镇', 960, 630, { size: 30, align: 'center', color: '#ffe8a8', sw: 5 });
+      uiText(save.data.coins > 0 ? `按${kt(` ${keyName('attack')} `, '攻击键')}使用复活币原地复活（剩余 ${save.data.coins} 枚）` : '没有复活币了，倒计时结束后返回城镇', 960, 630, { size: 30, align: 'center', color: '#ffe8a8', sw: 5 });
     }
     // 提示横幅（结算 / 倒地时先排队，不和结算画面、倒地倒计时叠在一起）
     if (this.state !== 'dead' && !menus.isOpen('result')) drawToastBanner(c);

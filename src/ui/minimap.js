@@ -14,7 +14,7 @@ function drawTownMinimap(c) {
   c.fillStyle = MM.hover ? 'rgba(20,16,10,.84)' : 'rgba(8,6,10,.72)'; c.fillRect(x0, y0, x1 - x0, y1 - y0);
   c.strokeStyle = MM.hover ? '#ffd23a' : 'rgba(200,160,80,.55)'; c.lineWidth = 2; c.strokeRect(x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2);
   uiText('小地图', x0 + 10, y0 + 19, { size: 15, color: '#c8b890', sw: 3 });
-  uiText(`${keyName('map')} 世界地图`, x1 - 10, y0 + 19, { size: 14, align: 'right', color: '#9a8f7c', sw: 3 });
+  uiText(kt(`${keyName('map')} 世界地图`, '世界地图 ▸'), x1 - 10, y0 + 19, { size: 14, align: 'right', color: '#9a8f7c', sw: 3 });
   // 地面带：上沿是后墙（门都在后墙上）
   const g = c.createLinearGradient(0, top, 0, bot); g.addColorStop(0, '#4a3e32'); g.addColorStop(1, '#2a2420'); c.fillStyle = g; c.fillRect(sx0, top, sx1 - sx0, bot - top);
   c.fillStyle = '#6a5a44'; c.fillRect(sx0, top - 3, sx1 - sx0, 3);

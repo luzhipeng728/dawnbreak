@@ -41,6 +41,7 @@ addStyle(`
 .ilist::-webkit-scrollbar,.igrid::-webkit-scrollbar{width:.4em}.ilist::-webkit-scrollbar-thumb{background:#5a4a36;border-radius:.2em}
 /* tooltip */
 #itip{position:absolute;z-index:99999;pointer-events:none}
+#itip .itip-acts{display:flex;gap:.5em;margin-top:.4em;pointer-events:auto}#itip .itip-acts .btn{flex:1}
 .itip-pair{display:flex;gap:.4em;align-items:flex-start}
 .itip{width:17em;background:linear-gradient(180deg,rgba(18,14,24,.98),rgba(8,6,12,.98));border:.1em solid #5a4a36;border-radius:.3em;padding:.5em .65em;font-size:.86em;line-height:1.45;box-shadow:0 .4em 1.4em rgba(0,0,0,.7);color:#e0d8c4}
 .itip.r5{border-color:#a8801a;box-shadow:0 0 1em rgba(255,180,0,.35),0 .4em 1.4em rgba(0,0,0,.7)}
@@ -171,13 +172,13 @@ function itemTipOne(it, cur, head, who) {
     const s = h('div', { class: 'sec' });
     const U = D.use;
     if (U && (U.hp || U.mp) && !D.desc) s.append(h('div', {}, `${U.hp ? `恢复 ${U.hp * 100}% HP ` : ''}${U.mp ? `恢复 ${U.mp * 100}% MP` : ''}`));
-    if (D.desc) s.append(h('div', {}, D.desc));
-    if (it.kind === 'use' && U) s.append(h('div', { class: 'dimt', style: 'font-size:.85em' }, U.open ? '右键打开' : U.dungeonOnly ? '右键使用（地下城内）· 可以拖到快捷栏' : '右键使用 · 可以拖到快捷栏'));
+    if (D.desc) s.append(h('div', {}, keyText(D.desc)));
+    if (it.kind === 'use' && U) s.append(h('div', { class: 'dimt', style: 'font-size:.85em' }, kt(U.open ? '右键打开' : U.dungeonOnly ? '右键使用（地下城内）· 可以拖到快捷栏' : '右键使用 · 可以拖到快捷栏', U.open ? '可以打开' : U.dungeonOnly ? '地下城内使用 · 可以放进快捷栏' : '可以使用 · 可以放进快捷栏')));
     if (it.kind === 'quest') s.append(h('div', { class: 'dimt', style: 'font-size:.85em' }, '任务道具：不能出售、丢弃'));
     if (s.childNodes.length) el.append(s);
   }
   if (it.kind === 'equip' && it.desc) el.append(h('div', { class: 'sec desc' }, it.desc));
-  if (D.orb) el.append(h('div', { class: 'sec orb' }, `可附魔：${orbOnText(D.orb.on)}`, h('br'), Object.keys(D.orb.st).map(k => statLine(k, D.orb.st[k])).join('，'), h('div', { class: 'dimt', style: 'font-size:.85em' }, '右键打开附魔窗口')));
+  if (D.orb) el.append(h('div', { class: 'sec orb' }, `可附魔：${orbOnText(D.orb.on)}`, h('br'), Object.keys(D.orb.st).map(k => statLine(k, D.orb.st[k])).join('，'), h('div', { class: 'dimt', style: 'font-size:.85em' }, kt('右键打开附魔窗口', '选中后点「附魔」'))));
   const srcTxt = itemSourceText(it.key); if (srcTxt) el.append(h('div', { class: 'sec src' }, '获取途径：' + srcTxt));
   const coded = !!(W.codex && W.codex[it.key]);
   if (it.kind === 'equip' && !isAvatar(it)) el.append(h('div', { class: 'sec scorel' }, h('span', {}, '装备评分 ', h('b', {}, fmtNum(itemScore(it)))), codexWorthy(it) ? h('span', { class: coded ? 'good' : 'dimt' }, coded ? '图鉴已登记' : '图鉴未登记') : null));
@@ -208,7 +209,19 @@ function showItemTip(it, ev, opt) {
   itipEl.style.left = Math.max(4, x + tw > r.width - 6 ? ev.clientX - r.left - tw - 14 : x) + 'px';
   itipEl.style.top = Math.max(4, Math.min(y, r.height - th - 6)) + 'px';
 }
-function hideItemTip() { if (itipEl) { itipEl.hidden = true; itipEl._sig = null; } }
+function hideItemTip() { if (itipEl) { itipEl.hidden = true; itipEl._sig = null; itipEl._touch = false; } }
+// 手机上点一下物品：说明卡摆在窗口旁边（手指挡不住），点别的地方收起；acts = [[按钮字, 动作, 样式], ...]：电脑上的右键操作（卸下 / 取出……）
+function touchItemTip(it, win, acts = [], opt) {
+  if (!it) return;
+  const r = stage.getBoundingClientRect(), w = win ? win.getBoundingClientRect() : r, left = w.left + w.width / 2 > r.left + r.width / 2;
+  if (itipEl) itipEl._sig = null;
+  showItemTip(it, { clientX: r.left, clientY: r.top }, opt);
+  itipEl._touch = true;
+  if (acts.length) itipEl.append(h('div', { class: 'itip-acts' }, acts.filter(Boolean).map(([t, fn, cls = '']) => h('button', { class: 'btn ' + cls, onclick: () => { hideItemTip(); sfx.click(); fn(); } }, t))));
+  const tw = itipEl.offsetWidth, x = left ? w.left - r.left - tw - 6 : w.right - r.left + 6;
+  itipEl.style.left = clamp(x, 4, Math.max(4, r.width - tw - 4)) + 'px'; itipEl.style.top = Math.max(4, (r.height - itipEl.offsetHeight) * 0.3) + 'px';
+}
+addEventListener('pointerdown', ev => { if (itipEl && itipEl._touch && !itipEl.hidden && !itipEl.contains(ev.target)) hideItemTip(); }, true);
 // 记录指针位置：拖放落在窗口上（但不是格子）时不算“拖到窗外丢弃”
 const lastPtr = { x: 0, y: 0 };
 addEventListener('pointermove', e => { lastPtr.x = e.clientX; lastPtr.y = e.clientY; }, true);
@@ -217,7 +230,7 @@ const ptrOverWindow = () => { const el = document.elementFromPoint(lastPtr.x, la
 // 旧接口：返回 HTML 字符串
 menus.itemTip = it => itemTip(it).outerHTML;
 /* ---- 物品格子 ---- */
-// opt：{ onClick(ev), onRight(ev), onDbl(ev), drag: () => payload, drop: { accept, drop }, sel, chk, label, cmp, dim, quick, who（查看别人：{ lvl, cls, job, equip, codex }） }
+// opt：{ onClick(ev), onRight(ev), onDbl(ev), acts: () => 手机上说明卡里的操作按钮（见 touchItemTip）, drag: () => payload, drop: { accept, drop }, sel, chk, label, cmp, dim, quick, who（查看别人：{ lvl, cls, job, equip, codex }） }
 function itemSlot(it, opt = {}) {
   const cls = ['islot'];
   if (!it) cls.push('empty');
@@ -235,11 +248,13 @@ function itemSlot(it, opt = {}) {
     if (opt.quick && it.kind === 'use') { const qi = inv.quick.indexOf(it.key); if (qi >= 0) el.append(h('span', { class: 'qk' }, String(qi + 1))); }
     if (it.kind === 'equip' && typeof setSlotDecor === 'function') setSlotDecor(el, it, opt.worn, opt.who && opt.who.equip);   // 套装：绿框 + 件数角标
     if ((opt.quick || opt.cmp === true) && it.kind === 'equip' && typeof equipCompareBadge === 'function') { const b = equipCompareBadge(it); if (b) { el.append(b); if (b.classList.contains('up')) el.classList.add('better'); } }   // ▲▼ 比身上的好 / 差
-    el.addEventListener('mousemove', ev => { if (!dnd.cur) showItemTip(it, ev, { cmp: opt.cmp, who: opt.who }); });
-    el.addEventListener('mouseleave', () => hideItemTip());
-    let lp = null;   // 触屏长按看说明
-    el.addEventListener('touchstart', ev => { const t = ev.touches[0]; lp = setTimeout(() => showItemTip(it, t, { cmp: opt.cmp, who: opt.who }), 450); }, { passive: true });
-    el.addEventListener('touchend', () => { clearTimeout(lp); setTimeout(() => hideItemTip(), 1500); });
+    el.addEventListener('mousemove', ev => { if (!dnd.cur && !onTouch()) showItemTip(it, ev, { cmp: opt.cmp, who: opt.who }); });
+    el.addEventListener('mouseleave', () => { if (!onTouch()) hideItemTip(); });
+    let lp = null, lpOn = false;   // 触屏长按看说明
+    el.addEventListener('touchstart', ev => { const t = ev.touches[0]; lpOn = false; clearTimeout(lp); lp = setTimeout(() => { lpOn = true; showItemTip(it, t, { cmp: opt.cmp, who: opt.who }); }, 450); }, { passive: true });
+    const lpEnd = () => { clearTimeout(lp); if (lpOn) { lpOn = false; setTimeout(() => { if (itipEl && !itipEl._touch) hideItemTip(); }, 1500); } };
+    el.addEventListener('touchend', lpEnd); el.addEventListener('touchcancel', lpEnd);
+    if (!opt.onClick) el.addEventListener('click', () => { if (onTouch() && !el._dndJustDropped) touchItemTip(it, el.closest('.win'), opt.acts ? opt.acts() : [], { cmp: opt.cmp, who: opt.who }); });
   } else if (opt.label) el.append(h('span', { class: 'lbl' }, opt.label));
   if (opt.onClick) el.addEventListener('click', ev => { if (el._dndJustDropped) return; opt.onClick(ev); });
   if (opt.onRight) el.addEventListener('contextmenu', ev => { ev.preventDefault(); menus.hideTip(); opt.onRight(ev); });
@@ -263,7 +278,7 @@ function itemDialog(win, { title = '确认', msg, body, okText = '确定', cance
     h('div', { class: 'row' }, h('button', { class: 'btn sm blue', onclick: () => { sfx.click(); close(); } }, cancelText), h('button', { class: 'btn sm' + (danger ? ' red' : ''), onclick: () => { sfx.click(); ok(); } }, okText))));
   wrap.addEventListener('pointerdown', ev => { if (ev.target === wrap) close(); });
   win.append(wrap); idlgOpen = wrap;
-  const inp = wrap.querySelector('input'); if (inp) setTimeout(() => { inp.focus(); inp.select(); }, 30);
+  const inp = wrap.querySelector('input'); if (inp && !onTouch()) setTimeout(() => { inp.focus(); inp.select(); }, 30);   // 手机上不自动弹键盘，先给加减按钮
   return wrap;
 }
 function closeItemDialog() { if (idlgOpen) { idlgOpen.remove(); idlgOpen = null; } }

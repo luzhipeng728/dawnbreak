@@ -131,17 +131,17 @@ function shopBuyView(S, el) {
     const row = h('div', { class: 'srow' + (C ? ' mat' : '') + (on ? ' on' : '') },
       h('span', { class: 'ck' }, on ? '✔' : ''), itemSlot(it, { cmp: true }),
       h('div', {}, h('div', { class: `nm q${D.rar}` }, D.name), h('div', { class: 'sub' }, ...sub)),
-      h('span', { class: 'qty' }, on && sel[key] > 1 ? `×${sel[key]}` : ''),
+      on && onTouch() ? h('button', { class: 'btn sm qtyb', title: '改数量', onclick: ev => { ev.stopPropagation(); sfx.click(); askQty(); } }, `×${sel[key]}`) : h('span', { class: 'qty' }, on && sel[key] > 1 ? `×${sel[key]}` : ''),
       C ? h('div', { class: 'pr mat' }, Object.keys(C).map(k => h('div', { class: inv.count(k) < C[k] ? 'no' : '' }, `${ITEMS[k].name} ${inv.count(k)}/${C[k]}`)))
         : h('span', { class: 'pr' + (game.gold < pr ? ' no' : '') }, `${fmtNum(pr)} G`));
+    const askQty = () => {
+      const max = D.kind === 'equip' ? Math.min(999, Math.max(1, inv.free('equip'))) : 999;
+      qtyDialog(el, { title: `购买数量：${D.name}`, max: Math.max(1, Math.min(max, (C ? Math.min(...Object.keys(C).map(k => Math.floor(inv.count(k) / C[k]))) : Math.floor(game.gold / pr)) || 1)), init: sel[key] || 1, unit: pr, onOk: n => { sel[key] = n; el._render(); } });
+    };
     row.addEventListener('click', ev => {
       if (row._dndJustDropped) return;
       sfx.click();
-      if (ev.shiftKey) {   // Shift + 点击：输入数量
-        const max = D.kind === 'equip' ? Math.min(999, Math.max(1, inv.free('equip'))) : 999;
-        qtyDialog(el, { title: `购买数量：${D.name}`, max: Math.max(1, Math.min(max, (C ? Math.min(...Object.keys(C).map(k => Math.floor(inv.count(k) / C[k]))) : Math.floor(game.gold / pr)) || 1)), init: sel[key] || 1, unit: pr, onOk: n => { sel[key] = n; el._render(); } });
-        return;
-      }
+      if (ev.shiftKey) return askQty();   // Shift + 点击：输入数量
       if (on) delete sel[key]; else sel[key] = 1; el._render();
     });
     row.addEventListener('contextmenu', ev => { ev.preventDefault(); shopBuyAsk([{ key, n: 1 }], el, S); });
@@ -155,7 +155,7 @@ function shopBuyView(S, el) {
     h('span', {}, `已选 ${chosen.length} 种　合计 `, h('span', { class: 'tot' }, shopTotal(total, mats) || '0 G')), h('span', { class: 'sp' }), isMat ? h('span', { class: 'mat' }, `持有 ${Object.keys(S.tabs[cat].cost).map(k => `${ITEMS[k].name} ${inv.count(k)}`).join('　')}`) : h('span', { class: 'igold' }, `${fmtNum(game.gold)} G`),
     h('button', { class: 'btn sm blue' + (chosen.length ? '' : ' off'), onclick: () => { IW.shopSel[sid] = {}; sfx.click(); el._render(); } }, '清空'),
     h('button', { class: 'btn sm' + (chosen.length && total <= game.gold && !shopMatsLack(mats) ? '' : ' off'), onclick: () => { sfx.click(); shopBuyAsk(chosen.map(k => ({ key: k, n: sel[k] })), el, S); } }, `${isMat ? '兑换' : '购买'}选中${chosen.length ? `（${chosen.length}）` : ''}`));
-  return [cats, list, foot, h('div', { class: 'ihint' }, isMat ? '这些装备用团本材料兑换，材料只能打对应的团本拿 · 点击勾选 · 右键直接兑换 1 个' : '点击勾选（可多选）· Shift + 点击输入数量 · 右键直接购买 1 个 · 拖到背包购买 · 把背包物品拖进来出售')];
+  return [cats, list, foot, h('div', { class: 'ihint' }, isMat ? '这些装备用团本材料兑换，材料只能打对应的团本拿' + kt(' · 点击勾选 · 右键直接兑换 1 个', ' · 点一下勾选') : kt('点击勾选（可多选）· Shift + 点击输入数量 · 右键直接购买 1 个 · 拖到背包购买 · 把背包物品拖进来出售', '点一下勾选（可多选），再点「购买选中」；勾选后可以改数量'))];
 }
 function shopSellView(el) {
   const tab = IW.sellTab || 'equip', list = inv.items.filter(x => TAB_OF(x) === tab), sel = IW.sellSel;
@@ -177,7 +177,7 @@ function shopSellView(el) {
   const items = [...sel], gold = items.reduce((s, it) => s + sellPrice(it), 0);
   const foot = h('div', { class: 'shopfoot' }, h('span', {}, `已选 ${items.length} 件　可得 `, h('span', { class: 'tot' }, `${fmtNum(gold)} G`)), h('span', { class: 'sp' }), h('span', { class: 'igold' }, `${fmtNum(game.gold)} G`),
     h('button', { class: 'btn sm red' + (items.length ? '' : ' off'), onclick: () => { sfx.click(); shopSellAsk(items, el); } }, `出售选中${items.length ? `（${items.length}）` : ''}`));
-  return [tabs, quick, grid, foot, h('div', { class: 'ihint' }, '点击勾选 · 右键直接出售 · 卖错了可以在“回购”买回来')];
+  return [tabs, quick, grid, foot, h('div', { class: 'ihint' }, kt('点击勾选 · 右键直接出售', '点一下勾选') + ' · 卖错了可以在“回购”买回来')];
 }
 function shopBuybackView(el) {
   const bb = save.data.buyback || [];

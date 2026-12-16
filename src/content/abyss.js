@@ -374,7 +374,7 @@ function abyssNoticeCheck() {
     S.told[Q.id] = 1; save.write();
     const N = NPCS[Q.npc], sc = typeof qSceneOfNpc === 'function' && qSceneOfNpc(Q.npc), where = sc ? sc.name : '';
     const msg = `深渊派对开放了：去${where}找${N ? N.name : '歌兰蒂斯'}接「${Q.name}」`;
-    toastMsg(msg, '#e0a0ff'); toastMsg(`${msg}（打开世界地图 N → 深渊派对总览）`, '#e0a0ff', 'log');
+    toastMsg(msg, '#e0a0ff'); toastMsg(`${msg}（${kt('打开世界地图 N → 深渊派对总览', '菜单 ▸ 深渊')}）`, '#e0a0ff', 'log');
     if (typeof abyssNotice === 'function') abyssNotice(msg, Q.id);
     return;   // 一次只提示一个
   }

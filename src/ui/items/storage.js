@@ -42,6 +42,7 @@ Object.assign(menus, {
         grid.append(itemSlot(it, {
           onRight: ev => { if (!it) return; if (ev.shiftKey && it.n > 1) qtyDialog(el, { title: `取出数量：${it.name}`, max: it.n, init: it.n, onOk: n => storageTake(it, which, n) }); else storageTake(it, which); },
           onDbl: () => it && storageTake(it, which),
+          acts: () => [['取出', () => storageTake(it, which)], it.n > 1 ? ['取出一部分', () => qtyDialog(el, { title: `取出数量：${it.name}`, max: it.n, init: it.n, onOk: n => storageTake(it, which, n) }), 'blue'] : null],
           drag: it ? () => ({ type: 'item', item: it, from: which === 'bank' ? 'bank' : 'storage' }) : null,
           drop: { accept: p => p.type === 'item' && p.from === 'inv', drop: p => storagePut(p.item, which) },
         }));
@@ -57,7 +58,7 @@ Object.assign(menus, {
       }
       out.push(h('div', { class: 'ibar' }, h('span', { class: 'igold' }, `${fmtNum(game.gold)} G`), h('span', { class: 'sp' }),
         h('button', { class: 'btn sm', onclick: () => { const L = storageList(which), m = []; for (const x of L) { if (x.kind !== 'equip') { const e = m.find(y => y.key === x.key && y.kind !== 'equip'); if (e) { e.n += x.n; continue; } } m.push(x); } m.sort((a, b) => (TAB_OF(a) > TAB_OF(b) ? 1 : TAB_OF(a) < TAB_OF(b) ? -1 : 0) || b.rar - a.rar || (b.lvl || 0) - (a.lvl || 0)); L.length = 0; L.push(...m); storageSaved(which); sfx.click(); el._render(); } }, '整理')),
-        h('div', { class: 'ihint' }, which === 'bank' ? '账号金库：同一台电脑上的所有角色共用，可以存金币。背包右键存入，这里右键取出（Shift + 右键取出一部分）。' : '角色仓库：只有这个角色能用。背包右键存入，这里右键取出（Shift + 右键取出一部分）。'));
+        h('div', { class: 'ihint' }, which === 'bank' ? '账号金库：同一台设备上的所有角色共用，可以存金币。' + kt('背包右键存入，这里右键取出（Shift + 右键取出一部分）。', '在物品栏点物品 → 存入；点这里的物品取出。') : '角色仓库：只有这个角色能用。' + kt('背包右键存入，这里右键取出（Shift + 右键取出一部分）。', '在物品栏点物品 → 存入；点这里的物品取出。')));
       return out;
     }, { w: 29, at: 'left' });
     dnd.target(el, { accept: p => p.type === 'item' && p.from === 'inv', drop: p => storagePut(p.item) });

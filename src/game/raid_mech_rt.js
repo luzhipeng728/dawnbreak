@@ -319,6 +319,7 @@ function rmBtOK() {
   if (typeof raidNet !== 'undefined' && raidNet.ctx && raidNet.ctx.together) return false;
   return true;
 }
+const rmBtReady = () => rmBt.e >= 1 && rmBt.t <= 0 && !!game.dungeon && rmBt.dg === game.dungeon && rmBtOK();   // 手机上的「轨迹」键看它
 const rmBtOn = () => game.monSlowT > 0 && rmBt.t > 0;
 function rmBtRealDt(m, dt) { return rmBtOn() && m.team === 'e' ? dt / clamp(game.monSlow || 1, 0.05, 1) : dt; }
 // 每帧只由一个有脚本的领主推进（同房多个领主时不重复充能）

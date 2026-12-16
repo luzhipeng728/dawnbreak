@@ -87,4 +87,4 @@ Object.assign(menus, {
   };
 }
 // 升级后提醒一次：有多少低等级任务可以一键完成
-bus.on('levelUp', () => { const n = questQuickList().length; if (n) setTimeout(() => toastMsg(`有 ${n} 个低等级任务可以直接完成（${keyName('quests')} 打开任务日志）`, '#ffd23a'), 1200); });
+bus.on('levelUp', () => { const n = questQuickList().length; if (n) setTimeout(() => toastMsg(`有 ${n} 个低等级任务可以直接完成（${kt(`${keyName('quests')} 打开任务日志`, '菜单 ▸ 任务')}）`, '#ffd23a'), 1200); });

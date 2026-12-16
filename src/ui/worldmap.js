@@ -96,6 +96,7 @@ Object.assign(menus, {
     }
     const body = h('div', { class: 'wm' }, map, info);
     const el = this.win(arg.npc ? `${arg.npc.name} · 区域移动` : '世界地图', h('div', {}, body, h('div', { class: 'small dim wm-legend' }, '● 城镇　◆ 区域地图　点击地点查看详情；任何城镇都可以直接区域移动')), { w: 62 });
+    if (onTouch() && !this.isOpen('worldmap')) requestAnimationFrame(() => { const bd = el.querySelector('.bd'), n = map.querySelector('.wm-node.here'); if (bd && n) bd.scrollTop = n.offsetTop - bd.clientHeight / 2; });   // 地图比屏幕高时（手机）：一打开就看见自己在哪
     el._arg = arg; return el;
   },
 });

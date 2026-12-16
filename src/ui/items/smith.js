@@ -171,7 +171,7 @@ Object.assign(menus, {
       const foot = h('div', { class: 'shopfoot' }, h('span', {}, `已选 ${sel.size} 件　手续费 `, h('span', { class: 'tot' }, `${fmtNum(fee)} G`)), h('span', { class: 'sp' }), h('span', { class: 'igold' }, `${fmtNum(game.gold)} G`),
         h('button', { class: 'btn sm red' + (sel.size ? '' : ' off'), onclick: () => { sfx.click(); disGo(el, [...sel]); } }, `分解${sel.size ? `（${sel.size}）` : ''}`));
       return [npc && npc.lines ? h('div', { style: 'color:#c8b890;font-size:.85em;font-style:italic' }, `“${pick(npc.lines)}”`) : null, quick, grid, prev, foot,
-        h('div', { class: 'ihint' }, '点击勾选（可多选）· 右键直接分解一件 · 身上穿着的装备不会出现在这里。品级越高得到的材料越好，强化过的装备额外返还无色小晶块。')];
+        h('div', { class: 'ihint' }, kt('点击勾选（可多选）· 右键直接分解一件', '点一下勾选（可多选）') + ' · 身上穿着的装备不会出现在这里。品级越高得到的材料越好，强化过的装备额外返还无色小晶块。')];
     }, { w: 30, at: 'left' });
     dnd.target(el, { accept: p => p.type === 'item' && p.from === 'inv' && canDisassemble(p.item), drop: p => { IW.disSel.add(p.item); el._render(); } });
     return el;

@@ -408,7 +408,7 @@ const wtMash = (e, I, id) => { const sl = barOf(e).indexOf(id), k = sl >= 0 && I
          start(e, a, m), ride(e, a, m, k, dt), fail(e, a, m, k, dt), input(e, I, a), boom(e, a) → { dmg, elem, col, r } } ---- */
 // S.drive：开着走的载具（冰霜钻孔车 / 乌洛波洛斯之环）——门开着时能开着过门（dungeon.js 的 actKeepsRoom；车身宽到不了墙边，doorPad 放宽门的判定），进门后载具摆在门口接着开
 function rideAct(lv, p, S) {
-  return { name: S.id, clip: 'hammer', dur: 30, superArmor: true, noCounter: true, lowGrav: 0.001, charge: S.bitter ? bitterCharge(p) : undefined,
+  return { name: S.id, clip: 'hammer', dur: 30, zKey: S.zKey, superArmor: true, noCounter: true, lowGrav: 0.001, charge: S.bitter ? bitterCharge(p) : undefined,
     doorPad: S.drive ? 40 : 0,
     keepRoom: S.drive ? e => { const a = e.act, m = a && a.m; return !!(m && !m.gone && a.seated && !a.fell && a.r !== 'fail'); } : undefined,
     onRoom: S.drive ? e => { const a = e.act, m = a.m; if (!m || m.gone) return; const st = S.seat(e, a, m); m.face = e.face; m.x = e.x - st[0] * m.face; m.y = clamp(e.y, 6, DEPTH - 6); m.pinRoom = game.room; m.pinX = m.x; m.pinY = m.y; } : undefined,
@@ -491,7 +491,7 @@ const DRILL_SEAT = [-16, 46];
 defSkill('wt_drill', { name: '冰霜钻孔车', cls: 'mage', job: WT, lvReq: 20, mp: 80, cd: 45, type: 'indep', elem: 'ice', col: '#6ac0e8', cast: true,
   desc: '钻孔车从天而降（落地冲击波），坐进去用方向键驾驶约 5.5 秒：钻头不断伤害前方的敌人（能打到倒地的敌人）；连按技能键 / X 钻得更快，并把前方的敌人吸过来；按 Z 掉头；门开着时可以开着车过门。结束时爆炸。大成功换装巨型冰钻头。失败：钻进地里爆炸。学会苦涩的棒棒糖后，按住技能键 0.15 秒强制失败，失败伤害 +50%。',
   pow: lv => wtLv(lv, 0.3, 0.03) * 40 + wtLv(lv, 2.0, 0.2) + wtLv(lv, 2.5, 0.25), ai: { kind: 'burst', r: [0, 260], dy: 60 },
-  act: (lv, p) => rideAct(lv, p, { id: 'wt_drill', key: 'wt_drill', fam: 'snow', bitter: true, dur: 5.5, failDur: 1.3, dx: 40, drive: true,
+  act: (lv, p) => rideAct(lv, p, { id: 'wt_drill', key: 'wt_drill', fam: 'snow', bitter: true, dur: 5.5, failDur: 1.3, dx: 40, drive: true, zKey: '掉头',
     seat: () => DRILL_SEAT, pose: () => 'brIdle',
     building: (e, a, m, u) => { mClip(m, 'idle'); m.z = 240 * (1 - u * u); if (u > 0.9 && !a.landedD) { a.landedD = true; m.z = 0; cam.shake = Math.max(cam.shake, 5); sfx.boom(0.6); fxShock(m.x, m.y, 240, '#bfefff'); fxSpr('frost', m.x, m.y, 0, { w: 230, dur: 0.5, ay: 0.75 });
       summonArea(m, m.x, m.y, 160, { dmg: wtLv(lv, 2.0, 0.2), launch: 260, knock: 80, hs: 0.06, type: 'indep', elem: 'ice', downHit: true }, { zMax: 120 }); } },

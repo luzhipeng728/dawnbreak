@@ -2,12 +2,16 @@
    08. 背景音乐：WebAudio 实时合成的步进音序器（16 分音符网格，提前 0.25 s 排程）
    曲目（全部原创）：title 钢琴 / town 田园吉他+长笛（艾尔文防线）/ field 区域地图 / dungeon 明快冒险 / dungeon2 摇滚 / dungeon3 部落战鼓 / abyss 阴森钟声 / boss 高压 / clear 胜利号角
      城镇：seria 八音盒 + 鸟叫（赛丽亚的房间）/ hendon 王都进行曲 + 钟楼（赫顿玛尔）/ backstreet 小酒馆爵士（后街）/ westcoast 水手小调 + 海浪（西海岸）/ guild 竖琴与钟声（魔法师公会）/ sky 云端竖琴（天空之城区域地图）
+   地下城的曲子在 content/music_maps.js（每张图一首），领主曲在 content/music_bosses.js
+   跟着战况变（music.heat）：0 房间清完 / 还没打起来 = 没有鼓和失真吉他；1 在打 = 全奏；2 领主残血 = 加快一点、镲片加密。零件带 lv 的要到那一档才响
    只用有音高的乐器与短促的鼓点，不放持续的底噪（西海岸的海浪是每两小节一次的涨落）
    ===================================================================== */
 const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10];
+// 调式：同一段旋律换个调式，味道完全不同（多利亚像民谣、弗里几亚阴沉、利底亚发亮、和声小调像吉普赛、弗里几亚属调像沙漠……）
+const SCALES = { maj: MAJOR, min: MINOR, dor: [0, 2, 3, 5, 7, 9, 10], phr: [0, 1, 3, 5, 7, 8, 10], lyd: [0, 2, 4, 6, 7, 9, 11], mix: [0, 2, 4, 5, 7, 9, 10], har: [0, 2, 3, 5, 7, 8, 11], hun: [0, 2, 3, 6, 7, 8, 11], des: [0, 1, 4, 5, 7, 8, 10], loc: [0, 1, 3, 5, 6, 8, 10] };
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const music = {
-  cur: null, song: null, out: null, step: 0, nextT: 0, timer: null,
+  cur: null, song: null, out: null, step: 0, nextT: 0, timer: null, heat: 1, lv: 1,
   start() {
     const c = sfx.ctx; if (!c) return;
     if (!this.rev) {
@@ -20,7 +24,7 @@ const music = {
     if (!this.timer) this.timer = setInterval(() => this.pump(), 40);
     if (this.cur && !this.song) this.switchTo(this.cur);
   },
-  play(name) { if (name === this.cur) return; this.cur = name; if (sfx.ctx) this.switchTo(name); },
+  play(name) { if (name === this.cur) return; this.cur = name; this.heat = 1; if (sfx.ctx) this.switchTo(name); },
   stop() { this.cur = null; this.switchTo(null); },
   switchTo(name) {
     const c = sfx.ctx; if (!c) return;
@@ -28,19 +32,24 @@ const music = {
     this.song = name ? SONGS[name] : null; this.out = null;
     if (!this.song) return;
     this.out = sfx.g(this.song.vol || 1, sfx.mus); this.send = sfx.g(this.song.wet ?? 1, this.rev); this.out.connect(this.send);
-    this.step = 0; this.nextT = c.currentTime + 0.12;
+    this.step = 0; this.nextT = c.currentTime + 0.12; this.lv = this.heat;
+  },
+  // 一个 16 分音符：各个零件自己决定响不响
+  tick(S, step, t, sd) {
+    const bar = S.bar || 16, s = step % (S.chords.length * bar), bi = Math.floor(s / bar), pos = s % bar, [cr, q] = S.chords[bi], root = S.root + cr;
+    const tones = Array.isArray(q) ? q : q === 'm' ? [0, 3, 7, 12, 15] : q === 'd' ? [0, 3, 6, 12, 15] : [0, 4, 7, 12, 16];
+    for (const P of S.parts) if (!(P.lv > this.lv)) P(t, bi, pos, root, tones, sd, S);
+    if (this.lv > 1 && !S.once) { if (pos % 2) MI.hat(t, 0.045); if (pos % 4 === 2) MI.snare(t, 0.07); }   // 领主残血：镲片加密、军鼓垫着滚
   },
   pump() {
     const c = sfx.ctx, S = this.song; if (!c || !S || c.state !== 'running') return;
-    const sd = 60 / S.bpm / 4;
+    const sd = 60 / S.bpm / 4 / (this.lv > 1 ? 1.07 : 1);
     // 主线程卡顿 / 标签页挂起后：跳过已经错过的拍子，而不是把它们挤在一起补播
     if (this.nextT < c.currentTime) { const miss = Math.ceil((c.currentTime - this.nextT) / sd); this.nextT += miss * sd; this.step += miss; }
     while (this.nextT < c.currentTime + 0.25) {
-      const total = S.chords.length * 16;
-      if (S.once && this.step >= total) { this.song = null; return; }
-      const s = this.step % total, bi = s >> 4, pos = s & 15, [cr, q] = S.chords[bi];
-      const root = S.root + cr, tones = q === 'm' ? [0, 3, 7, 12, 15] : q === 'd' ? [0, 3, 6, 12, 15] : [0, 4, 7, 12, 16];
-      for (const P of S.parts) P(this.nextT, bi, pos, root, tones, sd, S);
+      if (S.once && this.step >= S.chords.length * (S.bar || 16)) { this.song = null; return; }
+      if (this.step % 4 === 0) this.lv = this.heat;   // 战况变了：下一拍就跟上
+      this.tick(S, this.step, this.nextT, sd);
       this.nextT += sd; this.step++;
     }
   },
@@ -91,7 +100,7 @@ MI.power = (t, m, v, d) => {
 /* ---- 编曲零件：每个返回 (t, 小节, 小节内位置, 和弦根音, 和弦音, 16分音符时长, 曲目) => void ---- */
 const hits = (p, pos) => p[pos] && p[pos] !== '.';
 function partBass(pat, inst = 'bass', oct = -24, vol = 0.22) {
-  return (t, bi, pos, root, tones, sd) => { const ch = pat[pos]; if (!ch || ch === '.') return; let len = 1; while (pos + len < 16 && pat[pos + len] === '.') len++; const iv = ch === '5' ? 7 : ch === 'o' ? 12 : ch === '3' ? tones[1] : 0; MI[inst](t, root + oct + iv, vol, len * sd * 0.95); };
+  return (t, bi, pos, root, tones, sd) => { const ch = pat[pos]; if (!ch || ch === '.') return; let len = 1; while (pos + len < pat.length && pat[pos + len] === '.') len++; const iv = ch === '5' ? tones[2] : ch === 'o' ? 12 : ch === '3' ? tones[1] : 0; MI[inst](t, root + oct + iv, vol, len * sd * 0.95); };
 }
 function partArp(seq, every, inst = 'pluck', oct = -12, vol = 0.1) {
   return (t, bi, pos, root, tones, sd) => { if (pos % every) return; const i = seq[(pos / every) % seq.length]; if (i < 0) return; MI[inst](t, root + oct + tones[i], vol, every * sd); };
@@ -100,10 +109,13 @@ function partPad(inst = 'pad', oct = -12, vol = 0.03, every = 16) {
   return (t, bi, pos, root, tones, sd) => { if (pos % every) return; MI[inst](t, tones.slice(0, 3).map(x => root + oct + x), vol, every * sd); };
 }
 function partChug(pat, oct = -24, vol = 0.1) {
-  return (t, bi, pos, root, tones, sd) => { const ch = pat[pos]; if (!ch || ch === '.') return; let len = 1; while (pos + len < 16 && pat[pos + len] === '.') len++; MI.power(t, root + oct, vol, ch === 'X' ? len * sd : sd * 0.8); };
+  const f = (t, bi, pos, root, tones, sd) => { const ch = pat[pos]; if (!ch || ch === '.') return; let len = 1; while (pos + len < pat.length && pat[pos + len] === '.') len++; MI.power(t, root + oct, vol, ch === 'X' ? len * sd : sd * 0.8); };
+  f.lv = 1; return f;
 }
+const DRUMX = {};   // 更多打击乐（engine/instruments.js）：键 → (时间, 音量, 记号)
 function partDrums(D, vol = 1) {
-  return (t, bi, pos, root, tones, sd, S) => {
+  const f = (t, bi, pos, root, tones, sd, S) => {
+    for (const k in D) if (DRUMX[k] && hits(D[k], pos)) DRUMX[k](t, vol, D[k][pos]);
     if (D.k && hits(D.k, pos)) MI.kick(t, 0.5 * vol);
     if (D.s && hits(D.s, pos)) MI.snare(t, (D.s[pos] === 'g' ? 0.08 : 0.3) * vol);
     if (D.h && hits(D.h, pos)) MI.hat(t, (D.h[pos] === 'o' ? 0.08 : 0.05) * vol, D.h[pos] === 'o');
@@ -111,15 +123,20 @@ function partDrums(D, vol = 1) {
     if (D.t && hits(D.t, pos)) MI.tom(t, 0.4 * vol, D.t[pos] === 'h' ? 150 : D.t[pos] === 'l' ? 80 : 110);
     if (D.crash && pos === 0 && bi % D.crash === 0) MI.crash(t, 0.06 * vol);
   };
+  f.lv = 1; return f;
 }
+const softly = P => { P.lv = 0; return P; };   // 没打起来的时候也响的打击乐（时钟的滴答、心跳、车轮……就是这张图的底色）
 // 旋律：每个记号占 unit 个 16 分音符；数字 = 调内音级（可带 # b，可为负或 ≥7），'.' 延长，'-' 休止
 function partMel(mel, inst, oct = 0, vol = 0.1, unit = 2) {
+  const f = partMel0(mel, inst, oct, vol, unit); f.mel = true; return f;
+}
+function partMel0(mel, inst, oct, vol, unit) {
   const toks = mel.trim().split(/\s+/), ev = [];
   toks.forEach((tk, i) => { if (tk === '.') { if (ev.length && ev[ev.length - 1].open) ev[ev.length - 1].len++; return; } if (ev.length) ev[ev.length - 1].open = false; if (tk === '-') return; const m = tk.match(/^(-?\d+)([#b]?)$/); ev.push({ i, d: +m[1], acc: m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0, len: 1, open: true }); });
   const at = new Map(ev.map(e => [e.i, e])), n = toks.length;
   return (t, bi, pos, root, tones, sd, S) => {
-    if (pos % unit) return; const idx = ((bi * 16 + pos) / unit) % n, e = at.get(idx); if (!e) return;
-    const sc = S.scale, d = ((e.d % 7) + 7) % 7, m = S.root + oct + sc[d] + 12 * Math.floor(e.d / 7) + e.acc;
+    if (pos % unit) return; const idx = ((bi * (S.bar || 16) + pos) / unit) % n, e = at.get(idx); if (!e) return;
+    const sc = S.scale, N = sc.length, d = ((e.d % N) + N) % N, m = S.root + oct + sc[d] + 12 * Math.floor(e.d / N) + e.acc;
     MI[inst](t, m, vol, e.len * unit * sd * 0.92);
   };
 }

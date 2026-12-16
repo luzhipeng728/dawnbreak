@@ -396,7 +396,7 @@ menus.touchHelp = function () {
 };
 const cmdText = seq => seq === '' ? '' : seq === 'hold' ? '按住→' : seq.split('').map(ch => ({ f: '→', b: '←', d: '↓', u: '↑' })[ch]).join('');
 const skillCost = (S, lv) => Math.round((S.spBase || (S.awaken ? 120 : 20)) * (1 + lv * 0.25));
-function applyVolumes() { if (!sfx.ctx) return; sfx.bus.gain.value = uiPref('sfx'); sfx.mus.gain.value = uiPref('music'); }
+function applyVolumes() { if (!sfx.ctx) return; sfx.bus.gain.value = uiPref('sfx'); sfx.mus.gain.value = uiPref('music'); vox.setVol(uiPref('voice')); }
 function lootAll() { let n = 0; for (const d of drops) { if (d.kind === 'gold') { game.gold += d.amount; n++; } else { giveItem(d.item); n++; } } drops.length = 0; if (n) toastMsg(`自动拾取了 ${n} 件掉落物`, '#ffe8a8'); }
 /* ---- 截图（F12）：把世界层和 HUD 层合成一张 PNG 下载 ---- */
 function takeScreenshot() {

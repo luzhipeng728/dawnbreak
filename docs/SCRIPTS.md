@@ -257,7 +257,7 @@
 | [`test/witch.mjs`](../test/witch.mjs) | 魔道学者（mage_witch.js）：暂停游戏循环、手动逐帧推进验证。node test/witch.mjs（阶段交付时再跑一次 node test/classes.mjs mage:witch：按键放技能栏上的技能） |
 | [`test/witch_shots.mjs`](../test/witch_shots.mjs) | 魔道学者技能截图（人工检查美术 / 座位 / 特效用）：node test/witch_shots.mjs [技能id,...] [--set 套装] |
 
-### 外观与美术（9）
+### 外观与美术（10）
 
 | 脚本 | 作用 |
 |---|---|
@@ -270,6 +270,7 @@
 | [`test/jobvisuals.mjs`](../test/jobvisuals.mjs) | 转职外观测试：node test/jobvisuals.mjs [shots] [glow]（先 node build.mjs） |
 | [`test/music.mjs`](../test/music.mjs) | 音乐测试：逐首播放，采样 RMS / 峰值，检查无报错、不静音、不削波 |
 | [`test/music_bosses.mjs`](../test/music_bosses.mjs) | 领主曲测试：每个区域的领主房选到自己的曲目（bossTrack），12 首领主曲逐首播放——不静音、不削波、无报错 |
+| [`test/music_maps.mjs`](../test/music_maps.mjs) | 每张图一首曲子（docs/SOUND.md）：选曲、旋律互不相同、小节数对得上、离线渲染量响度（不静音 / 不削波 / 各曲一样响）。VOL=1 打印要写进 MAP_VOL 的数；WAV=目录 导出试听文件；ONLY=图id 只测一首 |
 
 ### 界面、移动端与整体流程（16）
 
@@ -292,7 +293,7 @@
 | [`test/ui.mjs`](../test/ui.mjs) | 界面与操作测试：角色创建 / 选择 / 删除 / 切换（各自存档）、快捷键 → 窗口、改键生效并持久化、技能拖到技能栏、 |
 | [`test/walk.mjs`](../test/walk.mjs) | 以玩家视角把联机和新玩法走一遍（本机临时服务端，不连线上；1 个浏览器里 2 个玩家）： |
 
-### 其他（16）
+### 其他（17）
 
 | 脚本 | 作用 |
 |---|---|
@@ -312,6 +313,7 @@
 | [`test/power_station.mjs`](../test/power_station.mjs) | 能源中心（docs/POWER_STATION.md）：锅炉压力 / 传送带 / 正负极 / 虚无之眼四条房间规则、起重机电闸和笼子、新小怪的招牌、四个领主的招牌机制、支线的"地图机关"目标、按任务出没的 NPC。用法：node test/power_station.mjs [boiler,be… |
 | [`test/tower.mjs`](../test/tower.mjs) | 闯塔（docs/TOWER.md）：窗口、进塔、赢输、落盘、规则、换打法、回城、打法真的不同、不影响练习赛 |
 | [`test/ultimate.mjs`](../test/ultimate.mjs) | 大招表现力（docs/ULTIMATE.md）：每个能打中的觉醒都有"最后一击"、压暗背景、闪光不盖住人、插图分三档、关震屏没有推镜 / 反相、队友的不抢镜头、决斗对手的也看得到、不改伤害和时间 |
+| [`test/voice.mjs`](../test/voice.mjs) | 怪的叫声 / 台词 / 环境声（docs/SOUND.md）：每种怪都有嗓子、每种嗓子四种状态离线渲染不静音不爆音、台词不超长、实战里真的会叫会说、死一片不会炸耳朵。PNG=目录 出波形频谱图 |
 
 ## 服务端测试（`server/test/`）
 

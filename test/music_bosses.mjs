@@ -4,6 +4,7 @@ const { browser, page, logs } = await launch({ width: 960, height: 540 });
 await page.goto(`${URL_BASE}?test&mobs=0`);
 await page.waitForFunction(() => window.__READY);
 await page.mouse.click(400, 300); await page.waitForTimeout(300);
+await page.evaluate(() => { monVoice.tick = () => {}; setInterval(() => music.heat = 2, 50); });   // 当成领主残血：鼓、失真吉他、加密的镲片都在响，最容易削波
 let fail = 0;
 const ok = (c, msg) => { if (!c) { fail++; console.log('✗', msg); } };
 
@@ -15,16 +16,18 @@ const pick = await page.evaluate(() => {
 const EXPECT = { lorien: 'boss_grand', graca: 'boss_grand', dragon_tower: 'boss_sky', floating_castle: 'boss_sky', second_spine: 'boss_behemoth', forbidden_land: 'boss_behemoth',
   shallow_haunt: 'boss_darkelf', ridge: 'boss_snow', fallen_bandits: 'boss_gent', hamelin: 'boss_gent', gent_outskirts: 'boss_gent', gent_east: 'boss_gent', gent_south: 'boss_raid',
   sea_pirates: 'boss_train', grand_fire: 'boss_timegate', law_gate: 'boss_siroco' };
-for (const [id, want] of Object.entries(EXPECT)) ok(pick.out[id] && pick.out[id].track === want, `${id}: 领主房曲目 ${pick.out[id] && pick.out[id].track}，应为 ${want}`);
+for (const [id, want] of Object.entries(EXPECT)) ok(pick.out[id] && pick.out[id].track.split('~')[0] === want, `${id}: 领主房曲目 ${pick.out[id] && pick.out[id].track}，应为 ${want}`);
 const ab = Object.entries(pick.out).filter(([, v]) => v.abyss);
-ok(ab.length > 0 && ab.every(([, v]) => v.track === 'boss_abyss'), `深渊地下城都用 boss_abyss（${ab.length} 个）`);
+ok(ab.length > 0 && ab.every(([, v]) => v.track.split('~')[0] === 'boss_abyss'), `深渊地下城都用 boss_abyss（${ab.length} 个）`);
 for (const [id, v] of Object.entries(pick.out)) ok(SONGS_HAS(v.track), `${id}: 曲目 ${v.track} 不存在`);
 function SONGS_HAS(t) { return t === 'boss' || pick.songs.includes(t); }
 console.log(`领主曲 ${pick.songs.length} 首：${pick.songs.join(' ')}；地下城用到 ${pick.tracks.length} 种`);
 ok(pick.songs.length >= 12, `领主曲应至少 12 首（现有 ${pick.songs.length}）`);
 
 const rows = [];
-for (const name of pick.songs) {
+// 带 ~ 的是同一首领主曲加 8 小节本图旋律：每首底子只实放一首（逐首的响度在 music_maps.mjs 里离线渲染）
+const bases = new Set(), play = pick.songs.filter(n => !n.includes('~') || !bases.has(n.split('~')[0]) && bases.add(n.split('~')[0]));
+for (const name of play) {
   await page.evaluate(n => music.play(n), name);
   await page.waitForTimeout(1200);
   const r = await page.evaluate(async () => {

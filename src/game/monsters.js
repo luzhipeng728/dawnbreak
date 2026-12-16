@@ -131,6 +131,7 @@ function cowardDrop(m) {
 }
 // 出招预警：头顶弹出一个 “!”（红色 = 霸体重招，黄色 = 普通招式）
 function warnMark(m, col) {
+  m.warnT = game.t;   // 头顶的台词气泡给感叹号让位（game/mon_voice.js）
   const top = m.h * (m.scale || 1) + 12;
   addFx({ x: m.x, y: m.y + 3, z: m.z, dur: 0.5, col, ent: m, draw(c) {
     const e = this.ent, k = this.t / this.dur, pop = k < 0.2 ? 0.6 + k / 0.2 * 0.6 : 1.2 - (k - 0.2) * 0.3, X = sx(e.x), Y = sy(e.y, e.z + top) - Math.sin(k * Math.PI) * 4;

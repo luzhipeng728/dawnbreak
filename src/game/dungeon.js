@@ -121,7 +121,7 @@ class Dungeon {
     const p = game.player; p.hp = p.hpMax; p.mp = p.mpMax; p.cool = {}; p.buffs = {}; p.status = {}; p.dead = false; p.setState('idle'); p.act = null; clearCombatCarry(p);
     ents.push(p);
     this.enter(this.layout.start, null);
-    music.play(this.def.bgm || 'dungeon');
+    music.play(mapTrack(this.def));
     // 领主房单独的背景、稀有领主的精灵：进图时后台预载（到领主房还没载完就用普通背景 / 不换稀有领主）
     const B = this.def, pre = [...(B.bossTheme ? ['bg:' + B.bossTheme] : []), ...(B.bossAlt && MON[B.bossAlt.kind] ? monBundles([B.bossAlt.kind]) : [])];
     if (pre.length && typeof loadBundles === 'function') loadBundles(pre).catch(() => {});

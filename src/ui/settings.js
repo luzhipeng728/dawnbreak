@@ -24,6 +24,7 @@ Object.assign(menus, {
     let page;
     if (tab === 'sound') page = h('div', { class: 'col' },
       slider('音乐音量', 'music', 0, 1, 0.05, pct, applyVolumes), slider('音效音量', 'sfx', 0, 1, 0.05, pct, () => { applyVolumes(); sfx.click(); }),
+      slider('怪物叫声和环境声', 'voice', 0, 1, 0.05, pct, () => { applyVolumes(); vox.cry('goblin', 'a'); }),
       h('div', { class: 'setrow', 'data-epicsnd': 1 }, h('span', {}, '史诗掉落音效', h('span', { class: 'small dim' }, epicSnd.name() ? `  自定义：${epicSnd.name()}` : '  内置')),
         h('div', { class: 'row' },
           h('button', { class: 'btn', onclick: () => epicSnd.preview() }, '试听'),
@@ -36,6 +37,7 @@ Object.assign(menus, {
       toggle('屏幕震动', 'shake', '重击、爆炸时的镜头震动'),
       toggle('全屏闪光', 'flash', '大爆炸时整个画面亮一下；对闪烁敏感就关掉，只留一点点'),
       toggle('技能插图特效', 'cutin', '觉醒技能的角色插图'),
+      toggle('怪物台词', 'monTalk', '小怪头顶冒出来的话'),
       toggle('掉落物名称', 'dropNames', kt(`快捷键 ${keyName('dropNames')}`, '')),
       toggle('进图自动修理', 'autoRepair', '进地下城前自动把装备修好（金币够才修）；物品栏里也能一键修理'),
       toggle('小地图', 'minimap', '城镇 / 区域地图右上角的小地图（点击打开世界地图）'),

@@ -42,7 +42,7 @@ for (let k = 0; k < 3 && await P.evaluate(() => menus.isOpen('result')); k++) { 
 ok(await until(P, () => game.scene === 'town' && world.S.id === 'siroco_town' && menus.isOpen('raidboard') && ['cleared', 'done'].includes(((raidNet.S.nodes || {}).fog_a || {}).st || 'cleared'), null, 25000), '领主倒下：回营地，黑雾之源通关');
 // 商店
 const shop = await P.evaluate(() => { menus.closeAll(); const s = SHOPS && SHOPS.anton_raid; return s ? { tabs: s.tabs.map(t => [t.name, (typeof t.goods === 'function' ? t.goods() : t.goods).length]), ore: !!ITEMS.raid_magic_ore, core: !!ITEMS.raid_an_core } : null; });
-ok(shop && shop.ore && shop.core && shop.tabs[1][1] === 12, '攻坚商店：魔能矿 / 荒古融合核 / 12 件融合装备', shop);
+ok(shop && shop.ore && shop.core && shop.tabs[0][1] === 12, '攻坚商店：12 件融合装备（用魔能矿 / 荒古融合核兑换）', shop);
 const svc = await P.evaluate(() => NPCS.raidOldman ? NPCS.raidOldman.services : null);
 ok(svc && svc.includes('shop:anton_raid'), '营地老人提供安徒恩商店入口', svc);
 const errs = logs.filter(l => /pageerror|TypeError|ReferenceError/i.test(l.text || l));

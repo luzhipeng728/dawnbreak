@@ -66,6 +66,7 @@ const RULES = [
   [/^src\/(game\/duel|net\/pvp|net\/arena)\.js$|^server\/modules\/arena\.js$/, [nodeT('duel_rules'), nodeT('pk_combo'), nodeT('basic_official'), T('duel_wakeup', 'test/duel_wakeup.mjs', 'asura,aura'), nodeT('fighter_pvp'), srvT('arena')]],
   [/^src\/net\/pvp\.js$/, [nodeT('mp_duel_feel'), nodeT('mp_duel_lag')]],
   [/^src\/game\/(items|gear|drops|shop|save)\.js$|^src\/content\/items\//, [nodeT('enh_nocap'), nodeT('items'), nodeT('gear'), nodeT('compare'), T('gear60', 'test/gear60.mjs', 'core'), nodeT('cdr60'), nodeT('shop'), nodeT('contract_rules'), nodeT('contract')]],
+  [/^src\/content\/items\/(shops|raid_\w+)\.js$|^src\/ui\/items\/shop\.js$/, [nodeT('raid_shop')]],   // 团本商店：融合装备用团本材料兑换
   [/^src\/ui\/items\//, [nodeT('bag'), nodeT('items'), nodeT('bulk'), nodeT('compare'), nodeT('shop')]],
   [/^src\/ui\/cash\/|^src\/content\/cash\//, [nodeT('shop_econ'), nodeT('vanity'), nodeT('shop_synth'), nodeT('contract_rules'), nodeT('contract')]],
   [/^src\/ui\/skillwin\.js$|^src\/game\/progress\.js$/, [nodeT('skill_autolearn'), nodeT('levelcap')]],

@@ -22,6 +22,7 @@ addStyle(`
 .srow .qty{font-size:.78em;color:#ffe070;font-weight:900}
 .srow .pr{text-align:right;color:#ffd24a;font-weight:800;font-size:.88em}
 .srow .pr.no{color:#ff6a6a}
+.srow.mat{grid-template-columns:1.3em 2.6em 1fr auto 9em}.srow .pr.mat,.shopfoot .mat{color:#d8b8ff}.srow .pr.mat div{font-size:.86em;line-height:1.35;white-space:nowrap}.srow .pr .no,.shopfoot .mat .no{color:#ff6a6a}
 .shopfoot{display:flex;gap:.5em;align-items:center;flex-wrap:wrap;padding:.4em .5em;background:#0c0a10;border:.1em solid #3a3040;border-radius:.25em}
 .shopfoot .sp{flex:1}
 .shopfoot .tot{color:#ffd24a;font-weight:900}
@@ -29,7 +30,9 @@ addStyle(`
 .bbrow{grid-template-columns:2.6em 1fr 5.6em 4em}
 `);
 const shopOf = arg => SHOPS[arg && arg.shop] || SHOPS._default;
-const shopPrice = (S, key) => Math.max(1, Math.round((ITEMS[key].price || 10) * (S.markup || 1)));
+// 材料兑换的货（团本融合装备）：返回每件要的 { 材料: 数量 }，其余返回 null
+const shopCost = (S, key) => { const i = S.tabs.findIndex((T, i) => T.cost && shopGoods(S, i).includes(key)); return i < 0 ? null : S.tabs[i].cost; };
+const shopPrice = (S, key) => shopCost(S, key) ? 0 : Math.max(1, Math.round((ITEMS[key].price || 10) * (S.markup || 1)));
 const shopPreview = {};
 const previewOf = key => shopPreview[key] || (shopPreview[key] = makeItem(key, 1, { grade: 2 }));
 function shopGoods(S, tabI) {
@@ -39,6 +42,11 @@ function shopGoods(S, tabI) {
   if (T.cls && IW.shopOwnCls !== false) keys = keys.filter(k => !ITEMS[k].cls || ITEMS[k].cls === game.player.cls);
   return keys;
 }
+// 一批货合计要的材料
+function shopMats(list, S) { const M = {}; for (const e of list) { const C = shopCost(S, e.key); for (const k in C) M[k] = (M[k] || 0) + C[k] * e.n; } return M; }
+const shopMatsLack = M => Object.keys(M).find(k => inv.count(k) < M[k]);
+const shopMatsText = M => Object.keys(M).map(k => `${ITEMS[k].name} ×${M[k]}`).join('、');
+const shopTotal = (gold, M) => [gold ? `${fmtNum(gold)} G` : '', shopMatsText(M)].filter(Boolean).join(' + ');
 // 买：list = [{ key, n }]
 function shopBuy(list, S = SHOPS._default) {
   let cost = 0; const need = {}, seen = new Set();
@@ -50,7 +58,10 @@ function shopBuy(list, S = SHOPS._default) {
     else if (!inv.count(e.key) && !seen.has(e.key)) { seen.add(e.key); need[tab] = (need[tab] || 0) + 1; }
   }
   if (game.gold < cost) { toastMsg(`金币不足（需要 ${fmtNum(cost)} G）`, '#ff6a6a'); sfx.error(); return false; }
+  const mats = shopMats(list, S), lack = shopMatsLack(mats);
+  if (lack) { toastMsg(`${ITEMS[lack].name}不足（需要 ${mats[lack]}，持有 ${inv.count(lack)}）`, '#ff6a6a'); sfx.error(); return false; }
   for (const t in need) if (inv.free(t) < need[t]) { toastMsg('背包空间不足', '#ff6a6a'); sfx.error(); return false; }
+  for (const k in mats) inv.take(k, mats[k]);
   for (const e of list) {
     const D = ITEMS[e.key]; if (!D) continue;
     if (D.kind === 'equip') for (let i = 0; i < e.n; i++) inv.add(makeItem(e.key, 1, { grade: 2 }));
@@ -58,18 +69,20 @@ function shopBuy(list, S = SHOPS._default) {
     bus.emit('buy', { key: e.key, n: e.n, cost: shopPrice(S, e.key) * e.n });
   }
   game.gold -= cost; sfx.coin(); save.write();
-  toastMsg(list.length === 1 ? `购买了 ${ITEMS[list[0].key].name}${list[0].n > 1 ? ' ×' + list[0].n : ''}（-${fmtNum(cost)} G）` : `购买了 ${list.length} 种物品（-${fmtNum(cost)} G）`, '#ffd23a');
+  const verb = cost || !Object.keys(mats).length ? '购买' : '兑换', paid = `（-${shopTotal(cost, mats) || '0 G'}）`;
+  toastMsg(list.length === 1 ? `${verb}了 ${ITEMS[list[0].key].name}${list[0].n > 1 ? ' ×' + list[0].n : ''}${paid}` : `${verb}了 ${list.length} 种物品${paid}`, '#ffd23a');
   return true;
 }
 function shopBuyAsk(list, win, S) {
   S = S || (win && win._shop) || SHOPS._default;
   const shelf = new Set(S.tabs.flatMap((T, i) => shopGoods(S, i)));
   list = list.filter(e => ITEMS[e.key] && e.n > 0 && shelf.has(e.key)); if (!list.length) return;   // 只能买本店货架上的东西
-  const cost = list.reduce((s, e) => s + shopPrice(S, e.key) * e.n, 0);
+  const cost = list.reduce((s, e) => s + shopPrice(S, e.key) * e.n, 0), mats = shopMats(list, S), isMat = Object.keys(mats).length > 0;
   const done = () => { if (shopBuy(list, S)) { IW.shopSel[S.id] = {}; itemsRefresh(); } };
   const valuable = cost >= 10000 || list.some(e => ITEMS[e.key].rar >= 3);
   if (!valuable || !win) return done();
-  itemDialog(win, { title: '确认购买', msg: list.map(e => `${itemNameHtml({ ...ITEMS[e.key], n: e.n })}　<span class="gold">${fmtNum(shopPrice(S, e.key) * e.n)} G</span>`).join('<br>') + `<hr>合计 <b class="gold">${fmtNum(cost)} G</b>（持有 ${fmtNum(game.gold)} G）`, okText: '购买', onOk: done });
+  const have = [cost ? `${fmtNum(game.gold)} G` : '', ...Object.keys(mats).map(k => `${ITEMS[k].name} ×${inv.count(k)}`)].filter(Boolean).join('、');
+  itemDialog(win, { title: isMat && !cost ? '确认兑换' : '确认购买', msg: list.map(e => `${itemNameHtml({ ...ITEMS[e.key], n: e.n })}　<span class="gold">${shopTotal(shopPrice(S, e.key) * e.n, shopMats([e], S))}</span>`).join('<br>') + `<hr>合计 <b class="gold">${shopTotal(cost, mats)}</b>（持有 ${have}）`, okText: isMat && !cost ? '兑换' : '购买', onOk: done });
 }
 function shopSellAsk(items, win) {
   items = items.filter(canSell);
@@ -111,21 +124,22 @@ function shopBuyView(S, el) {
   const keys = shopGoods(S, cat);
   const list = h('div', { class: 'ilist', 'data-sk': 'goods' });
   for (const key of keys) {
-    const D = ITEMS[key], pr = shopPrice(S, key), it = D.kind === 'equip' ? previewOf(key) : { ...D, key, n: 1 }, on = sel[key] > 0;
+    const D = ITEMS[key], pr = shopPrice(S, key), C = shopCost(S, key), it = D.kind === 'equip' ? previewOf(key) : { ...D, key, n: 1 }, on = sel[key] > 0;
     const cap = typeof equipLevelCap === 'function' ? equipLevelCap(game.lvl, game.scene) : game.lvl;
     const low = D.kind === 'equip' && D.lvl > cap;
     const sub = D.kind === 'equip' ? [h('span', { class: low ? 'bad' : '' }, `Lv.${D.lvl}`), ` ${itemTypeName(it)}`, D.cls && D.cls !== game.player.cls ? h('span', { class: 'bad' }, ` · ${CLASSES[D.cls] ? CLASSES[D.cls].name : ''}专用`) : D.slot === 'weapon' && !wtypeJobOk(D.wtype, game.job) ? h('span', { class: 'bad' }, ` · ${wtypeJobText(D.wtype)}专用`) : null] : [itemTypeName(it), key === 'coin' ? ` · 持有 ${save.data.coins}` : ` · 持有 ${inv.count(key)}`];
-    const row = h('div', { class: 'srow' + (on ? ' on' : '') },
+    const row = h('div', { class: 'srow' + (C ? ' mat' : '') + (on ? ' on' : '') },
       h('span', { class: 'ck' }, on ? '✔' : ''), itemSlot(it, { cmp: true }),
       h('div', {}, h('div', { class: `nm q${D.rar}` }, D.name), h('div', { class: 'sub' }, ...sub)),
       h('span', { class: 'qty' }, on && sel[key] > 1 ? `×${sel[key]}` : ''),
-      h('span', { class: 'pr' + (game.gold < pr ? ' no' : '') }, `${fmtNum(pr)} G`));
+      C ? h('div', { class: 'pr mat' }, Object.keys(C).map(k => h('div', { class: inv.count(k) < C[k] ? 'no' : '' }, `${ITEMS[k].name} ${inv.count(k)}/${C[k]}`)))
+        : h('span', { class: 'pr' + (game.gold < pr ? ' no' : '') }, `${fmtNum(pr)} G`));
     row.addEventListener('click', ev => {
       if (row._dndJustDropped) return;
       sfx.click();
       if (ev.shiftKey) {   // Shift + 点击：输入数量
         const max = D.kind === 'equip' ? Math.min(999, Math.max(1, inv.free('equip'))) : 999;
-        qtyDialog(el, { title: `购买数量：${D.name}`, max: Math.max(1, Math.min(max, Math.floor(game.gold / pr) || 1)), init: sel[key] || 1, unit: pr, onOk: n => { sel[key] = n; el._render(); } });
+        qtyDialog(el, { title: `购买数量：${D.name}`, max: Math.max(1, Math.min(max, (C ? Math.min(...Object.keys(C).map(k => Math.floor(inv.count(k) / C[k]))) : Math.floor(game.gold / pr)) || 1)), init: sel[key] || 1, unit: pr, onOk: n => { sel[key] = n; el._render(); } });
         return;
       }
       if (on) delete sel[key]; else sel[key] = 1; el._render();
@@ -136,12 +150,12 @@ function shopBuyView(S, el) {
   }
   if (!keys.length) list.append(h('div', { class: 'dim', style: 'padding:1em;text-align:center' }, '现在没有适合你等级的货物，升级后再来看看吧。'));
   const chosen = Object.keys(sel).filter(k => sel[k] > 0 && ITEMS[k]);
-  const total = chosen.reduce((s, k) => s + shopPrice(S, k) * sel[k], 0);
+  const total = chosen.reduce((s, k) => s + shopPrice(S, k) * sel[k], 0), mats = shopMats(chosen.map(k => ({ key: k, n: sel[k] })), S), isMat = !!S.tabs[cat].cost;
   const foot = h('div', { class: 'shopfoot' },
-    h('span', {}, `已选 ${chosen.length} 种　合计 `, h('span', { class: 'tot' }, `${fmtNum(total)} G`)), h('span', { class: 'sp' }), h('span', { class: 'igold' }, `${fmtNum(game.gold)} G`),
+    h('span', {}, `已选 ${chosen.length} 种　合计 `, h('span', { class: 'tot' }, shopTotal(total, mats) || '0 G')), h('span', { class: 'sp' }), isMat ? h('span', { class: 'mat' }, `持有 ${Object.keys(S.tabs[cat].cost).map(k => `${ITEMS[k].name} ${inv.count(k)}`).join('　')}`) : h('span', { class: 'igold' }, `${fmtNum(game.gold)} G`),
     h('button', { class: 'btn sm blue' + (chosen.length ? '' : ' off'), onclick: () => { IW.shopSel[sid] = {}; sfx.click(); el._render(); } }, '清空'),
-    h('button', { class: 'btn sm' + (chosen.length && total <= game.gold ? '' : ' off'), onclick: () => { sfx.click(); shopBuyAsk(chosen.map(k => ({ key: k, n: sel[k] })), el, S); } }, `购买选中${chosen.length ? `（${chosen.length}）` : ''}`));
-  return [cats, list, foot, h('div', { class: 'ihint' }, '点击勾选（可多选）· Shift + 点击输入数量 · 右键直接购买 1 个 · 拖到背包购买 · 把背包物品拖进来出售')];
+    h('button', { class: 'btn sm' + (chosen.length && total <= game.gold && !shopMatsLack(mats) ? '' : ' off'), onclick: () => { sfx.click(); shopBuyAsk(chosen.map(k => ({ key: k, n: sel[k] })), el, S); } }, `${isMat ? '兑换' : '购买'}选中${chosen.length ? `（${chosen.length}）` : ''}`));
+  return [cats, list, foot, h('div', { class: 'ihint' }, isMat ? '这些装备用团本材料兑换，材料只能打对应的团本拿 · 点击勾选 · 右键直接兑换 1 个' : '点击勾选（可多选）· Shift + 点击输入数量 · 右键直接购买 1 个 · 拖到背包购买 · 把背包物品拖进来出售')];
 }
 function shopSellView(el) {
   const tab = IW.sellTab || 'equip', list = inv.items.filter(x => TAB_OF(x) === tab), sel = IW.sellSel;

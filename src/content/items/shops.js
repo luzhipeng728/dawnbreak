@@ -1,7 +1,8 @@
 /* =====================================================================
    商店：每个 NPC 一套货架（NPC 的 services 里写 'shop:<id>'）
-   defineShop(id, { name, markup?, tabs: [{ name, goods: [key...] | (lvl, cls) => [key...] , cls? }] })
+   defineShop(id, { name, markup?, tabs: [{ name, goods: [key...] | (lvl, cls) => [key...] , cls?, cost? }] })
    - goods 写成函数时按玩家等级段生成（升级后自动刷新库存）；cls: true 表示可以勾“只看本职业”
+   - cost: { 材料 key: 数量 } = 这一页不收金币，每件用这些材料兑换（团本商店）
    - 没定义的 shop id 会回退到通用杂货店（SHOPS._default）
    ===================================================================== */
 const SHOPS = {};
@@ -66,23 +67,18 @@ defineShop('paris', { name: '帕丽丝的时装店', greet: '勇士也要穿得�
 defineShop('roget', { name: '罗杰的港口货栈', markup: 1.1, greet: '船上刚到的稀罕货，要不要看看？', tabs: [
   { name: '稀有物资', goods: ['elixir', 'fatigue', 'guard', 'potCrit', 'potStr', 'potGold'] },
   { name: '稀有材料', goods: ['m_elem', 'c_red', 'c_blue', 'c_white', 'c_black', 'm_diamond'] }] });
-// 希洛克攻坚商店：老人 NPC 在暗黑城营地提供材料、补给与三类融合装备。
-// 商店系统仍以金币结算；团本货币由奖励 / 兑换接口保留，避免把翻牌阶段绕成直接购买。
+// 团本商店：融合装备只能用对应团本的材料兑换（tabs[].cost，每件要多少），材料本身不卖——只能打团拿。
+// 价格按一周的收入定（每角色每周 2 次奖励，普通模式平均：希洛克 / 安徒恩每次约 16 货币 + 3 材料，奥兹玛约 26 怨念）：大约一周换 1 件指定装备，引导模式约一周半到两周
 defineShop('siroco_raid', { name: '希洛克攻坚商店', markup: 1, greet: '打下来的紫英花瓣和无形之息，换成趁手的融合装备吧。', tabs: [
-  { name: '攻坚材料', goods: ['raid_petal', 'raid_immaterial'] },
-  { name: '融合装备', goods: () => typeof SIROCO_RAID_GEAR !== 'undefined' ? SIROCO_RAID_GEAR.slice() : [] },
+  { name: '融合装备', cost: { raid_petal: 30, raid_immaterial: 6 }, goods: () => typeof SIROCO_RAID_GEAR !== 'undefined' ? SIROCO_RAID_GEAR.slice() : [] },
   { name: '团本补给', goods: ['hpM', 'hpL', 'mpM', 'mpL', 'elixir'] },
 ] });
-// 奥兹玛攻坚商店（营地 NPC，同希洛克：商店以金币结算，货币兑换走奖励接口）
 defineShop('ozma_raid', { name: '奥兹玛攻坚商店', markup: 1, greet: '混沌的怨念，换成称手的融合装备吧。', tabs: [
-  { name: '攻坚材料', goods: ['raid_ozma_grudge'] },
-  { name: '融合装备', goods: () => typeof OZMA_RAID_GEAR !== 'undefined' ? OZMA_RAID_GEAR.slice() : [] },
+  { name: '融合装备', cost: { raid_ozma_grudge: 50 }, goods: () => typeof OZMA_RAID_GEAR !== 'undefined' ? OZMA_RAID_GEAR.slice() : [] },
   { name: '团本补给', goods: ['hpM', 'hpL', 'mpM', 'mpL', 'elixir'] },
 ] });
-// 安徒恩攻坚商店：魔能矿 / 荒古融合核 + 三套融合装备（同样只做金币结算，团本货币走奖励接口）
 defineShop('anton_raid', { name: '安徒恩攻坚商店', markup: 1, greet: '魔能矿和荒古融合核，换成能在巨兽体内活下来的装备吧。', tabs: [
-  { name: '攻坚材料', goods: ['raid_magic_ore', 'raid_an_core'] },
-  { name: '融合装备', goods: () => typeof ANTON_RAID_GEAR !== 'undefined' ? ANTON_RAID_GEAR.slice() : [] },
+  { name: '融合装备', cost: { raid_magic_ore: 30, raid_an_core: 6 }, goods: () => typeof ANTON_RAID_GEAR !== 'undefined' ? ANTON_RAID_GEAR.slice() : [] },
   { name: '团本补给', goods: ['hpM', 'hpL', 'mpM', 'mpL', 'elixir'] },
 ] });
 defineShop('_default', { name: '杂货店', greet: '随便看看吧。', tabs: [

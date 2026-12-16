@@ -115,7 +115,7 @@
 | [`test/fighter_pvp.mjs`](../test/fighter_pvp.mjs) | 男格斗家（B9）决斗：AI 用得出各转职的主要技能 + 抓取在决斗里公平（抓取保护 / 强制硬直上限 / 没有无限连）+ 决斗表登记 |
 | [`test/pvp_balance.mjs`](../test/pvp_balance.mjs) | 决斗场平衡：23 种职业 / 转职两两 AI 对打（难度 3，公正决斗规则），无渲染快进（直接调 step），统计每个职业的回合胜率 |
 
-### 领主、团本与区域（32）
+### 领主、团本与区域（33）
 
 | 脚本 | 作用 |
 |---|---|
@@ -139,6 +139,7 @@
 | [`test/raid_mech_multi.mjs`](../test/raid_mech_multi.mjs) | 团本领主机制多人化（src/game/raid_mech.js）的纯逻辑测试：哈妮尔传心、崔拉 & 昙娜各引一球、卢克西吸血挡位，以及人少时的降级。 |
 | [`test/raid_mech_rt_multi.mjs`](../test/raid_mech_rt_multi.mjs) | 团本领主机制运行时的多人化（game/raid_mech_rt.js）：同房全部玩家都是输入、队员的挨打 / 状态走 msNetEv、队员那边按 netState / mirror 镜像 |
 | [`test/raid_rewards.mjs`](../test/raid_rewards.mjs) | 团本拾取规则单测（不开浏览器）：队长分配 / 随机分配 / 竞拍三种拾取方式的权限与结算 |
+| [`test/raid_shop.mjs`](../test/raid_shop.mjs) | 团本商店：融合装备只能用对应团本的材料兑换、材料本身不卖；材料不够不扣东西；普通商店照旧收金币；价格约等于普通模式一周的收入 |
 | [`test/raid_siroco_elite.mjs`](../test/raid_siroco_elite.mjs) | 希洛克团本精英 / 小怪（content/raids/siroco_raid.js）：数据一致性（纯 vm）+ 浏览器里每个精英真的挂上破防条件、打得动、倒下上报 |
 | [`test/raid_siroco_rules.mjs`](../test/raid_siroco_rules.mjs) | 无形之希洛克团本的官方规则（纯规则核心，不开浏览器、不连服务端）：破坏之门共享时限、知性之境跨图惩罚（噩梦之夜叠层 / 幻影之界 / 归还之昼）、 |
 | [`test/raid_siroco_teams.mjs`](../test/raid_siroco_teams.mjs) | 希洛克多队版（16 人 4 队）的规则测试（纯规则核心）：参数随队数缩放、守门人顺序对应 4 队、倒计时节点由不同队分担、真理之棺三队共用一条血；两人版数值不变 |

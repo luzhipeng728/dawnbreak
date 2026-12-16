@@ -1,13 +1,13 @@
 // 手机上的「派生键」：键盘上出招中途按 Z / 空格接的动作（流心·升 / 狂、枪刃俯冲斩 / 起身斩、移动射击调头、恶魔残影、推进器急降……），触屏上能接的那一刻才冒出按钮，点了真的放出来
 // 用法：node test/mobile_derive.mjs [shots]（约 30 秒；iPhone 13 横屏模拟 + CDP 真实触摸；先 node build.mjs）
-import { chromium, devices, URL_BASE, CHROME_EXE } from './lib.mjs';
+import { chromium, devices, URL_BASE, CHROME_EXE, oldHand } from './lib.mjs';
 import fs from 'fs';
 const out = 'test/shots/mobile_derive', SHOTS = process.argv.includes('shots'); if (SHOTS) fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: CHROME_EXE, args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist'] });
 let fails = 0; const errs = [];
 const check = (ok, name, info) => { console.log(`${ok ? '✓' : '✗'} ${name}${info !== undefined && !ok ? '  ' + JSON.stringify(info) : ''}`); if (!ok) fails++; };
 async function open(cls, job) {
-  const ctx = await browser.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 }), page = await ctx.newPage();
+  const ctx = await browser.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 }), page = await (await ctx.addInitScript(oldHand), ctx).newPage();
   page.on('pageerror', e => errs.push(job + ': ' + e.message));
   const cdp = await ctx.newCDPSession(page), ev = (f, a) => page.evaluate(f, a), wait = ms => page.waitForTimeout(ms);
   await page.goto(`${URL_BASE}?dungeon=lorien&lv=60&cls=${cls}&mute`);

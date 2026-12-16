@@ -84,17 +84,31 @@ function skillUpQuiet(id) {
   if (!lv && !S.passive && !game.skillBar.includes(id)) { const k = game.skillBar.indexOf(null); if (k >= 0) game.skillBar[k] = id; }
 }
 // 一键加点：按学习等级从低到高，基础技能先、转职技能后，能升就升，直到 SP 用完或全部学满（前置自然按顺序满足）
-function skillAutoLearn() {
+function skillAutoLearn(quiet) {
   const { base, job } = skillPages(), ids = [...base, ...job].filter(id => SKILLS[id]);
   const rank = id => skLvReq(SKILLS[id], 1) * 10 + (job.includes(id) ? 1 : 0);
   ids.sort((a, b) => rank(a) - rank(b));
   const sp0 = game.sp || 0; let n = 0, moved = true;
   while (moved) { moved = false; for (const id of ids) if (!skillUpBlock(id)) { skillUpQuiet(id); n++; moved = true; } }
+  if (!n && quiet) return 0;
   if (!n) { toastMsg(game.sp > 0 ? '没有能升级的技能了（等级、觉醒任务或前置不够）' : 'SP 不足', '#ffb0a0'); sfx.error(); return 0; }
   if (game.player && typeof recalcStats === 'function') recalcStats(game.player);
-  save.write(); sfx.buff(); toastMsg(`一键加点：升级 ${n} 次，花费 SP ${fmtNum(sp0 - game.sp)}（剩余 ${fmtNum(game.sp)}）`, '#8aff9a');
+  save.write(); if (quiet) return n;
+  sfx.buff(); toastMsg(`一键加点：升级 ${n} 次，花费 SP ${fmtNum(sp0 - game.sp)}（剩余 ${fmtNum(game.sp)}）`, '#8aff9a');
   return n;
 }
+// 自动学技能（save.data.autoSk，新角色默认开）：升级时把能学的都学上、空着的技能栏自动摆上；自己降级 / 重置过就停，技能窗里可以再打开
+function autoSkillRun(e) {
+  if (!save.data || !save.data.autoSk) return;
+  if (e && e.job && game.player) learnAutoSkills(game.player, e.job);   // 转职白送的技能先给，别花 SP 去学
+  const has = id => (game.skillLv[id] || 0) > 0, old = new Set(Object.keys(game.skillLv).filter(has)); if (!skillAutoLearn(true)) return;
+  const L = Object.keys(game.skillLv).filter(id => has(id) && !old.has(id) && SKILLS[id]), act = L.filter(id => !SKILLS[id].passive), on = act.filter(id => game.skillBar.includes(id));
+  coach.fresh.push(...on); if (!game.player || !L.length) return;
+  toastMsg('学会新技能：' + L.slice(0, 4).map(id => SKILLS[id].name).join('、') + (L.length > 4 ? ` 等 ${L.length} 个` : ''), '#8aff9a');
+  if (on.length < act.length) toastMsg(`技能栏满了：${kt('按 ' + keyName('skills'), '点「技能」')} 可以把「${SKILLS[act.find(id => !on.includes(id))].name}」换上去`, '#ffe070');
+}
+for (const ev of ['levelUp', 'jobChange', 'questDone']) bus.on(ev, autoSkillRun);
+function autoSkillOff() { if (save.data && save.data.autoSk) { save.data.autoSk = false; save.write(); toastMsg('已改成自己加点；想恢复，点技能窗口下面的「自动学习」', '#ffe070'); } }
 const skPreOnly = why => !!why && /^需要 .+ Lv\.\d+$/.test(why);   // 只差前置：点 + 会先自动学前置
 function skillUp(id) {
   let why = skillUpBlock(id);
@@ -185,7 +199,7 @@ Object.assign(menus, {
         h('div', { class: 'd' }, h('b', { title: S.name }, S.name), h('div', { class: 'small' }, `Lv.${lv}/${skillMaxLv(S)}`, lv < skillMaxLv(S) ? h('span', { class: 'dim' }, ` · 需 Lv.${skLvReq(S, lv + 1)}`) : null, skPreOnly(upWhy) ? h('span', { style: 'color:#ffb08a' }, ' · 缺前置') : null)),
         h('div', { class: 'pm' },
           h('button', { class: 'btn pmb' + (upWhy && !skPreOnly(upWhy) ? ' off' : ''), title: skPreOnly(upWhy) ? `${upWhy}：点 + 先自动学会前置` : upWhy || `升级（SP ${skCost(S, lv)}）`, onclick: ev => { ev.stopPropagation(); this.skSel = id; if (skillUp(id)) rf(); } }, '+'),
-          h('button', { class: 'btn pmb' + (dnWhy ? ' off' : ''), title: dnWhy || '降级（返还 SP）', onclick: ev => { ev.stopPropagation(); this.skSel = id; if (skillDown(id)) rf(); } }, '−')));
+          h('button', { class: 'btn pmb' + (dnWhy ? ' off' : ''), title: dnWhy || '降级（返还 SP）', onclick: ev => { ev.stopPropagation(); this.skSel = id; if (skillDown(id)) { autoSkillOff(); rf(); } } }, '−')));
     }));
     // 详情
     const detail = h('div', { class: 'skdetail' });
@@ -210,7 +224,7 @@ Object.assign(menus, {
       detail.append(...[skBody,
         h('div', { class: 'skacts' },
           h('button', { class: 'btn' + (upWhy && !skPreOnly(upWhy) ? ' off' : ''), onclick: () => { if (skillUp(sel)) rf(); } }, skPreOnly(upWhy) ? '学前置并学习' : lv ? '升级' : '学习'),
-          h('button', { class: 'btn' + (skillDownBlock(sel) ? ' off' : ''), onclick: () => { if (skillDown(sel)) rf(); } }, '降级'),
+          h('button', { class: 'btn' + (skillDownBlock(sel) ? ' off' : ''), onclick: () => { if (skillDown(sel)) { autoSkillOff(); rf(); } } }, '降级'),
           cmd && !onTouch() ? h('button', { class: 'btn', onclick: () => { toggleCmdLock(sel); rf(); } }, cmdLocked(sel) ? '解锁指令' : '锁定指令') : null,
           S.switchOpt ? h('button', { class: 'btn sksw', onclick: () => { toggleSwitchOpt(sel); rf(); } }, switchBtnText(sel)) : null),
         why].filter(Boolean));
@@ -227,10 +241,10 @@ Object.assign(menus, {
       cell.addEventListener('contextmenu', ev => { ev.preventDefault(); skillBarClear(i); sfx.click(); rf(); });
       return cell;
     }));
-    const reset = () => this.ask({ title: '重置技能', text: '把所有技能降回初始等级，并返还全部 SP？', okText: '重置', danger: true, ok: () => { resetSkills(); rf(); } });
+    const reset = () => this.ask({ title: '重置技能', text: '把所有技能降回初始等级，并返还全部 SP？', okText: '重置', danger: true, ok: () => { autoSkillOff(); resetSkills(); rf(); } });
     const body = h('div', { class: 'col skwin' }, tabs,
       h('div', { class: 'row skmain' }, list, detail),
-      h('div', { class: 'row small dim', style: 'justify-content:space-between' }, h('span', {}, kt('技能栏：拖入技能 / 选中技能后点格子；拖出或右键清空', '选中技能 → 点下面的格子放进去；再点同一格 = 取下')), h('span', { class: 'row', style: 'gap:.4em' }, h('button', { class: 'btn', 'data-autolearn': 1, style: 'font-size:.9em;padding:.2em .8em;background:linear-gradient(180deg,#c8902a,#7a4a10);border-color:#ffd070', title: '按学习等级从低到高自动升级所有能学的技能（前置会先学）', onclick: () => { if (skillAutoLearn()) rf(); } }, '一键加点'), h('button', { class: 'btn', style: 'font-size:.9em;padding:.2em .8em', onclick: reset }, '重置技能'))),
+      h('div', { class: 'row small dim', style: 'justify-content:space-between' }, h('span', {}, kt('技能栏：拖入技能 / 选中技能后点格子；拖出或右键清空', '选中技能 → 点下面的格子放进去；再点同一格 = 取下')), h('span', { class: 'row', style: 'gap:.4em' }, h('button', { class: 'btn' + (save.data.autoSk ? ' on' : ''), 'data-autosk': 1, style: 'font-size:.9em;padding:.2em .8em', title: '打开后每次升级自动学会新技能、摆进空着的技能栏', onclick: () => { save.data.autoSk = !save.data.autoSk; sfx.click(); autoSkillRun(); save.write(); rf(); } }, '自动学习：' + (save.data.autoSk ? '开' : '关')), h('button', { class: 'btn', 'data-autolearn': 1, style: 'font-size:.9em;padding:.2em .8em;background:linear-gradient(180deg,#c8902a,#7a4a10);border-color:#ffd070', title: '按学习等级从低到高自动升级所有能学的技能（前置会先学）', onclick: () => { if (skillAutoLearn()) rf(); } }, '一键加点'), h('button', { class: 'btn', style: 'font-size:.9em;padding:.2em .8em', onclick: reset }, '重置技能'))),
       bar);
     return this.win('技能', body, { w: 54 });
   },

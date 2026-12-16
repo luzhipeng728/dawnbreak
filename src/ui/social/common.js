@@ -144,7 +144,7 @@ const sxbar = {
     const gd = typeof GD !== 'undefined' && GD.data, gn = gd ? (gd.guild ? (gd.reqs || []).length : (gd.invites || []).length) : 0;
     B.guild._badge.hidden = !gn; B.guild._badge.textContent = String(gn); B.guild.classList.toggle('hot', gn > 0);
     if (B.guild._kb) B.guild._kb.textContent = keyName('guild');
-    for (const [w] of SX_BAR) B[w].classList.toggle('on', menus.isOpen(w));
+    for (const [w] of SX_BAR) { B[w].classList.toggle('on', menus.isOpen(w)); if (w !== 'gm') { const hide = !nbShow(w); if (B[w].hidden !== hide) B[w].hidden = hide; } }
   },
 };
 { const draw0 = ui.draw; ui.draw = function () { draw0.apply(this, arguments); sxbar.tick(); }; }

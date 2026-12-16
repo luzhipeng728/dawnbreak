@@ -161,7 +161,8 @@ Object.assign(menus, {
       this.close('newgame'); save.newGame(cls, name); this.csSel = save.cur;
       const pj = this.ngJob && C.jobs && C.jobs[this.ngJob] && C.jobs[this.ngJob].atCreate ? this.ngJob : null; this.ngJob = null;
       if (pj) { save.data.job = pj; game.job = pj; }
-      Promise.resolve(startGame(cls)).finally(() => { this.ngBusy = false; });
+      save.data.autoSk = true; autoSkillRun();   // 新角色自动学技能、自动摆技能栏（技能窗里可以关）
+      Promise.resolve(prologue.want() ? prologue.start(true) : startGame(cls)).finally(() => { this.ngBusy = false; });
     };
     field.addEventListener('input', () => { this.ngName = field.value; this.ngTyped = true; check(); });
     field.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); create(); } else if (e.key === 'Escape') { e.preventDefault(); field.blur(); } });

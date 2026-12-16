@@ -1,10 +1,10 @@
 // 大招表现力（docs/ULTIMATE.md）：每个能打中的觉醒都有"最后一击"、压暗背景、闪光不盖住人、插图分三档、关震屏没有推镜 / 反相、队友的不抢镜头、决斗对手的也看得到、不改伤害和时间
-import { launch, URL_BASE } from './lib.mjs';
+import { launch, URL_BASE, oldHand } from './lib.mjs';
 import fs from 'node:fs';
 const first = await launch({ width: 320, height: 180 }), { browser, logs } = first; let page = first.page;
 let pass = 0, fail = 0; const ok = (c, n, d = '') => { c ? pass++ : fail++; console.log((c ? '✓ ' : '✗ ') + n, d === '' ? '' : JSON.stringify(d).slice(0, 700)); };
 // 离线版一页 260MB，同一个标签页连开三十次会把它撑爆：每次换一个新标签页
-const open = async q => { const np = await browser.newPage({ viewport: { width: 320, height: 180 }, deviceScaleFactor: 1 }); await page.close(); page = np; page.setDefaultTimeout(0); page.on('pageerror', e => logs.push({ type: 'pageerror', text: String(e) })); await page.goto(URL_BASE + q); await page.waitForFunction(() => window.__READY, null, { timeout: 90000 }); await page.evaluate(init); };
+const open = async q => { const np = await browser.newPage({ viewport: { width: 320, height: 180 }, deviceScaleFactor: 1 }); await np.addInitScript(oldHand); await page.close(); page = np; page.setDefaultTimeout(0); page.on('pageerror', e => logs.push({ type: 'pageerror', text: String(e) })); await page.goto(URL_BASE + q); await page.waitForFunction(() => window.__READY, null, { timeout: 90000 }); await page.evaluate(init); };
 function init() {
   game.paused = true; window.toastMsg = () => {}; window.S = n => { for (let i = 0; i < n; i++) step(1 / 60); };
   window.seed = n => { let a = n >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };

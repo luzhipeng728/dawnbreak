@@ -233,7 +233,7 @@ Object.assign(MON, {
     attacks: [
       { clip: 'throw', range: [60, 380], dy: 60, cd: [2.4, 3.4], w: 2, act: { dur: 1.1, events: [0.45, 0.75].map(t => evAt(t, e => throwRock(e)))} },
       melee('slam', 0.7, 0.8, [-20, 80, 34, 0, 80], { range: [0, 70], cd: [3, 5], sa: true, hit: { dmg: 1.6, down: true, knock: 200, shake: 5 }, events: [evAt(0.7, e => { fxDust(e.x + e.face * 40, e.y, 10, 30); sfx.boom(0.6); })] }),
-      { clip: 'roar', range: [0, 600], dy: 600, cd: [12, 16], w: 0.6, act: { dur: 1.2, superArmor: true, events: [evAt(0.5, e => { sfx.boom(0.3); fxText('小的们，上！', e.x, e.y, e.z + 30, { col: '#ffb040', size: 12 }); for (let i = 0; i < 2 && aliveAdds() < 4; i++) spawnMonster(pick(['goblin', 'goblinThrower']), cam.x + rnd(100, WW - 100), rnd(20, DEPTH - 20), { lvl: e.lvl, drop: true, mul: game.dungeon ? game.dungeon.D.hp : 1 }); })] } }] },
+      { clip: 'roar', range: [0, 600], dy: 600, cd: [12, 16], w: 0.6, act: { dur: 1.2, superArmor: true, events: [evAt(0.5, e => { sfx.boom(0.3); fxText('小的们，上！', e.x, e.y, e.z + 30, { col: '#ffb040', size: 12 }); for (let i = 0; i < 2 && aliveAdds() < 4; i++) spawnMonster(pick(['goblin', 'goblinThrower']), cam.x + rnd(100, WW - 100), rnd(20, DEPTH - 20), { lvl: e.lvl, drop: true, mul: game.dungeon ? game.dungeon.D.hp : 1, atkMul: game.dungeon ? game.dungeon.D.atk : 1 }); })] } }] },
   tauSoldier: { name: '牛头兵', lvl: 5, hp: 7000, atk: 220, def: 260, w: 16, d: 13, h: 118, weight: 1.8, speed: 80, exp: 90, gold: [20, 40], shadowR: 22, pref: 60, clips: BEAST_CLIPS,
     model: () => buildTau({ fur: '#7a4a2a', muzzle: '#c8a080', horn: '#e8dcc0', eye: '#ff4a2a', cloth: '#5a4a3a' }),
     attacks: [

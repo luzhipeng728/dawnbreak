@@ -25,7 +25,7 @@ const tmDot = { t: 0, v: false };
 // 左上角「菜单」键要不要亮红点（engine/touch.js 每 0.1 秒问一次，这里 1.5 秒算一次）
 function touchMenuDot() {
   const now = performance.now(); if (now - tmDot.t < 1500) return tmDot.v; tmDot.t = now;
-  return tmDot.v = !!save.data && !game.duel && Object.values(TM_DOT).some(f => f());
+  return tmDot.v = !!save.data && !game.duel && Object.entries(TM_DOT).some(([id, f]) => nbShow(id) && f());
 }
 function touchMenu() {
   const town = game.scene === 'town', dg = game.scene === 'dungeon', on = socialOn(), duel = !!game.duel;
@@ -43,7 +43,7 @@ function touchMenu() {
     const svg = h('span', { class: 'ic', html: `<svg viewBox="0 0 24 24"><path d="${TM_ICON[id]}"/></svg>` });
     return h('button', { class: 'tmb' + (id === 'exit' && dg ? ' red' : ''), 'data-tm': id, onclick: () => { sfx.click(); fn(); } }, svg, h('b', {}, name), TM_DOT[id] && TM_DOT[id]() ? h('span', { class: 'rd' }) : null);
   };
-  const group = (t, L) => { L = L.filter(Boolean); return L.length ? h('div', { class: 'tmg' }, h('span', { class: 'tmt' }, t), h('div', { class: 'tmr' }, L.map(tile))) : null; };
+  const group = (t, L) => { L = L.filter(x => x && nbShow(x[0])); return L.length ? h('div', { class: 'tmg' }, h('span', { class: 'tmt' }, t), h('div', { class: 'tmr' }, L.map(tile))) : null; };
   const body = h('div', { class: 'tmenu' }, group('功能', play), group('社交', soc), !on && town && typeof net !== 'undefined' && net.avail ? h('div', { class: 'small dim' }, '登录后还有：签到、邮件、好友、组队、公会、拍卖行、排行榜') : null, group('系统', sys));
   return menus.win('菜单', body, { w: 52 });
 }

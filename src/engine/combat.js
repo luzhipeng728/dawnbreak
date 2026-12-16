@@ -248,7 +248,9 @@ function applyHit(a, t, h, opt = {}) {
   const Ct = t.fighter && CLASSES[t.cls], bh = Ct && Ct.beforeHurt ? Ct.beforeHurt(t, a, h, opt) : null;
   if (bh && bh.block) return false;
   if (bh && bh.noStatus) t._noStatusT = game.t;
-  const type = h.type || opt.type || (act && act.type) || a.dmgType || 'phys';
+  let type = h.type || opt.type || (act && act.type) || a.dmgType || 'phys';
+  // 普攻 / 跑攻 / 跳攻：物理、魔法攻击力哪个高按哪个算（官方“转换” 2017-09-21 起适用，决斗场不生效，docs/BASIC_ATTACK_SOURCES_mage.md）
+  if (type === 'phys' && a.fighter && act && act.basic && !opt.proj && !game.pvp && !t.fighter && atkOf(a, 'mag') > atkOf(a, 'phys')) type = 'mag';
   const elems = h.elems || opt.elems || (act && act.elems) || (Array.isArray(h.elem) ? h.elem : null);
   let elem = h.elem || opt.elem || (act && act.elem) || a.atkElem || null;   // 没有指定属性时用武器附带属性
   if (elems && elems.length) {

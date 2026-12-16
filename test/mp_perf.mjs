@@ -6,7 +6,7 @@
 //             JOBS=sword:berserker:16,mage:elemental:13（职业:转职:武器强化，最多 4 个）TOWN=elvenguard（改测城镇：所有人进这个场景来回走）PROF=1 BREAK=1（世界层分项耗时）STATIC=<dist/web 目录>LAG=80（下行延迟）OUT=文件（结果 JSON）
 import fs from 'node:fs';
 import { startServer, ok, result, sleep, until, uiRegister, uiCreateChar, dumpErrors } from './net_lib.mjs';
-import { chromium } from './lib.mjs';
+import { chromium, oldHand } from './lib.mjs';
 const SECS = +(process.argv[2] || 12), CPU = +(process.env.CPU || 1), MOBS = +(process.env.MOBS || 20), DG = process.env.DG || 'law_gate', TOWN = process.env.TOWN || '';
 const JOBS = (process.env.JOBS || 'sword:berserker:16,mage:elemental:13').split(',').map(s => { const [cls, job, enh] = s.split(':'); return { cls, job, enh: +enh || 13 }; });
 const N = JOBS.length, CLS_IDX = { sword: 0, gun: 1, mage: 2 };
@@ -37,7 +37,7 @@ const NET_HOOK = () => {
 for (let i = 0; i < N; i++) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   await ctx.addInitScript(NET_HOOK);
-  const page = await ctx.newPage(), logs = [];
+  await ctx.addInitScript(oldHand); const page = await ctx.newPage(), logs = [];
   page.on('console', m => { if (m.type() === 'error') logs.push({ type: 'error', text: m.text() }); });
   page.on('pageerror', e => logs.push({ type: 'pageerror', text: e.message + '\n' + (e.stack || '') }));
   players.push({ i, ctx, page, logs });

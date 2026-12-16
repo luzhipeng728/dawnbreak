@@ -3,6 +3,7 @@
 // 成就：达成弹窗、成就窗口、领奖（点券 + 物品 + 称号）、商城旧成就不重复发奖、金色成就全服公告、成就点进排行榜、单机也能用
 import { startHost } from './svc_host.mjs';
 import { launchPlayers, uiLogin, uiCreateChar, until, sleep, dumpErrors } from './net_lib.mjs';
+import { oldHand } from './lib.mjs';
 import fs from 'fs';
 const out = 'test/shots/guild'; fs.mkdirSync(out, { recursive: true });
 const H = await startHost({ admins: ['gm'], ws: false, friends: [['alice', 'bob']] });
@@ -174,7 +175,7 @@ try {
   step('单机（不登录）：成就照常可用，公会隐藏');
   await B.ctx.close();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
-  const O = { ctx, page: await ctx.newPage(), logs: [], i: 2 }; all.push(O);
+  await ctx.addInitScript(oldHand); const O = { ctx, page: await ctx.newPage(), logs: [], i: 2 }; all.push(O);
   O.page.on('pageerror', e => O.logs.push({ type: 'pageerror', text: e.message }));
   await O.page.goto(H.url + '?town&cls=gun&mute&offline'); await O.page.waitForFunction(() => window.__READY && game.scene === 'town');
   await closeWins(O);

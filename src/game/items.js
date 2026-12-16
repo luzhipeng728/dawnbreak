@@ -381,7 +381,7 @@ function giveItem(it) {
   if (!it) return false;
   const dg = game.dungeon;
   if ((it.rar || 0) >= 5 && it.kind === 'equip' && game.scene === 'dungeon' && dg && dg.state === 'result') bus.emit('announce', { kind: 'epic', item: it, dungeon: dg.def.id, abyss: !!dg.def.abyss, via: 'card' });   // 翻牌翻到史诗
-  if (inv.add(it)) return true;
+  if (inv.add(it)) { bus.emit('gotItem', { item: it }); return true; }
   const g = Math.max(1, sellPrice(it));
   game.gold += g; toastMsg(`背包已满，${it.name} 已自动出售（+${fmtNum(g)} G）`, '#ffd070'); return false;
 }
@@ -431,7 +431,7 @@ function wearDurability(n, all) {
   if (broke) recalcStats(game.player);
 }
 let hurtCount = 0;
-bus.on('playerHurt', () => { if (game.scene !== 'dungeon') return; if (++hurtCount % 4 === 0) wearDurability(1, false); });   // 每被击 4 次随机一件装备 -1 耐久
+bus.on('playerHurt', () => { if (game.scene !== 'dungeon' || game.dungeon.def.story) return; if (++hurtCount % 4 === 0) wearDurability(1, false); });   // 每被击 4 次随机一件装备 -1 耐久
 bus.on('playerDeath', () => { for (const it of durItems()) { const b = it.dur; it.dur = Math.max(0, it.dur - Math.ceil(it.durMax * 0.1)); if (b > 0 && it.dur === 0) toastMsg(`${it.name} 的耐久度为 0，属性失效了！`, '#ff6a6a'); } if (game.player) recalcStats(game.player); });
 bus.on('dungeonClear', () => { hurtCount = 0; });
 bus.on('dungeonEnter', () => { if (!uiPref('autoRepair')) return; const c = repairCost(); if (c && game.gold >= c) repairAll(false); });   // 进图自动修理（设置里可关）

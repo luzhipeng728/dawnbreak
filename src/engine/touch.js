@@ -267,6 +267,7 @@ const touch = {
   refresh() {
     const p = game.player; if (!p || !this.el) return;
     const town = game.scene === 'town' && !this.editing; if (town !== this.town) { this.town = town; this.el.classList.toggle('town', town); for (const b of this.col) if (b._face) b._face(town); }
+    if (typeof nbShow === 'function') { this.col[4].classList.toggle('hidden', !this.editing && !nbShow('raid')); this.col[6].classList.toggle('hidden', town && !nbShow('pvp')); }   // 新手：用不上的键先不出来（ui/coach.js）
     if (typeof touchMenuDot === 'function') { const dot = touchMenuDot(); if (dot !== this.dot) { this.dot = dot; this.col[0].classList.toggle('dot', dot); } }
     const cut = !town && !!game.cutin && uiPref('cutin') && !this.editing; if (cut !== this.cut) { this.cut = cut; this.el.classList.toggle('cut', cut); }   // 出觉醒插图时按钮变淡，不挡技能名
     if (town) return;

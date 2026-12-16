@@ -286,6 +286,9 @@ ui/social/inspect.js
 ui/social/achieve.js
 # 手机上的菜单九宫格 + 触屏窗口排版（依赖社交 / 成就 / 商城 / 登录的入口，放在它们后面）
 ui/touchmenu.js
+# 新手引导（docs/NEWBIE.md）：情境提示 / 好装备卡片 / 菜单按等级出现；开场小剧情（用到地图规则框架和能源中心的笼子）
+ui/coach.js
+content/prologue.js
 # 在线更新：发现新版本提示、存档后刷新、刷新后回到原来的位置（依赖存档 / 云存档 / 队伍 / 聊天 / 决斗 / 组队；启动流程 game/flow.js 的 boot 调用）
 net/liveupdate.js
 boot.js

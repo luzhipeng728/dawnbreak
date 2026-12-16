@@ -1,6 +1,6 @@
 // 界面与操作测试：角色创建 / 选择 / 删除 / 切换（各自存档）、快捷键 → 窗口、改键生效并持久化、技能拖到技能栏、
 // 窗口拖动与层级、Esc 行为、城镇里面板窗口不挡移动、地下城开窗口暂停、设置开关、截图
-import { launch, URL_BASE } from './lib.mjs';
+import { launch, URL_BASE, oldHand } from './lib.mjs';
 import fs from 'fs';
 const out = 'test/shots/ui'; fs.mkdirSync(out, { recursive: true });
 const { browser, page, logs } = await launch({ width: 1280, height: 720 });
@@ -88,7 +88,7 @@ await page.waitForFunction(() => game.scene === 'town' && game.player, null, { t
 sec('角色位上限');
 {
   const P2 = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  await P2.goto(`${URL_BASE}?mute`); await P2.waitForFunction(() => window.__READY);
+  await P2.addInitScript(oldHand); await P2.goto(`${URL_BASE}?mute`); await P2.waitForFunction(() => window.__READY);
   await P2.evaluate(() => { const chars = Array.from({ length: MAX_CHARS }, (_, i) => ({ ...save.defaults(openClasses()[i % openClasses().length], '角色' + '甲乙丙丁戊己庚辛'[i]), lvl: 10 + i })); localStorage.setItem(save.key + '_bak', localStorage.getItem(save.key) || ''); localStorage.setItem(save.key, JSON.stringify({ v: SAVE_V, cur: 2, chars })); menus.closeAll(); menus.open('charselect'); });
   await untilOn(P2, () => document.querySelectorAll('#charsel .cslot').length > 0 && document.querySelectorAll('#charsel .cslot.empty').length === 0);
   ok((await P2.locator('#charsel .cslot.empty').count()) === 0 && (await P2.locator('#charsel .cslot.sel').count()) === 1, `${await ev(() => MAX_CHARS)} 个角色位全满，默认选中上次的角色`);

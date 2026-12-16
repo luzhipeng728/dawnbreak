@@ -3,7 +3,7 @@
 import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
-import { chromium } from './lib.mjs';
+import { chromium, oldHand } from './lib.mjs';
 
 import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -44,7 +44,7 @@ export async function launchPlayers(n, { width = 1280, height = 720 } = {}) {
   const players = [];
   for (let i = 0; i < n; i++) {
     const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
-    const page = await ctx.newPage(), logs = [];
+    await ctx.addInitScript(oldHand); const page = await ctx.newPage(), logs = [];
     page.on('console', m => { if (m.type() === 'error') logs.push({ type: 'error', text: m.text() }); });
     page.on('pageerror', e => logs.push({ type: 'pageerror', text: e.message + '\n' + (e.stack || '') }));
     players.push({ i, ctx, page, logs });

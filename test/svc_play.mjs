@@ -2,6 +2,7 @@
 // 全部走真实界面：登录 → 建角色 → 拍卖行上架 → 另一个玩家购买 → 双方邮件到账并领取 → 到期退回 → 断网对账 → 签到 → 排行榜 → 公告广播 → 管理员发邮件 → 未登录时隐藏
 import { startHost } from './svc_host.mjs';
 import { launchPlayers, uiLogin, uiCreateChar, until, sleep, dumpErrors } from './net_lib.mjs';
+import { oldHand } from './lib.mjs';
 import fs from 'fs';
 const out = 'test/shots/svc'; fs.mkdirSync(out, { recursive: true });
 const H = await startHost({ admins: ['gm'], ws: false });
@@ -23,7 +24,7 @@ async function enter(P, who, name, cls = 0) {
 }
 async function newPlayer(i) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
-  const page = await ctx.newPage(), logs = [];
+  await ctx.addInitScript(oldHand); const page = await ctx.newPage(), logs = [];
   page.on('console', m => { if (m.type() === 'error') logs.push({ type: 'error', text: m.text() }); });
   page.on('pageerror', e => logs.push({ type: 'pageerror', text: e.message + '\n' + (e.stack || '') }));
   const P = { i, ctx, page, logs }; all.push(P); return P;

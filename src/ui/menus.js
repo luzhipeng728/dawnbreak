@@ -366,7 +366,7 @@ const menus = {
       sec('技巧'),
       row('躲避', '领主头顶出现红色“!”是霸体重招，赶紧后跳或拉开距离；地上的黄圈 / 红色六芒星 / 冲撞路线是预警；地震、陨石、爆炸这类地面攻击可以跳起来躲；4 秒没挨打会自动回血。'),
       row('连招', '攻击类技能可以随时取消普攻（Buff 类不行），技能之间只有特定的衔接能互相取消；打断正在出招的敌人触发 COUNTER（伤害 ×1.25）；从背后攻击触发 BACK ATTACK；把敌人挑到空中连击可以提高评价。'));
-    return this.win('操作说明', body, { w: 56 });
+    return this.win('操作说明', helpWrap(body), { w: 56 });
   },
 };
 menus.touchHelp = function () {
@@ -390,7 +390,7 @@ menus.touchHelp = function () {
     sec('技巧'),
     row('躲避', '领主头顶出现红色“!”是霸体重招，赶紧后跳或拉开距离；地上的黄圈 / 红色六芒星 / 冲撞路线是预警；地震、陨石、爆炸这类地面攻击可以跳起来躲；4 秒没挨打会自动回血'),
     row('连招', '攻击类技能可以随时取消普攻，技能之间只有特定的衔接能互相取消；打断正在出招的敌人触发 COUNTER（伤害 ×1.25）；从背后攻击触发 BACK ATTACK；把敌人挑到空中连击可以提高评价'));
-  return this.win('操作说明', body, { w: 56 });
+  return this.win('操作说明', helpWrap(body), { w: 56 });
 };
 const cmdText = seq => seq === '' ? '' : seq === 'hold' ? '按住→' : seq.split('').map(ch => ({ f: '→', b: '←', d: '↓', u: '↑' })[ch]).join('');
 const skillCost = (S, lv) => Math.round((S.spBase || (S.awaken ? 120 : 20)) * (1 + lv * 0.25));

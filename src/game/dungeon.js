@@ -92,6 +92,7 @@ class Dungeon {
   // o（组队刷图，net/coop.js）：seed / roomSeeds = 队长发来的地图种子（全队同一张图）；guest = 队员（怪物由队长模拟，本地不刷怪、不判定清房）；hpMul = 怪物血量倍率（按人数）
   constructor(def, diff = 0, o = {}) {
     this.def = def; this.diff = diff; this.D = DIFFS[diff];
+    if (!diff && def.lvl[0] < 9) this.D = { ...this.D, atk: this.D.atk * (0.6 + 0.05 * (def.lvl[0] - 1)) };   // 头几张图（9 级前，普通难度）怪打人轻一些；领主叫来的小怪也读 D.atk
     this.seed = o.seed ?? ((Math.random() * 1e9) | 0);
     this.layout = genLayout(def, this.seed);
     this.t = 0; this.kills = 0; this.hurt = 0; this.combos5 = 0; this.aerial = 0; this.back = 0; this.counter = 0; this.overkill = 0; this.expGot = 0;
@@ -116,7 +117,7 @@ class Dungeon {
   // 进入房间：from 为进来的方向（'left' 表示从本房间左门进来）
   enter(room, fromDir) {
     const first = !room.visited;
-    if (first) { room.visited = true; this.roomsEntered++; save.useFatigue(1); }
+    if (first) { room.visited = true; this.roomsEntered++; if (!this.def.story) save.useFatigue(1); }   // story = 剧情图（开场小剧情）：不扣疲劳、不算击杀、死了直接站起来、不画评价
     this.room = room;
     const W = (room.spec && room.spec.w) || (room.type === 'boss' ? 1400 : room.type === 'start' ? 1150 : 1150 + Math.floor(hash2(room.gx, room.gy) * 3) * 250);
     const BT = room.type === 'boss' && this.def.bossTheme, theme = BT && (hasArt(`bg/${BT}_far`) || THEMES[BT]) ? BT : this.def.theme;   // 领主房单独的背景（bossTheme）
@@ -203,6 +204,7 @@ class Dungeon {
     }
     if (this.state === 'dead') { this.deadT -= dt; if (this.deadT < 9.2 && input.hit('attack') && save.data.coins > 0) this.revive(); else if (this.deadT <= 0) this.fail(); return; }
     if (this.state === 'result') return;
+    if (p.dead && this.def.story) { save.data.coins++; this.revive(); return; }
     if (p.dead && this.state === 'play') { this.state = 'dead'; this.deadT = 10; sfx.gameOver(); bus.emit('playerDeath', { dungeon: this.def.id }); return; }
     this.updateRoomRule(dt);
     // 连击统计：一段 ≥5 的连击结束时记一次操作分
@@ -233,7 +235,7 @@ class Dungeon {
   drawRule(c) { const P = this.roomRule, K = P && !this.room.cleared && ROOM_RULES[P.kind]; if (K && K.over) K.over(c, P); }
   go(dir) {
     const next = this.room.doors[dir]; if (!next) return;
-    if (!next.visited && save.data.fatigue <= 0) { toastMsg('疲劳值不足，无法进入新的房间', '#ff6a6a'); return; }
+    if (!next.visited && !this.def.story && save.data.fatigue <= 0) { toastMsg('疲劳值不足，无法进入新的房间', '#ff6a6a'); return; }
     lootAll(); projs.length = 0; groundFx.length = 0;
     this.transition = { phase: 'out', t: 0, room: next, from: OPP[dir] }; sfx.door();
   }
@@ -245,7 +247,7 @@ class Dungeon {
   onKill(t, a) {
     if (rrProp(t)) return;   // 掩体、灯台这类摆设不算击杀
     rrDied(t); if (t.mtKid || t.msOver || t.def_ && t.def_.mtObj) return;   // 分裂 / 召来的帮手、残骸图腾：不算击杀（评分、任务、掉落都不给）
-    this.kills++;
+    this.kills++; if (this.def.story) return;
     const left = t.boss && !t.abyssLord ? this.bossLeft(t) : [];   // 多领主同场（duo / gauntlet，game/mon_skills.js）：还有别的领主活着 = 只倒下一个，不结算
     bus.emit('kill', { kind: t.kind, lvl: t.lvl, boss: !!t.boss, elite: !!t.elite, dungeon: this.def.id, x: t.x, y: t.y });
     if (left.length) { toastMsg(`${t.name}倒下了——还剩 ${left.length} 个领主！`, '#ffb070'); fxBurst(t.x, t.y, t.z + 60, 240, '#ffb070'); sfx.boom(1); cam.shake = Math.max(cam.shake, 8); }
@@ -278,7 +280,7 @@ class Dungeon {
   score() {
     const ops = Math.min(70, this.combos5 * 5 + this.aerial * 0.6 + (this.pendingCombo ? 5 : 0));
     const tech = Math.min(70, this.back * 1.2 + this.counter * 2.5 + this.overkill * 6);
-    const pen = this.hurt * 1.6 * 6 / Math.max(6, this.roomsEntered);
+    const pen = this.hurt * 1.6 * 6 / Math.max(6, this.roomsEntered) * clamp(0.65 + 0.025 * (this.def.lvl[0] - 1), 0.65, 1);   // 新手图（15 级前）挨打扣分轻一些，别头几张图全是 F
     return { ops: Math.round(ops), tech: Math.round(tech), pen: Math.round(pen), total: Math.round(ops + tech - pen) };
   }
   finish() {
@@ -325,6 +327,11 @@ class Dungeon {
         c.save(); c.globalCompositeOperation = open ? 'lighter' : 'source-over';
         c.fillStyle = open ? `rgba(${boss ? '255,80,60' : '120,220,255'},${0.35 + 0.15 * Math.sin(game.t * 4)})` : 'rgba(0,0,0,.35)';
         c.beginPath(); c.ellipse(X, Y, 56, 12, 0, 0, TAU); c.fill(); c.restore();
+        if (open) {   // 光柱：下面那扇门的光圈会被底栏盖住，靠它露出来
+          const H = d === 'up' ? 70 : 200, g = c.createRadialGradient(0, 0, 0, 0, 0, 1), rgb = boss ? '255,90,60' : '130,225,255', A = (d === 'up' ? 0.5 : 0.8) + 0.15 * Math.sin(game.t * 4); for (const [p, a] of [[0, A], [0.45, A * 0.55], [0.8, A * 0.14], [1, 0]]) g.addColorStop(p, `rgba(${rgb},${a})`);
+          c.save(); c.globalCompositeOperation = 'lighter'; c.save(); c.translate(X, Y); c.scale(58, H); c.fillStyle = g; c.fillRect(-1, -1, 2, 1); c.restore(); for (let i = 0; i < 4; i++) { const M = d === 'up' ? 64 : 120, yy = (game.t * 50 + i * M / 4) % M; c.fillStyle = `rgba(${rgb},${0.8 * (1 - yy / M)})`; c.fillRect(X - 34 + i * 22, Y - yy - 8, 2, 8); } c.restore();
+          if (boss) { c.save(); c.fillStyle = '#ff4a3a'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.fillText('☠', X, Y - (d === 'up' ? 18 : 88)); c.restore(); }
+        }
         if (open) { c.fillStyle = boss ? '#ff6a4a' : '#bff0ff'; c.beginPath(); const s = d === 'up' ? -1 : 1; c.moveTo(X - 8, Y + s * -4); c.lineTo(X + 8, Y + s * -4); c.lineTo(X, Y + s * 6); c.closePath(); c.fill(); }
       }
     }
@@ -350,7 +357,7 @@ class Dungeon {
       if (r === this.room) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x + cs / 2, y + cs / 2, 5, 0, TAU); c.fill(); }
     }
     // 实时评价（右下）
-    if (!(typeof uiPref === 'function' && uiPref('hideRank'))) {   // End 键 / 设置里可以隐藏
+    if (!this.def.story && !(typeof uiPref === 'function' && uiPref('hideRank'))) {   // End 键 / 设置里可以隐藏
       const S = this.score(), rk = rankOf(S.total);
       const mb = typeof menubar !== 'undefined' && menubar.el && !menubar.el.hidden ? menubar.el : null;
       if (onTouch()) {   // 手机：右下角全是技能按钮，评价缩成一小格放在小地图左边

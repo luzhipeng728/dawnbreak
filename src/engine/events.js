@@ -11,6 +11,7 @@
      playerDeath  { dungeon }                              玩家在地下城里倒下（进入复活倒计时）
      levelUp      { lvl }                                  升级
      pickup       { item }                                 捡起物品（金币不算）
+     gotItem      { item }                                 奖励 / 商店 / 兑换得到的物品进了背包（giveItem 等；捡起来的走 pickup，仓库取出的不算）
      gold         { n }                                    获得金币
      sceneEnter   { id, kind }                             进入城镇 / 区域场景
      npcTalk      { id }                                   和 NPC 对话

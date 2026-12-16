@@ -129,6 +129,12 @@
 - `배틀메이지/스킬` 全文检索 `독립`：无；战斗法师普攻按物理（`phys`），保持。
 - 魔法师本体普攻段数、每段 hit 数：页面没写，**未找到，不动**。
 
+### 7.5b 补记（2026-12-16）：刷图时普攻按物理 / 魔法里高的算
+
+上面说的是"没有转职被动去改普攻"，仍然成立。但还有一条**全职业共用**的：「转换」（컨버전）被动 2017-09-21 起对普攻 / 跑攻 / 跳攻也生效，把物理伤害换成魔法伤害，**决斗场不生效**；同一次改版把各职业的普攻威力拉平（<https://namu.wiki/w/던전앤파이터/공통스킬> §2.7；<https://df.gamechosun.co.kr/board/view.php?bid=report&num=3005647>；<https://wiki.dfo-world.com/view/Basic_Training>）。
+
+本作没有单独的"转换"技能，做成规则：打怪时，普攻 / 跑攻 / 跳攻按物理、魔法攻击力里高的那个算；决斗场、打玩家、投射物不变（`src/engine/combat.js`）。起因是量到魔法师 1 级普攻每秒伤害 1021，其它职业 1790~2953，改后 1968。
+
 ### 7.6 本轮验证
 
 `node build.mjs --offline`；`node test/affected.mjs`（enchantress / witch / classes_witch / classes_enchantress / awk_* / classes_ghost）；见提交说明。

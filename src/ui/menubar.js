@@ -8,6 +8,7 @@ addStyle(`
 #menubar button{height:calc(var(--u) * 58px);padding:0;border:.08em solid #6a5436;border-radius:.3em;background:linear-gradient(#3a2e22,#1a130d);color:#f0dcb0;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.05em;box-shadow:inset 0 .06em 0 rgba(255,230,170,.25),0 .1em .25em rgba(0,0,0,.6)}
 #menubar button:hover{border-color:#e8c26a;color:#fff6d8;background:linear-gradient(#5a4428,#2a1d10)}
 #menubar button.on{border-color:#ffd23a;background:linear-gradient(#6a4e26,#2e2010)}
+#menubar button[hidden]{display:none}
 #menubar b{font-size:1.02em;font-weight:900;letter-spacing:.05em}
 #menubar kbd{font-family:inherit;font-size:.72em;font-weight:900;color:#ffd23a;background:rgba(0,0,0,.45);border-radius:.2em;padding:0 .3em;min-width:1.2em;text-align:center}
 `);
@@ -42,6 +43,7 @@ const menubar = {
     if (!show) return;
     const now = performance.now(); if (now - this.t < 500) return; this.t = now;
     this.labels();
+    for (const [a] of MENUBAR) { const hide = !nbShow(a); if (this.btns[a].hidden !== hide) this.btns[a].hidden = hide; }   // 新手：菜单随等级逐步出现（ui/coach.js）
     for (const [a] of MENUBAR) this.btns[a].classList.toggle('on', !!MB_WIN[a] && menus.isOpen(MB_WIN[a]));
   },
 };

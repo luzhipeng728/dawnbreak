@@ -64,7 +64,7 @@ function shopBuy(list, S = SHOPS._default) {
   for (const k in mats) inv.take(k, mats[k]);
   for (const e of list) {
     const D = ITEMS[e.key]; if (!D) continue;
-    if (D.kind === 'equip') for (let i = 0; i < e.n; i++) inv.add(makeItem(e.key, 1, { grade: 2 }));
+    if (D.kind === 'equip') for (let i = 0; i < e.n; i++) { const it = makeItem(e.key, 1, { grade: 2 }); if (inv.add(it)) bus.emit('gotItem', { item: it }); }
     else inv.add(makeItem(e.key, e.n));
     bus.emit('buy', { key: e.key, n: e.n, cost: shopPrice(S, e.key) * e.n });
   }

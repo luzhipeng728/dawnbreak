@@ -1,7 +1,7 @@
 // 手机界面体检：iPhone 13 / iPhone SE 横屏模拟（登录状态），把所有窗口逐个打开，查 出界 / 双层滚动 / 键鼠用语 / 太小的点击目标；再查菜单入口齐不齐、背包能不能用手指滚和操作
 // 用法：node test/mobile_ui.mjs [shots] [only=窗口名,窗口名]   （shots：截图存 test/shots/mobile_ui/；先 node build.mjs，读的是 dist/web）
 import { startHost } from './svc_host.mjs';
-import { chromium, devices, CHROME_EXE } from './lib.mjs';
+import { chromium, devices, CHROME_EXE, oldHand } from './lib.mjs';
 import { uiLogin, uiCreateChar, until } from './net_lib.mjs';
 import fs from 'fs';
 const out = 'test/shots/mobile_ui'; fs.mkdirSync(out, { recursive: true });
@@ -13,7 +13,7 @@ const H = await startHost({ admins: ['gm'], ws: false });
 const browser = await chromium.launch({ headless: true, executablePath: CHROME_EXE, args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist'] });
 const ctx = await browser.newContext({ ...devices['iPhone 13 landscape'], viewport: { width: 844, height: 390 }, deviceScaleFactor: SHOTS ? 2 : 1 });
 await ctx.addInitScript(() => { const a0 = EventTarget.prototype.addEventListener; EventTarget.prototype.addEventListener = function (t) { if (t === 'click' && this instanceof HTMLElement) this._tap = 1; return a0.apply(this, arguments); }; });   // 记下哪些元素能点
-const page = await ctx.newPage(), errs = [];
+await ctx.addInitScript(oldHand); const page = await ctx.newPage(), errs = [];
 page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
 const cdp = await ctx.newCDPSession(page), ev = (f, a) => page.evaluate(f, a), wait = ms => page.waitForTimeout(ms);
 const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });

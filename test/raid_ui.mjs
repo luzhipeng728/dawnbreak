@@ -7,6 +7,7 @@
 // 用法：node test/raid_ui.mjs
 import fs from 'node:fs';
 import { startServer, launchPlayers, ok, result, sleep, until, uiRegister, uiCreateChar, dumpErrors } from './net_lib.mjs';
+import { oldHand } from './lib.mjs';
 process.env.DNF_RAID_FAST = '1';
 const out = 'test/shots/raid'; fs.mkdirSync(out, { recursive: true });
 const srv = await startServer();
@@ -194,7 +195,7 @@ try {
   // ================= 离线（不登录，手机横屏）：本地规则核心 =================
   const browser = players[0].ctx.browser();
   const ctxM = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
-  const M = await ctxM.newPage(), mlogs = [];
+  await ctxM.addInitScript(oldHand); const M = await ctxM.newPage(), mlogs = [];
   M.on('pageerror', e => mlogs.push({ type: 'pageerror', text: e.message }));
   M.on('console', m => { if (m.type() === 'error') mlogs.push({ type: 'error', text: m.text() }); });
   players.push({ i: 1, page: M, logs: mlogs });

@@ -1,7 +1,7 @@
 // 真实试玩：像玩家一样用键盘 / 鼠标从头玩（kbplay.mjs），每一步截图，记录发现的问题
 // 用法：node test/playthrough.mjs <路线> [职业序号 0/1/2]
 //   newbie：标题 → 创建角色 → 赛丽亚 → 林纳斯 → 洛兰 → 通关翻牌 → 回门口 → 回城交任务 → 商店 / 强化 / 装备 / 技能 / 地图
-import { launch, URL_BASE, openLists } from './lib.mjs';
+import { launch, URL_BASE, openLists, oldHand } from './lib.mjs';
 import { kbPlayer } from './kbplay.mjs';
 const leg = process.argv[2] || 'newbie', ci = +(process.argv[3] || 0);
 const CLS = (await openLists()).classes[ci];   // 已开放的职业（读 CLASSES，跳过 ready:false）
@@ -370,7 +370,7 @@ async function duel() {
 // ---- 手机（触屏）：用 CDP 的多点触控，一根手指按摇杆，另一根手指点按钮 ----
 async function mobile() {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-  const pg = await ctx.newPage(); pg.on('pageerror', e => logs.push({ type: 'pageerror', text: e.message }));
+  await ctx.addInitScript(oldHand); const pg = await ctx.newPage(); pg.on('pageerror', e => logs.push({ type: 'pageerror', text: e.message }));
   const cdp = await ctx.newCDPSession(pg), T = { stick: null };
   const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
   const pts = extra => [...(T.stick ? [{ x: T.stick.x, y: T.stick.y, id: 0 }] : []), ...(extra || [])];

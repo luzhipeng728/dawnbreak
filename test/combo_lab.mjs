@@ -1,5 +1,5 @@
 // 连招练习（docs/COMBO_LAB.md）：每一套示范都能打完、手动按键能连上、断了说得出早 / 晚 / 打空 / 按错、格子亮起来按一次就接得上、重来清干净、手机上按钮点得到、进度落盘、回城恢复技能栏
-import { launch, URL_BASE } from './lib.mjs';
+import { launch, URL_BASE, oldHand } from './lib.mjs';
 const { browser, page, logs } = await launch({ width: 1280, height: 720 });
 let pass = 0, fail = 0, errs2 = []; const ok = (c, n, d = '') => { c ? pass++ : fail++; console.log((c ? '✓ ' : '✗ ') + n, d === '' ? '' : JSON.stringify(d).slice(0, 700)); };
 const W = (f, a, t = 30000) => page.waitForFunction(f, a ?? null, { timeout: t });
@@ -60,7 +60,7 @@ try {
   await page.evaluate(() => { game.paused = false; lab.back(); }); await W(() => game.scene === 'town' && save.live); await page.waitForTimeout(400);
   const b = await page.evaluate(() => ({ bar: JSON.stringify(game.skillBar), st: lab.state, el: !!document.querySelector('.lab'), pvp: game.pvp, sp: game.speedMul })); ok(b.bar === bar0 && b.st === 'none' && !b.el && !b.pvp && b.sp === 1, '回城：技能栏恢复原样，练习界面收掉', b);
   // ---- 手机 ----
-  { await page.close(); const cx = await browser.newContext({ viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), P = await cx.newPage(); P.on('pageerror', e => errs2.push(e.message)); {
+  { await page.close(); const cx = await browser.newContext({ viewport: { width: 667, height: 375 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }), P = await (await cx.addInitScript(oldHand), cx).newPage(); P.on('pageerror', e => errs2.push(e.message)); {
     await P.goto(URL_BASE + '?town&cls=sword&mute&touch'); await P.waitForFunction(() => window.__READY && game.scene === 'town', null, { timeout: 90000 }); await P.waitForTimeout(500); await P.evaluate(() => { lab.enter('sword:两刀挑起'); }); await P.waitForFunction(() => lab.state === 'on'); await P.waitForTimeout(400);
     const m = await P.evaluate(() => ({ btn: [...document.querySelectorAll('.lbb .btn')].map(b => { const r = b.getBoundingClientRect(); return [b.textContent, Math.round(r.width), Math.round(r.height), [[3, 3], [r.width - 3, 3], [3, r.height - 3], [r.width - 3, r.height - 3]].every(([x, y]) => { const e = document.elementFromPoint(r.x + x, r.y + y); return e === b || b.contains(e); })]; }), slot: lab.C.steps.filter(s => SKILLS[s]).every(s => game.skillBar.indexOf(s) < 10), hint: [...document.querySelectorAll('.labhint')].map(e => e.dataset.id) }));
     ok(m.btn.length === 6 && m.btn.every(b => b[1] >= 44 && b[2] >= 32 && b[3]), '手机：六个按钮都够大、没有被摇杆区挡住', m.btn); ok(m.slot && m.hint.join() === 'atk', '手机：要用的技能都在一点就放的按钮上，该按哪个哪个亮', [m.slot, m.hint]);

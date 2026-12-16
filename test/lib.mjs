@@ -64,7 +64,9 @@ const SYS_CHROME = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrom
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'];
 export const CHROME_EXE = CHROME || SYS_CHROME.find(f => existsSync(f)) || undefined;
 
-export async function launch({ width = 1280, height = 720, gpu = process.env.PELICAN_GPU || (process.platform === 'darwin' ? 'metal' : 'default') } = {}) {
+// 老玩家的界面设置：不放开场小剧情、不出新手提示、菜单全开。测别的功能时都用它；测新手引导本身（test/newbie.mjs）传 newbie: true
+export const oldHand = () => { try { const k = 'dawnbreak_ui_v1', d = JSON.parse(localStorage.getItem(k) || '{}'); if (!('prologue' in d)) localStorage.setItem(k, JSON.stringify({ prologue: true, coach: false, gearCard: false, menuAll: true, ...d })); } catch (e) { /* about:blank 没有存储 */ } };
+export async function launch({ newbie = false, width = 1280, height = 720, gpu = process.env.PELICAN_GPU || (process.platform === 'darwin' ? 'metal' : 'default') } = {}) {
   const args = ['--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', '--js-flags=--expose-gc', '--ignore-gpu-blocklist'];
   if (gpu === 'swiftshader') args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader');
   else if (gpu === 'metal') args.push('--use-angle=metal', '--enable-gpu');
@@ -72,6 +74,7 @@ export async function launch({ width = 1280, height = 720, gpu = process.env.PEL
   if (CHROME) launchOpt.executablePath = CHROME;
   const browser = await chromium.launch(launchOpt);
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  if (!newbie) await page.addInitScript(oldHand);
   const logs = [];
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push({ type: m.type(), text: m.text() }); });
   page.on('pageerror', e => logs.push({ type: 'pageerror', text: e.message + '\n' + (e.stack || '') }));

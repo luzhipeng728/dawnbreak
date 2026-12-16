@@ -291,7 +291,7 @@
 | [`test/ui.mjs`](../test/ui.mjs) | 界面与操作测试：角色创建 / 选择 / 删除 / 切换（各自存档）、快捷键 → 窗口、改键生效并持久化、技能拖到技能栏、 |
 | [`test/walk.mjs`](../test/walk.mjs) | 以玩家视角把联机和新玩法走一遍（本机临时服务端，不连线上；1 个浏览器里 2 个玩家）： |
 
-### 其他（14）
+### 其他（15）
 
 | 脚本 | 作用 |
 |---|---|
@@ -305,6 +305,7 @@
 | [`test/issue4.mjs`](../test/issue4.mjs) | Issue #4：尼尔巴斯护送对象卡深渊、第二波权重与房间池、复活上限显示、图鉴跨分类搜索回归。 |
 | [`test/map_identity.mjs`](../test/map_identity.mjs) | 新地图不照抄（docs/ITERATE_B.md）：新区域的每张图，房间规则全游戏独一份、小怪不和别的图共用、招式 + 特性组合和所有老怪都不一样、领主有自己的钩子。用法：node test/map_identity.mjs [区域 id,...] |
 | [`test/mon_traits.mjs`](../test/mon_traits.mjs) | 小怪特色 + 地图特色（docs/MONSTER_TRAITS.md）：数据体检、每种小怪每一招都能放、13 种特性和 15 类房间规则真的生效、每张图能清完房。用法：node test/mon_traits.mjs [data,natural,skills,traits,edge,rules,… |
+| [`test/newbie.mjs`](../test/newbie.mjs) | 新手头半小时：curve 从 1 级新号按主线一张张打，记下每一步的等级 / 用时 / 死亡 / 喝药，对比"什么都不会"和"照着做" |
 | [`test/pk_combo.mjs`](../test/pk_combo.mjs) | 决斗连招体检：模拟真人连按（不渲染、直接跑 step），逐职业量“A 接 B 连不连得上”，断在哪（对手先恢复 / 打空 / 技能没放出来），也能跑 test/data/pk_combos.json 里的官方经典连招。 |
 | [`test/power_station.mjs`](../test/power_station.mjs) | 能源中心（docs/POWER_STATION.md）：锅炉压力 / 传送带 / 正负极 / 虚无之眼四条房间规则、起重机电闸和笼子、新小怪的招牌、四个领主的招牌机制、支线的"地图机关"目标、按任务出没的 NPC。用法：node test/power_station.mjs [boiler,be… |
 | [`test/tower.mjs`](../test/tower.mjs) | 闯塔（docs/TOWER.md）：窗口、进塔、赢输、落盘、规则、换打法、回城、打法真的不同、不影响练习赛 |

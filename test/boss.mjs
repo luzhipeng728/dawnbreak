@@ -244,7 +244,7 @@ async function runOne(did) {
   const file = `${OUT}/${did}.json`, R = readJ(file) || { id: did }, L0 = logs.length, tiles = [];
   // ---- 数据 ----
   const info = await ev(did => { const D = DUNGEONS[did], k = D.boss.kind, S = bossScan(k), M = MON[k], E = [], W = [];
-    const clipOk = c => !!(SPR_ANIMS.monster[c] || BEAST_CLIPS[c] || (M.clips && M.clips[c]));
+    const clipOk = c => !!(SPR_ANIMS.monster[c] || SIG_ANIMS[c] || BEAST_CLIPS[c] || (M.clips && M.clips[c]));
     for (const A of M.attacks || []) if (!clipOk(A.clip)) { if (/^sig/.test(A.clip)) W.push(`招牌动作 ${A.clip} 还没有帧（SPR_ANIMS / 精灵覆盖）`); else E.push(`片段 ${A.clip} 不存在`); }
     if (!MON_ART[k] && !M.model && !M.customModel) E.push('没有 MON_ART / 模型');
     for (const b of monBundles([k])) if (!Object.values(ASSET_BUNDLE).includes(b)) E.push(`分包 ${b} 没有素材`);

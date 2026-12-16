@@ -142,6 +142,9 @@ coop.sendSync = function (to) {
   if (this.role !== 'host' || !this.dg || this.dg.transition) return;
   const l = []; for (const m of this.puppets.values()) if (!m.dead && m.msMechs) for (const st of m.msMechs) if (st.u && !st.done) l.push(coopMechSnap(m, st));
   this.send({ k: 'mech', e: 'all', l }, to);
+  // 地图规则 / 领主钩子自己的状态（传送带方向、地上的钢水……）：有 resync 的重新发一遍，重复收到不影响别的队员
+  const P = this.dg.roomRule, K = P && P.kind && ROOM_RULES[P.kind]; if (K && K.resync) K.resync(P);
+  for (const m of this.puppets.values()) { const H = !m.dead && m.boss && m.def_ && m.def_.hook && REGION_HOOKS[m.def_.hook]; if (H && H.resync) H.resync(m); }
 };
 const _cmHurt = game.onPlayerHurt;
 game.onPlayerHurt = function (p, dmg, a) { if (msNetSrc && coop.role === 'guest' && p === game.player) coop.stats.mechHurt[msNetSrc] = (coop.stats.mechHurt[msNetSrc] || 0) + 1; return _cmHurt.call(this, p, dmg, a); };

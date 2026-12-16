@@ -297,4 +297,4 @@ function rrStart(dg, P, room, first) { const K = ROOM_RULES[P.kind]; P.counter =
 function rrDied(t) { const P = rrNow(); if (!P || !P.kind || rrProp(t)) return; const K = ROOM_RULES[P.kind]; if (K.died) K.died(P, t); if (K.killed && !t.puppet) K.killed(P, t); }
 // 清房：规则还有安排（伏击没出来、尸体正要站起来）就先等
 const rrHolding = dg => { if (MT_HOLD_T > game.t) return true; const P = dg.roomRule, K = P && ROOM_RULES[P.kind]; return !!(K && K.hold && K.hold(dg, P)); };
-function rrCleanup(dg) { for (const e of ents) if (rrProp(e) && !e.dead) { e.dead = true; e.remove = true; e.deadT = 9; fxDust(e.x, e.y, 4, 14); } }
+function rrCleanup(dg) { for (const e of ents) if (rrProp(e) && !e.dead && !(e.def_ && e.def_.rrKeep)) { e.dead = true; e.remove = true; e.deadT = 9; fxDust(e.x, e.y, 4, 14); } }

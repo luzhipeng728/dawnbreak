@@ -145,6 +145,7 @@ function goalText(g) {
     case 'kill': return `${g.dungeon ? '在' + list(g.dungeon, qDgName) + '' : ''}击败 ${g.kind ? list(g.kind, qMonName) : g.boss ? '领主' : g.elite ? '精英怪' : '怪物'}`;
     case 'collect': return `收集 ${g.item}`;
     case 'talk': return `与 ${qNpcName(g.npc)} 对话`;
+    case 'act': return '完成地图机关';   // 地图机关：任务里一定写 text
     case 'reach': { const S = SCENES[g.scene]; return `前往 ${S ? S.area || S.name : g.scene}`; }
     case 'level': return `达到 Lv.${g.lvl}`;
     case 'job': return '完成转职';
@@ -158,7 +159,7 @@ function goalText(g) {
 }
 // 进度文字：计数目标显示 (a/b)，一次性目标显示 完成 / 未完成
 const goalSkillId = g => g.id && typeof g.id === 'object' ? g.id[qPlayerCls()] : g.id;
-const goalCounted = g => g.n > 1 || ['kill', 'collect', 'skill', 'use', 'item'].includes(g.type);
+const goalCounted = g => g.n > 1 || ['kill', 'collect', 'skill', 'use', 'item', 'act'].includes(g.type);
 function goalProgText(q, rec, i) {
   const g = q.goals[i], v = goalVal(q, rec, i);
   if (g.type === 'level') return `Lv.${Math.min(game.lvl, g.lvl)}/${g.lvl}`;
@@ -316,6 +317,7 @@ bus.on('dungeonClear', e => {
 });
 bus.on('sceneEnter', e => forGoals('reach', (q, g, i) => { if (g.scene === e.id) questProgress(q.id, i, 1); }));
 bus.on('npcTalk', e => forGoals('talk', (q, g, i) => { if (g.npc === e.id) questProgress(q.id, i, 1); }));
+bus.on('mapAct', e => forGoals('act', (q, g, i) => { if (g.act === e.act && (!g.dungeon || qInList(g.dungeon, game.dungeon ? game.dungeon.def.id : e.dungeon))) questProgress(q.id, i, 1); }));   // 地图机关（放气、关电闸……）：房间规则里 bus.emit('mapAct', { act })，组队时每个人自己的画面各发一次
 bus.on('itemUse', e => forGoals('use', (q, g, i) => { if (!g.key || g.key === e.key) questProgress(q.id, i, 1); }));
 for (const ev of ['levelUp', 'equip', 'enhance', 'jobChange', 'pickup']) bus.on(ev, () => questCheckAll());
 // 技能：监听 skillUse；战斗模块还没发这个事件时，用 game.onSkill 兜底（同一帧同一技能只算一次）

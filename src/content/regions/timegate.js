@@ -335,13 +335,13 @@ defineRegion({
       look: 'Silan, the legendary Sword Saint: a dignified elderly swordmaster with long white hair tied in a topknot and a long white beard, calm sharp eyes, a dark blue and white martial arts robe with a black sash, a long sheathed katana at the waist, hands clasped behind his back' },
   },
   scenes: {
-    time_gate: { name: '时空之门', area: '时空之门', kind: 'town', width: 2400, theme: 'tgTown', bgm: 'guild', ambient: 'magic', map: [46, -3],
+    time_gate: { name: '时空之门', area: '时空之门', kind: 'town', width: 2400, theme: 'tgTown', bgm: 'guild', ambient: 'magic', map: [48, -3],
       props: [{ art: 'world/p_magiclamp', x: 520, h: 110, y: 20 }, { art: 'world/p_magiclamp', x: 1700, h: 110, y: 20 }],
       npcs: [{ npc: 'silan', x: 1150, y: 50 }],
       exits: [{ side: 'down', x: 300, to: 'luft_port' }, { side: 'left', to: 'tg_past_a' }, { side: 'right', to: 'tg_past_b', minLv: 57, label: '过去的回廊 · 后段' }] },
-    tg_past_a: { name: '时空之门', area: '过去的回廊 · 前段', kind: 'field', width: 3200, theme: 'tgTown', bgm: 'field', map: [38, -6],
+    tg_past_a: { name: '时空之门', area: '过去的回廊 · 前段', kind: 'field', width: 3200, theme: 'tgTown', bgm: 'field', map: [40, -12],
       exits: [{ side: 'right', to: 'time_gate' }] },
-    tg_past_b: { name: '时空之门', area: '过去的回廊 · 后段', kind: 'field', width: 3200, theme: 'tgRift', bgm: 'field', map: [54, -6],
+    tg_past_b: { name: '时空之门', area: '过去的回廊 · 后段', kind: 'field', width: 3200, theme: 'tgRift', bgm: 'field', map: [58, -12],
       exits: [{ side: 'left', to: 'time_gate' }] },
   },
 

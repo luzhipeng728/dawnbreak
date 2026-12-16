@@ -179,8 +179,8 @@ TOWN_BG = {
                    'an elegant courtyard floor of dark violet and white stone tiles with faintly glowing blue rune circles inlaid, soft magical light',
                    'a low violet stone balustrade with glowing crystal lamps, potted blue flowers and stacked books'),
 }
-def far_prompt(t): return (f'Side-scrolling game stage background, {STYLE}. {BG[t][0]} Only the scenery behind the play area: the bottom 12 percent of the image '
-                           'is dark foreground ground detail where the walkable floor begins. Wide horizontal composition, detail spread evenly across the whole width, no single focal point, no characters, no text, no UI.')
+def far_prompt(t): return (f'Side-scrolling game stage background, {STYLE}. {BG[t][0]} Distant scenery only; along the very bottom edge (about an eighth of the height) there is a strip of darker ground where the floor begins. '
+                           'Wide horizontal composition, detail spread evenly across the whole width, no single focal point, no characters, no text, no UI.')
 def floor_prompt(t): return (f'Floor texture for the walkable ground of a 2D side-scrolling beat-em-up stage, seen from the side at a shallow top-down angle like the floor of a classic belt-scrolling brawler: {BG[t][1]}. '
                              f'{STYLE}, evenly lit, details evenly distributed across the entire image, no horizon, no sky, no walls, no characters, no text, fills the frame edge to edge.')
 def edge_prompt(t): return (f'Using the same place, same colors and art style as this image, paint a long horizontal strip of {BG[t][2]} for a side-scrolling game, seen from the side. '

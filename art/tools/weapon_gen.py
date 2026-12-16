@@ -59,7 +59,12 @@ EPIC_V2 = {   # 重写过的史诗设计（没写的用 avatar_gen.BOLD_EPICS）
                       'small golden wing ornaments on both sides of the head and a gold handle',   # 原描述（头上坐着黄色小雷精）被安全审核拒绝
     'ep_st_moon':'Moonstream Staff: a slender silver and ice-blue staff topped with a BIG silver crescent moon cradling a glowing pale-blue moon orb, small crystal shards fixed along the crescent, '
                   'flowing silver ribbons tied below the head',
+    'ep_pw_arm': "Samuel's Arm: the broken-off forearm of a lava golem used as a club: a chunky forearm of dark cracked basalt rock on the left as the handle, getting thicker toward a HUGE clenched boulder fist at the right end, "
+                 'glowing orange-yellow lava running in the cracks between the rocks, a riveted dark iron band with a small brass pressure gauge clamped around the wrist, the grip end wrapped in scorched brown leather',
+    'ep_pw_flare': 'Flare Pistol: a chunky antique brass-and-dark-iron signal flare gun with ONE short very fat barrel and a wide flared muzzle, a fat round drum chamber holding a glowing orange-red flare shell seen through a window, '
+                   'a red warning band with two small rivets around the barrel, brass steam-pipe fittings and a dark walnut pistol grip pointing down at the left',
 }
+EPIC_T = {'ep_pw_arm': 'club', 'ep_pw_flare': 'revolver'}   # 区域史诗（不在 avatar_gen.BOLD_EPICS 里的）：key → 武器类型
 THICK = {   # 第一批出图时这两类刀身画得太细（巨剑像普通长剑、太刀像一根线），1 倍下看不清
     'greatsword': 'IMPORTANT: a GIANT heavy two-handed greatsword, never a normal longsword: the blade is a huge thick slab about one quarter as wide as the whole weapon is long, much wider than the grip is long. '
                   'The blade runs perfectly STRAIGHT along the center line and ends in a straight sharp point (or a squared chisel tip) centered on that line; '
@@ -91,7 +96,7 @@ STYLE = ('Premium 2D game weapon art for a cute chibi (Q-style) action RPG in th
 EPIC_LINE = 'This is an EPIC-grade showpiece weapon: luxurious and unmistakable, with an iconic silhouette, ornate fittings, big faceted gems and glowing rune lines painted into it.'
 
 def all_keys():
-    ks = list(BASE) + [f'{t}_r{r}' for t in BASE for r in (2, 3, 4)] + [k for L in G.BOLD_EPICS.values() for k, _ in L]
+    ks = list(BASE) + [f'{t}_r{r}' for t in BASE for r in (2, 3, 4)] + [k for L in G.BOLD_EPICS.values() for k, _ in L] + list(EPIC_T)
     ks += [f'{sk}_{t}' for sk, per in G.WEAPON_SKINS.items() for L in per.values() for t, _ in L]
     return ks
 
@@ -102,7 +107,7 @@ def spec(key):
     elif key[:-3] in BASE and key[-3:-1] == '_r':
         t = key[:-3]; d = f'{TIER[int(key[-1])]}.'; refs.append(os.path.join(V2, f'{t}.png'))
     elif key.startswith('ep_'):
-        t = next(t for t, L in G.BOLD_EPICS.items() if any(k == key for k, _ in L))
+        t = EPIC_T.get(key) or next(t for t, L in G.BOLD_EPICS.items() if any(k == key for k, _ in L))
         d = APOPHIS if key == 'ep_gs_apophis' else EPIC_V2.get(key) or dict(G.BOLD_EPICS[t])[key]
         d = f'Design: {d}. {EPIC_LINE}'
     else:

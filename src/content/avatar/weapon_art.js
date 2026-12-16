@@ -193,6 +193,8 @@ const WEAPON_IMG = {
   "ep_pl_sprout": {"w": 454, "h": 85, "gx": 158.8, "gy": 45.1, "tx": 453.3, "ty": 45.1, "size": 98.2, "kind": "pole", "type": "pole"},
   "ep_pl_tiger": {"w": 454, "h": 62, "gx": 158.8, "gy": 30.4, "tx": 453.3, "ty": 30.4, "size": 98.2, "kind": "pole", "type": "pole"},
   "ep_pole": {"w": 454, "h": 96, "gx": 158.8, "gy": 48.7, "tx": 453.3, "ty": 48.7, "size": 98.2, "kind": "pole", "type": "pole"},
+  "ep_pw_arm": {"w": 378, "h": 141, "gx": 113.5, "gy": 68.4, "tx": 378.1, "ty": 68.4, "size": 88.2, "kind": "club", "type": "club"},
+  "ep_pw_flare": {"w": 278, "h": 147, "gx": 56.9, "gy": 86.8, "tx": 277.7, "ty": 86.8, "size": 73.6, "kind": "gun", "type": "revolver"},
   "ep_rd_aria": {"w": 305, "h": 87, "gx": 61.0, "gy": 43.3, "tx": 304.7, "ty": 43.3, "size": 81.2, "kind": "rod", "type": "rod"},
   "ep_rd_baton": {"w": 305, "h": 110, "gx": 61.0, "gy": 51.1, "tx": 304.7, "ty": 51.1, "size": 81.2, "kind": "rod", "type": "rod"},
   "ep_rd_cheshire": {"w": 268, "h": 86, "gx": 53.7, "gy": 49.9, "tx": 268.2, "ty": 49.9, "size": 71.5, "kind": "rod", "type": "rod"},

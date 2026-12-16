@@ -14,8 +14,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 from prep import flood_bg, components
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))                 # worktree 的 art/
-SRC = '/Users/luzhipeng/projects/dawnbreak/art/src/gear'                            # 原图放主仓库（不进 git）
-REF = '/Users/luzhipeng/projects/dawnbreak/art/src/items/sheet_epic_c.png'          # 画风参考：现有的史诗图标表
+MAIN = os.environ.get('ART_SRC_ROOT') or '/Users/luzhipeng/projects/dawnbreak/art'   # 原图目录（不进 git），同 sky_art.py
+SRC = os.path.join(MAIN, 'src', 'gear')
+REF = os.path.join(MAIN, 'src', 'items', 'sheet_epic_c.png')                        # 画风参考：现有的史诗图标表（没有就用成品图标拼一张）
+MODEL = os.environ.get('ART_MODEL', 'gpt-image-2.6-sunburst')
 GPT = os.path.expanduser('~/.claude/skills/gpt-image/scripts/gpt_image.py')
 STYLE = ('Same art style as the reference image: cute chibi (Q-version) fantasy mobile-game item icons, chunky proportions, thick dark outlines, '
          'glossy cel shading, rich saturated colors, each item surrounded by a soft golden legendary glow. ')
@@ -155,15 +157,24 @@ for _p in sorted(_glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file_
         if _n in SHEETS: raise SystemExit(f'{os.path.basename(_p)}：表名 {_n} 重复')
         SHEETS[_n] = _v
 
+def ensure_ref():
+    if os.path.exists(REF): return
+    os.makedirs(os.path.dirname(REF), exist_ok=True)
+    S = Image.new('RGB', (1536, 1024), (255, 255, 255))
+    for i, k in enumerate(('ep_revolver', 'ep_si_neck', 'ep_club', 'ep_si_ring', 'ep_staff', 'ep_si_gate')):
+        im = Image.open(os.path.join(ROOT, 'final', 'icon', f'item_{k}.webp')).convert('RGBA'); s = 400 / max(im.size); im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+        S.paste(im, ((i % 3) * 512 + (512 - im.width) // 2, (i // 3) * 512 + (512 - im.height) // 2), im)
+    S.save(REF)
+
 def cmd_gen(names, force=False):
-    os.makedirs(SRC, exist_ok=True)
+    os.makedirs(SRC, exist_ok=True); ensure_ref()
     for n in names:
         out = os.path.join(SRC, f'{n}.png')
         if os.path.exists(out) and not force: print('skip', n); continue
         items = SHEETS[n]
         prompt = STYLE + LAYOUT + 'Top row, left to right: ' + '; '.join(f'({i + 1}) {d}' for i, (_, d) in enumerate(items[:3])) + '. Bottom row, left to right: ' + '; '.join(f'({i + 4}) {d}' for i, (_, d) in enumerate(items[3:])) + '. Do not copy the items in the reference image.'
         for attempt in range(4):
-            r = subprocess.run(['python3', GPT, 'edit', prompt, '-i', REF, '-o', out, '-s', '2048x1152', '-q', 'high'], capture_output=True, text=True)
+            r = subprocess.run(['python3', GPT, 'edit', prompt, '-i', REF, '-o', out, '-s', '2048x1152', '-q', 'high', '-m', MODEL], capture_output=True, text=True)
             if r.returncode == 0 and os.path.exists(out): print('ok', n); break
             err = (r.stderr or r.stdout)[-400:]; print('fail', n, err)
             time.sleep(70 if '429' in err else 20)

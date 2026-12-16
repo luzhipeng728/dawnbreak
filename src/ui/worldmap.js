@@ -6,7 +6,7 @@
        任何时候都能传（城镇 / 区域地图里按 N 或找 NPC），不需要去过、不看等级；只有地下城里不能用
    ===================================================================== */
 NPC_SERVICES.travel ??= { label: '区域移动', run: N => { if (menus.isOpen('worldmap')) menus.close('worldmap'); menus.open('worldmap', { travel: true, npc: N }); } };
-const WORLDMAP_Y0 = -8, WORLDMAP_H = 76;   // 地图坐标的纵向范围 -8 ~ 68（横向 0~100）；负数留给最北边的天空之城 / 天帷巨兽
+const WORLDMAP_Y0 = -28, WORLDMAP_H = 98;   // 地图坐标的纵向范围 -28 ~ 70（横向 0~100）；负数留给最北边的天空、魔界和能源中心
 const REGION_COL = { 艾尔文防线: '#6fbf5a', 赫顿玛尔: '#e6c35c', 西海岸: '#5ab4e6', 洛兰: '#4fae8a', 格兰之森: '#8a6ad8', 天空之城: '#8ad0ff' };
 // 从 from 出发，按出口的等级要求 / 是否开放，能走到的场景
 function reachableScenes(from) {
@@ -29,12 +29,25 @@ Object.assign(menus, {
     const map = h('div', { class: 'wm-map' }), info = h('div', { class: 'wm-info' });
     const P = S => [S.map[0], (S.map[1] - WORLDMAP_Y0) / WORLDMAP_H * 100];
     // 地区的底色（按城镇名分组，把同一地区的点包起来）
-    const groups = {};
+    const groups = {}, nodeName = S => S.area && S.area !== S.name ? S.area : S.name;
     for (const id in SCENES) { const S = SCENES[id]; if (S.map) (groups[S.name] ??= []).push(S); }
+    // 地区名自动找空位：按字数估算占多大地方（百分比），试组的上下左右，选和地点名 / 别的地区名叠得最少的位置
+    const boxes = Object.values(SCENES).filter(S => S.map).map(S => { const [x, y] = P(S), w = Math.max(3.4, nodeName(S).length * 0.85); return [x - w, y - 2.8, x + w, y + (S.gates.length ? 7.2 : 4.8)]; });
+    const placeName = (name, x0, x1, y0, y1) => {
+      const w = name.length * 1.35, mx = (x0 + x1) / 2, my = (y0 + y1) / 2; let best = null;
+      for (const [dx, dy] of [[0, y0 - 6 - my], [0, y0 - 9 - my], [0, y1 + 9.5 - my], [x1 - mx + w + 4, 0], [x0 - mx - w - 4, 0], [x0 - mx - w - 1, y0 - 5 - my], [x1 - mx + w + 1, y0 - 5 - my], [x0 - mx - w - 1, y1 + 5 - my], [x1 - mx + w + 1, y1 + 5 - my], [0, 0]]) {
+        const x = clamp(mx + dx, w + 0.6, 99.4 - w), y = clamp(my + dy, 2.4, 97.6), b = [x - w, y - 1.9, x + w, y + 1.9];
+        const bad = boxes.reduce((a, q) => a + Math.max(0, Math.min(b[2], q[2]) - Math.max(b[0], q[0])) * Math.max(0, Math.min(b[3], q[3]) - Math.max(b[1], q[1])), 0) + Math.hypot(x - mx, y - my) * 0.12;
+        if (!best || bad < best.bad) best = { bad, x, y, b };
+      }
+      boxes.push(best.b);
+      return h('span', { class: 'wm-rname', style: `left:${best.x}%;top:${best.y}%` }, name);
+    };
     for (const name in groups) {
       const L = groups[name].map(P), x0 = Math.min(...L.map(p => p[0])), x1 = Math.max(...L.map(p => p[0])), y0 = Math.min(...L.map(p => p[1])), y1 = Math.max(...L.map(p => p[1]));
       const top = Math.max(0, y0 - 11);
-      map.append(h('div', { class: 'wm-region', style: `left:${x0 - 6}%;top:${top}%;width:${x1 - x0 + 12}%;height:${y1 + 11 - top}%;--c:${REGION_COL[name] || '#c8b890'}` }, h('span', {}, name)));
+      map.append(h('div', { class: 'wm-region', style: `left:${x0 - 6}%;top:${top}%;width:${x1 - x0 + 12}%;height:${y1 + 11 - top}%;--c:${REGION_COL[name] || '#c8b890'}` }));
+      if (!groups[name].some(S => nodeName(S) === name)) map.append(placeName(name, x0, x1, y0, y1));   // 地点名就是地区名的，不重复写
     }
     // 道路
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'wm-roads'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none');
@@ -88,10 +101,10 @@ Object.assign(menus, {
 });
 addStyle(`
 .wm{display:flex;gap:.8em;align-items:stretch}
-.wm-map{position:relative;flex:1;aspect-ratio:100/76;border-radius:.4em;overflow:hidden;border:.12em solid #8a6a3a;
+.wm-map{position:relative;flex:1;aspect-ratio:100/84;border-radius:.4em;overflow:hidden;border:.12em solid #8a6a3a;
   background:radial-gradient(ellipse at 30% 30%,#f6e8c4,#e4c98e 70%,#c9a868);box-shadow:inset 0 0 2.4em rgba(90,60,20,.55)}
 .wm-region{position:absolute;border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--c) 42%,transparent),transparent 72%)}
-.wm-region span{position:absolute;left:50%;top:.2em;transform:translateX(-50%);font-weight:900;font-size:.95em;color:#4a3214;letter-spacing:.2em;text-shadow:0 0 .3em #fff6d8;white-space:nowrap}
+.wm-rname{position:absolute;z-index:1;transform:translate(-50%,-50%);pointer-events:none;font-weight:900;font-size:.95em;color:#4a3214;letter-spacing:.2em;text-shadow:0 0 .3em #fff6d8;white-space:nowrap}
 .wm-roads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .wm-roads line{stroke-width:.9;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .wm-roads line.on{stroke:#7a5426;stroke-width:3;stroke-dasharray:6 4}.wm-roads line.off{stroke:#9a8a6a;stroke-width:2;stroke-dasharray:2 5}

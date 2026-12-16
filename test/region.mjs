@@ -56,7 +56,7 @@ if (parts.includes('data')) {
     for (const q of I.quest || []) if (!has('icon/' + q.key)) E.push(`任务道具 ${q.key} 没有图标`);
     let prev = sp.story.pre;
     for (const q of R.quests) { const Q = QUESTS[q]; if (!Q) { E.push(`任务 ${q} 没有定义`); continue; } if (Q.pre[0] !== prev) E.push(`任务 ${q} 的前置是 ${Q.pre}，应该是 ${prev}`); prev = q; if (!NPCS[Q.npc] || !NPCS[Q.to]) E.push(`任务 ${q} 的 NPC 不存在`); }
-    for (const k of Object.keys(MON).filter(k => MON[k].region === id)) for (const A of MON[k].attacks) if (!SPR_ANIMS.monster[A.clip] && !BEAST_CLIPS[A.clip]) E.push(`${k}: 片段 ${A.clip} 不存在`);
+    for (const k of Object.keys(MON).filter(k => MON[k].region === id)) for (const A of MON[k].attacks) if (!SPR_ANIMS.monster[A.clip] && !BEAST_CLIPS[A.clip] && !SIG_ANIMS[A.clip]) E.push(`${k}: 片段 ${A.clip} 不存在`);
     E.push(...validateWorld().map(m => '内容校验：' + m));
     return E;
   }, { id, R });
@@ -355,6 +355,7 @@ if (parts.includes('quest')) {
           if (g.type === 'talk') bus.emit('npcTalk', { id: g.npc });
           else if (g.type === 'clear') for (let k = 0; k < g.n; k++) bus.emit('dungeonClear', { id: dg === 'any' ? R.dungeons[0] : dg, diff: g.diff || 0, rank: 'S', time: 100, hurt: 0, maxCombo: 10 });
           else if (g.type === 'kill') for (let k = 0; k < g.n; k++) bus.emit('kill', { kind: [].concat(g.kind || 'x')[0], boss: !!g.boss, elite: !!g.elite, dungeon: dg, lvl: R.lvl, x: 0, y: 0 });
+          else if (g.type === 'act') for (let k = 0; k < g.n; k++) bus.emit('mapAct', { act: g.act, dungeon: dg });
           else if (g.type === 'collect') questProgress(q, i, g.n);
           else if (g.type === 'item') inv.add(makeItem(g.key, g.n));
         });

@@ -3,15 +3,16 @@
    属性语义见协作板“战斗与动作 第 4 节”：面板值写到玩家实体上，伤害结算读取
    ===================================================================== */
 // 满级：2026-09-28 从 30 提到 60（官方 1~100 压缩进 1~30 的老内容不动，31~60 是官方 60 版本区域的新成长段；觉醒仍是 21 / 26 / 30）
-const MAX_LVL = 60, OLD_CAP = 30;
+// 2026-12-16 再提到 70（能源中心 Lv61~70）：曲线 / 技能上限 / 怪物等级公式都沿用 31~60 的斜率往后延；OLD_CAP 是成长换段的等级，不是旧满级
+const MAX_LVL = 70, OLD_CAP = 30;
 const PVE_CD_BASE = PARAMS.has('rawcd') ? 1 : 0.6;   // 技能表里的 cd 是官方原始数值；刷图时统一 ×0.6（官方玩家靠装备普遍有 30%~50% 冷却减少）；?rawcd = 按表里原值（技能机制测试用）
 // 升级所需经验（2026-09-27 主线程拍板 ×1.8：每个地下城约打 1.5~2 次，Lv1→20 约 15 次，见 test/econ.mjs）
 const EXP_CURVE_MUL = 1.8, EXP_HI_POW = 1.25;
 const expNeedLo = lv => Math.round((200 * Math.pow(lv, 1.85) + 300) * EXP_CURVE_MUL);
 // Lv30 以后：从 Lv30 的值接着按 (lv / 30)^EXP_HI_POW 平滑增长（31~60 约是 1~30 的 1.5~2 倍时间，推算见 docs/GEAR.md「等级段」）
 const expNeed = lv => lv < OLD_CAP ? expNeedLo(lv) : Math.round(expNeedLo(OLD_CAP) * Math.pow(lv / OLD_CAP, EXP_HI_POW));
-// 技能等级上限随满级继续涨（SKILLS_OFFICIAL_common.md 的 lvStep 规则往 Lv60 延伸）：普通主动技能（maxLv ≥ 5，不含被动 / BUFF / 觉醒）
-// Lv30 以后每 3 级上限 +1（Lv60 时 +10）；第 n 级（n > maxLv）的学习等级 = max(lvReq + (n−1)×lvStep, 30 + 3×(n − maxLv))。
+// 技能等级上限随满级继续涨（SKILLS_OFFICIAL_common.md 的 lvStep 规则往满级延伸）：普通主动技能（maxLv ≥ 5，不含被动 / BUFF / 觉醒）
+// Lv30 以后每 3 级上限 +1（Lv60 时 +10，Lv70 时 +13）；第 n 级（n > maxLv）的学习等级 = max(lvReq + (n−1)×lvStep, 30 + 3×(n − maxLv))。
 // 决斗按固定 Lv30 + S.maxLv（fighter_ai.js），不受影响
 const SKILL_HI_STEP = 3;
 const skillGrows = S => !!S && (S.maxLv || 1) >= 5 && !S.passive && !S.buff && !S.awaken;

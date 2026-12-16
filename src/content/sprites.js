@@ -117,7 +117,8 @@ const SPR_ANIMS = {
 };
 // 领主招牌动作（docs/BOSS_SPEC.md §5）：每个领主可以多一张 3×3 的 sig 动作表，帧名 sigA1~4（招牌 A）/ sigB1~4（招牌 B）/ rage（狂暴 / 变身）；
 // 技能写 clip: 'sigA' | 'sigB' | 'rage'。这个精灵有 sig 帧就用自己的，没有就退回上面的 atk / cast 帧（先写数据、后出图也能跑）
-const SIG_ANIMS = { sigA: [['sigA1', 0], ['sigA2', 0.18], ['sigA3', 0.45], ['sigA4', 0.7]], sigB: [['sigB1', 0], ['sigB2', 0.18], ['sigB3', 0.45], ['sigB4', 0.7]], rage: [['rage', 0]] };
+const SIG_ANIMS = { sigA: [['sigA1', 0], ['sigA2', 0.18], ['sigA3', 0.45], ['sigA4', 0.7]], sigB: [['sigB1', 0], ['sigB2', 0.18], ['sigB3', 0.45], ['sigB4', 0.7]], rage: [['rage', 0]],
+  sip: [['low1', 0], ['low2', 0.2], ['low1', 0.75], ['low2', 0.95], ['low1', 1.5], ['low2', 1.7], ['low1', 2.25], ['low2', 2.45]] };   // sip：低头一口一口喝（能源中心 · 熔弹之萨穆尔）
 const MON_ANIM_CACHE = {};
 function msMonAnims(r) {
   if (MON_ANIM_CACHE[r]) return MON_ANIM_CACHE[r];

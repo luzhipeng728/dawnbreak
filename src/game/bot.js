@@ -18,7 +18,7 @@ const bot = {
     if (T && T.why !== this.lastWhy) { this.dodges = (this.dodges || 0) + 1; this.threats = this.threats || {}; this.threats[T.why] = (this.threats[T.why] || 0) + 1; }
     this.lastWhy = T ? T.why : null;
     if (T && T.jump) { V.jump = 2; return; }
-    if (T && T.face) { if (p.face !== T.face && !p.busy) V[T.face > 0 ? 'right' : 'left'] = 1; return; }
+    if (T && T.face) { if (p.face !== T.face && !p.busy) V[T.face > 0 ? 'right' : 'left'] = 1; else if (T.hit) V.attack = 2; return; }
     if (T && T.x !== undefined) { this.move(V, p, T.x, T.y, true); return; }
     if (T && T.why === 'jump') return;   // 等着跳：别出招（出招中跳不起来）
     const stay = !!(T && T.stay);   // 原地：够得着就打，不追

@@ -152,6 +152,8 @@ run mpduel    node test/mp_duel.mjs
 run duellag   env MAXMS=33 node test/mp_duel_lag.mjs 4 0,120   # 决斗：对方按键到自己出招（本地模拟，往返 120ms 下 ≤ 33ms）、不重播、位置一致
 run arena     node test/arena.mjs
 run mpmore    node test/mp_coop_more.mjs
+run power     node test/power_station.mjs   # 能源中心：锅炉压力 / 传送带 / 起重机电闸 / 两个领主的招牌机制 / 地图机关任务
+run mapid     node test/map_identity.mjs   # 新区域的图：规则独一份、怪不共用、招式不重样
 run mptraits  node test/mp_traits.mjs   # 组队：小怪特性 / 房间规则两边一致
 run mpfeel    env ASSERT=1 node test/mp_duel_feel.mjs   # 联机决斗手感：连招在两边画面里一致、不回拉
 run mpbossprim node test/mp_bossprims.mjs   # 组队：新原语的 hook / 机制镜像两边一致、队员按自己的位置结算

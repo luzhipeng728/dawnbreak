@@ -106,6 +106,8 @@ abyss: {
 - 测试：`node test/ancient.mjs [bilmark,wailing]` 每个机关都要触发、也要能解开（例如伊凡超时自爆 / 清完才开路障、保护模式超时变牛头统帅 / 清完才解除、幼虫吞噬变成虫、爬到洞口给虫王回血）。
 
 ### 2.2.1 房间规则（每张图自己的玩法）
+> 2026-12-16 起，新区域的图要用**新的** `kind`（能源中心的 `boiler` / `belt` 写在 `src/game/room_rules_power.js`，可以照着加一个文件），并通过 `node test/map_identity.mjs <区域>`。除了下面的 `start / spawned / update`，规则还可以写 `bot(P, p)` 告诉机器人该往哪躲；领主钩子同样可以写 `bot(m, p)`。清房后要留下来的摆设给 `rrKeep: true`。
+
 地下城的 `roomRule: { use: 'roomRule', kind, …参数, label, counter }` 让普通 / 精英房多一条玩法：`kind` 有 15 种（掩体、黑暗、危险区、阵风、伏击、内讧、连线、波次、诅咒、顺序、牵引、护壳、影子、法阵、封印门），实现在 `src/game/room_rules.js`，参数与每张图的取值见 [`MONSTER_TRAITS.md`](MONSTER_TRAITS.md)。
 新区域：在 `docs/data/monster_traits.json` 里给每只小怪写 `skills` / `traits`、给每张图写 `rule` / `mobs`，跑 `node tools/gen_identity.mjs`；同一张图里不要有两种怪的招式集合相同（`node test/mon_traits.mjs data` 会查）。
 

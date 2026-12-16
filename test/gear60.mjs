@@ -197,9 +197,9 @@ if (run('migrate')) {
     const before = inv.wear(apo);
     inv.add(makeItem('tk_maxlv', 1)); const used = inv.useItem(inv.items.find(i => i.key === 'tk_maxlv'));
     const after = inv.wear(inv.items.find(it => it.key === 'ep_gs_apophis'));
-    return { before, used, lvl: game.lvl, after, w: inv.equip.weapon && inv.equip.weapon.key, lvW: ITEMS.ep_gs_apophis.lvl };
+    return { before, used, lvl: game.lvl, max: MAX_LVL, after, w: inv.equip.weapon && inv.equip.weapon.key, lvW: ITEMS.ep_gs_apophis.lvl };
   });
-  check(!mx.before && mx.used && mx.lvl === 60 && mx.after && mx.w === 'ep_gs_apophis', `一键满级券：Lv30 穿不上 Lv${mx.lvW} 的阿波菲斯 → 升到 60 后能穿`, mx);
+  check(!mx.before && mx.used && mx.lvl === mx.max && mx.after && mx.w === 'ep_gs_apophis', `一键满级券：Lv30 穿不上 Lv${mx.lvW} 的阿波菲斯 → 升到满级后能穿`, mx);
   // 6. 云存档：真服务端往返（原始老存档上传 → 客户端读取迁移 → 再上传 → 再读取不重复）
   let start = null; try { ({ start } = await import('../server/index.js')); } catch (e) { check(false, '云存档：起不了服务端（server/node_modules 缺失？cd server && npm i，或软链主仓库的）', e.message); }
   if (start) {

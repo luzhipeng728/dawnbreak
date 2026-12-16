@@ -136,7 +136,7 @@ class Dungeon {
     cam.x = clamp(p.x - WW / 2, 0, W - WW);
     this.startRoomRule(room, W, first);
     if (room.type === 'boss' && this.def.bossProps) bossPropsFx(this.def.bossProps, W);
-    if (!room.cleared) this.spawnRoom(room, W, first); else this.onCleared(true);
+    if (!room.cleared) this.spawnRoom(room, W, first); else { this.onCleared(true); const K = this.def.roomRule && ROOM_RULES[this.def.roomRule.kind]; if (K && K.back && rrHost()) K.back(this, W); }   // back：回到清过的房间时要重新摆出来的（没关的电闸）
     this.doorsOpen = room.cleared;
     if (first) bus.emit('roomEnter', { id: this.def.id, room, type: room.type });
     if (room.type === 'boss' && !room.cleared) { music.play(bossTrack(this.def)); toastMsg(`领主房 · ${MON[this.def.boss.kind].name}`, '#ff6a4a'); }

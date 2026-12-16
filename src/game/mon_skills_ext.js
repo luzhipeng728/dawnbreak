@@ -82,10 +82,11 @@ class MsObjModel {
   }
 }
 // 物件怪的定义：region spec 的怪物写 obj: { shape, col, h } 也走这里（game/region.js）
+const MS_OBJ_CLS = {};   // 外观名 → 自己的模型类（区域专用的机器，例：能源中心的发电机 pwGen）；没登记的用 MsObjModel
 function msObjDef(name, o = {}) {
   const h = o.h || 60;
   return { name, lvl: 30, hp: 1000, atk: 1, def: 200, w: o.w || 16, d: 12, h, weight: 99, speed: 0, exp: 0, gold: [0, 0], shadowR: o.w || 16, pref: 0, clips: BEAST_CLIPS, noGrab: true, attacks: [], msObj: true, customModel: true,
-    botSkip: !!o.botSkip, model: () => new MsObjModel(o.shape || o.kind || 'bomb', o.col || '#ffb070', h), onSpawn: (m, so) => { if (m.model instanceof MsObjModel) m.model.ent = m; msOnSpawn(m, so); }, onDamaged: msOnDamaged, msTraits: o.traits || {} };
+    botSkip: !!o.botSkip, model: () => new (MS_OBJ_CLS[o.shape] || MsObjModel)(o.shape || o.kind || 'bomb', o.col || '#ffb070', h), onSpawn: (m, so) => { if (m.model instanceof MsObjModel) m.model.ent = m; msOnSpawn(m, so); }, onDamaged: msOnDamaged, msTraits: o.traits || {} };
 }
 Object.assign(MON, {
   msPlant: msObjDef('定时炸弹', { shape: 'bomb', col: '#ff8a4a', h: 56 }),
@@ -563,6 +564,8 @@ function msBotThreat(p) {
   const away = (cx, cy, r) => { const dx = p.x - cx || (p.x < W / 2 ? 1 : -1), dy = (p.y - cy) / GR, d = Math.hypot(dx, dy) || 1, k = r + p.w + 36; let x = cx + dx / d * k, y = cy + dy / d * k * GR;
     if (x < 30 || x > W - 30) { x = clamp(x, 30, W - 30); y = cy + (dy >= 0 ? 1 : -1) * (k * GR + 12); if (y < 6 || y > DEPTH - 6) y = cy - (dy >= 0 ? 1 : -1) * (k * GR + 12); }
     return { x: clamp(x, 30, W - 30), y: clamp(y, 6, DEPTH - 6) }; };
+  // 地图规则 / 领主钩子自己给的解法（能源中心：锅炉、传送带、业火、钢水）
+  { const P = rrNow(), K = P && rrOn(P) && ROOM_RULES[P.kind], T = K && K.bot && K.bot(P, p); if (T) return T; for (const m of E) { const H = m.boss && m.def_ && m.def_.hook && REGION_HOOKS[m.def_.hook], T = H && H.bot && H.bot(m, p); if (T) return T; } }
   // 机制：安全区站进去、凝视转向、地砖找冷格
   for (const m of E) for (const st of m.msMechs || []) {
     if (st.done) continue; const P = st.p;

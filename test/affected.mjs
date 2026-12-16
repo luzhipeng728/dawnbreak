@@ -86,6 +86,7 @@ const RULES = [
   [/^server\/(modules\/admin|admin\/)|^src\/ui\/social\/gm\.js$/, [srvT('admin'), nodeT('admin_console')]],
   [/^src\/game\/(mon_traits|room_rules|mon_skills|mon_skills_ext|region|dungeon)\.js$|^src\/content\/(monsters|regions)\/|^tools\/gen_identity\.mjs$/, [nodeT('mon_traits')]],   // 小怪特性 / 地图规则（docs/MONSTER_TRAITS.md）
   [/^src\/game\/(mon_traits|room_rules)\.js$|^src\/net\/coop_mech\.js$/, [nodeT('mp_traits')]],
+  [/^src\/game\/room_rules_power\.js$|^src\/content\/regions\/power(_bosses)?\.js$/, [nodeT('power_station'), nodeT('map_identity'), T('mp_traits_pw', 'test/mp_traits.mjs', 'boiler,belt')]],   // 能源中心（docs/POWER_STATION.md）
   [/^src\/game\/(mon_skills|mon_skills_ext|region)\.js$|^src\/content\/regions\/siroco/, [T('region_siroco', 'test/region.mjs', 'siroco', 'data,skills,mechs')]],
   [/^src\/content\/abyss\.js$/, [T('region_abyss', 'test/region.mjs', 'siroco', 'abyss'), T('mp_abyss', 'test/mp_abyss.mjs', 'A')]],
   [/^src\/(content\/music_bosses|engine\/music)\.js$/, [nodeT('music_bosses')]],

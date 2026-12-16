@@ -31,6 +31,7 @@ g3() { run 3 dupglobals node tools/dup_globals.mjs; run 3 skillcancel node test/
   run 3 skillsa node test/skill_sa.mjs; run 3 shopecon node test/shop_econ.mjs; run 3 shopsynth node test/shop_synth.mjs; run 3 vanity node test/vanity.mjs; run 3 juggle node test/juggle.mjs; run 3 juggle_core node test/juggle_core.mjs; }
 g4() { for t in sword gunner mage enchantress summoner awkcancel; do run 4 $t node test/$t.mjs; done
   run 4 region node test/region.mjs siroco data,skills,mechs,scenes,quest,abyss   # 区域流水线的快速部分（怪物逐个 / 机器人通关在 all.sh）
+  run 4 power node test/power_station.mjs; run 4 mapid node test/map_identity.mjs   # 能源中心的规则 / 领主；新区域不照抄
   run 4 montraits node test/mon_traits.mjs data   # 小怪特色 / 地图规则的数据检查（逐个触发在 all.sh）
   run 4 raidmech node test/raid_mech_lab.mjs   # 团本领主机制运行时（docs/RAID_SIROCO.md §10）：每个谜题真的刷物件 / 标记、能解开、灭团掉血
   run 4 raidbosses node test/raid_bosses.mjs   # 希洛克团本每个领主的官方机制（docs/RAID_SIROCO.md §11）：出场无敌、虚弱池逐个解开、不操作灭团、机制招按解法没事

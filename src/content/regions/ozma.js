@@ -14,7 +14,7 @@ const OZMA_PALETTES = {
   terror: { sky: ['#251406', '#693018', '#bf6427'], haze: '#ffb060', floor: ['#462415', '#65321b', '#2b170d'], line: 'rgba(255,170,80,.48)', rgb: '255,180,100' },
   elerinon: { sky: ['#090b20', '#202b62', '#5364b2'], haze: '#91a8ff', floor: ['#171b3a', '#232b58', '#0f1228'], line: 'rgba(130,170,255,.55)', rgb: '150,180,255' },
 };
-// 本作的等级上限是 Lv.60；官方奥兹玛的等级压缩到终局 Lv.60，保留区域、机制和两阶段结构。
+// 官方奥兹玛的等级压缩到本作 Lv.60（等级上限后来提到 70，奥兹玛不跟着动），保留区域、机制和两阶段结构。
 const OZMA_LEVEL = 60;
 
 const ozmaTheme = (id, p) => ({
@@ -162,8 +162,8 @@ const OZMA_SPEC = {
   bosses: OZMA_BOSSES,
   dungeons: OZMA_DUNGEONS,
   scenes: {
-    ozma_town: { name: '圣者之地', area: '奥兹玛攻坚营地', kind: 'town', width: 2800, theme: 'ozmaElerinon', bgm: 'guild', ambient: 'magic', map: [32, -12], npcs: [{ npc: 'michel', x: 1560, y: 50 }, { npc: 'ozmaQuarter', x: 1180, y: 54 }], exits: [{ side: 'down', x: 1400, to: 'siroco_town' }, { side: 'right', to: 'ozma_field' }] },
-    ozma_field: { name: '黑暗一侧', area: '奥兹玛攻坚地图', kind: 'field', width: 3000, theme: 'ozmaRuin', bgm: 'field', ambient: 'wisps', map: [35, -16], exits: [{ side: 'left', to: 'ozma_town' }] },
+    ozma_town: { name: '圣者之地', area: '奥兹玛攻坚营地', kind: 'town', width: 2800, theme: 'ozmaElerinon', bgm: 'guild', ambient: 'magic', map: [22, -20], npcs: [{ npc: 'michel', x: 1560, y: 50 }, { npc: 'ozmaQuarter', x: 1180, y: 54 }], exits: [{ side: 'down', x: 1400, to: 'siroco_town' }, { side: 'right', to: 'ozma_field' }] },
+    ozma_field: { name: '黑暗一侧', area: '奥兹玛攻坚地图', kind: 'field', width: 3000, theme: 'ozmaRuin', bgm: 'field', ambient: 'wisps', map: [36, -22], exits: [{ side: 'left', to: 'ozma_town' }] },
   },
   npcs: {
     michel: { name: '米歇尔', title: '圣者 · 封印的守护人', h: 118, services: ['quest'],

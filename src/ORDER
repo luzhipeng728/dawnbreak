@@ -162,6 +162,8 @@ game/mon_skills_ext.js
 # 小怪特色原语 + 地图特色规则（docs/MONSTER_TRAITS.md）：要在 region.js 前面（样品怪 msLab 放全部技能）；数据 content/monsters/identity.js 在所有区域之后
 game/mon_traits.js
 game/room_rules.js
+# 能源中心的两条地图规则（锅炉压力 / 传送带）和它们的摆设：接着 room_rules.js
+game/room_rules_power.js
 # 团本领主机制运行时：BOSS_MECHS.raidScript，把 raid_mech 的事件翻译成物件 / 地面标记 / 挨打 / 状态（用到 msObjDef，要在 mon_skills_ext 后面）
 game/raid_mech_rt.js
 # 奥兹玛专属谜题（次元之门，往 RAID_MECH.PUZ 登记，docs/RAID_OZMA.md §6）
@@ -192,6 +194,9 @@ content/raids/siroco_raid.js
 content/raids/anton_raid.js
 # 第八章 · 安徒恩（单人剧情区域）：精灵和场景主题用团本的，要在 raids/anton_raid.js 后面
 content/regions/anton.js
+# 第十章 · 能源中心（Lv61~70）：入口在苍穹贵族号，要放在 anton.js 后面
+content/regions/power_bosses.js
+content/regions/power.js
 # 装备深化：深渊派对（深渊地下城、深渊柱与两轮派对、额外掉落、资格 / 每日任务、NPC 功能入口）；要在 ui/worldmap.js 的内容校验之前
 content/abyss.js
 # 小怪 / 地图特色数据（tools/gen_identity.mjs 生成）：改 MON / DUNGEONS，要在所有区域、团本、深渊之后

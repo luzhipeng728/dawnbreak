@@ -374,7 +374,7 @@ defineRegion({
       props: [{ art: 'world/p_crates', x: 420, h: 80, y: 30 }, { art: 'world/p_magiclamp', x: 700, h: 110, y: 20 }, { art: 'world/p_magiclamp', x: 1700, h: 110, y: 20 }, { art: 'world/p_crates', x: 2040, h: 80, y: 40 }],
       npcs: [{ npc: 'kurent', x: 980, y: 50 }, { npc: 'bryce', x: 1420, y: 60 }],
       exits: [{ side: 'left', to: 'west_coast' }, { side: 'right', to: 'darkelf_field' }] },
-    darkelf_field: { name: '暗精灵地区', area: '暗黑城', kind: 'field', width: 4300, theme: 'deCave', bgm: 'field', map: [3, 38],
+    darkelf_field: { name: '暗精灵地区', area: '暗黑城', kind: 'field', width: 4300, theme: 'deCave', bgm: 'field', map: [5, 38],
       exits: [{ side: 'left', to: 'aferia_camp' }] },
   },
 

@@ -412,8 +412,8 @@ function msObjAI(m, dt) { m.vx = m.vy = 0; if (m.msMechs) msMechUpdate(m, dt); m
 function msTick(m, dt) {
   const D = m.def_;
   if (m.msMechs) msMechUpdate(m, dt);
-  if (m.boss && D.msPhases) msPhaseCheck(m);
-  const H = D.hook && REGION_HOOKS[D.hook]; if (H && H.update && m.boss) H.update(m, dt);
+  if (m.boss && D.msPhases && !m.msPhaseHold) msPhaseCheck(m);   // msPhaseHold：大招预警里先不进阶段
+  const H = D.hook && REGION_HOOKS[D.hook], hold = !!(H && H.update && m.boss && H.update(m, dt) === true);   // 钩子返回 true：这一帧它自己管走位
   msTraitCall(m, 'update', dt);
   if (m.st === 'getup') { if (!m.msGetup) { m.msGetup = true; msTraitCall(m, 'getup'); } } else m.msGetup = false;
   if (m.msRegen) msRegenTick(m, dt);
@@ -422,7 +422,7 @@ function msTick(m, dt) {
   if (m.msQueue && m.msQueue.length && !m.busy && !(m.stun > 0)) { msStart(m, m.msQueue.shift()); return true; }
   if ((m.mtBag || m.mtFleeT > game.t) && mtRunaway(m, dt)) return true;   // 偷了东西 / 被吓到：只顾着跑（game/mon_traits.js）
   if (m.msIdle && !m.busy) { m.aiCd = Math.max(m.aiCd, 0.3); if (m.msIdle === 'still' && m.free) { m.vx = m.vy = 0; m.setState('idle'); return true; } }   // gauntlet 观战 / 机制接管：不出招
-  return false;
+  return hold;
 }
 // AI 之后：定身特性 / 形态悬浮
 function msPostAI(m) { if (m.msRooted && !m.dead) { m.vx = m.vy = 0; } msTraitCall(m, 'post'); }

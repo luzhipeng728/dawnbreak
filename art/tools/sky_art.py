@@ -18,7 +18,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))          # 本仓库 art/
-MAIN = '/Users/luzhipeng/projects/dawnbreak/art'                              # 主仓库 art/（原图共享目录）
+MAIN = os.environ.get('ART_SRC_ROOT') or '/Users/luzhipeng/projects/dawnbreak/art'   # 原图目录：默认主仓库 art/；设 ART_SRC_ROOT 可换地方
+GPT_MODEL = os.environ.get('ART_MODEL', 'gpt-image-2.6-sunburst')   # 生图脚本默认已换成即梦，游戏美术一律点名 gpt-image
 SRC = os.path.join(MAIN, 'src', 'sky')
 GI = os.path.expanduser('~/.claude/skills/gpt-image/scripts/gpt_image.py')
 PAR = 2   # 生图并发上限
@@ -97,10 +98,11 @@ def gen(out, prompt, size, model=None, refs=()):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     cmd = ['python3', GI, 'edit' if refs else 'gen', prompt, '-o', out, '-s', size, '-q', 'high']
     for r in refs: cmd += ['-i', r]
-    if model: cmd += ['-m', model]
+    cmd += ['-m', GPT_MODEL]
     t = time.time(); err = ''
     for attempt in range(6):
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        try: r = subprocess.run(cmd, capture_output=True, text=True, timeout=420)
+        except subprocess.TimeoutExpired: err = '420 秒没有返回，重试'; continue
         if r.returncode == 0 and os.path.exists(out): return f'ok   {os.path.basename(out)}  {time.time() - t:.0f}s'
         err = (r.stderr + r.stdout)[-300:]
         time.sleep(BACKOFF if '429' in err else 8 + attempt * 6)

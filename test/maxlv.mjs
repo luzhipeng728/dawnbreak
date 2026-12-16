@@ -1,4 +1,4 @@
-// 一键满级券：Lv.30 用了 → Lv.60、SP 按每级 28+n 累加、只提示一次、券扣掉；满级再用会被拒绝
+// 一键满级券：Lv.30 用了 → 满级（MAX_LVL）、SP 按每级 28+n 累加、只提示一次、券扣掉；满级再用会被拒绝
 // 用法：node build.mjs && node test/maxlv.mjs
 import { launch, URL_BASE } from './lib.mjs';
 const { browser, page, logs } = await launch({});
@@ -11,10 +11,10 @@ const r = await page.evaluate(() => {
   const ok1 = inv.useItem(inv.items.find(i => i.key === 'tk_maxlv'));
   const after = { lvl: game.lvl, sp: game.sp, n: inv.count('tk_maxlv'), ev, hpUp: game.player.hpMax > hp0 };
   const ok2 = inv.useItem(inv.items.find(i => i.key === 'tk_maxlv'));
-  let sp = 0; for (let l = 31; l <= 60; l++) sp += spOfLv(l);
-  return { ok1, after, ok2, left: inv.count('tk_maxlv'), sp };
+  let sp = 0; for (let l = 31; l <= MAX_LVL; l++) sp += spOfLv(l);
+  return { ok1, after, ok2, left: inv.count('tk_maxlv'), sp, max: MAX_LVL };
 });
-check(r.after.lvl === 60, `升到 Lv.${r.after.lvl}`);
+check(r.max === 70 && r.after.lvl === r.max, `升到 Lv.${r.after.lvl}`);
 check(r.after.sp === r.sp, `SP ${r.after.sp}（应为 ${r.sp}）`);
 check(r.after.n === 1 && r.after.ev === 1 && r.after.hpUp, '券扣 1 张、升级事件只发 1 次、属性重算', JSON.stringify(r.after));
 check(!r.ok2 && r.left === 1, '满级再用被拒绝、不扣券');

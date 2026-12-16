@@ -49,6 +49,8 @@ EP_TYPE = {'ep_shortsword': 'shortsword', 'ep_katana': 'katana', 'ep_katana2': '
            'ep_revolver': 'revolver', 'ep_autopistol': 'autopistol', 'ep_rifle': 'rifle', 'ep_handcannon': 'handcannon', 'ep_bowgun': 'bowgun',
            'ep_spear': 'spear', 'ep_pole': 'pole', 'ep_rod': 'rod', 'ep_staff': 'staff', 'ep_broom': 'broom'}
 
+EP_TYPE.update({'ep_pw_arm': 'club', 'ep_pw_flare': 'revolver'}); LAST.update({'ep_pw_arm': 'v2', 'ep_pw_flare': 'v2'})   # 区域史诗（weapon_gen.py EPIC_T）
+
 TIER_MUL = {2: 1.02, 3: 1.06, 4: 1.14}   # 普通武器的品级外观 <类型>_r2/r3/r4：稀有 / 神器 / 传说，一级比一级长（传说长 10~15%）
 EPIC_MUL = {'greatsword': 1.12, 'revolver': 1.15, 'autopistol': 1.15, 'handcannon': 1.1, 'bowgun': 1.1, 'rod': 1.1}   # 史诗默认比普通武器长 5%；巨剑更夸张，小枪 / 魔杖放大一点才看得清
 WIDE = {'katana': 1.2, 'lightsaber': 1.15, 'greatsword': 1.1}   # 史诗 / 品级外观只加宽不加长：太刀、光剑在游戏里别细成一根线
@@ -214,9 +216,9 @@ def main():
     outd = os.path.join(HERE, 'final', 'weapon'); os.makedirs(outd, exist_ok=True)
     pv_dir = os.path.join(OUT, 'cut'); os.makedirs(pv_dir, exist_ok=True)
     jsf = os.path.join(ROOT, 'src', 'content', 'avatar', 'weapon_art.js')
-    data = {}
-    if os.path.exists(jsf):   # 只重切一部分时保留其他武器的数据
-        txt = open(jsf).read(); data = json.loads(txt[txt.index('{'):txt.rindex('}') + 1])
+    data, tail = {}, ''
+    if os.path.exists(jsf):   # 只重切一部分时保留其他武器的数据；表后面手写的别名代码（圣职者巨兵等）原样留着
+        txt = open(jsf).read(); i, j = txt.index('const WEAPON_IMG = {') + 19, txt.index('\n};\n'); data = json.loads(txt[i:j + 2]); tail = txt[j + 4:]
     for name, items in sources(pres, fixes).items():
         tiles = []
         for key, sub, f in items:
@@ -254,7 +256,7 @@ def main():
     body = ',\n'.join(f'  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}' for k, v in sorted(data.items()))
     open(jsf, 'w').write('/* 由 art/tools/avatar_weapons.py 生成，请勿手改（握点微调写在 art/tools/avatar_weapons.json 后重跑）\n'
                          '   武器图 IMG[\'weapon/<key>\']：w h 图片尺寸；gx gy 握点；tx ty 尖端；size 在角色帧里握点→尖端的长度（帧像素，已含按类型放大的 HAND）；kind 握法；type 武器类型；dual 0 = 不双持 */\n'
-                         'const WEAPON_IMG = {\n' + body + '\n};\n')
+                         'const WEAPON_IMG = {\n' + body + '\n};\n' + tail)
     print('->', jsf)
 
 if __name__ == '__main__':

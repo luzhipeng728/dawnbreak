@@ -118,7 +118,7 @@ defineRegion({
       props: [{ art: 'world/p_crates', x: 420, h: 80, y: 30 }, { art: 'world/p_telescope', x: 1010, h: 96, y: 24 }, { art: 'world/p_magiclamp', x: 700, h: 110, y: 20 }, { art: 'world/p_barrels', x: 1860, h: 76, y: 36 }, { art: 'world/p_magiclamp', x: 1560, h: 110, y: 20 }],
       npcs: [{ npc: 'jackter', x: 1160, y: 50 }, { npc: 'naien', x: 1640, y: 58 }],
       exits: [{ side: 'down', x: 260, to: 'heaven_gate' }, { side: 'right', to: 'anton_field' }] },
-    anton_field: { name: '天界', area: '吞噬能源者安徒恩', kind: 'field', width: 2800, theme: 'raidAnVolcano', bgm: 'field', map: [93, -6],
+    anton_field: { name: '天界', area: '吞噬能源者安徒恩', kind: 'field', width: 2800, theme: 'raidAnVolcano', bgm: 'field', map: [90, -3],
       exits: [{ side: 'left', to: 'anton_deck' }] },
   },
 

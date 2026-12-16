@@ -220,7 +220,7 @@ function normalizeItem(it) {
 const SLOT_WEIGHT = { weapon: 16, top: 9, head: 9, bottom: 9, belt: 8, shoes: 8, neck: 8, bracelet: 8, ring: 8, support: 4, stone: 4 };
 function pickSlot() { let r = Math.random() * 91; for (const s in SLOT_WEIGHT) { r -= SLOT_WEIGHT[s]; if (r <= 0) return s; } return 'top'; }
 function rollEquip(o = {}) {
-  const lvl = clamp(Math.round(o.lvl || game.lvl || 1), 1, 60);
+  const lvl = clamp(Math.round(o.lvl || game.lvl || 1), 1, MAX_LVL);
   let rar = o.rar ?? rollRarity(o.bonus || 0, o.boss);
   const cls = o.cls || (game.player ? game.player.cls : 'sword');
   const slot = o.slot && (SLOT_WEIGHT[o.slot] || o.strict) ? o.slot : pickSlot();   // 称号 / 时装这类不掉落的部位：换一个能掉的（strict 时保持）

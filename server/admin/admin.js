@@ -239,7 +239,7 @@
       kpi('7 日活跃', U.wau, '7 天内登录过的账号'), kpi('角色总数', d.chars, '未删除账号的全部角色'), kpi('客户端报错', d.cerr.day, `24 小时 · 7 天共 ${d.cerr.week}`, d.cerr.day > 0));
     const chart = h('div', { class: 'card' }, h('h3', {}, '近 30 天注册', h('span', { class: 'dim' }, `今天 ${U.today} · 7 天 ${U.week} · 30 天 ${d.regs.reduce((a, b) => a + b, 0)}`)), h('div', { class: 'chart' }, barChart(d.regs, d.day0)));
     const jobs = h('div', { class: 'card' }, h('h3', {}, '职业 / 转职分布', h('span', { class: 'dim' }, `共 ${fmtN(d.chars)} 个角色`)), jobBars(d.jobs));
-    const lvMax = Math.max(1, ...d.lv), lvLab = ['1-10', '11-20', '21-30', '31-40', '41-50', '51-60', '60+'];
+    const lvMax = Math.max(1, ...d.lv), lvLab = ['1-10', '11-20', '21-30', '31-40', '41-50', '51-60', '61-70'];
     const lv = h('div', { class: 'card' }, h('h3', {}, '角色等级'), h('div', { class: 'vbars' }, d.lv.map((n, i) => (i < 6 || n) ? h('div', { class: 'vb', title: `Lv ${lvLab[i]}：${n} 个角色` }, h('b', {}, n), h('i', { style: `height:${Math.round(n / lvMax * 80)}%` }), h('span', {}, lvLab[i])) : null)));
     const errs = h('div', { class: 'card' }, h('h3', {}, '最近 24 小时报错', h('span', { class: 'sp' }), h('a', { href: '#errs', class: 'small' }, '全部 →')),
       d.cerr.top.length ? h('div', { class: 'col' }, d.cerr.top.map(x => h('div', { class: 'small' }, h('span', { class: 'chip' }, h('b', {}, '×' + x.n), `${x.users} 人`), ' ', h('span', { class: 'mono dim' }, x.place), ' ', x.msg))) : empty('没有报错'));

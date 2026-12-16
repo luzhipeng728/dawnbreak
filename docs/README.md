@@ -32,7 +32,8 @@
 | [`COMBO_LAB.md`](COMBO_LAB.md) | 现行 | 连招练习：59 套连招、断在哪一步 / 早晚多少的判定、难度怎么量 |
 | [`TOWER.md`](TOWER.md) | 现行 | 闯塔：15 层单挑、五种电脑打法、三条规则、难度怎么量出来的 |
 | [`SKILL_UI.md`](SKILL_UI.md) | 现行 | 技能和决斗界面：冷却 / 缺蓝提示、连击伤害、保护条、决斗上方头像血条、技能窗标签和时间条，以及技能实测表怎么重新生成 |
-| [`ITERATE_5.md`](ITERATE_5.md) | 进行中 | 连续 5 轮优化的计划、每轮规范、红线和进度 |
+| [`ITERATE_5.md`](ITERATE_5.md) | 过程记录 | 第一批连续 5 轮优化的计划、每轮规范、红线和记录（已全部上线；规范仍在用） |
+| [`ITERATE_B.md`](ITERATE_B.md) | 进行中 | 第二批 5 轮优化：满级 70、新地图不照抄的规矩、每轮记录 |
 | [`PVP_COMBO_SOURCES.md`](PVP_COMBO_SOURCES.md) | 现行 | 决斗连招考据：官方 / 社区资料、和本作的差距、67 套连招回归用例（`test/data/pk_combos.json`）的来源 |
 | [`dnf_reference.md`](dnf_reference.md) | 参考 | DNF 玩法机制参考（只描述机制，名称与美术须原创） |
 | [`skills/`](skills) | 现行 | 每个职业 / 转职的官方技能规格（`<职业>.json` 供 `skillaudit --compare` 对比，`*_final.md` 为逐项对照） |
@@ -68,6 +69,7 @@
 | [`RAID_OZMA.md`](RAID_OZMA.md) | 现行 | 团本 · 奥兹玛攻坚战：节点图（三区域 / 功能图 / 倒计时 / 锁血）、理智与混沌、精英与领主机制、融合装备，来源 / 存疑 / 原创标注 |
 | [`HANDOFF_RAID_REDESIGN.md`](HANDOFF_RAID_REDESIGN.md) | 交接 | 团本重设计（多队 / 精英 / 安徒恩 / 奥兹玛）进度、未完成项（美术、部署、线上验证）与下一步 |
 | [`RAID_FRAMEWORK.md`](RAID_FRAMEWORK.md) | 现行 | 团本框架：多队模型、精英原语、通用机制、新增团本的注册流程 |
+| [`POWER_STATION.md`](POWER_STATION.md) | 现行 | 能源中心（Lv61~70）：锅炉压力 / 传送带规则的数值、怪和领主、官方依据与存疑 |
 | [`REGION_HANDOFF.md`](REGION_HANDOFF.md) | 过程记录 | 海上列车 / 时空之门区域交接（已完成） |
 
 ## 5. 美术

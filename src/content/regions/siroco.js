@@ -246,11 +246,11 @@ defineRegion({
       look: 'An old demon-realm raid quartermaster with long silver hair, a dark violet hooded coat, round spectacles, a brass ledger and a lantern, standing beside crates of purple raid materials' },
   },
   scenes: {
-    siroco_town: { name: '暗黑城', area: '魔界入口', kind: 'town', width: 2400, theme: 'siroTown', bgm: 'guild', ambient: 'magic', map: [6, -6],
+    siroco_town: { name: '暗黑城', area: '魔界入口', kind: 'town', width: 2400, theme: 'siroTown', bgm: 'guild', ambient: 'magic', map: [6, -10],
       props: [{ art: 'world/b_teleporter', x: 260, h: 230 }, { art: 'world/p_magiclamp', x: 560, h: 110, y: 20 }, { art: 'world/p_crystal', x: 1250, h: 90, y: 150 }, { art: 'world/p_magiclamp', x: 1700, h: 110, y: 20 }, { art: 'world/p_crates', x: 1960, h: 80, y: 30 }],
       npcs: [{ npc: 'agonzo', x: 900, y: 50 }, { npc: 'mira', x: 1480, y: 60 }, { npc: 'raidOldman', x: 1860, y: 54 }],
       exits: [{ side: 'left', to: 'time_gate' }, { side: 'right', to: 'siroco_field' }] },
-    siroco_field: { name: '魔界', area: '希洛克的幻界', kind: 'field', width: 3000, theme: 'siroCoffin', bgm: 'field', map: [20, -7],
+    siroco_field: { name: '魔界', area: '希洛克的幻界', kind: 'field', width: 3000, theme: 'siroCoffin', bgm: 'field', map: [22, -8],
       exits: [{ side: 'left', to: 'siroco_town' }] },
   },
 

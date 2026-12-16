@@ -173,8 +173,8 @@
 | [`test/gear_sim.mjs`](../test/gear_sim.mjs) | 装备深化的强度 / 经济模拟：同一套刷图节奏跑两遍——「旧版」（只有原来的史诗、强化）和「新版」（新史诗、深渊派对、增幅、锻造、附魔、图鉴）， |
 | [`test/inspect.mjs`](../test/inspect.mjs) | 查看其他玩家：alice 穿 +12 史诗（套装 / 增幅 / 锻造 / 附魔）+ 称号 + 时装 / 武器装扮 / 光环 / 宠物 / 宠物装备，建公会（Lv5 有公会技能） |
 | [`test/items.mjs`](../test/items.mjs) | 装备与经济测试：商店多选 / Shift 数量购买、出售与回购、穿戴与属性、强化成功 / 失败 / 破碎 / 保护券、分解、仓库与账号金库、耐久与修理、刷新后数据仍在 |
-| [`test/levelcap.mjs`](../test/levelcap.mjs) | 满级 30 → 60（2026-09-28）：经验曲线 / 属性 / 技能上限 / 31~60 装备与商店 / 希洛克 Lv60 / 界面文字 / 决斗固定等级 / 怪物等级公式 |
-| [`test/maxlv.mjs`](../test/maxlv.mjs) | 一键满级券：Lv.30 用了 → Lv.60、SP 按每级 28+n 累加、只提示一次、券扣掉；满级再用会被拒绝 |
+| [`test/levelcap.mjs`](../test/levelcap.mjs) | 满级 30 → 60 → 70（2026-09-28 / 2026-12-16）：经验曲线 / 属性 / 技能上限 / 31~70 装备与商店 / 希洛克 Lv60 / 界面文字 / 决斗固定等级 / 怪物等级公式 |
+| [`test/maxlv.mjs`](../test/maxlv.mjs) | 一键满级券：Lv.30 用了 → 满级（MAX_LVL）、SP 按每级 28+n 累加、只提示一次、券扣掉；满级再用会被拒绝 |
 | [`test/maxlv_acct.mjs`](../test/maxlv_acct.mjs) | 一键满级券账号共享：老存档背包里的券收进账号；任何角色都能在物品栏 / 选角界面用；邮件领取直接进账号 |
 | [`test/qbalance.mjs`](../test/qbalance.mjs) | 任务经验 / 金币汇总（不开浏览器）：按任务等级分段，统计每段任务经验合计是“当级升级所需经验”的多少倍 |
 | [`test/quests.mjs`](../test/quests.mjs) | 任务与转职测试： |
@@ -289,7 +289,7 @@
 | [`test/ui.mjs`](../test/ui.mjs) | 界面与操作测试：角色创建 / 选择 / 删除 / 切换（各自存档）、快捷键 → 窗口、改键生效并持久化、技能拖到技能栏、 |
 | [`test/walk.mjs`](../test/walk.mjs) | 以玩家视角把联机和新玩法走一遍（本机临时服务端，不连线上；1 个浏览器里 2 个玩家）： |
 
-### 其他（12）
+### 其他（14）
 
 | 脚本 | 作用 |
 |---|---|
@@ -301,8 +301,10 @@
 | [`test/hit_feel.mjs`](../test/hit_feel.mjs) | 打击感的单测（docs/HIT_FEEL.md）：砍中当帧就是受击姿势、重击额外停顿双方一样长且不连加、霸体不摆姿势、伤害数字不叠、镜头会回正、K.O. 定格、打击特效再多也不挤掉挂在场景里的机制 |
 | [`test/hitstun.mjs`](../test/hitstun.mjs) | 决斗平 A 体检：逐职业、逐武器量普攻每一下给对手的僵直、双方停顿、击倒 / 浮空，用来和官方排序、倍率对照（docs/PVP_HITSTUN.md）。 |
 | [`test/issue4.mjs`](../test/issue4.mjs) | Issue #4：尼尔巴斯护送对象卡深渊、第二波权重与房间池、复活上限显示、图鉴跨分类搜索回归。 |
+| [`test/map_identity.mjs`](../test/map_identity.mjs) | 新地图不照抄（docs/ITERATE_B.md）：新区域的每张图，房间规则全游戏独一份、小怪不和别的图共用、招式 + 特性组合和所有老怪都不一样、领主有自己的钩子。用法：node test/map_identity.mjs [区域 id,...] |
 | [`test/mon_traits.mjs`](../test/mon_traits.mjs) | 小怪特色 + 地图特色（docs/MONSTER_TRAITS.md）：数据体检、每种小怪每一招都能放、13 种特性和 15 类房间规则真的生效、每张图能清完房。用法：node test/mon_traits.mjs [data,natural,skills,traits,edge,rules,… |
 | [`test/pk_combo.mjs`](../test/pk_combo.mjs) | 决斗连招体检：模拟真人连按（不渲染、直接跑 step），逐职业量“A 接 B 连不连得上”，断在哪（对手先恢复 / 打空 / 技能没放出来），也能跑 test/data/pk_combos.json 里的官方经典连招。 |
+| [`test/power_station.mjs`](../test/power_station.mjs) | 能源中心（docs/POWER_STATION.md）：锅炉压力 / 传送带两条房间规则、起重机电闸、燃烧的皮兹塌缩、两个领主的招牌机制、支线的"地图机关"目标。用法：node test/power_station.mjs [boiler,belt,avenger,samuel,quest] |
 | [`test/tower.mjs`](../test/tower.mjs) | 闯塔（docs/TOWER.md）：窗口、进塔、赢输、落盘、规则、换打法、回城、打法真的不同、不影响练习赛 |
 | [`test/ultimate.mjs`](../test/ultimate.mjs) | 大招表现力（docs/ULTIMATE.md）：每个能打中的觉醒都有"最后一击"、压暗背景、闪光不盖住人、插图分三档、关震屏没有推镜 / 反相、队友的不抢镜头、决斗对手的也看得到、不改伤害和时间 |
 

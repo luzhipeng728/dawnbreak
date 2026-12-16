@@ -143,7 +143,7 @@ defCashUse('contract_conqueror_7', { name: '征服者契约（7天）', rar: 4, 
 defCashUse('contract_conqueror_15', { name: '征服者契约（15天）', rar: 4, bind: 'account', noTrade: true, cashUse: 'contract', contract: { kind: 'conqueror', days: 15 }, desc: '购买后立即生效：允许穿戴高于当前等级最多 10 级的装备；不适用于竞技场；账号内全部角色共享。' });
 defCashUse('contract_vip_7', { name: 'VIP高级契约（7天）', rar: 4, bind: 'account', noTrade: true, cashUse: 'contract', contract: { kind: 'vip', days: 7 }, desc: '购买后立即生效：账号内全部角色共享 VIP 疲劳值上限与会员福利；不改变征服者契约的装备等级上限。' });
 // 券
-defCashUse('tk_maxlv', { name: '一键满级券', rar: 5, cashUse: 'maxlv', desc: '使用后当前角色直接升到满级（Lv.60），每一级的 SP 照常获得。主线任务不会自动完成，可以回头补做领奖励。' });
+defCashUse('tk_maxlv', { name: '一键满级券', rar: 5, cashUse: 'maxlv', desc: '使用后当前角色直接升到满级（Lv.70），每一级的 SP 照常获得。主线任务不会自动完成，可以回头补做领奖励。' });
 defCashUse('tk_enh7', { name: '+7 装备强化券', rar: 2, cashUse: 'ticket', ticket: { kind: 'enh', lvl: 7 }, desc: '选择一件装备，把强化等级直接变为 +7（已经 +7 以上的不能用；增幅过的装备不能用）。' });
 defCashUse('tk_enh10', { name: '+10 装备强化券', rar: 4, cashUse: 'ticket', ticket: { kind: 'enh', lvl: 10 }, desc: '选择一件装备，把强化等级直接变为 +10（已经 +10 以上的不能用；增幅过的装备不能用）。' });
 defCashUse('tk_amp7', { name: '+7 装备增幅券', rar: 3, cashUse: 'ticket', ticket: { kind: 'amp', lvl: 7 }, desc: '选择一件装备，把增幅等级直接变为 +7（没有异次元属性时按选择赋予；强化过的装备会转为增幅）。' });

@@ -360,6 +360,34 @@ defineRegionQuests('anton', { chapter: '第八章 · 支线', scene: 'anton_deck
   ],
 });
 
+/* ---------------- 第十章 · 能源中心（Lv61~65） ---------------- */
+defineRegionQuests('power', { chapter: '第十章 · 支线', scene: 'power_town', npc: 'teles',
+  dailies: [
+    { id: 'd_pw_shift', name: '代班', lvl: 62, pre: 'q_pw05',
+      desc: '换班的人还没到，炉子不能没人看。通关克雷发电站、普鲁兹发电站中的任意 2 次。',
+      goals: [{ type: 'clear', dungeon: ['pw_kore', 'pw_furtz'], n: 2, text: '通关克雷 / 普鲁兹发电站' }],
+      talk: { offer: ['招工的告示贴出去三天了，来了两个人，又走了两个。', '今天还是你代班。工资照算，夜班加倍。'], doing: ['签到簿在我桌上。对，真的要签。'], done: ['今天没有人受伤。……这一栏，我以前从来没认真看过。'] },
+      reward: D(7000, [QI('m_cosmos', 2), QI('m_contra', 3)]) },
+  ],
+  sides: [
+    { id: 's_pw_vent', name: '听声音', lvl: 61, pre: 'q_pw02',
+      desc: '泰利斯特想让你学会看锅炉。在「克雷发电站」敲开泄压阀放气 10 次。',
+      goals: [{ type: 'act', act: 'pwVent', dungeon: 'pw_kore', n: 10, text: '在克雷发电站敲阀门放气' }],
+      talk: { offer: ['我十六岁进厂，第一件事就是学听锅炉。', '压力够了，它会哼；再高一点，它会抖；不哼也不抖的时候——跑。', '去练练手。敲两下阀门，它就会喘一口气。'], doing: ['别等表走到红区再敲。也别一直敲，气放光了，想烫谁都没有。'], done: ['怎么样，听出来了吗？', '我：第三个锅炉，哼得比别的高。', '……三号炉。换过一次炉胆，我亲手拧的螺丝。', '行了，你出师了。'] },
+      reward: { exp: 0.06, gold: 9000, items: [QI('m_cosmos', 2)] } },
+    { id: 's_pw_smile', name: '笑脸', npc: 'narke', lvl: 63, pre: 'q_pw04',
+      desc: '普鲁兹的搬运机胸口都贴着一张笑脸。在「普鲁兹发电站」从搬运机身上揭下 6 张笑脸贴纸，带给纳乐凯。',
+      goals: [{ type: 'collect', key: 'q_pw_smile', item: '笑脸贴纸', icon: 'q_scroll', from: ['pwHauler'], dungeon: 'pw_furtz', rate: 0.5, n: 6, desc: '圆圆的黄色贴纸，边上被热气烤卷了。画得歪歪扭扭，是小孩子的手笔。' }],
+      talk: { offer: ['那些搬运机，以前看见谁都会抬一下爪子，算打招呼。', '胸口那张笑脸是老马库斯的孙女贴的。一台一张，贴了整整一个夏天。', '机器坏了能修，贴纸没了可就没了。帮我揭下来几张，别撕破。'], doing: ['从边上慢慢揭。它们打你的时候……那就快点揭。'], done: ['六张，一张没破。你手真稳。', '等我把它们修好，还给贴回去。', '那小姑娘要是问起来，就说它们出了趟远差。'] },
+      reward: { exp: 0.06, gold: 9000, items: [QI('m_contra', 5)] } },
+    { id: 's_pw_hungry', name: '让它饿着', npc: 'narke', lvl: 64, pre: 'q_pw05',
+      desc: '起重机不停，普鲁兹的石头就会一直有钢水喝。在「普鲁兹发电站」关掉 6 个起重机电闸，再打倒熔弹之萨穆尔。',
+      goals: [{ type: 'act', act: 'pwBreaker', dungeon: 'pw_furtz', n: 6, text: '在普鲁兹发电站关掉起重机电闸' }, { type: 'kill', kind: 'pwSamuel', boss: true, dungeon: 'pw_furtz', text: '打倒熔弹之萨穆尔' }],
+      talk: { offer: ['那块大石头又爬起来了。我就说嘛，吃饱了的东西打不死。', '这回别给它留一口。电闸全关，一滴都别漏。', '我想看看，它饿着肚子是什么表情。'], doing: ['每个房间都找找，电闸就在墙边。'], done: ['什么表情？', '我：愣了五秒钟。', '哈哈哈——就为这个，值了。'] },
+      reward: { exp: 0.08, gold: 12000, items: [QI('m_cosmos', 3)] } },
+  ],
+});
+
 /* ---------------- 里程碑（赛丽亚，对应成就「百战精英」「超越极限」「破晓之巅」；不能一键完成） ---------------- */
 {
 const M = (id, def) => defineQuest(id, { type: 'side', chapter: '里程碑', npc: 'seria', noQuick: true, ...def });
@@ -374,7 +402,7 @@ M('q_ms50', { name: '超越极限', lvl: 50, pre: ['q_ms40', 'r_sn2', 'r_an1'],
   talk: { offer: ['冰龙和远古的地下城……你一个人全都走过了？', 'Lv.50 的时候，再来找我。'], done: ['超越极限。……你走得比我想象的还要远。'] },
   reward: QR(50, 0.1, 25000, { items: [QI('amp_book', 1), QI('m_cosmos', 5)] }) });
 M('q_ms60', { name: '破晓之巅', lvl: 60, pre: ['q_ms50', 'r_gt2', 'r_tr2', 'r_tg3', 'r_si2'],
-  desc: '成为皇都的守护者、海上列车的英雄、时空的旅者和魔界的讨伐者，并达到满级 Lv.60。',
+  desc: '成为皇都的守护者、海上列车的英雄、时空的旅者和魔界的讨伐者，并达到 Lv.60。',
   goals: [{ type: 'level', lvl: 60 }],
   talk: { offer: ['天界、时空之门、魔界……阿拉德已经没有你没去过的地方了。', '到了 Lv.60，我在这里等你。'], done: ['破晓之巅。', '每天早上，我都会为你祈祷。以后也是。……欢迎回来，{name}。'] },
   reward: QR(60, 0.1, 40000, { items: [QI('m_soul', 1), QI('amp_book', 1), QI('m_cosmos', 10)] }) });

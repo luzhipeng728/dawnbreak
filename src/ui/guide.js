@@ -75,7 +75,7 @@ const guide = {
       if (g.type === 'talk' && g.npc) return this.npcT(g.npc, txt, q);
       if (g.type === 'job') return this.npcT(q.npc, txt, q);   // 转职：去导师那里
       if (g.type === 'reach' && SCENES[g.scene]) return { scene: g.scene, what: txt, q, kind: 'scene' };
-      if (['clear', 'kill', 'collect'].includes(g.type)) { const dg = this.dungeonFor(g); if (dg) return this.gateT(dg, txt, q); }
+      if (['clear', 'kill', 'collect', 'act'].includes(g.type)) { const dg = this.dungeonFor(g); if (dg) return this.gateT(dg, txt, q); }
       return { none: true, what: txt, q };   // 升级、穿装备之类没有地点的目标
     }
     return null;

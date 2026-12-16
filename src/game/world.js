@@ -33,10 +33,10 @@ Object.assign(BG_GRADE, {
   backstreet: { tint: 'rgba(90,60,140,0.14)' }, magicGuild: { tint: 'rgba(120,80,200,0.10)' },
 });
 // 素材按键零散加载（路人只需要站立 / 走 / 跑几帧，不必把整套职业精灵拉下来）；和 loadBundles 共用同一个缓存
-function loadArtKeys(keys) {
-  return Promise.all(keys.filter(k => ASSET_SRC[k] && !IMG[k]).map(k => bundleLoads[k] || (bundleLoads[k] = new Promise(res => {
-    const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = () => { delete bundleLoads[k]; console.warn('素材加载失败', k); res(); }; im.src = ASSET_SRC[k];
-  }))));
+function loadArtKeys(keys, onProg, bg) {
+  const jobs = keys.filter(k => ASSET_SRC[k] && !artOk(k)).map(k => loadArt(k, bg));
+  if (onProg && jobs.length) { let d = 0; for (const j of jobs) j.then(() => onProg(++d / jobs.length)); }
+  return Promise.all(jobs);
 }
 /* ---- 进入场景 ----
    spawn：{ from: 来源场景 id }（站到指回来源的出口旁）| 'left' | 'right' | { x, y, face } | 'gate:<地下城 id>' | 省略（场景的 spawn 或正中） */
@@ -44,11 +44,11 @@ function loadArtKeys(keys) {
 const sceneArtKeys = S => [...S.props.map(p => p.art), ...S.npcs.map(n => NPCS[n.npc] && NPCS[n.npc].art), ...S.gates.map(g => DUNGEONS[g.dungeon] && gateArt(DUNGEONS[g.dungeon]).art)].filter(Boolean);
 function enterScene(id, spawn) {
   const S = SCENES[id]; if (!S) { console.error('未知场景', id); return Promise.resolve(); }
-  let el = null; const t = setTimeout(() => { el = document.createElement('div'); el.id = 'loading'; el.textContent = '加载中…'; document.getElementById('stage').appendChild(el); }, 150);
-  return Promise.all([loadBundles(['bg:' + S.theme]), loadArtKeys(sceneArtKeys(S))]).then(() => {
-    clearTimeout(t); if (el) el.remove();
+  const L = loadingTip();
+  return Promise.all([loadBundles(['bg:' + S.theme]), loadArtKeys(sceneArtKeys(S), p => L.set(p))]).then(() => {
+    L.end();
     setupScene(S, spawn);
-    setTimeout(() => loadBundles(worldBundles(S)), 3000);
+    setTimeout(() => loadBundles(worldBundles(S), null, true), 3000);
   });
 }
 function exitSpawn(S, ex) {

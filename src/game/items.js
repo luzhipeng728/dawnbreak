@@ -590,8 +590,11 @@ function drawItemVector(c, it, s) {
   c.restore();
 }
 // 带底色和品级边框的图标 URL（<img src> 用）
-const iconUrlCache = new Map();
+const iconUrlCache = new Map(); bus.on('artBack', () => iconUrlCache.clear());
 function itemIconSrc(it, size = 64) {
+  return lazySrc(() => itemArtKey(typeof it === 'string' ? { ...ITEMS[it], key: it, kind: ITEMS[it] ? ITEMS[it].kind : 'use' } : it || {}), () => itemIconUrl(it, size));
+}
+function itemIconUrl(it, size) {
   if (typeof it === 'string') it = ITEMS[it] ? { ...ITEMS[it], key: it } : { key: it, kind: 'use', rar: 0 };
   if (!it) return '';
   const k = itemArtKey(it), ck = `${k || it.slot || it.key}|${it.rar || 0}|${size}`;
@@ -603,7 +606,7 @@ function itemIconSrc(it, size = 64) {
   c.save(); c.translate(size / 2, size / 2); drawItemIcon(c, it, size * 0.8); c.restore();
   c.strokeStyle = r ? col : '#5a5060'; c.lineWidth = Math.max(1.5, size / 28); c.strokeRect(c.lineWidth / 2, c.lineWidth / 2, size - c.lineWidth, size - c.lineWidth);
   const url = cv.toDataURL();
-  if (!k || IMG[k] || (typeof bundleLoads !== 'undefined' && bundleLoads[k])) iconUrlCache.set(ck, url);   // 美术还没开始加载时不缓存（加载失败的也缓存兜底图）
+  if (!k || artOk(k) || artBad.has(k)) iconUrlCache.set(ck, url);   // 图还没下好时不缓存（下不来的缓存兜底图）
   return url;
 }
 const itemIconURL = (it, size = 96) => itemIconSrc(it, size);   // 旧名字

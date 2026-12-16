@@ -62,6 +62,7 @@
 | [`CONTENT_GUIDE.md`](CONTENT_GUIDE.md) | 现行 | 新增城镇、场景、NPC、地下城门 |
 | [`REGION_PIPELINE.md`](REGION_PIPELINE.md) | 现行 | 区域生产线：写 spec → 跑美术命令 → 跑测试 → 审图 |
 | [`MONSTER_TRAITS.md`](MONSTER_TRAITS.md) | 现行 | 小怪与地图特色：每种怪的招牌招式 / 特性、每张图的房间规则，标明有来源 / 原创；数据 [`data/monster_traits.json`](data/monster_traits.json) 生成游戏用的 `identity.js` |
+| [`LOADING.md`](LOADING.md) | 现行 | 打开速度：素材分包、图标边玩边下、进度条；前后数字、写代码要注意什么、怎么验 |
 | [`SOUND.md`](SOUND.md) | 现行 | 声音：每张图的曲子、怪物叫声和台词、环境声；怎么加、怎么验、来源 |
 | [`BOSS_SPEC.md`](BOSS_SPEC.md) | 现行 | 领主 spec 写法与原语速查 |
 | [`BOSS_PLAN.md`](BOSS_PLAN.md) · [`boss_inventory.json`](boss_inventory.json) | 过程记录 | 领主差异化规划与盘点数据（`tools/boss_inventory.mjs` 生成） |

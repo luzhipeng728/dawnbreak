@@ -506,8 +506,7 @@ function avatarCutHand(im, polys) {
 }
 // 单个素材按键加载（武器图、配件图都在 core 包里，一般启动时就有了；这里兜底）
 function loadArtKey(k) {
-  if (IMG[k] || !ASSET_SRC[k]) return Promise.resolve();
-  return bundleLoads[k] || (bundleLoads[k] = new Promise(res => { const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = () => res(); im.src = ASSET_SRC[k]; }));
+  return artOk(k) || !ASSET_SRC[k] ? Promise.resolve() : loadArt(k);
 }
 // 职业精灵模型第一次读 m.av 时自动挂上外观层（怪物的精灵模型不挂）
 Object.defineProperty(SpriteModel.prototype, 'av', {

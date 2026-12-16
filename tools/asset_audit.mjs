@@ -291,7 +291,7 @@ const TRACE_PRELUDE = `window.__AT = (() => {
   const rec = k => { if (seen.has(k)) return; seen.add(k); pend.push(k); if (pend.length === 1) setTimeout(flush, 250); };
   setInterval(flush, 1000); addEventListener('pagehide', flush);
   const isKey = k => typeof k === 'string' && k.includes('/') && !k.startsWith('assets/') && !k.startsWith('data:');
-  A.img = new Proxy({}, { get(t, k) { if (!A.tint && !A.bulk && isKey(k)) rec('g:' + k); return t[k]; } });
+  A.img = o => new Proxy(o, { get(t, k) { if (!A.tint && !A.bulk && isKey(k)) rec('g:' + k); return t[k]; } });
   A.src = o => new Proxy(o, { get(t, k) { if (!A.bulk && isKey(k)) rec('q:' + k); return t[k]; } });
   const keyOfUrl = s => { const i = s ? s.indexOf('assets/') : -1; return i < 0 ? null : decodeURIComponent(s.slice(i + 7).replace(/\\.webp.*$/, '')); };
   const keyOf = im => im && (im.__k || (im instanceof HTMLImageElement ? keyOfUrl(im.getAttribute('src')) : null));
@@ -337,10 +337,11 @@ const TRACE_PRELUDE = `window.__AT = (() => {
 function patchPage(html) {
   const rep = (a, b) => { if (!html.includes(a)) throw new Error('埋点位置找不到：' + a); html = html.replace(a, b); };
   rep('<script>', '<script>' + TRACE_PRELUDE + '</script>\n<script>');
-  html = html.replace(/const ASSET_SRC = (\{.*?\});\n/, (m, o) => `const ASSET_SRC = __AT.src(${o});\n`);
-  rep('const IMG = {};', 'const IMG = __AT.img;');
+  rep('const ASSET_SRC = {}, ', 'const ASSET_SRC = __AT.src({}), ');
+  html = html.replace(/const IMG = (BUILD_MODE.*);\n/, (m, o) => `const IMG = __AT.img(${o});\n`); if (!html.includes('__AT.img(')) throw new Error('埋点位置找不到：const IMG');
   const wrap = (sig, name, args, body) => rep(sig, `function ${name}(${args}) { ${body} }\n` + sig.replace(`function ${name}(`, `function ${name}__o(`));
-  wrap('function loadBundles(names) {', 'loadBundles', 'names', '__AT.bulk++; try { return loadBundles__o(names); } finally { __AT.bulk--; }');
+  wrap('function loadBundles(names, onProg, bg) {', 'loadBundles', '...a', '__AT.bulk++; try { return loadBundles__o(...a); } finally { __AT.bulk--; }');
+  wrap('function loadArt(k, bg) {', 'loadArt', '...a', '__AT.bulk++; try { return loadArt__o(...a); } finally { __AT.bulk--; }');
   wrap('function loadArtKey(k) {', 'loadArtKey', 'k', '__AT.bulk++; try { return loadArtKey__o(k); } finally { __AT.bulk--; }');
   wrap('function tintImg(key, deg = 0, b = 1, s = 1, only = null) {', 'tintImg', '...a', '__AT.tint++; try { const r = tintImg__o(...a); if (r && r.tagName !== "IMG") r.__k = a[0]; return r; } finally { __AT.tint--; }');
   return html;

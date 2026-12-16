@@ -53,6 +53,7 @@ function classTests(cls, job, raw) {
 
 // ---- 规则：路径 → 测试 ----
 const RULES = [
+  [/^src\/(boot|shell_top|models\/imgmodel|models\/avatar|game\/(items|world|flow)|ui\/(hud|skillwin|coach|job)|engine\/touch)\.(js|html)$|^build\.mjs$|^tools\/strip_js\.mjs$/, [nodeT('lazy_art'), nodeT('strip_js')]],   // 打开速度 / 图标边玩边下（docs/LOADING.md）
   [/^src\/(engine\/(core|pad|rig|entity|combat)|game\/(player|skill_cancel)|content\/sprites)\.js$/, [nodeT('skill_flow'), nodeT('skill_cancel')]],   // 技能连贯（docs/SKILL_FLOW.md）
   [/^src\/(ui\/(hud|duel_hud|skillwin)|engine\/touch|content\/skill_facts)\.js$|^src\/shell_top\.html$|^tools\/gen_skill_facts\.mjs$/, [nodeT('skill_ui')]],   // 技能 / 决斗界面（docs/SKILL_UI.md）
   [/^src\/(engine\/(ult|fx|hitfeel)|content\/classes\/[^/]+)\.js$/, [nodeT('ultimate')]],   // 大招表现力（docs/ULTIMATE.md）：每个觉醒都有最后一击、不改伤害

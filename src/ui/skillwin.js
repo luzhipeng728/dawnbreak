@@ -175,7 +175,7 @@ Object.assign(menus, {
       h('span', { class: 'sp' }), h('b', { class: 'gold sksp' }, `SP ${fmtNum(game.sp || 0)}`));
     const icon = (id, size = 56) => {
       const S = SKILLS[id], lv = game.skillLv[id] || 0;
-      const wrap = h('div', { class: 'skic' + (lv ? '' : ' unl'), 'data-id': id }, h('img', { src: skillIcon(id, size).toDataURL(), draggable: 'false' }));
+      const wrap = h('div', { class: 'skic' + (lv ? '' : ' unl'), 'data-id': id }, h('img', { src: skillIconSrc(id, size), draggable: 'false' }));
       if (cmdLocked(id)) wrap.appendChild(h('span', { class: 'lock', title: '指令已锁定' }, '锁'));
       if (S.passive) wrap.appendChild(h('span', { class: 'pas' }, '被动'));
       this.tipOn(wrap, () => skillTipHtml(id));
@@ -231,7 +231,7 @@ Object.assign(menus, {
     }
     // 技能栏预览（可以拖进来、点键位设置、右键清空）
     const bar = h('div', { class: 'skbar' }, (onTouch() ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] : [0, 1, 2, 3, 4, 5, 12, 6, 7, 8, 9, 10, 11, 13]).map(i => {   // 两排各 7 格：第 7 格是 s12 / s13；手机上排一行：1~10 = 圆键从里到外，滑 = 滑屏键四个方向
-      const id = game.skillBar[i] || null, cell = h('div', { class: 'bs' + (id && id === sel ? ' on' : ''), 'data-slot': i }, id && SKILLS[id] ? h('img', { src: skillIcon(id, 48).toDataURL(), draggable: 'false' }) : null, h('span', { class: 'k' }, keyName('s' + i)));
+      const id = game.skillBar[i] || null, cell = h('div', { class: 'bs' + (id && id === sel ? ' on' : ''), 'data-slot': i }, id && SKILLS[id] ? h('img', { src: skillIconSrc(id, 48), draggable: 'false' }) : null, h('span', { class: 'k' }, keyName('s' + i)));
       if (typeof dnd !== 'undefined') {
         dnd.target(cell, { accept: p => p.type === 'skill' && SKILLS[p.id] && !SKILLS[p.id].passive, drop: p => { skillBarPut(i, p.id, p.from === 'bar' ? p.slot : undefined); rf(); } });
         if (id) dnd.source(cell, () => ({ type: 'skill', id, from: 'bar', slot: i, onVoid: () => { skillBarClear(i); rf(); } }));

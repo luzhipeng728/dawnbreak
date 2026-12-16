@@ -98,7 +98,7 @@ const coach = {
   paint() {
     const p = game.player, T = this.cur.T, s = T.txt(p); if (s === this.sig) return; this.sig = s;
     const m = T.mark ? T.mark(p) : null, id = m && m.slot >= 0 && game.skillBar[m.slot];
-    this.el.replaceChildren(...(id ? [h('img', { src: skillIcon(id, 48).toDataURL() })] : []), ...s.split(/(\{\w+\}|\[[^\]]+\])/).filter(Boolean).map(w => w[0] === '{' ? h('kbd', {}, keyName(w.slice(1, -1))) : w[0] === '[' ? h('em', {}, w.slice(1, -1)) : h('span', {}, w)));
+    this.el.replaceChildren(...(id ? [h('img', { src: skillIconSrc(id, 48) })] : []), ...s.split(/(\{\w+\}|\[[^\]]+\])/).filter(Boolean).map(w => w[0] === '{' ? h('kbd', {}, keyName(w.slice(1, -1))) : w[0] === '[' ? h('em', {}, w.slice(1, -1)) : h('span', {}, w)));
     this.mark(m);
   },
   mark(m) {

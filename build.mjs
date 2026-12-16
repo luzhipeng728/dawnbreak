@@ -11,6 +11,7 @@ import crypto from 'crypto';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { writeCatalog } from './tools/item_catalog.mjs';
+import { stripJs } from './tools/strip_js.mjs';
 import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(ROOT, 'src'), ART = path.join(ROOT, 'art', 'final'), DIST = path.join(ROOT, 'dist');
@@ -31,7 +32,8 @@ function bundleOf(key) {
   if (a === 'job') return 'job';
   if (a === 'weapon') return 'weapon';                                 // 拿在手里的武器图：用到哪把才加载哪把（loadArtKey），不进启动包
   if (a === 'cash' || a === 'pet' || a === 'aura') return 'cash';                     // 商城图标、宠物、光环（进城后后台加载 / 打开商城时加载）                                       // 转职立绘（和导师对话 / 打开转职窗口时才加载）
-  return 'core';                                                       // 图标、特效、标题、职业立绘、觉醒立绘
+  if (a === 'icon' || a === 'fx' || a === 'cutin') return a;             // 图标（用到哪个才下哪个）、特效（开打前要齐）、觉醒立绘（按职业下）
+  return 'core';                                                       // 标题画面要等的：标题图、职业立绘、头像小件——越小越好，下完之前玩家只能看进度条
 }
 function collectArt() {
   const files = [], sprs = {};
@@ -48,16 +50,23 @@ function collectArt() {
   return { files, sprs };
 }
 function artModule(mode, files, sprs, id) {
+  const tail = `const BUILD_MODE = '${mode}';\nconst BUILD_ID = '${id}';\n`;
+  if (mode === 'web') {   // 路径和分包都能从文件名推出来：只发一份清单（按目录合并），少下 1.4 MB
+    const dirs = {}; for (const f of files) { const k = f.replace(/\.webp$/, ''), i = k.lastIndexOf('/'); (dirs[k.slice(0, i + 1)] ??= []).push(k.slice(i + 1)); }
+    const spr = JSON.stringify(sprs); if (/['\\\n]/.test(spr)) throw new Error('spr.json 里有引号或反斜杠，不能直接放进单引号字符串');
+    return `const ASSET_SRC = {}, ASSET_BUNDLE = {};\n{ const bundleOf = ${bundleOf}; const D = ${JSON.stringify(Object.fromEntries(Object.entries(dirs).map(([d, L]) => [d, L.join(' ')])))}; for (const d in D) for (const n of D[d].split(' ')) { ASSET_SRC[d + n] = 'assets/' + d + n + '.webp'; ASSET_BUNDLE[d + n] = bundleOf(d + n); } }\nconst SPR_DATA = JSON.parse('${spr}');\n` + tail;
+  }
   const src = {}, bundle = {};
   for (const f of files) {
     const key = f.replace(/\.webp$/, '');
     src[key] = mode === 'offline' ? 'data:image/webp;base64,' + fs.readFileSync(path.join(ART, f)).toString('base64') : 'assets/' + f;
     bundle[key] = bundleOf(key);
   }
-  return `const ASSET_SRC = ${JSON.stringify(src)};\nconst ASSET_BUNDLE = ${JSON.stringify(bundle)};\nconst SPR_DATA = ${JSON.stringify(sprs)};\nconst BUILD_MODE = '${mode}';\nconst BUILD_ID = '${id}';\n`;
+  return `const ASSET_SRC = ${JSON.stringify(src)};\nconst ASSET_BUNDLE = ${JSON.stringify(bundle)};\nconst SPR_DATA = ${JSON.stringify(sprs)};\n` + tail;
 }
-function bundleJs(art) {
-  const js = '"use strict";\n' + order.map(f => `// ==== ${f} ====\n` + fs.readFileSync(path.join(SRC, f), 'utf8') + (f === 'engine/core.js' ? '\n// ==== art (generated) ====\n' + art : '')).join('\n');
+function bundleJs(art, strip) {   // strip：网页版去掉注释和缩进（少下四分之一）；离线版原样，方便看
+  const read = f => { const s = fs.readFileSync(path.join(SRC, f), 'utf8'); return strip ? stripJs(s) : s; };
+  const js = '"use strict";\n' + order.map(f => `// ==== ${f} ====\n` + read(f) + (f === 'engine/core.js' ? '\n// ==== art (generated) ====\n' + art : '')).join('\n');
   return js;
 }
 function syntaxCheck(js) {
@@ -67,7 +76,7 @@ function syntaxCheck(js) {
   catch (e) { console.error('语法错误：\n' + e.stderr.toString()); process.exit(1); }
   finally { fs.unlinkSync(tmp); }
 }
-const html = js => top + js.replace(/<\/script/gi, '<\\/script') + bottom;
+const html = (js, pre = []) => top.replace('/*BOOT_SIZE*/0', () => String(js.length)).replace('/*BOOT_ART*/[]', () => JSON.stringify(pre)) + js.replace(/<\/script/gi, '<\\/script') + bottom;
 
 function patchNotes() {
   if (process.env.NOTES !== undefined) return process.env.NOTES;
@@ -77,15 +86,15 @@ function patchNotes() {
   } catch (e) { return ''; }
 }
 
-const { files, sprs } = collectArt();
-const BUILD_ID = crypto.createHash('sha256').update(html(bundleJs(artModule('web', files, sprs, '')))).digest('hex').slice(0, 12);
+const { files, sprs } = collectArt(), preload = files.filter(f => bundleOf(f.replace(/\.webp$/, '')) === 'core').map(f => 'assets/' + f);   // 标题要等的图，和页面一起开始下
+const BUILD_ID = crypto.createHash('sha256').update(html(bundleJs(artModule('web', files, sprs, ''), true), preload)).digest('hex').slice(0, 12);
 let checked = false;
 if (want('web')) {
-  const js = bundleJs(artModule('web', files, sprs, BUILD_ID)); syntaxCheck(js); checked = true;
+  const js = bundleJs(artModule('web', files, sprs, BUILD_ID), true); syntaxCheck(js); checked = true;
   const out = path.join(DIST, 'web');
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
   for (const f of files) { const d = path.join(out, 'assets', f); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(path.join(ART, f), d); }
-  const page = html(js); fs.writeFileSync(path.join(out, 'index.html'), page);
+  const page = html(js, preload); fs.writeFileSync(path.join(out, 'index.html'), page);
   fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ id: BUILD_ID, time: new Date().toISOString(), notes: patchNotes() }));
   writeCatalog(js, out, BUILD_ID);
   const artKB = files.reduce((s, f) => s + fs.statSync(path.join(ART, f)).size, 0) / 1024;

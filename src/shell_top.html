@@ -133,9 +133,45 @@ body.touchui .win .hd .x{font-size:1.5em;padding:0 .5em;line-height:1}
 .keyrow{display:flex;gap:.2em;flex-wrap:wrap}.key{min-width:1.8em;padding:.1em .3em;text-align:center;border:.1em solid #5a4a36;border-radius:.2em;cursor:pointer;font-size:.8em;font-weight:900;background:#1e1810}.key.on{background:#6a4a24;color:#fff}
 .help{display:grid;grid-template-columns:auto 1fr;gap:.3em 1.2em;font-size:.95em;line-height:1.5}.help b{color:#ffe070;white-space:nowrap}
 .shopi{display:flex;gap:.6em;align-items:center;padding:.35em .5em;border:.1em solid #3a3040;border-radius:.25em;background:#16121a}.shopi img{width:2.6em;height:2.6em}
+/* ---- 打开页面时的进度条（脚本还没到就要能看见，所以样式都写在这里、不用图） ---- */
+#boot{position:fixed;top:0;left:0;right:0;bottom:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.1em;padding-bottom:17vh;font-size:16px;font-size:clamp(13px,2.2vmin,22px);background:#2a1a2a;background:radial-gradient(120% 62% at 50% 108%,#f0a23c 0,#b4521f 22%,#4a1f33 48%,#150f20 76%,#0a0810 100%);transition:opacity .35s}
+#boot.out{opacity:0;pointer-events:none}
+#boot .bt{font-size:3.6em;font-weight:900;letter-spacing:.14em;text-indent:.14em;color:#ffe6a6;text-shadow:0 .05em 0 #7a4a12,0 .12em .5em rgba(0,0,0,.6)}
+#boot .be{margin-top:-1.4em;font-size:.85em;letter-spacing:.42em;text-indent:.42em;color:#d8c4a0;opacity:.8}
+#boot .bb{width:16em;width:min(22em,70vw);height:.5em;border-radius:.3em;background:rgba(10,6,12,.55);box-shadow:0 0 0 1px rgba(255,220,150,.35);overflow:hidden}
+#boot .bb i{display:block;height:100%;width:3%;border-radius:inherit;background:linear-gradient(90deg,#e08a2a,#ffe9a8);transition:width .25s linear}
+#boot .bs{min-height:1.5em;max-width:88vw;text-align:center;color:#f0dfc0;text-shadow:0 1px 3px #000;line-height:1.5}
+#boot.bad .bb{display:none}#boot .bs button{margin:.8em .3em 0;padding:.45em 1.3em;border:1px solid #e8c26a;border-radius:.3em;background:#3a2412;color:#ffe9b0;font:inherit;font-weight:800;cursor:pointer}
 </style>
 </head>
 <body>
+<div id="boot"><div class="bt">破晓地下城</div><div class="be">DAWNBREAK DUNGEON</div><div class="bb"><i></i></div><div class="bs">正在打开……</div></div>
+<noscript><div style="position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:#100c16;color:#f0dfc0;display:flex;align-items:center;justify-content:center">这个游戏需要开启 JavaScript 才能玩</div></noscript>
+<script>
+/* 只管打开时的进度条和“打不开”的提示；写法故意保守，旧浏览器也要能跑到这里。正文脚本边下边长，量它的长度就是下载进度 */
+(function () {
+  var E = document.getElementById('boot'), bar = E.querySelector('i'), tx = E.querySelector('.bs'), N = /*BOOT_SIZE*/0, p = 0.03, over = false, bad = '', err = '', got = 0, t0 = Date.now(), at = t0, pre = /*BOOT_ART*/[], keep = [];
+  var B = window.__boot = {
+    set: function (v, s) { if (over || bad) return; if (v > p) { p = v; bar.style.width = (Math.min(1, p) * 100).toFixed(1) + '%'; } if (s) tx.textContent = s; },
+    done: function () { if (over) return; over = true; clearInterval(tm); bar.style.width = '100%'; E.className = 'out'; setTimeout(function () { E.remove(); }, 400); },
+    fail: function (msg, net) {
+      if (over || bad) return; bad = net ? 'net' : 'err'; E.className = 'bad'; tx.textContent = net ? '网络断了，没有下完' : '游戏没能打开'; var d = document.createElement('div'), b = document.createElement('button');
+      d.textContent = net ? '看一下网络，再点刷新' : /Syntax|Unexpected|is not defined/.test(msg) ? '浏览器版本太旧，换新版的 Chrome、Edge 或 Safari 再试' : '刷新一次多半就好；还不行就换个浏览器'; d.style.cssText = 'font-size:.9em;opacity:.85'; b.textContent = '刷新'; b.onclick = function () { location.reload(); };
+      tx.appendChild(d); tx.appendChild(b); if (net) return; d = document.createElement('div'); d.textContent = String(msg).slice(0, 160); d.style.cssText = 'font-size:.7em;opacity:.5;margin-top:.8em'; tx.appendChild(d);
+    }
+  };
+  /* 报错先记着：浏览器插件、统计脚本之类的无害报错也会到这里。页面读完了正文脚本却没跑起来（__js 在 src/boot.js 里设）才算打不开 */
+  window.addEventListener('error', function (e) { if (e.message) err = e.message; });
+  document.addEventListener('DOMContentLoaded', function () { if (!window.__js) B.fail(err, !err); });
+  for (var i = 0; i < pre.length; i++) { var im = new Image(); im.src = pre[i]; keep.push(im); }
+  B.keep = keep;
+  var tm = setInterval(function () {
+    var L = document.scripts, S = L[L.length - 1], n = 0; if (window.__js || !N || L.length < 2) return; for (var c = S.firstChild; c; c = c.nextSibling) n += c.length;
+    if (n > got) { got = n; at = Date.now(); if (bad === 'net') { bad = ''; E.className = ''; } } else if (Date.now() - at > 25000) B.fail('', true);   /* 25 秒一点没动：当作断了；又动起来就接着走 */
+    B.set(0.03 + 0.77 * Math.min(1, n / N), Date.now() - t0 > 12000 ? '网速有点慢，第一次要下约 3 MB，以后打开就快了' : '正在下载游戏……');
+  }, 120);
+})();
+</script>
 <div id="stage">
   <canvas id="world" width="960" height="540"></canvas>
   <canvas id="ui"></canvas>

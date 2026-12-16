@@ -139,7 +139,7 @@ Object.assign(menus, {
     if (many) body.classList.add('many');
     if (ids.some(id => !jobArtKey(cls, id))) jobArtPreload(() => { if (this.isOpen('job') && !ids.some(id => !jobArtKey(cls, id))) this.refresh('job', N); });
     const skIcons = (J, n) => (J.skills || []).filter(s => SKILLS[s] && !SKILLS[s].awaken && !SKILLS[s].hidden).sort((a, b) => (SKILLS[a].passive ? 1 : 0) - (SKILLS[b].passive ? 1 : 0)).slice(0, n)   // 主动技能优先
-      .map(s => h('div', { class: 'sk' }, h('img', { src: skillIcon(s).toDataURL() }), SKILLS[s].name));
+      .map(s => h('div', { class: 'sk' }, h('img', { src: skillIconSrc(s) }), SKILLS[s].name));
     body.append(h('div', { class: 'jobcards' + (many ? ' many' : '') }, ids.map(id => {
       const J = jobs[id], own = jobArtKey(cls, id), art = jobArt(cls, id), lock = !jobTrialOk(J), aw = jobAwakenText(cls, J);
       return h('div', { class: 'jobcard' + (ui.sel === id ? ' sel' : '') + (lock ? ' lock' : ''), onclick: () => { ui.sel = id; sfx.click(); this.refresh('job', N); } },
@@ -185,7 +185,7 @@ function jobCeremony(jobId) {
   const cv = h('canvas', { width: 960, height: 540 });
   const el = h('div', { class: 'jobfx', 'data-block': '1', 'data-hud': 'hide' },
     h('div', { class: 'bg' }), h('div', { class: 'rays' }), cv,
-    IMG['fx/rune'] ? h('div', { class: 'ring' }, h('img', { src: IMG['fx/rune'].src })) : null,
+    ASSET_SRC['fx/rune'] ? h('div', { class: 'ring' }, h('img', { src: ASSET_SRC['fx/rune'] })) : null,
     art ? h('img', { class: 'art' + (own ? ' full' : ''), src: art.src }) : null,
     h('div', { class: 'txt' }, h('div', { class: 't1' }, `${CLASSES[cls].name} · 转职`), h('div', { class: 't2' }, J.name), h('div', { class: 't3' }, J.desc || ''), J.awakenName ? h('div', { class: 't4' }, `觉醒之路：${J.awakenName}`) : null),
     h('div', { class: 'flash' }), h('div', { class: 'cont' }, '点击任意处继续'));

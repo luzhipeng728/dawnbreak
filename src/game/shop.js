@@ -388,5 +388,5 @@ function cashUseItem(it, D) {
 // 背包里的物品图标：商城物品优先用 art/final/cash/<cashIcon>
 { const iak0 = itemArtKey; itemArtKey = function (it) { const D = ITEMS[it.key]; if (D && D.cashIcon) { const k = 'cash/' + D.cashIcon; if (IMG[k] || (typeof ASSET_SRC !== 'undefined' && ASSET_SRC[k])) return k; } return iak0(it); }; }
 // 商城素材（图标 / 宠物 / 光环）进城后在后台加载；网页版的分包名是 cash（主线程 bundleOf 没有单独分包时它们在 core 里，已经加载好）
-bus.on('sceneEnter', () => { if (!cashArtAsked) { cashArtAsked = true; setTimeout(() => loadBundles(['cash']).then(() => { iconUrlCache.clear(); if (typeof itemsRefresh === 'function') itemsRefresh(); }), 1500); } });
+bus.on('sceneEnter', () => { if (!cashArtAsked) { cashArtAsked = true; setTimeout(() => loadBundles(['cash'], null, true).then(() => { iconUrlCache.clear(); if (typeof itemsRefresh === 'function') itemsRefresh(); }), 1500); } });
 let cashArtAsked = false;

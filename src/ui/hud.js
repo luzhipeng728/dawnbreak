@@ -6,7 +6,7 @@
    - uiPref('hudMode')：'full' 完整 / 'lite' 简洁（Tab 切换）
    ===================================================================== */
 const SKILL_KEYS = ['A', 'S', 'D', 'F', 'G', 'H', 'Q', 'W', 'E', 'R', 'T', 'Y', 'Shift', 'V'];   // 旧常量（默认键位），显示请用 keyName('s' + i)
-const iconCache = {};
+const iconCache = {}, skillArtKey = id => [`icon/${id}`, `icon/${SKILLS[id] && SKILLS[id].icon}`].find(k => IMG[k]);   // 自己没有图的用 S.icon 指的那一招的图
 function skillIcon(id, size = 64) {
   const key = id + size; if (iconCache[key]) return iconCache[key];
   const S = SKILLS[id] || { col: '#5a5a6a', name: '?' }, [cv, c] = offCanvas(size, size), s = size / 64;
@@ -16,8 +16,8 @@ function skillIcon(id, size = 64) {
   c.strokeStyle = 'rgba(255,255,255,.95)'; c.fillStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 5;
   const arc = (x, y, r, a0, a1, w = 6) => { c.lineWidth = w; c.beginPath(); c.arc(x, y, r, a0, a1); c.stroke(); };
   c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 4;
-  const art = IMG[`icon/${id}`] || IMG[`icon/${S.icon}`];   // 自己没有图的用 S.icon 指的那一招的图（双子沁盾 → 圣光沁盾、神圣琉璃球 → 圣光球）
-  if (art) { c.shadowBlur = 0; c.drawImage(art, -2, -2, 68, 68); iconCache[key] = cv; return cv; }   // 手绘技能图标
+  const ak = skillArtKey(id), art = ak && IMG[ak];   // 自己没有图的用 S.icon 指的那一招的图（双子沁盾 → 圣光沁盾、神圣琉璃球 → 圣光球）
+  if (art) { c.shadowBlur = 0; c.drawImage(art, -2, -2, 68, 68); iconCache[key] = cv; if (!artOk(ak)) loadArt(ak).then(() => { if (artOk(ak)) c.drawImage(artOk(ak), -2, -2, 68, 68); else delete iconCache[key]; delete iconGrey[id]; }); return cv; }   // 手绘技能图标；还在下就先占着格子，下好了补画在同一张画布上
   if (S.drawIcon) S.drawIcon(c, arc); else switch (S.icon) {
     case 'up': arc(40, 44, 26, Math.PI * 0.55, Math.PI * 1.45); c.beginPath(); c.moveTo(20, 22); c.lineTo(14, 32); c.lineTo(26, 30); c.fill(); break;
     case 'triple': for (let i = 0; i < 3; i++) { c.lineWidth = 4; c.beginPath(); c.moveTo(10 + i * 12, 50 - i * 6); c.lineTo(34 + i * 12, 16 - i * 2); c.stroke(); } break;
@@ -35,6 +35,8 @@ function skillIcon(id, size = 64) {
   c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 2; c.strokeRect(1, 1, 62, 62);
   iconCache[key] = cv; return cv;
 }
+const skillIconSrc = (id, size = 64, then) => lazySrc(() => skillArtKey(id), () => skillIcon(id, size).toDataURL(), then);   // 给 <img src> 用
+bus.on('artBack', () => { for (const C of [iconCache, iconGrey, buffIconCache]) for (const k in C) delete C[k]; });   // 断网时用的兜底图标换回真的
 // 缺蓝用的灰图标（缓存）：'saturation' 混合去色再压暗，不用 ctx.filter（Safari 不支持）
 const iconGrey = {};
 function skillIconGrey(id) {
@@ -45,12 +47,12 @@ function skillIconGrey(id) {
 }
 /* ---- Buff 图标（64×64，按来源缓存）：技能 → 技能图标；装备特效 → 来源装备的物品图标（套装取第一件）；消耗品 → 物品图标；
    其余画矢量图标：护盾 / 燃斗 / 按增益属性（攻击 / 速度 / 暴击 / 伤害） ---- */
-const buffIconCache = {};
+const buffIconCache = {}, buffArtSt = k => !k || artOk(k) ? 1 : artBad.has(k) ? 2 : 0;   // 图标素材：1 好了 / 2 下不来 / 0 还在下
 function buffIcon(k, b) {
   if (SKILLS[k]) return skillIcon(k, 64);
   const src = b.src || (k.startsWith('item_') ? k.slice(5) : ''), setId = src.split(':')[0];
   const itemKey = ITEMS[src] ? src : SETS[setId] && SETS[setId].pieces.find(x => ITEMS[x]) || null;
-  const ck = k + '|' + (itemKey || '') + '|' + (itemKey ? !!IMG[itemArtKey({ ...ITEMS[itemKey], key: itemKey })] : ''); if (buffIconCache[ck]) return buffIconCache[ck];
+  const ck = k + '|' + (itemKey || '') + '|' + (itemKey ? buffArtSt(itemArtKey({ ...ITEMS[itemKey], key: itemKey })) : ''); if (buffIconCache[ck]) return buffIconCache[ck];
   const [cv, c] = offCanvas(64, 64), col = b.col || (itemKey && ITEMS[itemKey].col) || '#6a8aff';
   const g = c.createLinearGradient(0, 0, 64, 64); g.addColorStop(0, shade(col, 0.25)); g.addColorStop(1, shade(col, -0.65));
   c.fillStyle = g; c.fillRect(0, 0, 64, 64);
@@ -321,7 +323,7 @@ const ui = {
   // 觉醒插图：一觉一条斜带，二觉更宽、多一条副带，三觉铺满全屏；颜色跟着技能走（tier / col 由 engine/ult.js 填）
   drawCutin(c) {
     const Q = game.cutin; if (!Q.tier && ult.star && ult.star.live) { Q.tier = ult.star.tier; Q.col = ult.star.col; }   // 动作开始以后才出插图的（魔女的载具）
-    const k = Q.t / Q.dur, a = k < 0.08 ? k / 0.08 : k > 0.86 ? (1 - k) / 0.14 : 1, T = Q.tier || 1, col = Q.col || '#ffbe3c', who = Q.who, art0 = who && IMG[`cutin/${who.cls}`], art = art0 && (T === 3 ? art0 : this.cutArt(art0));
+    const k = Q.t / Q.dur, a = k < 0.08 ? k / 0.08 : k > 0.86 ? (1 - k) / 0.14 : 1, T = Q.tier || 1, col = Q.col || '#ffbe3c', who = Q.who, art0 = who && IMG[`cutin/${who.cls}`] && artOk(`cutin/${who.cls}`), art = art0 && (T === 3 ? art0 : this.cutArt(art0));
     const H = [0, 320, 470, 1480][T], ease = easeOutBack(Math.min(1, k / 0.2)), out = k > 0.86 ? (k - 0.86) / 0.14 : 0, drift = k * 50, ff = '"PingFang SC","Microsoft YaHei",serif';
     c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(4,2,8,.55)'; c.fillRect(0, 0, 1920, 1080);
     c.save(); c.translate(0, 540); c.transform(1, -0.08, 0, 1, 0, 0); c.scale(1, (1 - out * 0.9) * Math.min(1, k / 0.07));
@@ -367,7 +369,7 @@ const ui = {
     this.inputReady = true;
     const payloadOf = s => s.kind === 'skill' ? { type: 'skill', id: s.id, from: 'bar', slot: s.i, onVoid: () => { skillBarClear(s.i); menus.refresh('skills'); } }
       : { type: 'item', key: s.id, item: inv.items.find(it => it.key === s.id) || null, from: 'quick', slot: s.i, onVoid: () => quickClear(s.i) };
-    const iconOf = s => s.kind === 'skill' ? skillIcon(s.id, 64).toDataURL() : quickIconSrc(s.id);
+    const iconOf = s => s.kind === 'skill' ? skillIconSrc(s.id) : quickIconSrc(s.id);
     wcan.addEventListener('pointerdown', ev => {
       if (ev.button !== 0) return;
       const s = this.slotAt(ev); if (!s || !s.id) return;

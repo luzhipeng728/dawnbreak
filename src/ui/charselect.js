@@ -173,7 +173,7 @@ Object.assign(menus, {
         h('div', { class: 'ngart' }, csClassArt(cls, 'bigart')),
         h('div', { class: 'ngdesc' },
           h('div', { class: 'ngname' }, C.name), h('div', { class: 'ngtxt' }, C.desc || ''),
-          skills.length ? h('div', { class: 'ngskills' }, h('div', { class: 'small gold' }, '初始技能'), h('div', { class: 'row', style: 'flex-wrap:wrap;gap:.3em' }, skills.map(id => this.tipOn(h('img', { class: 'ngsk', src: skillIcon(id, 48).toDataURL() }), () => `<b>${SKILLS[id].name}</b><br><span class="small">${SKILLS[id].desc || ''}</span>`)))) : null,
+          skills.length ? h('div', { class: 'ngskills' }, h('div', { class: 'small gold' }, '初始技能'), h('div', { class: 'row', style: 'flex-wrap:wrap;gap:.3em' }, skills.map(id => this.tipOn(h('img', { class: 'ngsk', src: skillIconSrc(id, 48) }), () => `<b>${SKILLS[id].name}</b><br><span class="small">${SKILLS[id].desc || ''}</span>`)))) : null,
           h('div', { class: 'small gold', style: 'margin-top:.5em' }, '转职方向（Lv.15）'), jobsEl, preEl,
           h('div', { class: 'ngform' }, h('div', { class: 'small' }, `角色名（${NAME_RULE.min}~${NAME_RULE.max} 个字符，汉字算 2 个）`), h('div', { class: 'row' }, field, h('button', { class: 'btn', title: '随机名字', onclick: () => { field.value = suggestName(cls); this.ngName = field.value; this.ngTyped = false; check(); sfx.click(); } }, '随机')), err))),
       h('div', { class: 'row csbtns' },

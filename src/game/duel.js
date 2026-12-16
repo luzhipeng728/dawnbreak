@@ -224,7 +224,7 @@ const duel = {
     avatarSetLook(a.model, o.me && o.me.equip ? lookFromEquip(o.a, o.me.equip, undefined, o.ja) : duelLook(a)); avatarSetLook(b.model, duelLook(b));
     game.player = a; this.a = a; this.b = b; ents.push(a, b);
     cmdLabel(o.a); music.play('boss');
-    this.resetRound();
+    this.resetRound(); bus.emit('duelStart');
   },
   resetRound() {
     projs.length = 0; groundFx.length = 0; game.timeStop = 0; game.cutin = null; game.slowmo = false; game.combo = game.comboDmg = game.foeCombo = game.foeComboDmg = 0; ui.combo = { shown: 0, t: 9 }; ui.foe = { shown: 0, t: 9 };

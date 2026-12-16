@@ -4,7 +4,7 @@
 // 进城 / 进地下城之前先加载所需的美术分包（网页版按需下载，离线版瞬间完成）
 const dungeonBundles = def => ['bg:' + def.theme, ...monBundles([...def.mobs.map(m => m[0]), def.boss.kind, def.elite].filter(Boolean))];
 function startGame(cls) {
-  return withLoading(['spr:' + cls], () => startGameNow(cls));
+  return withLoading(['spr:' + cls], () => startGameNow(cls), true);
 }
 function startGameNow(cls) {
   game.player = makePlayer(cls);

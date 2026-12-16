@@ -3,23 +3,83 @@
    - ASSET_SRC / ASSET_BUNDLE / SPR_DATA 由 build.mjs 从 art/final 生成
    - 怪物变种用色相旋转（可只处理某个色相区间）在加载时预先生成
    ===================================================================== */
-const IMG = {};
+/* 网页版的图标和觉醒立绘（一千八百多张、15 MB）不提前下，第一次用到才下：IMG 里没有这个 key 时走下面的代理，拿到的是正在下的图（画出来什么都没有），下好了自动换成真的。
+   特效没下好时当作没有（undefined）：到处都有"没有这张图就不画"的写法，又常常染色后存起来，给半张图会一直错下去。下坏了等重试的给 BLANK_IM（坏图画到画布上会抛错）。
+   代理挂在原型上：已经下好的图还是普通属性，读起来没有额外开销。离线版素材全在文件里，启动时一次装完，不走这套 */
+const LAZY_ART = new Set(['icon', 'cutin', 'fx']), artImg = {}, artBad = new Set(), BLANK_IM = new Image();
+const IMG = BUILD_MODE === 'web' ? Object.create(new Proxy({}, { get(_, k) {
+  const b = typeof k === 'string' && ASSET_BUNDLE[k]; if (!b || !LAZY_ART.has(b) || artBad.has(k)) return undefined;
+  loadArt(k); const im = artImg[k]; return b === 'fx' ? undefined : !im || im.complete && !im.naturalWidth ? BLANK_IM : im;
+} })) : {};
 /* ---- 分包加载：网页版按需拉取 assets/ 下的文件；离线版素材已内嵌（data URI），加载瞬间完成 ----
-   分包名：core（图标 / 特效 / 标题 / 职业立绘）、spr:<角色或怪物>、bg:<场景主题>、npc、scene:<场景> */
+   分包名：core（标题 / 职业立绘 / 头像小件）、icon、fx、cutin、spr:<角色或怪物>、bg:<场景主题>、npc、scene:<场景> */
 const bundleLoads = {};
-function loadBundles(names) {
-  const want = new Set(names.filter(Boolean)), jobs = [];
-  for (const k in ASSET_SRC) {
-    if (!want.has(ASSET_BUNDLE[k]) || IMG[k]) continue;
-    jobs.push(bundleLoads[k] || (bundleLoads[k] = new Promise(res => { const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = () => { delete bundleLoads[k]; console.warn('素材加载失败', k); res(); }; im.src = ASSET_SRC[k]; })));
+/* 下一张图（同一张只下一次）；网不好断了重试两次。
+   bg：提前在后台下的，排队、最多同时 6 张，前台在等图的时候让路（不然手机网慢时，后台的几 MB 会把"进地下城"堵在后面）；排着队的忽然急用，就立刻开始 */
+const bgQ = []; let fgN = 0, bgN = 0, fgAt = 0, bgT = 0, badT = 0, badN = 0;
+function loadArt(k, bg) {
+  let J = bundleLoads[k]; bg = bg && BUILD_MODE === 'web';
+  if (!J) {
+    const url = ASSET_SRC[k]; let done, n = 0; J = bundleLoads[k] = new Promise(r => { done = r; });
+    const end = () => { delete artImg[k]; J.over = true; if (J.fg) { fgN--; fgAt = performance.now(); } else bgN--; done(); bgPump(); };
+    const get = () => {
+      const im = artImg[k] = new Image();
+      im.onload = () => { IMG[k] = im; artBad.delete(k); end(); };
+      im.onerror = () => {
+        if (n++ < 2 && BUILD_MODE === 'web') { setTimeout(get, n * 900); return; }
+        delete bundleLoads[k]; artBad.add(k); console.warn('素材加载失败', k); end();
+        if (BUILD_MODE === 'web' && !badT) badT = setTimeout(retryBad, Math.min(300, 20 * 2 ** badN++) * 1000);
+      };
+      im.src = url;
+    };
+    J.go = fg => { J.go = null; J.fg = fg; if (fg) { fgN++; fgAt = performance.now(); } else bgN++; get(); };
+    if (bg) bgQ.push(J);
   }
+  if (bg) bgPump(); else if (J.go) J.go(true); else if (!J.over && !J.fg) { J.fg = true; bgN--; fgN++; }
+  return J;
+}
+// 前台 12 秒没有一张下完（多半是哪张卡死了）就不再等它，后台接着下
+function bgPump() {
+  if (bgQ.length && fgN && performance.now() - fgAt < 12000) { if (!bgT) bgT = setTimeout(() => { bgT = 0; bgPump(); }, 12100); return; }
+  while (bgQ.length && bgN < 6) { const J = bgQ.shift(); if (J.go) J.go(false); }
+}
+// 三次都没下来的先用兜底图标，过 20 秒（再不行 40、80……最多 5 分钟）或网络恢复时再试；下来了就让存着兜底图的地方重画
+function retryBad() {
+  clearTimeout(badT); badT = 0; const L = [...artBad]; if (!L.length) return;
+  Promise.all(L.map(k => loadArt(k, true))).then(() => { if (L.some(artOk)) { badN = 0; bus.emit('artBack'); } });
+}
+if (BUILD_MODE === 'web') addEventListener('online', retryBad);
+const artOk = k => Object.prototype.hasOwnProperty.call(IMG, k) ? IMG[k] : null;   // 真的下好了才给
+function loadBundles(names, onProg, bg) {
+  const want = new Set(names.filter(Boolean)), jobs = [];
+  for (const k in ASSET_SRC) if (want.has(ASSET_BUNDLE[k]) && !artOk(k)) jobs.push(loadArt(k, bg));
+  if (onProg && jobs.length) { let d = 0; for (const j of jobs) j.then(() => onProg(++d / jobs.length)); }
   return Promise.all(jobs);
 }
+/* <img src> 用的图标：图还没下好时先给占位图（地址后面带 #z编号），下好了把页面上用着它的 <img> 换成真的（攒一下一起换）；<img> 要当场放进页面。
+   key()：这个图标现在该用哪张素材（首选的下不来时会换成第二候选）；make()：画出真的图标；then：不是 <img> 的地方（按钮背景）自己刷新 */
+const LAZY_PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect x="1" y="1" width="62" height="62" rx="5" fill="#1c1622" stroke="#3a3040" stroke-width="2"/></svg>'), lazyDone = new Map();
+let lazyN = 0, lazyT = 0;
+function lazySrc(key, make, then) {
+  const k = key(); if (!k || artOk(k) || !IMG[k]) return make();
+  const ph = LAZY_PH + '#z' + (++lazyN);
+  loadArt(k).then(() => { if (then) { then(); return; } lazyDone.set(ph, () => lazySrc(key, make)); if (!lazyT) lazyT = setTimeout(lazyFlush, 40); });
+  return ph;
+}
+function lazyFlush() {
+  lazyT = 0; for (const im of document.images) { const f = lazyDone.get(im.getAttribute('src')); if (f) im.src = f(); }
+  lazyDone.clear();
+}
 const allBundles = () => [...new Set(Object.values(ASSET_BUNDLE))];
-// 加载中提示：超过 150 ms 才显示，避免离线版闪一下
-function withLoading(names, fn) {
-  let el = null; const t = setTimeout(() => { el = document.createElement('div'); el.id = 'loading'; el.textContent = '加载中…'; document.getElementById('stage').appendChild(el); }, 150);
-  return loadBundles(names).then(() => { clearTimeout(t); if (el) el.remove(); return fn ? fn() : undefined; });
+// 加载中提示：超过 150 ms 才显示，避免离线版闪一下；带进度
+function loadingTip() {
+  let el = null, p = 0; const t = setTimeout(() => { el = document.createElement('div'); el.id = 'loading'; show(); document.getElementById('stage').appendChild(el); }, 150), show = () => { if (el) { el.textContent = `加载中… ${Math.round(p * 100)}%`; el.style.setProperty('--p', p); } };
+  return { set(v) { p = Math.max(p, v); show(); if (window.__boot && window.__boot.set) window.__boot.set(0.9 + p * 0.1, '正在准备场景……'); }, end() { clearTimeout(t); if (el) el.remove(); } };
+}
+// 开打（地下城 / 决斗 / 练习）之前特效要齐；只是进城就不等（town）
+function withLoading(names, fn, town) {
+  const L = loadingTip();
+  return loadBundles(town ? names : [...names, 'fx'], p => L.set(p)).then(() => { L.end(); return fn ? fn() : undefined; });
 }
 const hasArt = key => !!IMG[key];
 // 逐像素调色（不依赖 ctx.filter，旧版 Safari 也能用）：色相旋转 deg、亮度 b、饱和度 s
@@ -31,7 +91,7 @@ function tintKeep(ck, cv) {
   return cv;
 }
 function tintImg(key, deg = 0, b = 1, s = 1, only = null) {
-  const im = IMG[key]; if (!im) return null;
+  const im = IMG[key]; if (!im) return null; if (im !== artOk(key)) return im;   // 还在下（宽高可能已经有了，内容只到一半）：先原样给回去，别存
   if (!deg && b === 1 && s === 1) return im;
   const ck = `${key}|${deg}|${b}|${s}|${only}`, had = tintCache.get(ck); if (had) { tintCache.delete(ck); tintCache.set(ck, had); return had; }   // 挪到最后 = 最近用过
   const [cv, x] = offCanvas(im.width, im.height); x.drawImage(im, 0, 0);

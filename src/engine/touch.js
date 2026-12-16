@@ -287,7 +287,7 @@ const touch = {
   },
   face(b, id, p) {
     const S = id && SKILLS[id] ? SKILLS[id] : null;
-    if (b._id !== id) { b._id = id; b.style.backgroundImage = S ? `url(${skillIcon(id, 64).toDataURL()})` : 'none'; b.classList.toggle('empty', !S); b._rd = S ? ui.rdy[skillNow(p, id)] : undefined; }   // 换了技能：以前转好的不再闪
+    if (b._id !== id) { b._id = id; b.style.backgroundImage = S ? `url(${skillIconSrc(id, 64, () => { if (b._id === id) b._id = undefined; })})` : 'none'; b.classList.toggle('empty', !S); b._rd = S ? ui.rdy[skillNow(p, id)] : undefined; }   // 换了技能：以前转好的不再闪
     const on = S ? skillNow(p, id) : id, N = S && SKILLS[on], re = !!(N && N.recast && N.recast.ok(p)), cd0 = S ? p.cool[on] || 0 : 0, cd = re && cd0 > 999 ? 0 : cd0, f = cd > 0 ? Math.round(clamp(cd / (ui.cdTop[on] || skillCdMax(p, N)), 0, 1) * 100) : 0;   // on：这个键现在真正放的那一招
     if (b._f !== f) { b._f = f; b.style.setProperty('--cd', f + '%'); }
     const soon = cd > 0 && cd <= 3, rd = S ? ui.rdy[on] : undefined;

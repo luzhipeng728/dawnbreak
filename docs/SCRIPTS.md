@@ -34,7 +34,7 @@
 | [`tools/admin/remote.js`](../tools/admin/remote.js) | 在服务器上跑的数据库小工具（由 tools/admin/*.sh 通过 ssh 调用，用服务端自带的 node 运行）。 |
 | [`tools/admin/verify_save.mjs`](../tools/admin/verify_save.mjs) | 校验 maxout 的结果：把 maxed.json 里每个角色进城一次、截个人信息图，确认存档能正常加载 |
 
-### 数据与资源体检（9）
+### 数据与资源体检（10）
 
 | 脚本 | 作用 |
 |---|---|
@@ -47,6 +47,7 @@
 | [`tools/item_catalog.mjs`](../tools/item_catalog.mjs) | 物品 / 职业目录（给后台管理 /admin 的物品选择器和服务端的物品 key 校验用）： |
 | [`tools/skillgrid.mjs`](../tools/skillgrid.mjs) | 技能范围格子体检：人物站在 x=300，木桩摆成 17 列（身后 400 到身前 900）× 5 行（纵深 ±90），每个技能放一次，记下打到了哪些格子， |
 | [`tools/srv_load.mjs`](../tools/srv_load.mjs) | 服务端压力测量（只在本机跑，不要对线上用）：独立进程起一个临时服务端，用假客户端模拟 R 个组队房间（每间 M 人，按实测的消息大小 / 频率发组队流量） |
+| [`tools/strip_js.mjs`](../tools/strip_js.mjs) | 去掉 JS 里的注释、行首缩进和空行（网页版构建用，build.mjs 调用）：只删不改写，换行保留（不动自动分号）；字符串 / 模板 / 正则原样。自检 node --expose-internals test/strip_js.mjs（拿 Node 自带的 acorn 比对前后每一个词） |
 
 ## 测试（`test/`）
 
@@ -293,7 +294,7 @@
 | [`test/ui.mjs`](../test/ui.mjs) | 界面与操作测试：角色创建 / 选择 / 删除 / 切换（各自存档）、快捷键 → 窗口、改键生效并持久化、技能拖到技能栏、 |
 | [`test/walk.mjs`](../test/walk.mjs) | 以玩家视角把联机和新玩法走一遍（本机临时服务端，不连线上；1 个浏览器里 2 个玩家）： |
 
-### 其他（17）
+### 其他（20）
 
 | 脚本 | 作用 |
 |---|---|
@@ -306,11 +307,14 @@
 | [`test/hit_feel.mjs`](../test/hit_feel.mjs) | 打击感的单测（docs/HIT_FEEL.md）：砍中当帧就是受击姿势、重击额外停顿双方一样长且不连加、霸体不摆姿势、伤害数字不叠、镜头会回正、K.O. 定格、打击特效再多也不挤掉挂在场景里的机制 |
 | [`test/hitstun.mjs`](../test/hitstun.mjs) | 决斗平 A 体检：逐职业、逐武器量普攻每一下给对手的僵直、双方停顿、击倒 / 浮空，用来和官方排序、倍率对照（docs/PVP_HITSTUN.md）。 |
 | [`test/issue4.mjs`](../test/issue4.mjs) | Issue #4：尼尔巴斯护送对象卡深渊、第二波权重与房间池、复活上限显示、图鉴跨分类搜索回归。 |
+| [`test/lazy_art.mjs`](../test/lazy_art.mjs) | 图标边玩边下（网页版）：首屏下多少、窗口里的图标最后都补齐、断网重试、开打前特效齐、脚本坏了有提示。node test/lazy_art.mjs（要先 node build.mjs；自己起网页版，不用设 WEB） |
+| [`test/load.mjs`](../test/load.mjs) | 第一次打开要等多久：本地 HTTP/2 服务（和线上一样 gzip）+ 限速，量「看见东西 / 标题能点 / 选角 / 进城 / 进第一张图」各要几秒、下了多少。node test/load.mjs [线路,…]；DIR=目录 测别的构建；SHOT=目录 存每一步的截图；REPEAT=1 再开一… |
 | [`test/map_identity.mjs`](../test/map_identity.mjs) | 新地图不照抄（docs/ITERATE_B.md）：新区域的每张图，房间规则全游戏独一份、小怪不和别的图共用、招式 + 特性组合和所有老怪都不一样、领主有自己的钩子。用法：node test/map_identity.mjs [区域 id,...] |
 | [`test/mon_traits.mjs`](../test/mon_traits.mjs) | 小怪特色 + 地图特色（docs/MONSTER_TRAITS.md）：数据体检、每种小怪每一招都能放、13 种特性和 15 类房间规则真的生效、每张图能清完房。用法：node test/mon_traits.mjs [data,natural,skills,traits,edge,rules,… |
 | [`test/newbie.mjs`](../test/newbie.mjs) | 新手头半小时：curve 从 1 级新号按主线一张张打，记下每一步的等级 / 用时 / 死亡 / 喝药，对比"什么都不会"和"照着做" |
 | [`test/pk_combo.mjs`](../test/pk_combo.mjs) | 决斗连招体检：模拟真人连按（不渲染、直接跑 step），逐职业量“A 接 B 连不连得上”，断在哪（对手先恢复 / 打空 / 技能没放出来），也能跑 test/data/pk_combos.json 里的官方经典连招。 |
 | [`test/power_station.mjs`](../test/power_station.mjs) | 能源中心（docs/POWER_STATION.md）：锅炉压力 / 传送带 / 正负极 / 虚无之眼四条房间规则、起重机电闸和笼子、新小怪的招牌、四个领主的招牌机制、支线的"地图机关"目标、按任务出没的 NPC。用法：node test/power_station.mjs [boiler,be… |
+| [`test/strip_js.mjs`](../test/strip_js.mjs) | 网页版去注释的自检：拿 Node 自带的 acorn 把每个源码文件去注释前后各拆成词，逐个比对，必须一模一样。node --expose-internals test/strip_js.mjs |
 | [`test/tower.mjs`](../test/tower.mjs) | 闯塔（docs/TOWER.md）：窗口、进塔、赢输、落盘、规则、换打法、回城、打法真的不同、不影响练习赛 |
 | [`test/ultimate.mjs`](../test/ultimate.mjs) | 大招表现力（docs/ULTIMATE.md）：每个能打中的觉醒都有"最后一击"、压暗背景、闪光不盖住人、插图分三档、关震屏没有推镜 / 反相、队友的不抢镜头、决斗对手的也看得到、不改伤害和时间 |
 | [`test/voice.mjs`](../test/voice.mjs) | 怪的叫声 / 台词 / 环境声（docs/SOUND.md）：每种怪都有嗓子、每种嗓子四种状态离线渲染不静音不爆音、台词不超长、实战里真的会叫会说、死一片不会炸耳朵。PNG=目录 出波形频谱图 |

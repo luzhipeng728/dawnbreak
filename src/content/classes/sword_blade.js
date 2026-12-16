@@ -502,7 +502,7 @@ swordAwk3Finish('wm_awaken3', p => summonsOf(p, 'wm_swords').length > 0, e => di
     const u0 = a.update;
     a.update = (e, dt) => {
       u0(e, dt); const A = e.act;
-      const holding = e.pad && (e.pad.down('attack') || (A.key && e.pad.down(A.key)));
+      const holding = e.pad && (e.pad.is('attack') || (A.key && e.pad.is(A.key)));
       if (A.up && e.actT >= 0.56 && !A.chopDone) {
         if (holding && (A.chopChg || 0) < 0.2) { A.chopChg = Math.min(0.2, (A.chopChg || 0) + dt); A.dur = Math.max(A.dur, 1.0 + A.chopChg); e.superArmor = Math.max(e.superArmor, 0.1); e.vz = Math.max(e.vz, -40); if (Math.random() < 0.6) fxCharge(e, '#ffd0a0'); return; }
         if (e.actT >= 0.78 + (A.chopChg || 0)) { A.chopDone = true; const k = (A.chopChg || 0) / 0.2, mul = 1 + 0.4 * k;

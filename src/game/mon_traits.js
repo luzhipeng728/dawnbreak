@@ -19,8 +19,8 @@ const mtRoomOk = room => room === (game.dungeon && game.dungeon.room) && !(room 
 // 刷一只“衍生”小怪（分裂 / 重组 / 复活 / 傀儡）：血量攻击按母体算，不掉落、不算击杀任务、不再衍生
 function mtSpawn(m, kind, x, y, o = {}) {
   const k = spawnMonster(kind, clamp(x, 40, msRoomW() - 40), clamp(y, 8, DEPTH - 8), { lvl: m.lvl, ...skyMul() });
-  if (o.hp) { const full = kind === m.kind ? m.hpMax : k.hpMax; k.hp = k.hpMax = Math.max(1, Math.round(full * o.hp)); }
-  if (kind === m.kind) k.atk = m.atk;
+  if (o.hp) { const full = kind === m.kind ? m.champ && m.champ.hp0 || m.hpMax : k.hpMax; k.hp = k.hpMax = Math.max(1, Math.round(full * o.hp)); }   // 强化怪的加成不传给分出来的
+  if (kind === m.kind) k.atk = m.champ && m.champ.atk0 || m.atk;
   if (o.scale) k.scale = (k.scale || 1) * o.scale;
   k.noLoot = true; k.mtKid = true; k.msRaised = !!o.raised; k.mtSeen = true; if (k.msDisg) mtDisgOff(k);
   return k;
@@ -271,7 +271,7 @@ defineMonSkill('steal', { clip: 'club', desc: '偷钱就跑', defaults: { reach:
 // 偷的是被打中的人自己的钱包（谁挨打谁结算）：本机扣掉、记在这只怪身上；组队时队员告诉主机“它得手了”，主机让它背着包逃跑，打倒它的消息回来时各人拿回自己的
 function mtStealHit(m, t, p) {
   if (!t || t !== msSelf() || t.summon || m.mtBag && m.mtBag.amt || m.mtKid) return;
-  const amt = Math.max(0, Math.min(Math.round(m.lvl * 12), Math.floor((game.gold || 0) * 0.005))); game.gold -= amt;
+  const amt = Math.max(0, Math.min(Math.round((m.lvl - (m.lvUp || 0)) * 12), Math.floor((game.gold || 0) * 0.005))); game.gold -= amt;
   mtText(m, amt ? '偷走了 ' + amt + ' 金币！' : '摸了个空', '#ffd23a', 14); mtStat('steal');
   mtBagOn(m, { amt, flee: p.flee, sp: p.fleeSpeed }); if (m.puppet) { if (typeof coop !== 'undefined') coop.send({ k: 'steal', id: m.nid }); } else mtNet(m, 'mtBag', { f: p.flee });
 }
@@ -282,7 +282,7 @@ function mtBagOn(m, o) {
 MS_MIRROR.mtBag = (m, d) => mtBagOn(m, { flee: d.f });
 // 队员：快照里的持续状态（net/coop.js snapshot）→ 傀儡补上：现身、火盆、顺序标记、护壳、破盾
 function mtNetState(m, x) {
-  if (!x) { if (m.rrShell) rrShellOff(m); return; } const [seen, lit, mark, n, max, broke] = x, P = rrNow();
+  if (!x) { if (m.rrShell) rrShellOff(m); return; } const [seen, lit, mark, n, max, broke, champ] = x, P = rrNow(); champNet(m, champ);
   if (seen && m.msDisg) mtDisgOff(m);
   if (m.kind === 'rrLamp' && !!m.mtOff === !!lit) rrLampSet(m, !!lit);
   if (mark && !m.rrMark && P) rrMarkFx(m, m.rrMark = mark, P);
@@ -319,7 +319,7 @@ function applyMonIdentity(IDS, MAPS) {
     D.msKind = D.msKind || kind; D.msTraits = T; D.msSa = T.sa; D.msAll = []; if (!legacy) D.msArch = A;
     const clip = n => (D.clips && D.clips[n] || BEAST_CLIPS[n] ? n : null), old = D.attacks || [];
     const mk = s => { const S = MON_SKILLS[s.use]; if (!S) throw new Error('小怪特色：技能库里没有 ' + s.use); return monSkill((s.clip ? clip(s.clip) : clip(S.clip)) ? s : { ...s, clip: (S.ranged ? clip('throw') : null) || (old[0] && old[0].clip) || 'club' }, D); };
-    const add = D.coward ? [] : I.s.map(mk); if (D.coward) D.mtSteal = I.s.filter(s => s.use === 'steal').map(mk)[0];   // 胆小哥布林：自己的逃跑 AI（monsters.js cowardAI），只在擦肩而过时偷一把
+    const add = D.coward ? [] : I.s.map(mk); for (const A of add) A.sig = true; if (D.coward) D.mtSteal = I.s.filter(s => s.use === 'steal').map(mk)[0];   // 胆小哥布林：自己的逃跑 AI（monsters.js cowardAI），只在擦肩而过时偷一把
     D.attacks = legacy ? [...old.map((O, i) => ((I.keep ? I.keep.includes(i) : !add.length) ? O : { ...O, cond: () => false })), ...add] : add;
     if (!legacy) { D.pref = I.pref ?? A.pref; D.speed = I.speed ?? A.speed; }
     msTraitPrecompile(D);

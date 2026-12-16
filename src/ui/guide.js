@@ -85,11 +85,16 @@ const guide = {
     for (const S of Object.values(SCENES)) { const g = S.gates.find(x => x.dungeon === dg); if (g && gateVisible(g)) return { scene: S.id, x: g.x, y: 20, gate: dg, what, q, kind: 'gate', name: qDgName(dg) + ' 门口' }; }
     return null;
   },
-  // 目标要去的地下城：写了 dungeon 就用（多个时取第一个门可见的），否则按怪物 / 等级挑一个合适的
+  // 目标要去的地下城：写了 dungeon 就用（多个时取第一个门可见的；要打指定的怪就挑这种怪多、等级最接近的），否则按怪物 / 等级挑一个合适的
   dungeonFor(g) {
     const vis = id => DUNGEONS[id] && Object.values(SCENES).some(S => S.gates.some(x => x.dungeon === id && gateVisible(x)));
-    if (g.dungeon && g.dungeon !== 'any') { const l = [].concat(g.dungeon).filter(vis); if (l.length) return l[0]; }
     const kinds = [].concat(g.kind || g.from || []), L = game.lvl;
+    if (g.dungeon && g.dungeon !== 'any') {
+      const l = [].concat(g.dungeon).filter(vis), far = id => Math.abs((DUNGEONS[id].lvl[0] + DUNGEONS[id].lvl[1]) / 2 - L);
+      const much = id => { const D = DUNGEONS[id]; return kinds.includes(D.boss.kind) ? 1 : D.mobs.reduce((s, m) => s + (kinds.includes(m[0]) ? m[1] : 0), 0) / D.mobs.reduce((s, m) => s + m[1], 0); };
+      if (l.length > 1 && kinds.length) { const top = Math.max(...l.map(much)); if (top) return l.filter(id => much(id) >= top / 2).sort((a, b) => far(a) - far(b))[0]; }
+      if (l.length) return l[0];
+    }
     const cand = Object.values(DUNGEONS).filter(D => vis(D.id) && (!kinds.length || kinds.some(k => D.mobs.some(m => m[0] === k) || D.boss.kind === k || D.elite === k)));
     cand.sort((a, b) => Math.abs((a.lvl[0] + a.lvl[1]) / 2 - L) - Math.abs((b.lvl[0] + b.lvl[1]) / 2 - L));
     return cand[0] ? cand[0].id : null;

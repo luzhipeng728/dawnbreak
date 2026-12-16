@@ -35,6 +35,10 @@ async function npcQuest(npc, qname, btn) {
 await page.goto(`${URL_BASE}?town&cls=sword&mute&notype`);
 await page.waitForFunction(() => window.__READY, null, { timeout: 30000 }); await wait(600); await closeAll();
 
+step('指路');
+const way = await ev(() => { const has = (D, ks) => ks.some(k => D.mobs.some(m => m[0] === k) || D.boss.kind === k || D.elite === k), bad = []; for (const q of Object.values(QUESTS)) for (const g of q.goals || []) { const ks = [].concat(g.kind || g.from || []), ds = Array.isArray(g.dungeon) ? g.dungeon : []; if (!ks.length || ds.length < 2) continue; const to = guide.dungeonFor(g); if (to && ds.some(d => has(DUNGEONS[d], ks)) && !has(DUNGEONS[to], ks)) bad.push(q.name + ' → ' + to); } return bad; });
+check(!way.length, '要打指定怪物的任务，指引带去的图里真有这种怪', way.join('，'));
+
 step('任务数量');
 const cnt = await ev(() => Object.values(QUESTS).reduce((m, q) => (m[q.type] = (m[q.type] || 0) + 1, m), {}));
 check(cnt.main >= 15, `主线 ${cnt.main} 个（≥15）`); check(cnt.side >= 15, `支线 ${cnt.side} 个（≥15）`); check(cnt.daily >= 15, `每日 ${cnt.daily} 个（≥15：老区域 5 个 + 31~60 每个区域 1~2 个）`); check(cnt.job >= 3, `转职 ${cnt.job} 个`); check(cnt.hidden >= 2, `隐藏 ${cnt.hidden} 个`);

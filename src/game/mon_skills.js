@@ -328,11 +328,11 @@ function msGateList(D, list, tok) {
   return ids;
 }
 // 立即放出一招（连招队列 / 反击 / 调试）
-function msStart(m, A) {
+function msStart(m, A, extra) {
   if (m.act) m.endAct(); m.setState('idle');
   const pl = game.player; if (pl) m.face = pl.x >= m.x ? 1 : -1;
   const ai = m.def_ && m.def_.attacks ? m.def_.attacks.indexOf(A) : -1;
-  m.doAct({ name: A.clip, clip: A.clip, ...A.act, events: (A.act.events || []).map(ev => ({ ...ev, done: false })), hits: A.act.hits && A.act.hits.map(h => ({ ...h })), ...(ai >= 0 ? { aIdx: ai } : {}) });
+  m.doAct({ name: A.clip, clip: A.clip, ...A.act, events: (A.act.events || []).map(ev => ({ ...ev, done: false })), hits: A.act.hits && A.act.hits.map(h => ({ ...h })), ...(ai >= 0 ? { aIdx: ai } : {}), ...extra });
   if (m.boss || m.elite || A.act.superArmor) warnMark(m, A.act.superArmor ? '#ff3a2a' : '#ffc02a');
   m.vx = m.vy = 0;
 }
@@ -400,6 +400,7 @@ function msOnDamaged(m, a, dmg, crit, h) {
   if (m.msGuard && !m.msGuard.fired && m.act && m.act.msGuard) { m.msGuard.fired = true; m.msCounterNow = true; }
   if (T.reflect && a && a.team === 'p' && h && h.box && !a.dead) { const r = Math.round(dmg * T.reflect); if (r > 0 && a.hp > r) { a.hp -= r; addNumber(r, a.x, a.y, a.z, { player: true }); } }
   msTraitCall(m, 'damaged', a, dmg, crit, h || {});
+  if (m.champ && !m.champ.done) champHit(m, a);   // 强化怪（game/mon_champ.js）
   if (m.rrShell) rrShellHit(m);   // 地图规则「护壳」（game/room_rules.js）
   if (m.pwPol) pwPolHit(m, a);   // 地图规则「正负极」（game/room_rules_grid.js）
   if (m.msReflect && typeof msReflectHit === 'function') msReflectHit(m, a, dmg, h || {}, m.msReflect);   // stance 的反伤模式
@@ -419,6 +420,7 @@ function msTick(m, dt) {
   if (m.st === 'getup') { if (!m.msGetup) { m.msGetup = true; msTraitCall(m, 'getup'); } } else m.msGetup = false;
   if (m.msRegen) msRegenTick(m, dt);
   if (m.msCdMul) m.aiCd -= dt * (1 / m.msCdMul - 1);
+  if (m.champ && !m.champ.done && champTick(m, dt)) return true;
   if (m.msCounterNow) { m.msCounterNow = false; const C = m.msGuard && m.msGuard.counter; m.msGuard = null; if (C) { msStart(m, C); return true; } }
   if (m.msQueue && m.msQueue.length && !m.busy && !(m.stun > 0)) { msStart(m, m.msQueue.shift()); return true; }
   if ((m.mtBag || m.mtFleeT > game.t) && mtRunaway(m, dt)) return true;   // 偷了东西 / 被吓到：只顾着跑（game/mon_traits.js）

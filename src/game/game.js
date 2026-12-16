@@ -42,7 +42,7 @@ function step(dt) {
     const mts = game.monSlowT > 0 ? clamp(game.monSlow || 1, 0.05, 1) : 1; if (game.monSlowT > 0) game.monSlowT -= dt;
     const edt = e => (mts !== 1 && e.team === 'e' ? dt * mts : dt);
     for (const e of ents) if (e.control && e.hitstop <= 0 && !(game.dungeon && game.dungeon.transition)) { try { e.control(e, edt(e)); } catch (err) { frameErr('control:' + (e.kind || e.cls || '?'), err); } }   // 一个实体出错不拖垮整帧
-    for (const e of ents) { try { const d = edt(e); e.update(d); if (e.status && !e.dead) updateStatus(e, d); } catch (err) { frameErr('update:' + (e.kind || e.cls || '?'), err); } }
+    for (const e of ents) { try { const d = edt(e); e.update(d); if (e.status && !e.dead) updateStatus(e, d); if (e.act && e.act._err) e.act._err = 0; } catch (err) { frameErr('update:' + (e.kind || e.cls || '?'), err); if (e.act && (e.act._err = (e.act._err || 0) + 1) > 20) { try { e.endAct(); } catch (er) { frameErr('endAct', er); } } } }   // 同一个动作连着 20 帧报错：动作永远走不完，人就定死了——照正常收尾收掉它
     resolveHits();
     updateProjs(dt);
     updateGroundFx(dt);

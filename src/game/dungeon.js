@@ -7,6 +7,20 @@ const DIFFS = [
   { name: '勇士', hp: 2.56, atk: 1.69, exp: 1.8, drop: 0.16, col: '#ff9a2a' },
   { name: '王者', hp: 4.1, atk: 2.2, exp: 2.2, drop: 0.26, col: '#ff4a4a' },
 ];
+// 怪物等级跟着人走：按主线走，人升级比地图快（打 36 级的图时已经 55 级了），怪一照面就没了，招牌招根本没机会放。
+// 人比地图高 3 级以上时，怪的等级抬到“人的等级 − 3”（最多 +24）；组队按队里等级最低的人算。经验、掉落还按地图原来的等级给。
+// 官方的做法：镜像阿拉德“怪物等级与角色等级挂钩”。团本、深渊、能源中心（region power）自己调过，不动（docs/MID_CURVE.md）
+const DG_UP_MAX = 24;
+const dungeonUp = (def, lv = game.lvl) => def.raid || def.abyss || def.story || def.region === 'power' || def.lvl[0] < 16 ? 0 : clamp(lv - 3 - def.lvl[1], 0, DG_UP_MAX);
+// 16 级往上人物成长比怪快（技能铺满、装备带加成）：按怪的等级把低难度抬一档，攻击抬得比血多（要躲，不是磨），经验跟着给；王者本来就合适，基本不动
+const MID_UP = { hp: [1.8, 1, 0.4, 0], mob: 1.35, atk: [2.2, 1.3, 0.6, 0.1], exp: [0.4, 0.3, 0.15, 0] };
+const midRamp = lv => clamp((lv - 16) / 10, 0, 1) * 0.6 + clamp((lv - 26) / 34, 0, 1) * 0.4;
+function dungeonPower(def, diff, up = 0) {
+  const D = DIFFS[diff], lv = def.lvl[0];
+  if (!diff && lv < 9) return { ...D, atk: D.atk * (0.6 + 0.05 * (lv - 1)) };   // 头几张图（9 级前）怪打人轻一些；领主叫来的小怪也读 D.atk
+  const r = def.raid || def.abyss || def.region === 'power' ? 0 : midRamp(lv + up); if (!r) return D;
+  return { ...D, hp: D.hp * (1 + r * MID_UP.hp[diff]), mob: 1 + r * (MID_UP.mob - 1), atk: D.atk * (1 + r * MID_UP.atk[diff]), exp: D.exp * (1 + midRamp(lv) * MID_UP.exp[diff]) };
+}
 const RANKS = [['F', 0, 0], ['E', 35, 0], ['D', 45, 0], ['C', 55, 0], ['B', 65, 0.05], ['A', 75, 0.1], ['S', 85, 0.15], ['SS', 95, 0.2], ['SSS', 105, 0.3]];
 const RANK_COL = { F: '#8a8a8a', E: '#9a9a9a', D: '#b0b0b0', C: '#9ad0ff', B: '#6ab8ff', A: '#6aff9a', S: '#ffd23a', SS: '#ff9a2a', SSS: '#ff4a6a' };
 function rankOf(score) { let r = RANKS[0]; for (const x of RANKS) if (score >= x[1]) r = x; return r; }
@@ -91,8 +105,7 @@ function dirTo(a, b) { return b.gx > a.gx ? 'right' : b.gx < a.gx ? 'left' : b.g
 class Dungeon {
   // o（组队刷图，net/coop.js）：seed / roomSeeds = 队长发来的地图种子（全队同一张图）；guest = 队员（怪物由队长模拟，本地不刷怪、不判定清房）；hpMul = 怪物血量倍率（按人数）
   constructor(def, diff = 0, o = {}) {
-    this.def = def; this.diff = diff; this.D = DIFFS[diff];
-    if (!diff && def.lvl[0] < 9) this.D = { ...this.D, atk: this.D.atk * (0.6 + 0.05 * (def.lvl[0] - 1)) };   // 头几张图（9 级前，普通难度）怪打人轻一些；领主叫来的小怪也读 D.atk
+    this.def = def; this.diff = diff; this.up = o.guest ? 0 : dungeonUp(def, o.lvl); this.D = dungeonPower(def, diff, this.up);
     this.seed = o.seed ?? ((Math.random() * 1e9) | 0);
     this.layout = genLayout(def, this.seed);
     this.t = 0; this.kills = 0; this.hurt = 0; this.combos5 = 0; this.aerial = 0; this.back = 0; this.counter = 0; this.overkill = 0; this.expGot = 0;
@@ -140,6 +153,7 @@ class Dungeon {
     if (!room.cleared) this.spawnRoom(room, W, first); else { this.onCleared(true); const K = this.def.roomRule && ROOM_RULES[this.def.roomRule.kind]; if (K && K.back && rrHost()) K.back(this, W); }   // back：回到清过的房间时要重新摆出来的（没关的电闸）
     this.doorsOpen = room.cleared;
     if (first) bus.emit('roomEnter', { id: this.def.id, room, type: room.type });
+    if (!room.cleared) champPick(this, room);   // 等房间脚本摆完再挑（远古图会把刷好的怪换成自己的一批）
     if (room.type === 'boss' && !room.cleared) { music.play(bossTrack(this.def)); toastMsg(`领主房 · ${MON[this.def.boss.kind].name}`, '#ff6a4a'); }
   }
   startRoomRule(room, W, first) {
@@ -170,7 +184,7 @@ class Dungeon {
     if (this.guest) { this.waves = []; return; }   // 组队的队员：怪物由队长那边生成后同步过来
     const def = this.def, D = this.D, R = mulberry(room.seed);
     const lv = def.lvl[0] + Math.floor(R() * (def.lvl[1] - def.lvl[0] + 1));
-    const o = { lvl: lv, mul: D.hp * this.hpMul, atkMul: D.atk, expMul: D.exp };
+    const at = (L, boss) => ({ lvl: L + this.up, mul: D.hp * this.hpMul * (boss ? 1 : D.mob || 1), atkMul: D.atk, expMul: D.exp }), o = at(lv);   // 跟着人涨的那几级不多给经验（spawnMonster 按原来的等级算）
     const RS = room.spec || {}, pool = RS.mobs || def.mobs;   // 固定房间（genFixedLayout）可以单独写这个房间的小怪池 / 数量 / 准备房
     const pick = () => dungeonMob(pool, R), RK = this.roomRule && ROOM_RULES[this.roomRule.kind];
     this.rrO = o; this.rrPool = pool;   // 地图规则刷援军 / 伏击用同样的等级和怪表
@@ -178,15 +192,15 @@ class Dungeon {
     if (RK && RK.mobK && count > 2) count = Math.max(2, Math.round(count * RK.mobK));   // 规则自己还会刷怪：开场少放几只
     for (let i = 0; i < count; i++) { const kind = pick(); if (kind) spawnMonster(kind, 380 + R() * (W - 480), 20 + R() * (DEPTH - 40), o); }
     if (room.type === 'elite') {
-      const em = spawnMonster(RS.elite || def.elite || pick(), W * 0.6, DEPTH / 2, { ...o, elite: true, lvl: lv + 1 });
+      const em = spawnMonster(RS.elite || def.elite || pick(), W * 0.6, DEPTH / 2, { ...at(lv + 1), elite: true });
       // 团本精英（game/raid_elite.js）：房间 / 地下城写了 eliteSpec（登记 id 或内联 spec）就挂上破防条件 + 专属技能；普通精英不受影响
       if (typeof raidEliteAttach === 'function' && (RS.eliteSpec || def.eliteSpec)) raidEliteAttach(em, RS.eliteSpec || def.eliteSpec, { room, def });
     }
     if (room.type === 'boss') {
       const A = def.bossAlt, alt = A && MON[A.kind] && Math.random() < (A.chance ?? 0.1) && monBundles([A.kind]).every(b => IMG[b.replace(/^spr:/, 'spr/') + '/idle']);   // 稀有领主替换（素材没载完就不换）
-      const b = spawnMonster(alt ? A.kind : def.boss.kind, W - 320, DEPTH / 2, { ...o, lvl: def.boss.lvl, boss: true }); this.boss = b; game.lastTarget = b; game.lastTargetT = game.t;
+      const b = spawnMonster(alt ? A.kind : def.boss.kind, W - 320, DEPTH / 2, { ...at(def.boss.lvl, true), boss: true }); this.boss = b; game.lastTarget = b; game.lastTargetT = game.t;
       if (alt) game.after(0.6, () => toastMsg(A.say || `稀有领主 ${b.name} 出现了！`, '#ffd23a'));
-      for (const P of def.bossProps || []) if (MON[P.kind]) spawnMonster(P.kind, P.x <= 1 ? W * P.x : P.x, (P.y ?? 0.5) <= 1 ? DEPTH * (P.y ?? 0.5) : P.y, { ...o, lvl: def.boss.lvl - 1 });   // 摆设里是怪物 id 的（投冰车、笼子……）由主机刷
+      for (const P of def.bossProps || []) if (MON[P.kind]) spawnMonster(P.kind, P.x <= 1 ? W * P.x : P.x, (P.y ?? 0.5) <= 1 ? DEPTH * (P.y ?? 0.5) : P.y, at(def.boss.lvl - 1));   // 摆设里是怪物 id 的（投冰车、笼子……）由主机刷
     }
     // 第二波（大房间）
     this.waves = room.type === 'normal' && W > 1500 && !RS.prep ? [{ n: 3 + Math.floor(R() * 2), o, pool }] : [];
@@ -248,6 +262,7 @@ class Dungeon {
     if (rrProp(t)) return;   // 掩体、灯台这类摆设不算击杀
     rrDied(t); if (t.mtKid || t.msOver || t.def_ && t.def_.mtObj) return;   // 分裂 / 召来的帮手、残骸图腾：不算击杀（评分、任务、掉落都不给）
     this.kills++; if (this.def.story) return;
+    if (t.champ) this.champs = (this.champs || 0) + 1;
     const left = t.boss && !t.abyssLord ? this.bossLeft(t) : [];   // 多领主同场（duo / gauntlet，game/mon_skills.js）：还有别的领主活着 = 只倒下一个，不结算
     bus.emit('kill', { kind: t.kind, lvl: t.lvl, boss: !!t.boss, elite: !!t.elite, dungeon: this.def.id, x: t.x, y: t.y });
     if (left.length) { toastMsg(`${t.name}倒下了——还剩 ${left.length} 个领主！`, '#ffb070'); fxBurst(t.x, t.y, t.z + 60, 240, '#ffb070'); sfx.boom(1); cam.shake = Math.max(cam.shake, 8); }
@@ -255,7 +270,7 @@ class Dungeon {
     const over = a.team === 'p' && t.lastDmg > t.hpMax * 0.3;
     if (over) { this.overkill++; fxText('OVER KILL', t.x, t.y, t.z + 14, { col: '#ff4aa0', size: 12 }); }
     const exp = t.exp || 20; gainExp(exp); this.expGot += exp;
-    spawnCoins(t, Math.round(rndi(t.gold ? t.gold[0] : 5, t.gold ? t.gold[1] : 15) * (1 + t.lvl * 0.15) * (t.elite ? 3 : 1) * (t.boss ? 8 : 1)));
+    spawnCoins(t, Math.round(rndi(t.gold ? t.gold[0] : 5, t.gold ? t.gold[1] : 15) * (1 + (t.lvl - (t.lvUp || 0)) * 0.15) * (t.elite ? 3 : 1) * (t.boss ? 8 : 1) * (t.champ ? CHAMP_MODS[t.champ.i].gold || 2 : 1)));
     if (window.rollDrop) { if (left.length) { t.boss = false; try { rollDrop(t, this); } finally { t.boss = true; } } else rollDrop(t, this); }   // 领主掉落只在最后一个倒下时掉
     if (t.boss && !left.length) this.bossDown(t);
   }
@@ -292,10 +307,10 @@ class Dungeon {
     // settlement window.
     this.state = 'result'; this.flipStage = 'choose'; this.combatLocked = true; music.play('clear');
     const S = this.score(), rk = rankOf(S.total);
-    const clearExp = Math.round((this.def.clearExp || 300) * this.D.exp);
+    const champs = Math.min(10, this.champs || 0), clearExp = Math.round((this.def.clearExp || 300) * this.D.exp * (1 + 0.03 * champs));   // 强化怪：每只通关经验 +3%，最多 10 只
     const bonus = Math.round((this.expGot + clearExp) * rk[2]);
     gainExp(clearExp + bonus);
-    this.result = { S, rank: rk[0], clearExp, bonus, time: this.t, cards: [], freeCard: -1, goldCards: [] };
+    this.result = { S, rank: rk[0], clearExp, bonus, champs, time: this.t, cards: [], freeCard: -1, goldCards: [] };
     save.onClear(this.def.id, this.diff, rk[0]);
     bus.emit('dungeonClear', { id: this.def.id, diff: this.diff, rank: rk[0], time: this.t, hurt: this.hurt, maxCombo: game.maxCombo });
     menus.open('result', this);
@@ -341,11 +356,12 @@ class Dungeon {
   }
   /* ---- UI 层：小地图、地下城名、实时评价、死亡倒计时 ---- */
   drawUI(c) {
-    const L = this.layout, cs = 34, x0 = 1880 - L.cols * cs, y0 = 70;
-    c.fillStyle = 'rgba(8,6,10,.72)'; c.fillRect(x0 - 12, y0 - 52, L.cols * cs + 24, L.rows * cs + 64);
+    const L = this.layout, cs = 34, x0 = 1880 - L.cols * cs, y0 = 70, xl = Math.min(x0 - 4, 1880 - this.def.name.length * 22 - 46);   // xl：图名太长时底框往左放宽，别和难度叠在一起
+    c.fillStyle = 'rgba(8,6,10,.72)'; c.fillRect(xl - 8, y0 - 52, 1900 - xl, L.rows * cs + 64);
     uiText(this.def.name, 1880, y0 - 31, { size: 22, align: 'right', color: '#ffe8a8', sw: 4 });
-    uiText(this.D.name, x0 - 4, y0 - 31, { size: 18, color: this.D.col, sw: 4 });
-    { const P = this.roomRule, K = P && !this.room.cleared && ROOM_RULES[P.kind], s = K && K.hud && K.hud(P); if (s) uiText(s, 1880, y0 + L.rows * cs + 44, { size: 20, align: 'right', color: '#ffe8a8', sw: 4 }); }
+    uiText(this.D.name, xl, y0 - 31, { size: 18, color: this.D.col, sw: 4 });
+    { const P = this.roomRule, K = P && !this.room.cleared && ROOM_RULES[P.kind], s = K && K.hud && K.hud(P); if (s) uiText(s, 1880, y0 + L.rows * cs + 44, { size: 20, align: 'right', color: '#ffe8a8', sw: 4 });
+      if (this.champs) uiText(`强化怪 ${this.champs}`, 1880, y0 + L.rows * cs + (s ? 72 : 44), { size: 20, align: 'right', color: CHAMP_COL, sw: 4 }); }
     for (const r of L.rooms) {
       const x = x0 + r.gx * cs, y = y0 + r.gy * cs;
       for (const d of ['right', 'down']) if (r.doors[d]) { c.fillStyle = r.visited || r.doors[d].visited ? '#c8b080' : '#4a4038'; if (d === 'right') c.fillRect(x + cs - 6, y + cs / 2 - 2, 12, 4); else c.fillRect(x + cs / 2 - 2, y + cs - 6, 4, 12); }

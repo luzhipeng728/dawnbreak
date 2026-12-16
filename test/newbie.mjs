@@ -2,33 +2,47 @@
 // 用法：node test/newbie.mjs play [职业]                        真按键盘走一遍：建角色 → 开场小剧情 → 第一个任务 → 第一张图，截图存 test/shots/newbie
 //       node test/newbie.mjs check                              逐项检查：开场 / 说明 / 菜单 / 自动学技能 / 好装备卡片 / 情境提示
 //       node test/newbie.mjs touch                              手机上的开场 / 提示 / 卡片：不压虚拟按键、该亮的键会亮
-//       node test/newbie.mjs curve [职业,职业] [到几级=15]      （离线版，逻辑一步步推，几十秒一个职业）
+//       node test/newbie.mjs curve [职业,职业] [到几级=15]      （离线版，逻辑一步步推，几十秒一个职业；超过 15 级时只跑"照着做"，到级自动转职 / 觉醒）
 import { launch, URL_BASE } from './lib.mjs';
 import fs from 'node:fs';
 const part = process.argv[2] || 'play', classes = (process.argv[3] || 'sword,gun,mage,fighter,priest').split(','), upTo = +(process.argv[4] || 15);
-if (part === 'curve') for (const cls of classes) for (const pol of [{ n: '什么都不会（不加点、不换装备）', learn: 0, gear: 0 }, { n: '照着做（加点、穿更好的）', learn: 1, gear: 1 }]) {
+if (part === 'curve') for (const cls of classes) for (const pol of [{ n: '什么都不会（不加点、不换装备）', learn: 0, gear: 0 }, { n: '照着做（加点、穿更好的）', learn: 1, gear: 1 }].slice(upTo > 15 ? 1 : 0)) {
   const { browser, page, logs } = await launch({ width: 640, height: 360 });
   await page.goto(`${URL_BASE}?town&mute&fresh&cls=${cls}`); await page.waitForFunction(() => window.__READY && world, null, { timeout: 60000 });
   const r = await page.evaluate(async ({ pol, upTo }) => {
-    game.paused = true; menus.closeAll && menus.closeAll(); bot.on = true; const d = save.data, rows = []; let total = 0, lastLv = game.lvl; const lvAt = {};
-    const tidy = () => { if (pol.learn && game.sp > 0) skillAutoLearn(); if (pol.gear) for (const it of [...inv.items || []]) if (it && it.kind === 'equip') { const c = equipCompare(it); if (c && c.v === 'up') inv.wear(it); } };
-    const run = id => {
-      tidy(); const D = new Dungeon(DUNGEONS[id], 0); D.start(); game.paused = true; bot.deaths = 0; let t = 0; const p0 = inv.count('hpS') + inv.count('hpM'), coins = save.data.coins = 99; let low = 1;
-      while (t < 600 && D.state !== 'result' && D.state !== 'failed') { for (let i = 0; i < 30; i++) { step(1 / 60); t += 1 / 60; } const p = game.player; if (!p.dead) low = Math.min(low, p.hp / p.hpMax); if (D.state === 'dead' && D.deadT < 8) { D.revive(); bot.deaths++; } }
-      const ok = D.state === 'result'; if (ok) { D.finishFlip(); menus.close('result'); lootAll(); } total += t; return { id, ok, t: Math.round(t), deaths: bot.deaths, low: Math.round(low * 100), pots: p0 - inv.count('hpS') - inv.count('hpM'), rank: D.result && D.result.rank, hurt: D.hurt };
+    if (pol.up) Object.assign(MID_UP, pol.up); game.paused = true; menus.closeAll && menus.closeAll(); bot.on = true; const d = save.data, rows = []; let total = 0, lastLv = game.lvl; const lvAt = {};
+    const tidy = () => { if (pol.learn) { const A = [[21, 'awaken'], [26, 'awaken2'], [30, 'awaken3']]; if (game.lvl >= 15 && !game.job) { const j = Object.keys(CLASSES[game.player.cls].jobs).find(id => CLASSES[game.player.cls].jobs[id].ready !== false); game.job = d.job = j; onJobChange(game.player, j); } for (const [l, f] of A) if (game.lvl >= l) d.flags[f] = true; if (game.sp > 0) skillAutoLearn(true);
+        // 技能栏满了：把等级低的换成新学的（正常人也这么摆）
+        const on = id => SKILLS[id] && !SKILLS[id].passive && hasSkill(game.player, id), all = Object.keys(game.skillLv).filter(on).sort((a, b) => (SKILLS[b].lvReq || 1) - (SKILLS[a].lvReq || 1)).slice(0, SKILL_SLOTS); if (all.length >= SKILL_SLOTS - 1) all.forEach((id, i) => { game.skillBar[i] = id; }); } if (pol.gear) for (const it of [...inv.items || []]) if (it && it.kind === 'equip') { const c = equipCompare(it); if (c && c.v === 'up') inv.wear(it); } };
+    // 记下每只怪活了几秒、出过几次手，领主用了几种招，玩家一下最多掉多少血
+    let S = null; const act0 = Ent.prototype.doAct; Ent.prototype.doAct = function (a) { if (S && this.team === 'e' && !this.dead) { this._n = (this._n || 0) + 1; (this._k ||= new Set()).add(a.aIdx >= 0 ? a.aIdx : a.name); } return act0.apply(this, arguments); };
+    const hit0 = Dungeon.prototype.onHit; Dungeon.prototype.onHit = function (t) { t._h0 ??= game.t; return hit0.apply(this, arguments); };
+    const kill0 = Dungeon.prototype.onKill; Dungeon.prototype.onKill = function (t) { if (S && !t.mtKid && !rrProp(t)) (t.boss ? S.boss : S.mob).push({ t: game.t - (t._h0 ?? game.t), n: t._n || 0, k: t._k ? t._k.size : 0, all: (t.def_.attacks || []).length }); return kill0.apply(this, arguments); };
+    bus.on('playerHurt', e => { if (S) { const f = e.dmg / game.player.hpMax; S.hit = Math.max(S.hit, f); S.sum += f; S.hits++; } });
+    const stuck = []; const med = a => a.length ? a.sort((x, y) => x - y)[a.length >> 1] : 0;
+    const run = (id, diff = 0) => {
+      tidy(); d.fatigue = 156; const D = new Dungeon(DUNGEONS[id], diff); S = { mob: [], boss: [], hit: 0, sum: 0, hits: 0 }; const c0 = { ...CHAMP_STATS }; D.start(); game.paused = true; bot.deaths = 0; let t = 0; const p0 = inv.count('hpS') + inv.count('hpM'), coins = save.data.coins = 99; let low = 1;
+      while (t < 600 && D.state !== 'result' && D.state !== 'failed') { for (let i = 0; i < 30; i++) { try { step(1 / 60); } catch (e) { frameErr('step', e); } t += 1 / 60; } const p = game.player; if (!p.dead) low = Math.min(low, p.hp / p.hpMax); if (D.state === 'dead' && D.deadT < 8) { D.revive(); bot.deaths++; } }
+      const ok = D.state === 'result'; if (ok) { D.finishFlip(); menus.close('result'); lootAll(); } total += t; const M = S, b = M.boss[0]; S = null; if (D.state === 'play' && !ok) stuck.push(`${id}+${diff} ${game.player.cls} 房间${D.layout.rooms.indexOf(D.room)}(${D.room.type}) 门${D.doorsOpen ? '开' : '关'} 人(${Math.round(game.player.x)},${Math.round(game.player.y)},${game.player.st}${game.player.act ? ':' + game.player.act.name : ''}) 波${D.waves && D.waves.length} 规则${D.roomRule ? D.roomRule.kind : '-'} 剩：` + ents.filter(e => e.team === 'e' && !e.dead && !rrProp(e)).map(e => `${e.kind} hp${Math.round(e.hp / e.hpMax * 100)}% (${Math.round(e.x)},${Math.round(e.y)},${Math.round(e.z)}) ${e.st}${e.act ? ':' + e.act.name : ''} invul${e.invul > 99 ? '∞' : (e.invul || 0).toFixed(1)}`).join(' ; ')); return { id, diff, lv: DUNGEONS[id].lvl[0], champ: CHAMP_STATS.n - c0.n, show: CHAMP_STATS.show - c0.show, bs: b ? b.t : 0, bk: b && b.all ? b.k / b.all : 0, mobs: M.mob.length, ttk: +med(M.mob.map(x => x.t)).toFixed(1), idle: Math.round(M.mob.filter(x => !x.n).length / (M.mob.length || 1) * 100), boss: b ? `${b.t.toFixed(0)}s ${b.k}/${b.all}招` : '-', hit: Math.round(M.hit * 100), sum: Math.round(M.sum * 100), ok, t: Math.round(t), deaths: bot.deaths, low: Math.round(low * 100), pots: p0 - inv.count('hpS') - inv.count('hpM'), rank: D.result && D.result.rank, hurt: D.hurt };
     };
-    for (let k = 0; k < 60 && game.lvl < upTo; k++) {
+    for (let k = 0; k < 300 && game.lvl < upTo; k++) {
       const q = questNextMain(); if (!q) { rows.push({ q: '没有主线了' }); break; } const R = { q: q.name, need: q.lvl, at: game.lvl, runs: [], grind: 0 };
       while (game.lvl < q.lvl && R.grind < 8) { const D = Object.values(DUNGEONS).filter(D => !D.hidden && !D.raid && D.lvl[0] <= game.lvl && D.lvl[0] > 0 && !D.abyss).sort((a, b) => b.lvl[0] - a.lvl[0])[0]; R.runs.push(run(D.id)); R.grind++; }
       if (!questAccept(q.id)) { R.bad = questState(q.id); rows.push(R); break; }
-      for (let n = 0; n < 8 && !questReady(q.id); n++) q.goals.forEach((g, i) => { if (goalVal(q, questRec(q.id), i) >= g.n) return; if (['clear', 'kill', 'collect', 'act'].includes(g.type)) { const id = guide.dungeonFor(g); if (id) R.runs.push(run(id)); } else questRec(q.id).p[i] = g.n; });
-      if (!questReady(q.id)) { R.bad = 'notready ' + q.goals.map(g => g.type).join(); rows.push(R); d.questDone[q.id] = 1; delete d.quests[q.id]; continue; }
+      for (let n = 0; n < 4 && !questReady(q.id) && R.runs.filter(x => !x.ok).length < 2; n++) q.goals.forEach((g, i) => { if (goalVal(q, questRec(q.id), i) >= g.n) return; if (['clear', 'kill', 'collect', 'act'].includes(g.type)) { const id = guide.dungeonFor(g); if (id) R.runs.push(run(id, g.diff || 0)); } else questRec(q.id).p[i] = g.n; });
+      if (!questReady(q.id)) { R.bad = '没做完：' + q.goals.map((g, i) => `${g.type} ${g.kind || g.key || g.item || g.id || g.dungeon || ''} ${goalVal(q, questRec(q.id), i)}/${g.n}`).join('，'); R.lv = game.lvl; R.sp = game.sp; R.bar = game.skillBar.filter(Boolean).length; rows.push(R); d.questDone[q.id] = 1; delete d.quests[q.id]; continue; }
+      if (pol.probe && R.runs.length) { const g0 = gainExp, r0 = rollDrop, t0 = total; gainExp = () => {}; window.rollDrop = rollDrop = () => {}; R.probe = run(R.runs[0].id, 3); gainExp = g0; window.rollDrop = rollDrop = r0; total = t0; }   // 同一个角色再打一遍王者难度，只看数不给经验掉落
       questComplete(q.id); for (let l = lastLv + 1; l <= game.lvl; l++) lvAt[l] = Math.round(total); lastLv = game.lvl; R.t = Math.round(total); R.lv = game.lvl; R.sp = game.sp; R.bar = game.skillBar.filter(Boolean).length; R.wp = inv.equip.weapon && inv.equip.weapon.lvl; rows.push(R); await new Promise(r => setTimeout(r, 0));
     }
-    return { rows, total: Math.round(total), lvAt, err: frameErrs.slice(0, 3).map(e => e.msg) };
-  }, { pol, upTo });
+    return { rows, stuck, total: Math.round(total), lvAt, err: frameErrs.slice(0, 3).map(e => e.msg + ' ' + String(e.stack || '').split('\n').slice(1, 9).join(' ').replace(/file:\S*?:(\d+:\d+)/g, '$1')) };
+  }, { pol: { ...pol, probe: !!process.env.PROBE, up: process.env.MID_UP && JSON.parse(process.env.MID_UP) }, upTo });
   console.log('== ' + cls + ' · ' + pol.n + '：到 Lv' + upTo + ' 战斗用时 ' + (r.total / 60).toFixed(1) + ' 分钟');
-  for (const R of r.rows) console.log('  Lv' + R.at + ' → ' + R.lv + '  ' + R.q + (R.grind ? '（等级不够，多刷 ' + R.grind + ' 趟）' : '') + '  ' + (R.runs || []).map(x => x.id + ' ' + x.t + 's' + (x.ok ? ' ' + x.rank : ' 没打完') + ' 最低血' + x.low + '%' + (x.deaths ? ' 死' + x.deaths : '') + (x.pots ? ' 药' + x.pots : '')).join(' / ') + '  SP剩' + R.sp + ' 技能栏' + R.bar + (R.bad ? '  !! ' + R.bad : ''));
+  for (const R of r.rows) console.log('  Lv' + R.at + ' → ' + R.lv + '  ' + R.q + (R.grind ? '（等级不够，多刷 ' + R.grind + ' 趟）' : '') + '  ' + (R.runs || []).map(x => x.id + (x.diff ? '+' + x.diff : '') + ' ' + x.t + 's' + (x.ok ? ' ' + x.rank : ' 没打完') + ' 最低血' + x.low + '%' + ` [怪${x.mobs}只 活${x.ttk}s 没出手${x.idle}% 亮招${x.show}/${x.champ} | 领主${x.boss} | 最疼一下${x.hit}% 共掉${x.sum}%]` + (x.deaths ? ' 死' + x.deaths : '') + (x.pots ? ' 药' + x.pots : '')).join(' / ') + (R.probe ? `  王者：${R.probe.t}s [怪活${R.probe.ttk}s 没出手${R.probe.idle}% | 领主${R.probe.boss} | 一下${R.probe.hit}% 共掉${R.probe.sum}% 死${R.probe.deaths}]` : '') + '  SP剩' + R.sp + ' 技能栏' + R.bar + (R.bad ? '  !! ' + R.bad : ''));
+  // 按地下城等级分段汇总
+  const bands = [[1, 8], [9, 15], [16, 23], [24, 30], [31, 42], [43, 52], [53, 60], [61, 70]], md = a => a.length ? a.sort((x, y) => x - y)[a.length >> 1] : 0, sm = (a, f) => a.reduce((s, x) => s + f(x), 0);
+  const band = (L, t) => { for (const [a, b] of bands) { const X = L.filter(x => x && x.lv >= a && x.lv <= b && x.mobs); if (!X.length) continue; console.log(`  ${t} ${a}~${b} 级图 ${X.length} 趟：用时${md(X.map(x => x.t))}s 怪活${md(X.map(x => x.ttk)).toFixed(1)}s 没出手${md(X.map(x => x.idle))}% 亮招${sm(X, x => x.show)}/${sm(X, x => x.champ)} | 领主${md(X.map(x => x.bs)).toFixed(0)}s 见到${Math.round(md(X.map(x => x.bk)) * 100)}%的招 | 一下${md(X.map(x => x.hit))}%（最多${Math.max(...X.map(x => x.hit))}%） 一趟掉${md(X.map(x => x.sum))}% 死${sm(X, x => x.deaths)} 药${sm(X, x => x.pots)}`); } };
+  band(r.rows.flatMap(R => R.runs || []), '汇总'); band(r.rows.map(R => R.probe), '王者');
+  for (const s of r.stuck) console.log('  没打完：' + s);
   const bad = logs.filter(l => l.type === 'pageerror'); if (bad.length || r.err.length) console.log('  报错', bad.slice(0, 2).map(l => l.text.slice(0, 200)), r.err); await browser.close();
 }
 

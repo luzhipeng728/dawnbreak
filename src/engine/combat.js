@@ -241,6 +241,7 @@ function instantHit(e, h) {
 // 决斗不走这里：duel.js 包的那层 applyHit 直接打空（倒地只有扫地判定打得到）
 const pveDownBlock = (t, h, opt) => t.st === 'down' && !(t.fighter && game.pvp) && !h.downHit && !h.grabDown && !h.force && !(opt && opt.force);
 function applyHit(a, t, h, opt = {}) {
+  if (!t.cmb) return false;   // 地图机关这类“伤害来源”不是场上的人：反击类技能打不着它（以前直接报错，断掉那一帧）
   h = hitFeel(a, h, opt);
   if (a.ghost || t.ghost) return game.hitGhost ? game.hitGhost(a, t, h, opt) : false;   // 组队刷图：队友的影子（net/coop.js）只做表现，不造成也不承受伤害（伤害由各自的客户端结算）；联机决斗：对方先播命中反馈（net/pvp.js）
   const src = opt.src || a, act = a.act;

@@ -378,7 +378,7 @@ bus.on('roomEnter', d => {
   if (d.id !== 'temple_outskirts' || d.type !== 'boss' || !game.dungeon) return;
   const b = game.dungeon.boss; if (!b || b.dead || b.remove) return;
   const W = game.room ? game.room.x1 : 1400;
-  const pr = spawnMonster('gblHighPriest', W - 170, clamp(b.y + 60, 20, DEPTH - 20), { lvl: game.dungeon.def.boss.lvl, ...skyMul() });
+  const pr = spawnMonster('gblHighPriest', W - 170, clamp(b.y + 60, 20, DEPTH - 20), { lvl: game.dungeon.def.boss.lvl + (game.dungeon.up || 0), ...skyMul() });
   if (!pr || pr.dead || pr.remove) return;
   b.dmgTakenMul = 0.6;
   game.after(1.2, () => fxText('大祭司在守护大主教——先打倒大祭司！', b.x, b.y, b.z + 160, { col: '#ffe070', size: 14, dur: 2 }));
@@ -399,6 +399,6 @@ bus.on('roomEnter', d => {
   if (!Object.values(d.room.doors || {}).some(r => r.type === 'boss')) return;
   D.octoSpawned = true;
   const W = game.room ? game.room.x1 : 1400;
-  spawnMonster('blackOctopus', W * 0.62, DEPTH / 2, { lvl: D.def.lvl[1], elite: true, ...skyMul() });
+  spawnMonster('blackOctopus', W * 0.62, DEPTH / 2, { lvl: D.def.lvl[1] + (D.up || 0), elite: true, ...skyMul() });
   game.after(0.8, () => toastMsg('巨型黑章鱼挡住了去路！', '#ff9ad8'));
 });

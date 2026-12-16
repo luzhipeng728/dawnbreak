@@ -87,6 +87,7 @@
 | [`NETWORK.md`](NETWORK.md) | 现行 | 联机设计：账号、云存档、同屏、组队、PK |
 | [`PERF.md`](PERF.md) | 现行 | 性能与卡顿排查（帧率 / 网络 / 服务端） |
 | [`MOBILE.md`](MOBILE.md) | 现行 | 手机触屏操作 |
+| [`MID_CURVE.md`](MID_CURVE.md) | 现行 | 中段曲线：怪物等级跟着人走、各难度抬一档、强化怪亮招，前后实测和官方依据 |
 | [`NEWBIE.md`](NEWBIE.md) | 现行 | 新手引导：开场小剧情、情境提示、自动学技能、好装备卡片、菜单按等级出现 |
 | [`../server/deploy/DEPLOY.md`](../server/deploy/DEPLOY.md) | 现行 | 服务端部署（systemd、反向代理） |
 

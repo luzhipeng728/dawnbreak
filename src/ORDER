@@ -161,6 +161,7 @@ game/mon_skills.js
 game/mon_skills_ext.js
 # 小怪特色原语 + 地图特色规则（docs/MONSTER_TRAITS.md）：要在 region.js 前面（样品怪 msLab 放全部技能）；数据 content/monsters/identity.js 在所有区域之后
 game/mon_traits.js
+game/mon_champ.js
 game/room_rules.js
 # 能源中心的两条地图规则（锅炉压力 / 传送带）和它们的摆设：接着 room_rules.js
 game/room_rules_power.js

@@ -41,7 +41,7 @@ function spawnMonster(kind, x, y, o = {}) {
   const D = MON[kind], lv = (o.lvl || D.lvl) + (D.coward ? 8 : 0), mul = o.mul || 1, K = monLvScale(lv);
   const m = new Ent({ team: 'e', kind, name: D.name, model: D.model(), clips: D.clips, x, y, w: D.w, d: D.d, h: D.h, weight: D.weight,
     hp: Math.round(D.hp * mul * K.hp), atk: Math.round(D.atk * K.atk * (o.atkMul || 1) * MON_ATK_MUL), def: D.def * K.def, lvl: lv,
-    speed: D.speed, shadowR: D.shadowR, exp: Math.round(D.exp * K.exp * (o.expMul || 1)), gold: D.gold, def_: D, face: -1, crit: 0.03,
+    speed: D.speed, shadowR: D.shadowR, lvUp: game.dungeon && game.dungeon.up || 0, exp: Math.round(D.exp * monLvScale(lv - (game.dungeon && game.dungeon.up || 0)).exp * (o.expMul || 1)), gold: D.gold, def_: D, face: -1, crit: 0.03,
     aiCd: rnd(0.6, 1.4), think: 0, boss: !!o.boss, elite: !!o.elite, scale: o.scale || D.scale || 1, bars: D.bars, onDamaged: D.onDamaged,
     acd: D.attacks.map(A => A.cd[0] >= 5 ? rnd(A.cd[0] * 0.4, A.cd[0]) : 0) });
   if (o.elite) { m.hp = m.hpMax = Math.round(m.hp * 3); m.atk *= 1.3; m.name = '精英 ' + m.name; m.scale *= 1.12; }

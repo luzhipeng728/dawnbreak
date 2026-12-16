@@ -261,10 +261,12 @@ const menus = {
       this.dgSel = sel.id; this.dgDiff = diff;
       if (listEl) listEl.querySelectorAll('.dgi').forEach(e => e.classList.toggle('sel', e.dataset.id === sel.id));
       const un = save.data.unlocked[sel.id] || 0, best = save.data.best[sel.id + ':' + diff], low = game.lvl < sel.lvl[0] - 2;
+      const PM = typeof netParty !== 'undefined' && netParty.p ? netParty.p.members.filter(m => m.online && m.char && m.char.lvl) : [], up = dungeonUp(sel, Math.min(game.lvl, ...PM.map(m => m.char.lvl)));   // 组队：按队里等级最低的人算
       detail.replaceChildren(...[
         h('div', { style: 'font-size:1.6em;font-weight:900;color:#ffe8a8' }, sel.name, sel.hidden ? h('span', { class: 'small', style: 'color:#e0a0ff;margin-left:.6em' }, '隐藏地下城') : null),
-        h('div', { class: 'dim small' }, `推荐等级 Lv.${sel.lvl[0]}~${sel.lvl[1]} · 领主：${MON[sel.boss.kind].name}（Lv.${sel.boss.lvl}）· 房间 ${sel.rooms}（最少消耗疲劳 ${sel.rooms}）`),
+        h('div', { class: 'dim small' }, `推荐等级 Lv.${sel.lvl[0]}~${sel.lvl[1]} · 领主：${MON[sel.boss.kind].name}（Lv.${sel.boss.lvl + up}）· 房间 ${sel.rooms}（最少消耗疲劳 ${sel.rooms}）`),
         h('div', { style: 'line-height:1.6;min-height:4.5em' }, sel.desc),
+        up ? h('div', { class: 'small', style: 'color:#ffce7a' }, `${PM.length > 1 ? '全队' : '你'}的等级比这里高：怪物会跟着涨到 Lv.${sel.lvl[0] + up}~${sel.lvl[1] + up}，经验和掉落不变`) : null,
         low ? h('div', { class: 'small', style: 'color:#ff9a8a' }, `等级偏低（当前 Lv.${game.lvl}），怪物会非常强，建议先去前面的地下城练级`) : null,
         h('div', { class: 'diffs' }, DIFFS.map((D, i) => h('div', { class: 'diff' + (i === diff ? ' sel' : '') + (i > un ? ' lock' : ''), style: `color:${D.col}`, onclick: () => { if (i > un) { sfx.error(); return; } diff = i; sfx.click(); render(); } }, D.name, i > un ? h('div', { class: 'small dim' }, '🔒') : null))),
         h('div', { class: 'small dim' }, un < 3 ? `解锁下一难度：${['通关普通', '冒险难度评价 B 以上', '勇士难度评价 S 以上'][un]}` : '已解锁全部难度'),
@@ -313,7 +315,7 @@ const menus = {
       h('div', { class: 'dim' }, `${dg.def.name} · ${dg.D.name} · 用时 ${Math.floor(R.time / 60)}分${Math.floor(R.time % 60)}秒`),
       h('div', { class: 'rank', style: `color:${col}` }, R.rank),
       h('div', { class: 'line' }, h('span', {}, '操作 ', h('b', {}, R.S.ops)), h('span', {}, '技巧 ', h('b', {}, R.S.tech)), h('span', {}, '被击 ', h('b', { style: 'color:#ff8a8a' }, dg.hurt)), h('span', {}, '最高连击 ', h('b', {}, game.maxCombo))),
-      h('div', { class: 'line' }, h('span', {}, '击杀经验 ', h('b', {}, fmtNum(dg.expGot))), h('span', {}, '通关经验 ', h('b', {}, fmtNum(R.clearExp))), h('span', {}, '评价加成 ', h('b', {}, `+${fmtNum(R.bonus)}`))),
+      h('div', { class: 'line' }, h('span', {}, '击杀经验 ', h('b', {}, fmtNum(dg.expGot))), h('span', {}, '通关经验 ', h('b', {}, fmtNum(R.clearExp)), R.champs ? h('span', { style: `color:${CHAMP_COL}` }, `（强化怪 ${R.champs} 只 +${R.champs * 3}%）`) : null), h('span', {}, '评价加成 ', h('b', {}, `+${fmtNum(R.bonus)}`))),
       h('div', { class: 'cardlbl' }, '选择一张卡牌'),
       h('div', { class: 'cards' }, cardEls), goldHint, btns);
     game.paused = true;

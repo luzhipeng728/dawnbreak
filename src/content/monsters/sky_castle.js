@@ -462,7 +462,7 @@ bus.on('roomEnter', d => {
   const W = game.room ? game.room.x1 : 1400;
   // 龙人之塔的领主房：两侧各有一座龙之雕像
   if (d.id === 'dragon_tower' && d.type === 'boss') for (const [x, y] of [[90, 40], [W - 90, DEPTH - 40]]) {
-    const m = spawnMonster('dragonStatue', x, y, { lvl: game.dungeon.def.boss.lvl - 2, ...skyMul() }); m.control = skyStatueAI; m.aiCd = rnd(2, 3.5);
+    const m = spawnMonster('dragonStatue', x, y, { lvl: game.dungeon.def.boss.lvl - 2 + (game.dungeon.up || 0), ...skyMul() }); m.control = skyStatueAI; m.aiCd = rnd(2, 3.5);
   }
   // 悬空城：侍剑骑兵一开始都是石像
   if (d.id === 'floating_castle') for (const m of ents) if (m.kind === 'knight' && !m.dead && !m.elite) skyMakeStatue(m);

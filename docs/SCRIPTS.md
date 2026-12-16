@@ -187,7 +187,7 @@
 | [`test/vanity.mjs`](../test/vanity.mjs) | 面子系统测试：node test/vanity.mjs [shots]（先 node build.mjs） |
 | [`test/weapons.mjs`](../test/weapons.mjs) | 武器外观测试：node test/weapons.mjs（先 node build.mjs） |
 
-### 技能、战斗与动作手感（19）
+### 技能、战斗与动作手感（20）
 
 | 脚本 | 作用 |
 |---|---|
@@ -205,6 +205,7 @@
 | [`test/skill_flow.mjs`](../test/skill_flow.mjs) | 技能连贯的单测（docs/SKILL_FLOW.md）：全职业每一招都画自己的动作（不画成站姿）、空中 / 冷却快好时按的键不吞、提前搓的招放对、蓄力点按和抓取松手后能接招、接招中间不闪站姿、命中后的后摇能跳能走 |
 | [`test/skill_layout.mjs`](../test/skill_layout.mjs) | 技能页签布局回归：转职技能较多时，每行不能被网格压扁，觉醒技能必须能滚动到并选中。 |
 | [`test/skill_sa.mjs`](../test/skill_sa.mjs) | 技能霸体：地下城里玩家放技能不会被怪物打断（普攻照常会被打断）；决斗场不受影响 |
+| [`test/skill_sweep.mjs`](../test/skill_sweep.mjs) | 全职业 × 全转职 × 全武器 × 全部主动技能各放一遍，抓两种平时碰不到的毛病：放的时候报错、动作结束不了（人物定住）。技能全满、觉醒全开，对着几只木桩放，中途挨一下地图机关的伤害、再按一次技能键 |
 | [`test/skill_ui.mjs`](../test/skill_ui.mjs) | 技能 / 决斗界面（docs/SKILL_UI.md）：冷却转好的提示、缺蓝按实际消耗、连击伤害%和对手连击、保护条文字、决斗底栏布局、破招提示、技能标签来自实测、提示框数值和实际一致 |
 | [`test/skillaudit.mjs`](../test/skillaudit.mjs) | 技能机制体检（skill audit）：逐帧推进（暂停游戏循环、确定性），对着木桩逐个施放某职业 / 转职的全部主动技能，量出“手感数据”， |
 | [`test/skillseq.mjs`](../test/skillseq.mjs) | 技能行为连拍（鬼剑士）：一次施放拍不到的流程——再按 / 方向键 / 吸血成形 / 三觉代替收尾 / 追加输入——按脚本逐帧推进并截图，拼成一张总览图。 |
@@ -291,7 +292,7 @@
 | [`test/ui.mjs`](../test/ui.mjs) | 界面与操作测试：角色创建 / 选择 / 删除 / 切换（各自存档）、快捷键 → 窗口、改键生效并持久化、技能拖到技能栏、 |
 | [`test/walk.mjs`](../test/walk.mjs) | 以玩家视角把联机和新玩法走一遍（本机临时服务端，不连线上；1 个浏览器里 2 个玩家）： |
 
-### 其他（15）
+### 其他（16）
 
 | 脚本 | 作用 |
 |---|---|
@@ -299,6 +300,7 @@
 | [`test/anton_rules.mjs`](../test/anton_rules.mjs) | 安徒恩攻坚战规则测试（纯规则核心，不开浏览器）：节点图 / 引导削弱 / 震颤倒计时回退 / 精英解锁孵化所 / 擎天之柱 ×2 / 火山 → 心脏 → 通关 / 奖励表 / 服务端同款 vm 加载 |
 | [`test/anton_ui.mjs`](../test/anton_ui.mjs) | 安徒恩团本 UI 冒烟（浏览器，离线本地规则核心，不登录）： |
 | [`test/basic_official.mjs`](../test/basic_official.mjs) | 普攻对照官方的单测（docs/PVP_HITSTUN.md）：原地平 A、武器僵直排序、狂战士暴走、第 3 刀打倒、里·鬼剑术各武器段数、剑影决斗改动、弹药推进器、僵直按时间衰减、武器类型校验 |
+| [`test/champ.mjs`](../test/champ.mjs) | 强化怪（亮招）+ 怪物等级跟着人走 + 染色画布上限（docs/MID_CURVE.md）：只数、每种怪的招牌招亮不亮得出来、不会被秒也不会打不死、经验掉落不变、联机两边一致 |
 | [`test/combo_lab.mjs`](../test/combo_lab.mjs) | 连招练习（docs/COMBO_LAB.md）：每一套示范都能打完、手动按键能连上、断了说得出早 / 晚 / 打空 / 按错、格子亮起来按一次就接得上、重来清干净、手机上按钮点得到、进度落盘、回城恢复技能栏 |
 | [`test/hit_feel.mjs`](../test/hit_feel.mjs) | 打击感的单测（docs/HIT_FEEL.md）：砍中当帧就是受击姿势、重击额外停顿双方一样长且不连加、霸体不摆姿势、伤害数字不叠、镜头会回正、K.O. 定格、打击特效再多也不挤掉挂在场景里的机制 |
 | [`test/hitstun.mjs`](../test/hitstun.mjs) | 决斗平 A 体检：逐职业、逐武器量普攻每一下给对手的僵直、双方停顿、击倒 / 浮空，用来和官方排序、倍率对照（docs/PVP_HITSTUN.md）。 |

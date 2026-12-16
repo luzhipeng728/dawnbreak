@@ -217,6 +217,7 @@ if (MODES.includes('smoke')) {
     for (let i = 0; i < 6; i++) { await page.keyboard.press('KeyX'); await page.waitForTimeout(120); }
     await page.waitForTimeout(300);
   }
+  await page.evaluate(() => { game.player.invul = 1e9; });   // 跑攻 / 跳攻时别被怪打断（以前 8 次里有 2 次因此失败）
   await page.keyboard.press('ArrowRight'); await page.waitForTimeout(40); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(250); await page.keyboard.press('KeyX'); await page.keyboard.up('ArrowRight'); await page.waitForTimeout(500);
   await page.keyboard.press('KeyC'); await page.waitForTimeout(120); await page.keyboard.press('KeyX'); await page.waitForTimeout(800);
   const R = await page.evaluate(() => ({ acts: [...__acts], hits: __hits, scene: game.scene, frameErrs: typeof frameErrs !== 'undefined' ? frameErrs.length : 0 }));

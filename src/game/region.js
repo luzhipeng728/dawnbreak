@@ -160,7 +160,7 @@ function defineRegion(spec) {
     if (G.preBoss) bus.on('roomEnter', d => {
       const Dg = game.dungeon; if (d.id !== id || !Dg || Dg.msPreBoss || d.type === 'boss' || !d.room || !Object.values(d.room.doors || {}).some(r => r.type === 'boss')) return;
       Dg.msPreBoss = true;
-      spawnMonster(G.preBoss.kind, (game.room ? game.room.x1 : 1400) * 0.62, DEPTH / 2, { lvl: lvl[1], elite: G.preBoss.elite !== false, ...skyMul() });
+      spawnMonster(G.preBoss.kind, (game.room ? game.room.x1 : 1400) * 0.62, DEPTH / 2, { lvl: lvl[1] + Dg.up, elite: G.preBoss.elite !== false, ...skyMul() });
       if (G.preBoss.say) game.after(0.8, () => toastMsg(G.preBoss.say, '#e0b0ff'));
     });
   }

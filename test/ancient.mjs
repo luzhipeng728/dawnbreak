@@ -179,7 +179,7 @@ if (parts.includes('wailing')) {
   await shot('w4-adult');
   await killAll("e.kind === 'wcCore'"); await simWait(0.3);
   s = await S(); check(s.circleBroken >= 2, '打碎两个法阵核心');
-  await killAll(); await simWait(0.8);
+  await killAll(); await simWait(0.8); await killAll(); await simWait(0.8);   // 成虫死后裂成三只幼虫，也打掉
   check(await ev(() => game.dungeon.room.cleared), 'R4 清房');
   // R5 虫王戮蛊
   await toRoom(5); await simWait(1.2);

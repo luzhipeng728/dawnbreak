@@ -24,13 +24,18 @@ function withLoading(names, fn) {
 const hasArt = key => !!IMG[key];
 // 逐像素调色（不依赖 ctx.filter，旧版 Safari 也能用）：色相旋转 deg、亮度 b、饱和度 s
 // only=[h0,h1]：只处理色相落在这个区间（度）的像素，例如只把哥布林的绿色皮肤换成蓝色，头巾保持红色
-const tintCache = {};
+// 染好的画布留着复用，但有上限：以前只进不出，连打 20 张图攒到 186MB（手机浏览器的画布总量有限，超了会画不出来）。超了先丢最久没用的，再用到时重新染一次
+const tintCache = new Map(), TINT_MAX = 64e6; let tintBytes = 0;
+function tintKeep(ck, cv) {
+  tintCache.set(ck, cv); tintBytes += cv.width * cv.height * 4; for (const [k, c] of tintCache) { if (tintBytes <= TINT_MAX || c === cv) break; tintCache.delete(k); if (c.getContext) tintBytes -= c.width * c.height * 4; }
+  return cv;
+}
 function tintImg(key, deg = 0, b = 1, s = 1, only = null) {
-  const ck = `${key}|${deg}|${b}|${s}|${only}`; if (tintCache[ck]) return tintCache[ck];
   const im = IMG[key]; if (!im) return null;
-  if (!deg && b === 1 && s === 1) return (tintCache[ck] = im);
+  if (!deg && b === 1 && s === 1) return im;
+  const ck = `${key}|${deg}|${b}|${s}|${only}`, had = tintCache.get(ck); if (had) { tintCache.delete(ck); tintCache.set(ck, had); return had; }   // 挪到最后 = 最近用过
   const [cv, x] = offCanvas(im.width, im.height); x.drawImage(im, 0, 0);
-  let d; try { d = x.getImageData(0, 0, im.width, im.height); } catch (e) { return (tintCache[ck] = im); }   // 用 file:// 打开网页版时图片算跨域，读不了像素：退回原图
+  let d; try { d = x.getImageData(0, 0, im.width, im.height); } catch (e) { tintCache.set(ck, im); return im; }   // 用 file:// 打开网页版时图片算跨域，读不了像素：退回原图
   const p = d.data;
   const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
   // 标准色相旋转矩阵（与 CSS hue-rotate 相同）
@@ -51,7 +56,7 @@ function tintImg(key, deg = 0, b = 1, s = 1, only = null) {
     p[i] = R * b; p[i + 1] = G * b; p[i + 2] = B * b;
   }
   x.putImageData(d, 0, 0);
-  return (tintCache[ck] = cv);
+  return tintKeep(ck, cv);
 }
 // 静态立绘（城镇 NPC）：脚底中心为原点，轻微呼吸起伏
 class StaticModel {

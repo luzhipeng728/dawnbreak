@@ -288,7 +288,8 @@ const coop = {
       loot: { mode: this.lootMode, seq: 0, offers: {}, history: [], wallets } };
     RAID_CORE.setLootMode(this.lootS, mem[0], this.lootMode); this.lootS.st = 'routes';
     game.maxCombo = 0; game.combo = 0;
-    const dg = new Dungeon(this.def, this.diff, { ...o, guest });
+    const lvOf = uid => { const m = netParty.p && netParty.p.members.find(x => x.id === uid); return m && m.char && m.char.lvl || game.lvl; };
+    const dg = new Dungeon(this.def, this.diff, { ...o, guest, lvl: Math.min(game.lvl, ...mem.filter(id => id !== this.me()).map(lvOf)) });   // 怪物等级跟着队里等级最低的人走
     this.dg = dg;
     this.hookDungeon(dg);
     dg.start();
@@ -378,7 +379,7 @@ const coop = {
     m.doAct = function (def, extra) { Ent.prototype.doAct.call(this, def, extra); this.actSeq = (this.actSeq || 0) + 1; C.monAct(this, def); };
     this.spawnQ.push(this.spawnRow(m));
   },
-  spawnRow(m) { m._sent = m.hpMax + '|' + m.name + '|' + (m.scale || 1) + '|' + Math.round(m.atk); return { id: m.nid, rk: this.rk(), kind: m.kind, lvl: m.lvl, boss: m.boss ? 1 : 0, elite: m.elite ? 1 : 0, hp: Math.round(m.hp), hpMax: Math.round(m.hpMax), atk: Math.round(m.atk), def: Math.round(m.def), exp: m.exp, sc: +(m.scale || 1).toFixed(3), x: Math.round(m.x), y: Math.round(m.y), z: Math.round(m.z), f: m.face, name: m.name }; },
+  spawnRow(m) { m._sent = m.hpMax + '|' + m.name + '|' + (m.scale || 1) + '|' + Math.round(m.atk); return { id: m.nid, rk: this.rk(), kind: m.kind, lvl: m.lvl, boss: m.boss ? 1 : 0, elite: m.elite ? 1 : 0, hp: Math.round(m.hp), hpMax: Math.round(m.hpMax), atk: Math.round(m.atk), def: Math.round(m.def), exp: m.exp, u: m.lvUp || 0, sc: +(m.scale || 1).toFixed(3), x: Math.round(m.x), y: Math.round(m.y), z: Math.round(m.z), f: m.face, name: m.name }; },
   pickTarget(m) {
     const now = game.t, cur = m.tgt;
     const ok = e => e && !e.dead && e.hp > 0 && !e.away && !e.lag && !(e.ghost && !net.connected);   // 自己断线期间队友的影子是旧的，不当目标
@@ -459,7 +460,7 @@ const coop = {
     for (const m of ents) {
       if (!m.nid || m.dead || m.team !== 'e') continue;
       if (m._sent !== m.hpMax + '|' + m.name + '|' + (m.scale || 1) + '|' + Math.round(m.atk)) this.spawnQ.push(this.spawnRow(m));   // 血量上限 / 名字 / 体型 / 攻击力变了（深渊领主降临、狂暴等）：重发一次生成信息
-      const x = m.kind === 'rrLamp' || m.mtSeen || m.rrMark || m.rrShell || m.mtShield ? [m.mtSeen ? 1 : 0, m.mtOff ? 0 : 1, m.rrMark || 0, m.rrShell ? m.rrShell.n : 0, m.rrShell ? m.rrShell.max : 0, m.mtShield && !m.mtShield.up ? 1 : 0] : null;   // 会持续的状态（现身 / 火盆 / 顺序标记 / 护壳 / 破盾）：事件漏了（重连、转场）靠它补上
+      const x = m.kind === 'rrLamp' || m.mtSeen || m.rrMark || m.rrShell || m.mtShield || m.champ ? [m.mtSeen ? 1 : 0, m.mtOff ? 0 : 1, m.rrMark || 0, m.rrShell ? m.rrShell.n : 0, m.rrShell ? m.rrShell.max : 0, m.mtShield && !m.mtShield.up ? 1 : 0, champWire(m)] : null;   // 会持续的状态（现身 / 火盆 / 顺序标记 / 护壳 / 破盾 / 强化怪）：事件漏了（重连、转场）靠它补上
       rows.push([m.nid, Math.round(m.x), Math.round(m.y), Math.round(m.z), m.face < 0 ? -1 : 1, Math.max(0, COOP_ST.indexOf(m.st)), Math.max(0, Math.round(m.hp)), m.actSeq || 0, ...(x ? [x] : [])]);
     }
     const d = { k: 's', ts: Math.round(lastT), rk: this.rk(), m: rows };   // ts：这些位置是哪一帧的（发送方时钟），对方按它插值
@@ -471,7 +472,7 @@ const coop = {
   onSpawn(d, replay) {
     for (const s of d.l) {
       s.rk = s.rk || d.rk; this.spawnInfo.set(s.id, s);
-      const m = this.puppets.get(s.id); if (m && !m.dead) Object.assign(m, { hpMax: s.hpMax, name: s.name, scale: s.sc, lvl: s.lvl, atk: s.atk, boss: !!s.boss });   // 已有的傀儡：更新属性
+      const m = this.puppets.get(s.id); if (m && !m.dead) Object.assign(m, { hpMax: s.hpMax, name: s.name, scale: s.sc, lvl: s.lvl, atk: s.atk, exp: s.exp, boss: !!s.boss });   // 已有的傀儡：更新属性
     }
     if (!replay && this.dg && !this.dg.transition) for (const s of d.l) if (s.rk === this.rk()) this.makePuppet(s);
   },
@@ -479,7 +480,7 @@ const coop = {
     if (this.puppets.has(s.id) || !MON[s.kind]) return;
     this.allowSpawn = true;
     let m; try { m = spawnMonster(s.kind, s.x, s.y, { lvl: s.lvl, boss: !!s.boss, elite: !!s.elite }); } finally { this.allowSpawn = false; }
-    Object.assign(m, { nid: s.id, puppet: true, lvl: s.lvl, hp: s.hp, hpMax: s.hpMax, atk: s.atk, def: s.def, exp: s.exp, scale: s.sc, name: s.name, z: s.z, face: s.f, control: null, netBuf: [], netSt: 'idle', invul: 0 });
+    Object.assign(m, { nid: s.id, puppet: true, lvl: s.lvl, hp: s.hp, hpMax: s.hpMax, atk: s.atk, def: s.def, exp: s.exp, lvUp: s.u || 0, scale: s.sc, name: s.name, z: s.z, face: s.f, control: null, netBuf: [], netSt: 'idle', invul: 0 });
     m.update = coopPuppetUpdate;
     const od = m.onDamaged, C = this;
     // 本地打中傀儡：报给主机；怪物自带的受击效果（冰冻反击、毒雾、放电……）也在本地跑一遍，打到的是我自己（谁挨打谁结算）
@@ -556,6 +557,7 @@ const coop = {
     }
     const A = MA || (d.i >= 0 && m.def_ && m.def_.attacks ? m.def_.attacks[d.i] : null);
     const def = A ? { name: A.clip, clip: A.clip, ...A.act, hits: A.act.hits && A.act.hits.map(h => ({ ...h })) } : { name: d.c, clip: d.c, dur: d.du, superArmor: !!d.sa, noCounter: true };
+    if (d.sa) def.superArmor = true;   // 强化怪亮招：同一招临时带霸体
     const P = game.player; game.player = m.tgt;
     try { Ent.prototype.doAct.call(m, def); } catch (e) { console.error('傀儡出招出错', e); m.act = null; }
     finally { game.player = P; }

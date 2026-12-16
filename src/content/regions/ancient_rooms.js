@@ -16,7 +16,7 @@ const ancAlive = e => e && !e.dead && !e.remove;
 const ancFoes = () => ents.filter(t => t.team === 'p' && !t.dead && !t.remove);
 function ancSpawn(kind, x, y, o = {}) {
   const dg = game.dungeon, W = game.room ? game.room.x1 : 1400;
-  return spawnMonster(kind, clamp(x, 50, W - 50), clamp(y, 14, DEPTH - 14), { lvl: dg.def.lvl[1], mul: dg.D.hp * (dg.hpMul || 1), atkMul: dg.D.atk, expMul: dg.D.exp, ...o });
+  return spawnMonster(kind, clamp(x, 50, W - 50), clamp(y, 14, DEPTH - 14), { lvl: dg.def.lvl[1] + (dg.up || 0), mul: dg.D.hp * (dg.hpMul || 1), atkMul: dg.D.atk, expMul: dg.D.exp, ...o });
 }
 const ancKillObj = e => { if (ancAlive(e)) { e.invul = 0; e.hp = 0; killEnt(e, game.player || e, {}); } };
 const ancSay = (e, txt, col = '#ffd070', size = 14) => fxText(txt, e.x, e.y, e.z + e.h * (e.scale || 1) + 20, { col, size, dur: 1.4 });
@@ -171,7 +171,7 @@ ANC.rooms.bilmark = {
         for (const p of R.pillars) ancKillObj(p);
         const bx = R.bar.x; ancKillObj(R.bar); meteorImpact({ x: bx, y: DEPTH / 2, r: 110 }, 0.8); cam.shake = 12; sfx.boom(1.3);
         toastMsg('路障炸开了！疯狂伊凡上校冲了出来！', '#ff8a4a');
-        R.col = ancSpawn('ivanColonel', W * 0.86, DEPTH / 2, { elite: true, lvl: dg.def.lvl[1] + 1, drop: true });
+        R.col = ancSpawn('ivanColonel', W * 0.86, DEPTH / 2, { elite: true, lvl: dg.def.lvl[1] + 1 + (dg.up || 0), drop: true });
       }
       // 路障还在：挡住玩家
       if (ancAlive(R.bar)) for (const p of ancFoes()) if (p.x > R.bar.x - 40) { p.x = R.bar.x - 40; p.vx = Math.min(0, p.vx); }
@@ -195,7 +195,7 @@ ANC.rooms.bilmark = {
     start(dg, R) {
       const W = R.W;
       R.pillars = [0.12, 0.88].map((k, i) => { const p = ancSpawn('bmPillarB', W * k, i ? DEPTH * 0.3 : DEPTH * 0.7); p.ancCd = 1.5 + i; return p; });
-      R.cmd = ancSpawn('tauCommander', W * 0.6, DEPTH / 2, { elite: true, lvl: dg.def.lvl[1] + 1, drop: true });
+      R.cmd = ancSpawn('tauCommander', W * 0.6, DEPTH / 2, { elite: true, lvl: dg.def.lvl[1] + 1 + (dg.up || 0), drop: true });
       for (let i = 0; i < 2; i++) ancSpawn('tauCalf', W * (0.4 + i * 0.1), 40 + i * 80);
     },
     update(dg, R, dt) {
@@ -212,7 +212,7 @@ ANC.rooms.bilmark = {
     guestDraw(c) { ancLinkDraw(c, ents.filter(e => e.kind === 'bmPillarB'), ents.find(e => e.kind === 'tauCommander' && ancAlive(e))); } },   // 组队队员：同样画出减伤连线
   3: { name: '倔强的哈尼克', say: '倔强的哈尼克和一群善变猫妖。它血量低了就再也打不退了。',
     start(dg, R) {
-      R.boss = ancSpawn('hanik', R.W * 0.66, DEPTH / 2, { elite: true, lvl: dg.def.lvl[1] + 1, drop: true });
+      R.boss = ancSpawn('hanik', R.W * 0.66, DEPTH / 2, { elite: true, lvl: dg.def.lvl[1] + 1 + (dg.up || 0), drop: true });
       for (let i = 0; i < 5; i++) ancSpawn('fickleCat', R.W * (0.35 + i * 0.1), 30 + (i % 3) * 60);
     },
     update(dg, R) {
@@ -226,7 +226,7 @@ ANC.rooms.bilmark = {
   4: { name: '嗜血猫妖', say: '更多的嗜血猫妖——同伴倒下时它们会发狂。',
     start(dg, R) {
       R.cats = []; for (let i = 0; i < 8; i++) R.cats.push(ancSpawn('bloodCat', 420 + (i % 4) * 150 + rnd(0, 60), 26 + Math.floor(i / 4) * 90 + rnd(0, 30)));
-      R.cats.push(ancSpawn('bloodCat', R.W * 0.8, DEPTH / 2, { elite: true, lvl: dg.def.lvl[1] + 1, drop: true }));
+      R.cats.push(ancSpawn('bloodCat', R.W * 0.8, DEPTH / 2, { elite: true, lvl: dg.def.lvl[1] + 1 + (dg.up || 0), drop: true }));
     },
     update(dg, R) {
       for (const c of R.cats) if (c.dead && !c.ancCounted) {
@@ -358,7 +358,7 @@ ANC.rooms.wailing_cave = {
     start(dg, R) {
       const cx = R.W * 0.66, cy = DEPTH / 2;
       R.circles = [{ x: cx, y: cy, r: 140, on: true, core: ancSpawn('wcCore', cx + 70, cy - 40) }];
-      R.cap = ancSpawn('fabroCaptain', cx - 20, cy, { elite: true, lvl: dg.def.lvl[1] + 1, drop: true });
+      R.cap = ancSpawn('fabroCaptain', cx - 20, cy, { elite: true, lvl: dg.def.lvl[1] + 1 + (dg.up || 0), drop: true });
       R.mem = [0, 1, 2, 3].map(i => ancSpawn('fabroMember', cx + Math.cos(i * 1.57) * 90, cy + Math.sin(i * 1.57) * 40));
     },
     update(dg, R, dt) {
@@ -379,7 +379,7 @@ ANC.rooms.wailing_cave = {
     },
     update(dg, R, dt) {
       if (R.dig > 0) { R.dig -= dt; if (R.dig <= 0) {
-        R.sword = ancSpawn('apophis', R.spot.x, R.spot.y, { elite: true, lvl: dg.def.lvl[1] + 1, drop: true }); R.swordT = 20; ancStat('apophisRise');
+        R.sword = ancSpawn('apophis', R.spot.x, R.spot.y, { elite: true, lvl: dg.def.lvl[1] + 1 + (dg.up || 0), drop: true }); R.swordT = 20; ancStat('apophisRise');
         fxSpr('pillar', R.spot.x, R.spot.y, 0, { h: 300, w: 120, dur: 1, ay: 1, col: '#a040ff' }); cam.shake = 10; sfx.boom(1.1);
         toastMsg('魔剑阿波菲斯出土了！20 秒内打掉它，否则盗墓者会发狂！', '#e0a0ff');
         const od = R.sword.onDeath; R.sword.onDeath = a => { if (od) od(a); ancApophisDrop(R.sword); };
@@ -393,7 +393,7 @@ ANC.rooms.wailing_cave = {
     draw(c, dg, R) { if (ancAlive(R.sword) && R.swordT > 0) uiTextWorld(c, `魔剑阿波菲斯 ${Math.ceil(R.swordT)}`, WW / 2, 92, R.swordT < 6 ? '#ff6a6a' : '#e0b0ff'); } },
   3: { name: '骷髅凯恩', say: '骷髅凯恩握着魔剑从地下钻了出来——脚下的光阵会跟着你走！',
     start(dg, R) {
-      R.kain = ancSpawn('kain', R.W * 0.68, DEPTH / 2, { elite: true, lvl: dg.def.lvl[1] + 1, drop: true });
+      R.kain = ancSpawn('kain', R.W * 0.68, DEPTH / 2, { elite: true, lvl: dg.def.lvl[1] + 1 + (dg.up || 0), drop: true });
       for (let i = 0; i < 4; i++) ancSpawn('jungleZombie', R.W * (0.3 + i * 0.12), 30 + (i % 2) * 110);
     } },
   4: { name: '戮蛊幼虫', say: '两个紫色法阵护着一窝戮蛊幼虫——它们会互相吞噬，吃掉两只就长成成虫！',

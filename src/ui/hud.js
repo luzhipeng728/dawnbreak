@@ -310,7 +310,7 @@ const ui = {
     if (tf > frac) { c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(x + w * frac, y, w * (tf - frac), hh); }
     c.fillStyle = boss ? cols[idx % 5] : '#e83a3a'; c.fillRect(x, y, w * frac, hh);
     c.strokeStyle = '#000'; c.lineWidth = 2; c.strokeRect(x, y, w, hh);
-    uiText(`Lv.${t.lvl ?? ''} ${t.name || ''}`, x + 6, y + hh + 22, { size: 20, color: boss ? '#ffd23a' : '#fff', sw: 4 });
+    uiText(`Lv.${t.lvl ?? ''} ${t.name || ''}`, x + 6, y + hh + 22, { size: 20, color: boss ? '#ffd23a' : t.champ ? CHAMP_COL : '#fff', sw: 4 });
     if (boss) uiText(`×${idx + 1}`, x + w - 4, y + hh + 24, { size: 24, align: 'right', color: '#fff', sw: 5 });
   },
   // 插图右边缘渐隐：斜带比图宽，直接画会露出一条竖直的硬边

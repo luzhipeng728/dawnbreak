@@ -61,7 +61,7 @@ function coopMechTag(g, id) {
 }
 function coopMechRecv(d) {
   if (d.e === 'all') { coopMechClear(); for (const o of d.l || []) coopMechRecv(o); return; }
-  if ((d.e === 'room' || d.e === 'hook') && coop.dg && coop.dg.transition) { const Q = coop.mechWait ??= []; if (Q.length < 80) Q.push(d); return; }   // 还在换房间：傀儡没建好，进房后再放
+  if ((d.e === 'room' || d.e === 'hook') && coop.dg && coop.dg.transition && coop.dg.transition.room !== coop.dg.room) { const Q = coop.mechWait ??= []; if (Q.length < 80) Q.push(d); return; }   // 还没走进新房间：傀儡没建好，进房后再放（进了房、淡入还没放完时要直接放，不然又排回队里就再也放不出来）
   if (d.e === 'room') { const D = d.d || {}, fn = MS_MIRROR[D.h]; if (fn) fn(null, D); return; }
   if (d.e === 'hook') {
     const m = coop.puppets.get(d.id), D = d.d || {}, H = m && m.def_ && m.def_.hook && REGION_HOOKS[m.def_.hook], fn = (H && H.mirror && H.mirror[D.h]) || MS_MIRROR[D.h]; if (!fn || !m || m.dead) return;

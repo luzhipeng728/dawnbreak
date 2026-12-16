@@ -618,13 +618,13 @@ function msBotConeOut(p, C) {
   for (const s of [s0, -s0]) { const y = C.y + s * need; if (y > 6 && y < DEPTH - 6) return { x: p.x, y, why: 'cone' }; }
   return { x: clamp(C.x - C.face * 90, 30, msRoomW() - 30), y: C.y, why: 'cone' };
 }
-// 先打谁：引信在走的物件（蛋 / 炸弹）> 冲着保护目标去的小怪 > 正在读条（stagger）的领主；都没有返回 null（bot.js 按原来的就近 + 领主优先）
+// 先打谁：引信在走的物件（蛋 / 炸弹）、写了 botFirst 的机关（能源中心的地下电缆 / 供能柱）> 冲着保护目标去的小怪 > 正在读条（stagger）的领主；都没有返回 null（bot.js 按原来的就近 + 领主优先）
 function msBotTarget(p) {
   let best = null, bd = 1e9;
   for (const e of ents) {
     if (e.team !== 'e' || e.dead || e.remove || e.botSkip) continue;
     const src = e.status && e.status.taunt && e.status.taunt.src;
-    const pri = e.msFuseT !== undefined && e.msFuseMax ? 420 : src && src.msProtect ? 320 : e.act && e.act.msHold ? 260 : 0; if (!pri) continue;
+    const pri = e.msFuseT !== undefined && e.msFuseMax || e.def_ && e.def_.botFirst ? 420 : src && src.msProtect ? 320 : e.act && e.act.msHold ? 260 : 0; if (!pri) continue;
     const d = Math.abs(e.x - p.x) + Math.abs(e.y - p.y) * 2 - pri; if (d < bd) { bd = d; best = e; }
   }
   return best;

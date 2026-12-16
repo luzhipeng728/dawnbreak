@@ -46,7 +46,8 @@ function npcSet(N, mode, qid, pages) {
       : mode === 'doing' ? (T.doing.length ? T.doing : ['事情办得怎么样了？'])
       : mode === 'done' ? (T.done.length ? T.done : ['辛苦了，这是给你的谢礼。'])
       : [T.accept || '那就拜托你了。'];
-    npcUI.pages = src.map(questFmt);
+    const own = mode === 'done' ? q.to : q.npc, sub = own !== N.id && qNpcAway(own); if (sub && sub.sub !== N.id) console.error('代收的人不对', qid, N.id);
+    npcUI.pages = (sub ? [sub.subSay, ...(mode === 'offer' ? [q.desc] : [])] : src).map(questFmt);   // 替不在的人收发：不念那个人的台词
   }
 }
 const npcPortrait = (N, cls = 'npcpt') => IMG[N.art] ? h('img', { class: cls, src: IMG[N.art].src }) : h('div', { class: cls });

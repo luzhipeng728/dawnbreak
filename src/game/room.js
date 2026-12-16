@@ -29,12 +29,12 @@ const BG_GRADE = {   // 各场景的整体色调（叠加在画面最上层，�
 };
 const FAR_W = 1100, FLOOR_TOP = FLOOR_Y - 8;
 function drawMirrored(c, img, x0, y, w, h, flipFirst) {
-  // 从 x0 开始向右铺满屏幕：原图、镜像、原图……（镜像拼接没有接缝）
+  // 从 x0 开始向右铺满屏幕：原图、镜像、原图……（镜像拼接没有接缝；左右各多画半格压住下一张，画布按屏幕真实像素缩放时拼缝处才不会露出一条细线）
   let i = Math.floor(-x0 / w), x = x0 + i * w;
   for (; x < WW + 1; x += w, i++) {
     if (x + w < -1) continue;
-    if ((i & 1) ^ (flipFirst ? 1 : 0)) { c.save(); c.translate(x + w, y); c.scale(-1, 1); c.drawImage(img, 0, 0, w, h); c.restore(); }
-    else c.drawImage(img, x, y, w, h);
+    if ((i & 1) ^ (flipFirst ? 1 : 0)) { c.save(); c.translate(x + w, y); c.scale(-1, 1); c.drawImage(img, -0.5, 0, w + 1, h); c.restore(); }
+    else c.drawImage(img, x - 0.5, y, w + 1, h);
   }
 }
 function drawArtBack(c, room) {

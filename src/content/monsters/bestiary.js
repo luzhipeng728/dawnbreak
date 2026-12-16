@@ -95,7 +95,7 @@ function updateStatus(t, dt) {
   const S = t.status; if (!S) return;
   for (const k in S) {
     const s = S[k]; s.t -= dt;
-    if (s.dps) { s.tick -= dt; if (s.tick <= 0) { s.tick = 0.5; const dmg = Math.max(1, Math.round(s.dps * 0.5)); t.hp -= dmg; game.comboDot(t, dmg); addNumber(dmg, t.x, t.y, t.z, { player: t.team === 'p' && !t.summon, col: STATUS_COL[k] }); if (t.hp <= 0 && !t.dead) { t.hp = 0; killEnt(t, s.src || t, {}); return; } } }
+    if (s.dps) { s.tick -= dt; if (s.tick <= 0) { s.tick = 0.5; const dmg = Math.max(1, Math.round(s.dps * 0.5 * (t.dotMul ?? 1))); t.hp -= dmg; game.comboDot(t, dmg); addNumber(dmg, t.x, t.y, t.z, { player: t.team === 'p' && !t.summon, col: STATUS_COL[k] }); if (t.hp <= 0 && !t.dead) { t.hp = 0; killEnt(t, s.src || t, {}); return; } } }
     if (STATUS_HARD[k]) {
       const sa = t.superArmor > 0 || (t.act && t.act.superArmor);
       if (t.st !== 'hit' && t.st !== 'air' && t.st !== 'down' && t.st !== 'getup' && t.st !== 'held' && (!sa || k === 'hold')) { if (t.act) { const a = t.act; t.act = null; if (a.onEnd) a.onEnd(t, true); } t.setState('hit'); t.stun = s.t; }

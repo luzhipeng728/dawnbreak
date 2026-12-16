@@ -95,7 +95,7 @@ for (const e of edges.filter(e => e.minLv)) {
 
 console.log('· 所有 NPC 可对话');
 for (const id of info.scenes) {
-  const npcs = await page.evaluate(id => SCENES[id].npcs.map(n => n.npc), id);
+  const npcs = await page.evaluate(id => SCENES[id].npcs.filter(sceneNpcOn).map(n => n.npc), id);   // 按任务出没的 NPC 这会儿不在就不测
   if (!npcs.length) continue;
   await enter(id); await closeAll(); await wait(300);
   for (const n of npcs) {

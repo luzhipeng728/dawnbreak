@@ -13,6 +13,7 @@
 | `src/game/mon_traits.js` | 特性 `MS_TRAIT_HOOKS`（分裂、残骸重组、侧闪、持盾、光环、连线、伪装、残血变化、号令、弱点、受击留毒 / 冲击 / 召唤、成长、同伴死亡反应）、新招式（后撤射击、控线、偷钱、钻地、复活、连线、滚石 / 弹射）、小物件外观、`applyMonIdentity` 装配 |
 | `src/game/room_rules.js` | 15 类房间规则 `ROOM_RULES`：cover 掩体 · dark 黑暗与火盆 · hazard 危险区 · flow 阵风 · ambush 伏击 · faction 内讧 · chain 连线 · timer 波次 · curse 诅咒 · order 顺序 · gravity 牵引 · shell 护壳 · shadow 影子 · ward 法阵 · sealGate 封印门 |
 | `src/game/room_rules_power.js` | 能源中心的两类规则：boiler 锅炉压力 · belt 传送带，以及起重机电闸、燃烧的皮兹塌缩（[`POWER_STATION.md`](POWER_STATION.md)） |
+| `src/game/room_rules_grid.js` | 能源中心（下）的两类规则：polar 正负极 · gaze 虚无之眼；新招 pwBombrun / pwRod / pwVeil / pwFuse，特性 pwGround / pwVeil / pwOneShot / pwStalk / pwWard；`frontShield` 加 `plain: true` 就不画盾（壳硬的怪） |
 | `src/content/monsters/identity.js` | 生成物，不手改 |
 
 约定：规则只在普通 / 精英房生效，领主房不加；环境伤害也打怪（把怪引进圈里是正经打法）；摆设（掩体、火盆、棺材）不算怪，清房、机器人、自动瞄准都不管它；衍生怪（分裂、复活、召唤出来的）不掉落，也不再衍生。组队：主机刷怪和改怪的状态，预警和伤害各端自己跑、谁挨打谁结算，事件用 `rrNet` / `msNetEv` 同步。

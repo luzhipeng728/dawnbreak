@@ -128,7 +128,7 @@ def sheet_job(name, sheet):
     return out, sheets2.prompt(frames, None), [ref]
 
 
-def clear_holes(im, thr=236, min_area=400):
+def clear_holes(im, thr=236, min_area=400, keep=None):
     """去掉被主体包围的白底（武器和身体之间露出的白色）。frames2 的 fill_holes 只认 ≥251 的纯白，
     生图的白底常有 240~255 的噪点，会留下斑点；这里放宽到 thr 且要求低饱和，再把边缘的浅色抗锯齿一起去掉。"""
     from collections import deque
@@ -145,7 +145,7 @@ def clear_holes(im, thr=236, min_area=400):
             y, x = dq.popleft(); cells.append((y, x))
             for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
                 if 0 <= ny < hs and 0 <= nx < ws and Mk[ny, nx] and not lab[ny, nx]: lab[ny, nx] = n; dq.append((ny, nx))
-        if len(cells) * f * f >= min_area:
+        if len(cells) * f * f >= min_area and not (keep and keep(*(np.mean(cells, axis=0)[::-1] * f))):
             for y, x in cells: a[y * f:(y + 1) * f, x * f:(x + 1) * f, 3] = 0
     hole = a[..., 3] == 0; light = (a[..., :3].min(-1) >= 205) & ((a[..., :3].max(-1).astype(int) - a[..., :3].min(-1)) <= 24)
     for _ in range(4):
@@ -159,7 +159,16 @@ def cut9(path, holes=True, n=9):
     """同 frames2.cut9，只是换成 clear_holes。"""
     from prep import remove_bg, components
     im = remove_bg(Image.open(path))
-    if holes: im = clear_holes(im)                 # False：白色系角色（白甲、白发、白披风）不补洞，否则会把角色本身挖空
+    if isinstance(holes, (list, tuple)):           # [x0, y0, x1, y1]（占这一帧外框的比例）：只挖这一块里的洞——白胡子、白瓷帽不挖，身后电缆之间的白底照挖
+        lb, cs = components(np.array(im)[..., 3], min_cells=4); bx = []
+        for c, cells in sorted(cs, key=lambda q: -q[1])[:n]: ys, xs = np.where(lb == c); bx.append((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+        def keep(x, y):
+            for a, b, c, d in bx:
+                if a <= x < c and b <= y < d: return not (holes[0] <= (x - a) / (c - a) < holes[2] and holes[1] <= (y - b) / (d - b) < holes[3])
+            return False
+        im = clear_holes(im, keep=keep)
+    elif holes and not isinstance(holes, bool): im = clear_holes(im, min_area=holes)   # 数字：多大的洞就挖（身上没有白色的深色角色写小一点，手臂和身体之间的碎白底也去掉）
+    elif holes: im = clear_holes(im)               # False：白色系角色（白甲、白发、白披风）不补洞，否则会把角色本身挖空
     arr = np.array(im)
     lab, comps = components(arr[..., 3], min_cells=4)
     boxes = []

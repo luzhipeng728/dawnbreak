@@ -122,7 +122,11 @@ const activeQuests = () => { const d = qdata(); return d ? Object.keys(d.quests)
 const qNpcName = id => (NPCS[id] && NPCS[id].name) || id || '—';
 const qSceneOfNpc = id => { for (const s of Object.values(SCENES)) if (s.npcs.some(n => n.npc === id)) return s; return null; };
 const qSceneLabel = S => S.area && S.area !== S.name ? (S.area.includes(S.name) ? S.area : `${S.name}·${S.area}`) : S.name;
-const qNpcWhere = id => { if (!id) return '—'; const S = qSceneOfNpc(id); return S ? `${qNpcName(id)}（${qSceneLabel(S)}）` : qNpcName(id); };
+// 场景里写了 sub 的 NPC 暂时不在时（world.js sceneNpcOn），他的任务由 sub 代收代发
+let npcSubs = null;
+const qNpcAway = id => { npcSubs ??= Object.values(SCENES).flatMap(s => s.npcs.filter(n => n.sub)); const n = npcSubs.find(x => x.npc === id); return n && !sceneNpcOn(n) ? n : null; };
+const qNpcNow = id => { const n = qNpcAway(id); return n ? n.sub : id; };
+const qNpcWhere = id => { if (!id) return '—'; id = qNpcNow(id); const S = qSceneOfNpc(id); return S ? `${qNpcName(id)}（${qSceneLabel(S)}）` : qNpcName(id); };
 const qMonName = k => (MON[k] && MON[k].name) || k;
 const qDgName = id => (DUNGEONS[id] && DUNGEONS[id].name) || id;
 function questFmt(s) {
@@ -250,7 +254,7 @@ function questCheck(id) {
   questDirty();
   const rec = questRec(id); if (!rec) return;
   const r = questReady(id);
-  if (r && !rec.r) { const q = QUESTS[id]; rec.r = 1; sfxQuest('ready'); toastMsg(q.to ? `任务目标达成：${q.name} → 找 ${qNpcName(q.to)} 交付` : `任务目标达成：${q.name}`, '#ffd23a'); bus.emit('questReady', { id }); }
+  if (r && !rec.r) { const q = QUESTS[id]; rec.r = 1; sfxQuest('ready'); toastMsg(q.to ? `任务目标达成：${q.name} → 找 ${qNpcName(qNpcNow(q.to))} 交付` : `任务目标达成：${q.name}`, '#ffd23a'); bus.emit('questReady', { id }); }
   else if (!r && rec.r) rec.r = 0;
 }
 const questCheckAll = () => { for (const q of activeQuests()) questCheck(q.id); };
@@ -337,9 +341,9 @@ function questsOfNpc(npcId) {
   const ready = [], avail = [], active = [];
   for (const q of Object.values(QUESTS)) {
     const st = questState(q.id);
-    if (st === 'ready' && q.to === npcId) ready.push(q.id);
-    else if (st === 'avail' && q.npc === npcId) avail.push(q.id);
-    else if (st === 'active' && (q.to === npcId || questTalkPending(q.id, npcId))) active.push(q.id);
+    if (st === 'ready' && qNpcNow(q.to) === npcId) ready.push(q.id);
+    else if (st === 'avail' && qNpcNow(q.npc) === npcId) avail.push(q.id);
+    else if (st === 'active' && (qNpcNow(q.to) === npcId || questTalkPending(q.id, npcId))) active.push(q.id);
   }
   const by = (a, b) => (QUESTS[a].type === 'main' ? 0 : 1) - (QUESTS[b].type === 'main' ? 0 : 1) || QUESTS[a].lvl - QUESTS[b].lvl || QUESTS[a].seq - QUESTS[b].seq;
   return [...ready.sort(by), ...avail.sort(by), ...active.sort(by)];

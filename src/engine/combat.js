@@ -278,6 +278,7 @@ function applyHit(a, t, h, opt = {}) {
   dmg *= 1 + buffVal(a, 'dmg');                                      // 技能 BUFF / 被动的伤害加成
   if (a.dmgUp) dmg *= 1 + a.dmgUp;                                   // 额外伤害（装备词条）
   dmg *= (t.dmgTaken ?? 1) * (t.dmgTakenMul || 1) * (1 + buffVal(t, 'taken'));
+  if (t.pwPol) dmg *= pwPolMul(a, t);   // 正负极（特伦斯发电站，game/room_rules_grid.js）
   if (opt.duelHit) dmg *= opt.duelHit.scale;   // 决斗受击状态修正（duel.js）
   if (bh && bh.mul !== undefined) dmg *= bh.mul;
   if (t.status || a.status) dmg *= statusDmgMul(a, t);   // 异常状态：诅咒 / 睡眠唤醒（content/monsters/bestiary.js）

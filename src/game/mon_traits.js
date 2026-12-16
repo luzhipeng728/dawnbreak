@@ -156,7 +156,7 @@ MS_TRAIT_HOOKS.frontShield = {
 function mtShieldOn(m, c) {
   const S = m.mtShield = { up: true, t: 0, face: m.face, ft: 0 };
   addFx({ x: m.x, y: m.y + 1, z: 0, dur: 1e9, update() { this.x = m.x; this.y = m.y + 1; if (m.dead || m.remove) this.t = this.dur; }, draw(g) {
-    if (!S.up || m.msDisg || !msShown(m)) return; const H = m.h * (m.scale || 1), X = sx(m.x) + m.face * (m.w + 12), Y = sy(m.y, m.z) - H * 0.48;
+    if (!S.up || c && c.plain || m.msDisg || !msShown(m)) return; const H = m.h * (m.scale || 1), X = sx(m.x) + m.face * (m.w + 12), Y = sy(m.y, m.z) - H * 0.48;
     g.save(); g.translate(X, Y); g.scale(m.face, 1); g.globalAlpha = 0.9; g.fillStyle = '#5a7aa0'; g.strokeStyle = '#122030'; g.lineWidth = 3; g.beginPath(); g.moveTo(-5, -H * 0.36); g.quadraticCurveTo(11, -H * 0.3, 11, 0); g.quadraticCurveTo(10, H * 0.26, -3, H * 0.4); g.quadraticCurveTo(1, 0, -5, -H * 0.36); g.closePath(); g.fill(); g.stroke();
     g.strokeStyle = '#d8ecff'; g.globalAlpha = 0.5 + 0.2 * Math.sin(game.t * 4); g.lineWidth = 2; g.beginPath(); g.moveTo(4, -H * 0.28); g.quadraticCurveTo(8, 0, 2, H * 0.28); g.stroke(); g.restore(); } });
 }

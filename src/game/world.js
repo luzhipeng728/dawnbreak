@@ -58,6 +58,19 @@ function exitSpawn(S, ex) {
   if (ex.side === 'up') return { x: ex.x, y: 36, face };
   return { x: ex.x, y: DEPTH - 36, face };
 }
+// 场景里的 NPC 按任务进度出没：after = 做完这个任务才在，away = 这个任务进行中时不在
+function sceneNpcOn(n) { const d = save.data; return !(n.after && !(d && d.questDone && d.questDone[n.after])) && !(n.away && d && d.quests && d.quests[n.away]); }
+function sceneNpcEnt(n) {
+  const N = NPCS[n.npc]; if (!N) { console.error('场景引用了未定义的 NPC', n.npc); return null; }
+  const e = new Ent({ team: 'n', name: N.name, model: IMG[N.art] ? new NpcModel(N.art, N.h, N.still) : buildSwordsman(), clips: CLIPS.sword, x: n.x, y: n.y ?? 40, face: n.face || (N.still ? 1 : -1), shadowR: N.shadow || 18 });
+  e.npc = N; e.home = e.face; e.lookT = rnd(3, 8); ents.push(e); return e;
+}
+// 接 / 交任务时当场来人走人，不用重新进场景
+function sceneNpcSync() {
+  if (!world || game.scene !== 'town') return; const at = (e, t) => world.fx.push({ type: 'warp', x: e.x, y: e.y, t: 0, dur: t });
+  for (const n of world.S.npcs) if (n.after || n.away) { const e = world.npcs.find(e => e.npc === NPCS[n.npc]), on = sceneNpcOn(n); if (on && !e) { const k = sceneNpcEnt(n); if (k) { world.npcs.push(k); at(k, 0.9); } } else if (!on && e) { at(e, 0.6); world.npcs.splice(world.npcs.indexOf(e), 1); const i = ents.indexOf(e); if (i >= 0) ents.splice(i, 1); if (world.near === e) world.near = null; } }
+}
+for (const ev of ['questAccept', 'questDone', 'questAbandon']) bus.on(ev, sceneNpcSync);
 function setupScene(S, spawn) {
   const prev = world && world.S;
   game.scene = 'town'; game.dungeon = null; game.paused = false; game.timers.length = 0; game.slowmo = false; msRoomReset(); save.daily();
@@ -75,11 +88,7 @@ function setupScene(S, spawn) {
   if (!pos) pos = S.spawn ? { face: 1, ...S.spawn } : { x: S.width / 2, y: DEPTH * 0.6, face: 1 };
   p.x = clamp(pos.x, 60, S.width - 60); p.y = clamp(pos.y, 8, DEPTH - 8); p.face = pos.face;
   ents.push(p);
-  const npcs = S.npcs.map(n => {
-    const N = NPCS[n.npc]; if (!N) { console.error('场景引用了未定义的 NPC', n.npc); return null; }
-    const e = new Ent({ team: 'n', name: N.name, model: IMG[N.art] ? new NpcModel(N.art, N.h, N.still) : buildSwordsman(), clips: CLIPS.sword, x: n.x, y: n.y ?? 40, face: n.face || (N.still ? 1 : -1), shadowR: N.shadow || 18 });
-    e.npc = N; e.home = e.face; e.lookT = rnd(3, 8); ents.push(e); return e;
-  }).filter(Boolean);
+  const npcs = S.npcs.filter(sceneNpcOn).map(sceneNpcEnt).filter(Boolean);
   world = { S, npcs, near: null, gateLock: null, exitLock: 0.4, hover: null, crowd: [], fx: [], t: 0, banner: null, revealing: {} };
   if (!prev || prev.id !== S.id) world.banner = { t: 0, big: S.name, small: S.area && S.area !== S.name ? S.area : '' };
   for (const g of S.gates) if (Math.abs(p.x - g.x) < GATE_W * 0.32 && p.y < 26) world.gateLock = g;   // 从地下城回来就站在门口：先别再弹窗

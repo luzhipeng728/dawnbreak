@@ -79,7 +79,7 @@ Object.assign(menus, {
       const locks = [];
       for (const id in SCENES) for (const ex of SCENES[id].exits) if (ex.to === sel && ex.minLv && game.lvl < ex.minLv) locks.push(`从${sceneTitle(SCENES[id])}进入需要 Lv.${ex.minLv}`);
       for (const m of locks) info.append(h('div', { class: 'small', style: 'color:#ffb08a' }, m));
-      if (S.npcs.length) info.append(h('div', { class: 'wm-sub' }, 'NPC'), h('div', { class: 'wm-list' }, S.npcs.map(n => { const N = NPCS[n.npc]; return N ? h('div', {}, h('b', {}, N.name), h('span', { class: 'dim small' }, ' ' + (N.title || ''))) : null; })));
+      if (S.npcs.length) info.append(h('div', { class: 'wm-sub' }, 'NPC'), h('div', { class: 'wm-list' }, S.npcs.filter(sceneNpcOn).map(n => { const N = NPCS[n.npc]; return N ? h('div', {}, h('b', {}, N.name), h('span', { class: 'dim small' }, ' ' + (N.title || ''))) : null; })));
       const gates = S.gates.filter(g => DUNGEONS[g.dungeon]);
       if (gates.length) info.append(h('div', { class: 'wm-sub' }, '地下城'), h('div', { class: 'wm-list' }, gates.map(g => {
         const D = DUNGEONS[g.dungeon], open = dungeonUnlocked(D), lv = game.lvl, col = lv < D.lvl[0] - 1 ? '#ff8a7a' : lv > D.lvl[1] + 2 ? '#a8a8a8' : '#bfe8a0', clr = Object.keys(save.data.best || {}).some(k => k.split(':')[0] === D.id);

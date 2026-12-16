@@ -2,6 +2,8 @@
    能源中心：领主的自定义钩子（数据在 power.js，说明在 docs/POWER_STATION.md）
    复仇的皮兹：血量到 72% / 45% / 20% 放「业火」——整间烧一遍，只有右边发电机旁喷出来的蒸汽柱里没事；先把发电机砸了，他就放不出来，还会愣住
    熔弹之萨穆尔：饿了就走到地上的钢水边低头喝，喝一口长一截血；钢水有几摊看玩家关了几台起重机，全关掉他就只能干瞪眼
+   闪电之帕特里斯：七成 / 四成血时从地里扯出六根电缆吃电回血，全打断就噎住；平时喊一声正 / 负再放风暴，换成和他同一极雷就绕开，放完他自己换极——正好变成异极
+   虚空之弗曼：把自己的眼睛扔到他背后那面墙上再睁开（你正盯着他打，眼睛就在正前方）。转身背对它没事；绕到眼睛那一侧再转过身来，盯着你的弗曼就会看见自己
    组队：随机和结果只在主机，msNetEv(…'hook'…) 发给队员，伤害各人判自己
    ===================================================================== */
 const pwPose = (m, id) => { if (!m || m.dead || m.puppet) return; const A = (m.def_.attacks || []).find(a => a.msId === id); if (A) { if (m.act) m.endAct(); msStart(m, A); } };
@@ -81,3 +83,111 @@ function pwPour(m, x, y) { pwLadleFx(x, y, 1.6); telegraph({ x, y, r: PW_SIP.r +
 function pwSipFx(m) { msSay(m, '咕嘟、咕嘟……', '#ffb040', 15); mtStat('pwDrink'); sfx.buff(); }
 function pwSipEnd(m, ok) { const S = m.pw; S.drink = 0; msMulSet(m, 'pwSip', null); if (S.cur) { S.pools = S.pools.filter(q => q !== S.cur); S.cur = null; pwPoolNet(m); } pwSipEndFx(m, ok); msNetEv(m, null, 'hook', { h: 'sipEnd', ok: ok ? 1 : 0 }); msLog(ok ? 'fail' : 'solve', m, { id: 'pwDrink' }); if (!ok) msBreakStun(m, 3.2); }
 function pwSipEndFx(m, ok) { msSay(m, ok ? '好喝！' : '咳——咳咳！', ok ? '#ffb040' : '#9affc0', 16); if (!ok) { toastMsg('它噎住了！', '#9affc0'); mtStat('pwChoke'); } }
+
+/* ---- 闪电之帕特里斯：吃电 + 闪电风暴 ---- */
+const PW_FEAST = { dur: 14, heal: 0.0055, every: 0.5, take: 0.12, blast: 0.06 }, PW_STORM = { warn: 2.2, dur: 5, every: 0.62, fall: 0.72, r: 56, gap: 12 };
+const pwRoots = () => ents.filter(e => e.kind === 'pwRoot' && !e.dead && !e.remove);
+REGION_HOOKS.pwPatris = {
+  sig: ['电能吸收（打断地里扯出来的六根电缆）', '闪电风暴（换成和他喊的同一极，雷就绕开你）'],
+  onSpawn(m) { m.pwPol = 1; m.pw = { at: [0.7, 0.4], feast: 0, storm: 0, next: 8, init: false }; },
+  update(m, dt) {
+    const S = m.pw; if (!S || m.puppet || m.msHidden) return; if (!S.init) { S.init = true; pwAddsIn(m); }
+    if (S.feast > 0 || S.storm > 0) { m.vx = m.vy = 0; m.aiCd = Math.max(m.aiCd, 0.3); if (S.feast > 0 && !m.act && !(m.stun > 0)) pwPose(m, 'feast'); return true; }
+    S.next -= dt; if (m.act || m.stun > 0 || m.st === 'air' || m.st === 'down' || m.st === 'held') return;   // 倒数一直走，不然一直在出招就永远轮不到
+    if (S.at.length && m.hp <= m.hpMax * S.at[0]) { S.at.shift(); pwFeast(m); return true; }
+    if (S.next <= 0) { pwStormStart(m, m.pwPol); pwPose(m, 'storm'); msNetEv(m, null, 'hook', { h: 'storm', s: m.pwPol }); return true; }
+  },
+  hud(c, m, x, y) { const S = m.pw; if (S) uiText(S.feast > 0 ? '他在吃电——打断电缆，还剩 ' + pwRoots().length + ' 根' : S.storm > 0 ? '闪电风暴：换成' + pwPolTxt(S.s) : '他现在带' + pwPolTxt(m.pwPol) + '，用异极打他', x + 790, y + 14, { size: 15, align: 'right', color: S.feast > 0 || S.storm > 0 ? '#ffe070' : '#cfe6ff', sw: 3 }); },
+  bot(m, p) { const S = m.pw; if (!S || S.feast > 0) return null; const w = S.storm > 0 ? S.s : -m.pwPol; if (p.pwPol === w || S.storm <= 0 && m.stun > 0) return null; const q = ents.find(e => e.pwCab === w && !e.remove); return q ? { x: q.x, y: q.y, why: 'polar' } : null; },
+  mirror: {
+    feast(m) { m.pw ??= { at: [] }; pwFeastFx(m); }, feastEnd(m, d) { pwFeastOver(m, d.n, d.s); },
+    storm(m, d) { m.pw ??= { at: [] }; pwStormStart(m, d.s); }, sync: pwPatSync, flip(m, d) { if (m.pw) m.pw.storm = 0; pwFlip(m, d.s); },
+    adds(m, d) { pwAddOff(d.w, d.x, d.y); } },
+  resync(m) { const S = m.pw; if (S) { pwSyncAll(); msNetEv(m, null, 'hook', { h: 'sync', s: m.pwPol, st: +S.storm.toFixed(2), ss: S.s, f: +S.feast.toFixed(2) }); } },
+};
+// 补同步发给全队：已经对得上的人什么都不变，漏掉的人从剩下的时间接着走
+function pwPatSync(m, d) {
+  const S = m.pw ??= { at: [] }; m.pwPol = d.s;
+  if (!(d.st > 0)) S.storm = 0; else if (!(S.storm > 0)) pwStormStart(m, d.ss, PW_STORM.warn + PW_STORM.dur - d.st);
+  if (!(d.f > 0)) { S.feast = 0; msMulSet(m, 'pwFeast', null); } else if (!(S.feast > 0)) pwFeastFx(m, d.f);
+}
+// 大招收尾后的眩晕里也先不进阶段：进阶段的咆哮会把眩晕吃掉
+const pwHold = m => { m.msPhaseHold = true; m.pw.hold = null; };
+function pwHoldOff(m, sec = 0) { const k = m.pw.hold = {}; msTicker(dt => { if (m.dead || m.pw.hold !== k) return true; if ((sec -= dt) > 0) return false; m.msPhaseHold = false; return true; }); }
+function pwFlip(m, s) { if (m.pwPol === s) return; m.pwPol = s; fxAura(m, pwPolCol(s), 0.6); msSay(m, '……换！', pwPolCol(s), 16); mtStat('pwFlip'); }
+// 开场两个帮手：救出来的所长会先来关掉一个
+function pwAddsIn(m) {
+  const free = game.dungeon && game.dungeon.pwFree || {};
+  for (const [k, who, dx, y] of [['pwGreat', 'venas', -190, DEPTH * 0.24], ['pwParis', 'wedes', -130, DEPTH * 0.8]]) {
+    const o = spawnMonster(k, clamp(m.x + dx, 80, msRoomW() - 80), y, { lvl: m.lvl - 1, elite: true, ...skyMul() }); o.hp = o.hpMax = Math.round(o.hpMax * 0.5); o.noLoot = o.mtKid = true; if (!free[who]) continue;
+    o.aiCd = 3; game.after(1.6, () => { if (o.dead || m.dead) return; const d = { w: who, x: Math.round(o.x - 90), y: Math.round(o.y) }; pwAddOff(d.w, d.x, d.y); msNetEv(m, null, 'hook', { h: 'adds', ...d }); addStatus(o, 'stun', 4, { force: true }); game.after(1.1, () => { if (!o.dead) { o.hp = 0; killEnt(o, game.player || m, {}); } }); });
+  }
+}
+function pwAddOff(who, x, y) { pwHelperFx(who, x, y, who === 'venas' ? '总闸在我手里。关。' : '帕里斯。下班了。', -1); mtStat('pwHelp'); sfx.buff(); }
+/* 电能吸收 */
+function pwFeast(m) {
+  const S = m.pw, W = msRoomW(), cx = clamp(m.x, 350, W - 350); for (let i = 0; i < 6; i++) spawnMonster('pwRoot', cx + (i - 2.5) * 112, i % 2 ? DEPTH * 0.82 : DEPTH * 0.16, { lvl: m.lvl, drop: true });
+  m.dotMul = PW_FEAST.take; pwHold(m); pwPose(m, 'feast'); pwFeastFx(m); msNetEv(m, null, 'hook', { h: 'feast' }); let hk = 1, help = game.dungeon && game.dungeon.pwFree && game.dungeon.pwFree.teles ? 1.7 : 0, cut = 3;
+  msTicker(dt => {
+    if (m.dead || !(S.feast > 0)) return true; const L = pwRoots(), n = L.length; if (S.up < 0.6) return false;
+    if (!n || S.feast < 0.05) { pwFeastEnd(m, n); return true; }
+    if (help && cut && (help -= dt) <= 0) { help = 0.35; cut--; const o = L[0]; fxBurst(o.x, o.y, 30, 160, '#ffe070'); o.hp = 0; killEnt(o, game.player || m, {}); }
+    if (!(m.stun > 0) && (hk -= dt) <= 0) { hk = PW_FEAST.every; const h = Math.round(m.hpMax * PW_FEAST.heal * n / 6); m.hp = Math.min(m.hpMax, m.hp + h); addNumber(h, m.x, m.y, m.z + 40, { heal: true }); } return false; });
+}
+function pwFeastFx(m, left) {
+  const S = m.pw; S.feast = left || PW_FEAST.dur; S.up = left ? PW_FEAST.dur - left : 0; msMulSet(m, 'pwFeast', PW_FEAST.take); mtStat('pwFeast'); msSay(m, '吃饭了——！', '#9ad0ff', 18); toastMsg('他扯出地下的电缆吃电回血——快把电缆打断！异极一下顶两下', '#ffe070'); sfx.buff();
+  if (!left && game.dungeon && game.dungeon.pwFree && game.dungeon.pwFree.teles) game.after(1.2, () => { if (!m.dead && S.feast > 0) pwHelperFx('teles', clamp(m.x - 260, 70, msRoomW() - 70), DEPTH * 0.5, '电缆交给我！', 0); });
+  msTicker(dt => { const L = msLive(m); if (!L || L.dead || !(S.feast > 0)) return true; S.up += dt; S.feast = Math.max(0.01, S.feast - dt); return false; });
+  addFx({ x: 0, y: -1, z: 0, dur: 1e9, draw(c) { const L = msLive(m); if (!L || L.dead || !(S.feast > 0)) { this.t = this.dur; return; } const X1 = sx(L.x), Y1 = sy(L.y, L.z + 70); c.save(); c.lineCap = 'round'; for (const o of pwRoots()) { const X0 = sx(o.x), Y0 = sy(o.y, 60), q = u => [X0 + (X1 - X0) * u, Y0 + (Y1 - Y0) * u + Math.sin(u * Math.PI) * 34]; for (const [w, f] of [[9, '#0c0e16'], [5, '#39415a']]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); for (let i = 0; i <= 12; i++) { const [x, y] = q(i / 12); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } c.fillStyle = '#e8f6ff'; for (let i = 0; i < 3; i++) { const [x, y] = q((game.t * 1.3 + i / 3 + o.id * 0.17) % 1); c.beginPath(); c.arc(x, y, 5, 0, TAU); c.fill(); } } c.restore(); } });
+}
+function pwFeastEnd(m, n) {
+  for (const o of pwRoots()) { o.hp = 0; o.noLoot = true; killEnt(o, m, {}); } m.dotMul = 1; pwHoldOff(m, n ? 0 : 5); if (m.act) m.endAct(); const s = -m.pwPol; pwFeastOver(m, n, s); msNetEv(m, null, 'hook', { h: 'feastEnd', n, s }); m.pw.next = Math.max(m.pw.next, 6); if (n) return;
+  m.hp = Math.max(1, m.hp - Math.round(m.hpMax * 0.04)); msBreakStun(m, 5); msLog('solve', m, { id: 'pwFeast' });
+}
+function pwFeastOver(m, n, s) {
+  if (m.pw) m.pw.feast = 0; msMulSet(m, 'pwFeast', null); if (!n) { msSay(m, '……没、没电了……', '#9affc0', 17); toastMsg('电缆全断了——他没吃饱，趁现在！', '#9affc0'); mtStat('pwFeastCut'); } else {
+    mtStat('pwFeastFull'); cam.shake = Math.max(cam.shake, 12); sfx.boom(1.2); fxShock(m.x, m.y, 520, '#9ad0ff'); msSay(m, '吃饱了！', '#9ad0ff', 18); const me = msSelf(); if (me && !me.dead && !(me.invul > 0)) { msTrueHit(m, me, PW_FEAST.blast * n * msPunishK()); addStatus(me, 'shock', 2, { src: m }); msLog('fail', m, { id: 'pwFeast' }); } }
+  pwFlip(m, s);
+}
+/* 闪电风暴：s = 他喊的那一极，身上同极的人雷绕开；每个人只算落在自己头上的雷 */
+function pwStormStart(m, s, t = 0) {   // t：已经过了多久（中途连回来的队员接着走）
+  const S = m.pw; S.s = s; S.storm = PW_STORM.warn + PW_STORM.dur - t; let bk = 0; if (!m.puppet) pwHold(m); mtStat('pwStorm'); msSay(m, s > 0 ? '正——！' : '负——！', pwPolCol(s), 20); toastMsg('闪电风暴！去碰' + (s > 0 ? '正极' : '负极') + '电缆，雷就会绕开你', pwPolCol(s)); sfx.buff(); pwPolStart();
+  msTicker(dt => {
+    const L = msLive(m); if (!L || L.dead || !(S.storm > 0)) return true; t += dt; S.storm = Math.max(0.01, S.storm - dt); if (m.msMul && m.msMul.groggy) { pwStormEnd(m, false); return true; }
+    if (t >= PW_STORM.warn + PW_STORM.dur) { pwStormEnd(m, true); return true; } if (t < PW_STORM.warn || (bk -= dt) > 0 || t > PW_STORM.warn + PW_STORM.dur - PW_STORM.fall) return false; bk = PW_STORM.every;
+    const me = msSelf(), safe = me && me.pwPol === s, at = [[cam.x + rnd(50, WW - 50), rnd(14, DEPTH - 14)]]; if (me && !me.dead) at.push(safe ? [me.x + (Math.random() < 0.5 ? -1 : 1) * rnd(90, 140), me.y] : [me.x, me.y]);
+    for (const [x, y] of at) telegraph({ x: clamp(x, 20, msRoomW() - 20), y, r: PW_STORM.r, dur: PW_STORM.fall, col: pwPolCol(s), fire: g => { lightningStrike({ x: g.x, y: g.y, r: PW_STORM.r }); const p = msSelf(); if (p && p.pwPol === s) { mtStat('pwStormSafe'); return; } msArea(L, g.x, g.y, PW_STORM.r, { dmg: 0.95, elem: 'light', status: 'shock', sdur: 1.2, stun: 0.35, knock: 40 }); } }); return false; });
+  addFx({ x: 0, y: DEPTH + 62, z: 0, dur: 1e9, draw(c) { const L = msLive(m); if (!L || L.dead || !(S.storm > 0)) { this.t = this.dur; return; } const me = msSelf(), ok = me && me.pwPol === s, w = PW_STORM.warn - t; uiTextWorld(c, (ok ? '同极——雷会绕开你' : '闪电风暴：去碰' + (s > 0 ? '正极' : '负极') + '电缆') + (w > 0 ? '　' + w.toFixed(1) : ''), WW / 2, 112, ok ? '#9affc0' : pwPolCol(s)); pwSign(c, WW / 2, 60, 14, s); } });
+}
+function pwStormEnd(m, ok) {
+  const S = m.pw; S.storm = 0; if (m.puppet) return; pwHoldOff(m, ok ? 2.2 : 0); S.next = PW_STORM.gap; if (m.act) m.endAct(); const s = -m.pwPol; pwFlip(m, s); msNetEv(m, null, 'hook', { h: 'flip', s }); if (ok) { msSay(m, '呼……呼……', '#cfe6ff', 15); addStatus(m, 'stun', 2.2, { force: true }); }
+}
+
+/* ---- 虚空之弗曼：虚无凝视 ---- */
+const PW_VOID = { every: 16, warn: 2.8, open: 1.4, frac: 0.16, stun: 5 };
+REGION_HOOKS.pwFerman = {
+  sig: ['虚无凝视（背对那只眼睛；绕到眼睛那一侧，他会看见自己）', '粉碎拳（先吸过去再砸）'],
+  onSpawn(m) { m.pw = { eye: null, next: 8, again: false }; },
+  update(m, dt) {
+    const S = m.pw, p = game.player; if (!S || m.puppet || m.msHidden) return;
+    if (S.eye) { m.vx = m.vy = 0; m.aiCd = Math.max(m.aiCd, 0.4); if (p && S.eye.t < S.eye.warn - 0.12 && m.st !== 'held' && !(m.stun > 0)) m.face = Math.sign(p.x - m.x) || m.face; return true; }
+    if ((S.next -= dt) > 0 || m.act || !p || m.stun > 0 || m.st === 'air' || m.st === 'down' || m.st === 'held') return;
+    const s = p.x < m.x ? 1 : -1, w = S.again ? 1.9 : PW_VOID.warn; pwHold(m); pwPose(m, 'gaze'); pwVoidEye(m, s, w); msNetEv(m, null, 'hook', { h: 'eye', s, w }); return true;
+  },
+  hud(c, m, x, y) { const S = m.pw; if (S) uiText(S.eye ? '跑到' + pwEyeSide(S.eye.s) + '边，背对那只眼睛' : '他在找你的眼睛', x + 790, y + 14, { size: 15, align: 'right', color: S.eye ? '#ffd86a' : '#c8d0ff', sw: 3 }); },
+  bot(m, p) { const E = m.pw && m.pw.eye; if (!E) return null; if (E.t > E.warn - 0.45) return { face: -E.s, why: 'gaze' }; const x = clamp(m.x + E.s * 90, 40, msRoomW() - 40); return (p.x - m.x) * E.s > 30 ? { face: -E.s, why: 'gaze' } : { x, y: p.y, why: 'gaze' }; },
+  mirror: { eye(m, d) { m.pw ??= {}; pwVoidEye(m, d.s, d.w); }, eyeOff(m, d) { if (m.pw) m.pw.eye = null; if (d.ok) pwMirrored(m); } },
+};
+function pwVoidEye(m, s, w) {
+  const S = m.pw, E = S.eye = pwEyeNew(s, { warn: w, open: PW_VOID.open, on: () => { const me = msSelf(), L = msLive(m); return !!me && (me.x - L.x) * s > 20; } }), live = () => { const L = msLive(m); return L && !L.dead && S.eye === E ? E : false; }; let seen = 0;
+  mtStat('pwVoid'); msSay(m, '看、着、我。', '#ffd86a', 18); sfx.buff(); pwEyeFx(live); addFx({ x: 0, y: DEPTH + 62, z: 0, dur: 1e9, draw(c) { const e = live(); if (!e) { this.t = this.dur; return; } pwEyeOver(c, e); } });
+  msTicker(dt => {
+    if (!live()) return true; const L = msLive(m), end = pwEyeTick(E, dt, [], me => { pwForget(me); msTrueHit(L, me, PW_VOID.frac * msPunishK()); addStatus(me, 'stun', 0.7, { src: L }); msLog('fail', L, { id: 'pwVoid' }); }); if (m.puppet) { if (end) S.eye = null; return end; }
+    if (E.t > E.warn && m.face === s && (seen += dt) > 0.15) { pwVoidEnd(m, true); return true; } if (end) { pwVoidEnd(m, false); return true; } return false; });
+}
+function pwVoidEnd(m, ok) {
+  const S = m.pw; S.eye = null; pwHoldOff(m, ok ? PW_VOID.stun : 0); if (m.act) m.endAct(); msNetEv(m, null, 'hook', { h: 'eyeOff', ok: ok ? 1 : 0 });
+  if (ok) { S.again = false; S.next = PW_VOID.every; pwMirrored(m); m.hp = Math.max(1, m.hp - Math.round(m.hpMax * 0.03)); msBreakStun(m, PW_VOID.stun); msLog('solve', m, { id: 'pwVoid' }); return; }
+  S.again = !S.again && m.hp < m.hpMax * 0.5; S.next = S.again ? 0.5 : PW_VOID.every;   // 半血以后，没让他看见自己就马上再来一次
+}
+function pwMirrored(m) { msSay(m, '……那是……我？', '#9affc0', 18); toastMsg('弗曼看见了自己——他愣住了！', '#9affc0'); mtStat('pwMirror'); bus.emit('mapAct', { act: 'pwMirror' }); }

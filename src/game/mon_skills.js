@@ -401,6 +401,7 @@ function msOnDamaged(m, a, dmg, crit, h) {
   if (T.reflect && a && a.team === 'p' && h && h.box && !a.dead) { const r = Math.round(dmg * T.reflect); if (r > 0 && a.hp > r) { a.hp -= r; addNumber(r, a.x, a.y, a.z, { player: true }); } }
   msTraitCall(m, 'damaged', a, dmg, crit, h || {});
   if (m.rrShell) rrShellHit(m);   // 地图规则「护壳」（game/room_rules.js）
+  if (m.pwPol) pwPolHit(m, a);   // 地图规则「正负极」（game/room_rules_grid.js）
   if (m.msReflect && typeof msReflectHit === 'function') msReflectHit(m, a, dmg, h || {}, m.msReflect);   // stance 的反伤模式
   if (m.msMechs) for (const st of m.msMechs) { const M = BOSS_MECHS[st.id]; if (!st.done && !st.mirror && M.onHit) M.onHit(m, st, dmg, a, h); }   // 镜像（组队队员）：结果以主机为准
   // 倍率 0 在 applyHit 里会被当成 1（dmgTakenMul || 1）：无敌、车轮战观战（gauntlet watch）都在这里把血补回去

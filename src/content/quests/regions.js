@@ -360,7 +360,7 @@ defineRegionQuests('anton', { chapter: '第八章 · 支线', scene: 'anton_deck
   ],
 });
 
-/* ---------------- 第十章 · 能源中心（Lv61~65） ---------------- */
+/* ---------------- 第十章 · 能源中心（Lv61~70） ---------------- */
 defineRegionQuests('power', { chapter: '第十章 · 支线', scene: 'power_town', npc: 'teles',
   dailies: [
     { id: 'd_pw_shift', name: '代班', lvl: 62, pre: 'q_pw05',
@@ -368,6 +368,11 @@ defineRegionQuests('power', { chapter: '第十章 · 支线', scene: 'power_town
       goals: [{ type: 'clear', dungeon: ['pw_kore', 'pw_furtz'], n: 2, text: '通关克雷 / 普鲁兹发电站' }],
       talk: { offer: ['招工的告示贴出去三天了，来了两个人，又走了两个。', '今天还是你代班。工资照算，夜班加倍。'], doing: ['签到簿在我桌上。对，真的要签。'], done: ['今天没有人受伤。……这一栏，我以前从来没认真看过。'] },
       reward: D(7000, [QI('m_cosmos', 2), QI('m_contra', 3)]) },
+    { id: 'd_pw_night', name: '夜班', npc: 'wedes', lvl: 67, pre: 'q_pw09',
+      desc: '炉子重新点上了，这回的电只往城里送。夜里还有东西来偷。通关特伦斯发电站、格兰迪发电站中的任意 2 次。',
+      goals: [{ type: 'clear', dungeon: ['pw_trombe', 'pw_grandine'], n: 2, text: '通关特伦斯 / 格兰迪发电站' }],
+      talk: { offer: ['炉子重新点上了。这回的电，只往城里送。', '夜里还是有东西来偷。两趟，算你夜班。'], doing: ['走廊的灯我都留着。不是我怕黑，是给你留的。'], done: ['天亮了。去睡吧，我来签字。'] },
+      reward: D(8000, [QI('m_cosmos', 2), QI('m_contra', 4)]) },
   ],
   sides: [
     { id: 's_pw_vent', name: '听声音', lvl: 61, pre: 'q_pw02',
@@ -385,6 +390,21 @@ defineRegionQuests('power', { chapter: '第十章 · 支线', scene: 'power_town
       goals: [{ type: 'act', act: 'pwBreaker', dungeon: 'pw_furtz', n: 6, text: '在普鲁兹发电站关掉起重机电闸' }, { type: 'kill', kind: 'pwSamuel', boss: true, dungeon: 'pw_furtz', text: '打倒熔弹之萨穆尔' }],
       talk: { offer: ['那块大石头又爬起来了。我就说嘛，吃饱了的东西打不死。', '这回别给它留一口。电闸全关，一滴都别漏。', '我想看看，它饿着肚子是什么表情。'], doing: ['每个房间都找找，电闸就在墙边。'], done: ['什么表情？', '我：愣了五秒钟。', '哈哈哈——就为这个，值了。'] },
       reward: { exp: 0.08, gold: 12000, items: [QI('m_cosmos', 3)] } },
+    { id: 's_pw_cage', name: '三个笼子', npc: 'venas', lvl: 65, pre: 'q_pw07',
+      desc: '特伦斯的笼子又摆出来了，里面关着三个用电捏成的人影。在「特伦斯发电站」敲开 3 个笼子。',
+      goals: [{ type: 'act', act: 'pwRescue', dungeon: 'pw_trombe', n: 3, text: '在特伦斯发电站敲开笼子' }],
+      talk: { offer: ['笼子又摆出来了。里面站着我，站着韦德斯，站着总监。', '不是真人，是电。它照着我们的样子捏的，捏得不像——我没有那么胖。', '可是它们也会害怕。麻烦你，还是去敲开吧。'], doing: ['敲笼子，别敲人。'], done: ['它们说什么了？', '我：帮我关了一道闸，就散了。', '……嗯。是我会做的事。'] },
+      reward: { exp: 0.06, gold: 12000, items: [QI('m_cosmos', 2)] } },
+    { id: 's_pw_one', name: '一下就好', npc: 'wedes', lvl: 67, pre: 'q_pw08',
+      desc: '魔刹石史莱姆要是一下没打碎，就会裂成两只。在「格兰迪发电站」一下打碎 8 只魔刹石史莱姆。',
+      goals: [{ type: 'act', act: 'pwOne', dungeon: 'pw_grandine', n: 8, text: '一下打碎魔刹石史莱姆' }],
+      talk: { offer: ['炉心里那些软趴趴的东西，你轻轻敲一下，它就变两只。', '清洁班的人一人敲了一下，最后是跑出来的。', '力气留着。要么别碰它，要么一下就碎。'], doing: ['先把大招攒好，再走过去。'], done: ['八下，八只？', '我：……中间有几只，多敲了一下。', '没关系。清洁班长说，她当年敲出来四十多只。'] },
+      reward: { exp: 0.06, gold: 12000, items: [QI('m_contra', 6)] } },
+    { id: 's_pw_mirror', name: '看见自己', npc: 'wedes', lvl: 68, pre: 'q_pw09',
+      desc: '虚空之弗曼不敢看自己的眼睛。在「格兰迪发电站」让他看见自己 2 次。',
+      goals: [{ type: 'act', act: 'pwMirror', dungeon: 'pw_grandine', n: 2, text: '让虚空之弗曼看见自己' }],
+      talk: { offer: ['弗曼又站起来了。它那样的东西，打不死，只会忘了自己死过。', '它谁都敢盯，就是不敢看自己。', '我想知道为什么。'], doing: ['它扔眼睛的时候，你从它身边绕过去，跑到眼睛底下，再转过身来。'], done: ['它看见自己的时候，说了什么？', '我：它问，那是我吗。', '……原来它也想不起来了。', '（她把护目镜拉下来，戴了一会儿。）'] },
+      reward: { exp: 0.08, gold: 15000, items: [QI('m_cosmos', 3)] } },
   ],
 });
 

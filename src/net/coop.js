@@ -594,7 +594,7 @@ const coop = {
     const p = game.player; if (!p || !this.dg) return;
     const st = COOP_ST.indexOf(p.st);
     this.send({ k: 'p', ts: Math.round(lastT), rk: this.rk(), x: Math.round(p.x), y: Math.round(p.y), z: Math.round(p.z), f: p.face < 0 ? -1 : 1, st: st < 0 ? 0 : st, c: p.clipName, t: +p.animT.toFixed(2),
-      hp: +clamp(p.hp / p.hpMax, 0, 1).toFixed(3), mp: +clamp(p.mp / p.mpMax, 0, 1).toFixed(3), dd: p.dead ? 1 : 0, lv: game.lvl }, 'all');
+      hp: +clamp(p.hp / p.hpMax, 0, 1).toFixed(3), mp: +clamp(p.mp / p.mpMax, 0, 1).toFixed(3), dd: p.dead ? 1 : 0, lv: game.lvl, ...(p.pwPol ? { pp: p.pwPol } : {}) }, 'all');   // pp：身上带的正 / 负电（特伦斯发电站，game/room_rules_grid.js）
   },
   onMateState(uid, d, recvT) {
     const g = this.mates.get(uid); if (!g) return;
@@ -602,7 +602,7 @@ const coop = {
     const C = g.clk || (g.clk = {}); g.netBuf.push({ t: netClock(C, d.ts, recvT, COOP_SNAP_MS), x: d.x, y: d.y, z: d.z, f: d.f }); g.netDelay = C.delay; if (g.netBuf.length > 20) g.netBuf.splice(0, g.netBuf.length - 20);
     const st = COOP_ST[d.st] || 'idle';
     g.netSt = st; g.netClip = d.c; g.netT = d.t; g.netT0 = performance.now();
-    g.hp = d.hp * g.hpMax; g.mpFrac = d.mp; g.lvl = d.lv || g.lvl;
+    g.hp = d.hp * g.hpMax; g.mpFrac = d.mp; g.lvl = d.lv || g.lvl; g.pwPol = d.pp || 0;
     if (d.dd && !g.dead) { g.dead = true; g.deadT = 0; } else if (!d.dd && g.dead) { g.dead = false; g.deadT = 0; }
     if (g.act && st !== 'act' && performance.now() - (g.replayT || 0) > 250) { const a = g.act; g.act = null; coopSafe(() => { if (a.onEnd) a.onEnd(g, true); }); }
   },

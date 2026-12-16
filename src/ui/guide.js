@@ -80,7 +80,7 @@ const guide = {
     }
     return null;
   },
-  npcT(npcId, what, q) { const S = qSceneOfNpc(npcId); if (!S) return null; const n = S.npcs.find(x => x.npc === npcId); const name = qNpcName(npcId); return { scene: S.id, x: n.x, y: n.y ?? 40, npc: npcId, what: what.includes(name) ? what : `${what} · 找 ${name}`, q, kind: 'npc', name }; },
+  npcT(npcId, what, q) { npcId = qNpcNow(npcId); const S = qSceneOfNpc(npcId); if (!S) return null; const n = S.npcs.find(x => x.npc === npcId); const name = qNpcName(npcId); return { scene: S.id, x: n.x, y: n.y ?? 40, npc: npcId, what: what.includes(name) ? what : `${what} · 找 ${name}`, q, kind: 'npc', name }; },
   gateT(dg, what, q) {
     for (const S of Object.values(SCENES)) { const g = S.gates.find(x => x.dungeon === dg); if (g && gateVisible(g)) return { scene: S.id, x: g.x, y: 20, gate: dg, what, q, kind: 'gate', name: qDgName(dg) + ' 门口' }; }
     return null;

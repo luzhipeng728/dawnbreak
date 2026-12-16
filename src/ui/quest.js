@@ -96,7 +96,7 @@ function drawQuestTracker(c) {
   for (const id of ids) {
     const q = QUESTS[id], rec = d.quests[id], ready = questReady(id);
     rows.push({ q, head: true, ready });
-    if (ready) rows.push({ q, txt: q.to ? `找 ${qNpcName(q.to)} 交付` : '目标达成', ok: true, turnIn: true });
+    if (ready) rows.push({ q, txt: q.to ? `找 ${qNpcName(qNpcNow(q.to))} 交付` : '目标达成', ok: true, turnIn: true });
     else q.goals.forEach((g, i) => { const v = goalVal(q, rec, i); rows.push({ q, txt: goalText(g), val: goalProgText(q, rec, i), ok: v >= g.n, icon: g.type === 'collect' && g.key && IMG['icon/' + (g.icon || g.key)] }); });
   }
   for (const q of extra) { rows.push({ q, head: true }); rows.push({ q, txt: `可接取：去找 ${qNpcWhere(q.npc)}`, hintRow: true }); }

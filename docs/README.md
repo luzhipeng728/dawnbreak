@@ -69,7 +69,7 @@
 | [`RAID_OZMA.md`](RAID_OZMA.md) | 现行 | 团本 · 奥兹玛攻坚战：节点图（三区域 / 功能图 / 倒计时 / 锁血）、理智与混沌、精英与领主机制、融合装备，来源 / 存疑 / 原创标注 |
 | [`HANDOFF_RAID_REDESIGN.md`](HANDOFF_RAID_REDESIGN.md) | 交接 | 团本重设计（多队 / 精英 / 安徒恩 / 奥兹玛）进度、未完成项（美术、部署、线上验证）与下一步 |
 | [`RAID_FRAMEWORK.md`](RAID_FRAMEWORK.md) | 现行 | 团本框架：多队模型、精英原语、通用机制、新增团本的注册流程 |
-| [`POWER_STATION.md`](POWER_STATION.md) | 现行 | 能源中心（Lv61~70）：锅炉压力 / 传送带规则的数值、怪和领主、官方依据与存疑 |
+| [`POWER_STATION.md`](POWER_STATION.md) | 现行 | 能源中心（Lv61~70）：锅炉压力 / 传送带 / 正负极 / 虚无之眼规则的数值、怪和领主、官方依据与存疑 |
 | [`REGION_HANDOFF.md`](REGION_HANDOFF.md) | 过程记录 | 海上列车 / 时空之门区域交接（已完成） |
 
 ## 5. 美术

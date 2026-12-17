@@ -26,13 +26,13 @@ web() {
   rsync -az dist/web/version.json cc:/opt/dawnbreak/version.json
   ID=$(node -p "require('./dist/web/version.json').id")
   RID=$(ssh cc 'node -p "require(\"/opt/dawnbreak/version.json\").id"')
-  [ "$RID" = "$ID" ] || { echo "cc version.json 和本地（$ID）不一致"; exit 1; }
+  [ "$RID" = "$ID" ] || { echo "cc version.json 和本地（${ID}）不一致"; exit 1; }
   if PUB=$(curl -fsS --max-time 15 "https://dnf.cc.l-hate.com/version.json?t=$(date +%s)" 2>/dev/null); then
-    case "$PUB" in *"\"$ID\""*) ;; *) echo "公网 version.json 和本地（$ID）不一致"; exit 1 ;; esac
+    case "$PUB" in *"\"$ID\""*) ;; *) echo "公网 version.json 和本地（${ID}）不一致"; exit 1 ;; esac
   else
     echo "公网回读不可用，已用 cc 本机文件和版本号完成校验"
   fi
-  echo "前端已上线（首页一致，版本 $ID）"
+  echo "前端已上线（首页一致，版本 ${ID}）"
 }
 server() {
   ssh cc 'sudo /opt/dawnbreak-server/backup.sh'

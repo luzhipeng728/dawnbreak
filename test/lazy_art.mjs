@@ -3,7 +3,7 @@ process.env.WEB = '1'; delete process.env.GAME_URL;
 const { launch, URL_BASE, chromium, CHROME_EXE, oldHand } = await import('./lib.mjs'); import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 let bad = 0; const ok = (c, t) => { console.log((c ? '  ✓ ' : '  ✗ ') + t); if (!c) bad++; };
 const { browser, page, logs } = await launch(); const reqs = []; let slow = 0;
-page.on('response', async r => { if (r.url().includes('/assets/')) reqs.push(decodeURIComponent(r.url().split('/assets/')[1]).replace('.webp', '')); });
+page.on('response', async r => { if (r.url().includes('/assets/')) reqs.push(decodeURIComponent(r.url().split('/assets/')[1]).replace(/\.webp(\?.*)?$/, '')); });
 await page.route('**/assets/icon/**', async r => { if (slow) await new Promise(f => setTimeout(f, slow)); await r.continue().catch(() => {}); });
 
 
@@ -26,6 +26,8 @@ ok(!early.js && early.txt.includes('破晓') && early.w > 3 && early.w < 80, `�
 await page.waitForFunction(() => window.__READY, null, { timeout: 60000 }); await page.waitForTimeout(700); ok(await page.evaluate(() => !document.getElementById('boot')), '标题出来后进度条收掉了');
 await page.route('**/*', async r => { if (/assets\/(?!title|class|avatar)/.test(r.request().url())) await new Promise(f => setTimeout(f, 300)); await r.fallback().catch(() => {}); });
 await page.goto('about:blank'); reqs.length = 0; await page.goto(URL_BASE + '?mute&fresh', { waitUntil: 'commit' }); await page.waitForFunction(() => window.__READY, null, { timeout: 60000 });
+{ const u = await page.evaluate(() => { const all = Object.values(ASSET_SRC), dir = k => ASSET_SRC[k].split('?v=')[1]; return { n: all.length, bad: all.filter(x => !/^assets\/.+\.webp\?v=[\w-]{4}$/.test(x)).slice(0, 3), spr: new Set(Object.keys(ASSET_SRC).filter(k => k.startsWith('spr/goblin/')).map(dir)).size, icon: new Set(Object.keys(ASSET_SRC).filter(k => k.startsWith('icon/')).map(dir)).size }; });
+  ok(u.n > 15000 && !u.bad.length && u.spr === 1 && u.icon > 1000, `${u.n} 张素材的网址都带内容版本号（逐帧精灵整个目录共用一个）` + (u.bad.length ? JSON.stringify(u.bad) : '')); }
 const first = [...new Set(reqs)], odd = first.filter(k => !/^(title|class|avatar)\//.test(k) && !/^title/.test(k));
 ok(first.length > 5 && first.length < 80, `标题出来前下了 ${first.length} 张图（以前 1939 张）`); ok(odd.length < 12, `其中不是标题要用的 ${odd.length} 张 ${odd.slice(0, 4).join(' ')}`);
 

@@ -33,7 +33,8 @@
    - `curl -s https://dnf.cc.l-hate.com/api/health` → 同上（说明反代通了）
    - 浏览器打开 https://dnf.cc.l-hate.com ，标题画面出现“登录 / 注册 / 不登录直接玩”。
    - WebSocket：登录后按 Esc →“账号信息”显示“在线（延迟 xx ms）”。
-6. 前端：照常 `node build.mjs --web`，把 `dist/web` 发布上去。页面和服务端的联机协议版本（`NET_VER`）不一致时，客户端会提示刷新页面。
+   改完验证：`curl -sI -H 'Accept-Encoding: br' https://dnf.cc.l-hate.com/` 应该是 `content-encoding: br` + `no-cache`；随便一张带 `?v=` 的素材应该是 `max-age=31536000, immutable`，不存在的素材应该是 404 + `no-cache`。
+6. 前端：用 `tools/deploy.sh web` 发布。手动发的话注意两点：`index.html.br` 必须和 `index.html` 一起更新（不然浏览器拿到的是旧页面）；先传 `assets/` 再传页面（不然中间打开的人会把旧图在新网址下存一年）。页面和服务端的联机协议版本（`NET_VER`）不一致时，客户端会提示刷新页面。
 
 ## 后台管理（/admin）
 - 地址：https://dnf.cc.l-hate.com/admin/ 。用 `DNF_ADMIN` 里的游戏账号和密码登录（不是管理员的账号会被拒绝）；账号密码不写进仓库。
@@ -48,6 +49,12 @@
 - 只改了前端：发布 `dist/web` 即可。
 - 改了服务端：重新执行第 2 步（会保留 data 和 .env），脚本最后会重启服务并检查健康状态。`server/admin/`（后台页面）也在这一步更新。
 - 队伍和地下城 / 决斗房间只存在内存里，但状态其实在队长（决斗发起方）的客户端上：重启服务后客户端自动重连，发现服务端启动编号变了，就由队长把队伍和房间重新登记回来（队员认领队长，双方对上才算数），组队刷图和决斗接着打，不回城。`DNF_RESTORE_MS`（默认 60 秒）内没回来的成员当作掉线离开。
+
+## 退回旧版
+- **只往前修，尽量不整体退回**。一定要退时：
+  - 用 2026-12-17 以前的 `tools/deploy.sh`（不会生成 `index.html.br`）发布前，先删掉线上的 `/opt/dawnbreak/index.html.br`。不删的话浏览器一直拿到它，也就是要退掉的那一版。
+  - 不要退 `src/game/progress.js` 和 `src/game/save.js` 里的经验曲线（`EXP_SLOW` / `expMigrate`）。存档里 31~69 级的经验已经按新曲线换算过，旧曲线读到会白升一到三级，等级和 SP 收不回来。
+  - 退回以后又要重发同一版：见 `docs/LOADING.md` 的 `ART_SALT`。
 
 ## 日常
 - 日志：`journalctl -u dawnbreak-server -f`

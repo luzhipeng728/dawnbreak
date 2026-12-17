@@ -49,12 +49,19 @@ function collectArt() {
   walk('');
   return { files, sprs };
 }
+// 素材网址带 4 个字的内容版本号（?v=），内容没变网址就不变，服务器让浏览器存一年（server/deploy/Caddyfile.snippet）。逐帧精灵整个目录共用一个，别的每张一个——清单只多十几 KB
+// 退回旧版以后又要把同一版重新发出去时，改一下 ART_SALT：退回期间没刷新的页面可能把旧图存在了这一版的网址下（docs/LOADING.md）
+const ART_SALT = '', verMemo = {}, hash4 = L => { const h = crypto.createHash('sha256').update(ART_SALT); for (const f of L) h.update(f + '\n').update(fs.readFileSync(path.join(ART, f))); return h.digest('base64url').slice(0, 4); };   // 文件名也算进去：一组帧改了编号、内容顺序没变时，网址也要变
+function verOf(f) {
+  const d = f.slice(0, f.lastIndexOf('/')), whole = d.startsWith('spr/');
+  return verMemo[whole ? d : f] ??= hash4(whole ? files.filter(x => x.slice(0, x.lastIndexOf('/')) === d) : [f]);
+}
 function artModule(mode, files, sprs, id) {
   const tail = `const BUILD_MODE = '${mode}';\nconst BUILD_ID = '${id}';\n`;
   if (mode === 'web') {   // 路径和分包都能从文件名推出来：只发一份清单（按目录合并），少下 1.4 MB
-    const dirs = {}; for (const f of files) { const k = f.replace(/\.webp$/, ''), i = k.lastIndexOf('/'); (dirs[k.slice(0, i + 1)] ??= []).push(k.slice(i + 1)); }
+    const dirs = {}, vers = {}; for (const f of files) { const k = f.replace(/\.webp$/, ''), i = k.lastIndexOf('/'), d = k.slice(0, i + 1); (dirs[d] ??= []).push(k.slice(i + 1)); if (d.startsWith('spr/')) vers[d] = verOf(f); else vers[d] = (vers[d] || '') + verOf(f); }
     const spr = JSON.stringify(sprs); if (/['\\\n]/.test(spr)) throw new Error('spr.json 里有引号或反斜杠，不能直接放进单引号字符串');
-    return `const ASSET_SRC = {}, ASSET_BUNDLE = {};\n{ const bundleOf = ${bundleOf}; const D = ${JSON.stringify(Object.fromEntries(Object.entries(dirs).map(([d, L]) => [d, L.join(' ')])))}; for (const d in D) for (const n of D[d].split(' ')) { ASSET_SRC[d + n] = 'assets/' + d + n + '.webp'; ASSET_BUNDLE[d + n] = bundleOf(d + n); } }\nconst SPR_DATA = JSON.parse('${spr}');\n` + tail;
+    return `const ASSET_SRC = {}, ASSET_BUNDLE = {};\n{ const bundleOf = ${bundleOf}; const D = ${JSON.stringify(Object.fromEntries(Object.entries(dirs).map(([d, L]) => [d, L.join(' ')])))}; const V = ${JSON.stringify(vers)}; for (const d in D) D[d].split(' ').forEach((n, i) => { ASSET_SRC[d + n] = 'assets/' + d + n + '.webp?v=' + (d.startsWith('spr/') ? V[d] : V[d].substr(i * 4, 4)); ASSET_BUNDLE[d + n] = bundleOf(d + n); }); }\nconst SPR_DATA = JSON.parse('${spr}');\n` + tail;
   }
   const src = {}, bundle = {};
   for (const f of files) {
@@ -86,7 +93,7 @@ function patchNotes() {
   } catch (e) { return ''; }
 }
 
-const { files, sprs } = collectArt(), preload = files.filter(f => bundleOf(f.replace(/\.webp$/, '')) === 'core').map(f => 'assets/' + f);   // 标题要等的图，和页面一起开始下
+const { files, sprs } = collectArt(), preload = files.filter(f => bundleOf(f.replace(/\.webp$/, '')) === 'core').map(f => `assets/${f}?v=${verOf(f)}`);   // 标题要等的图，和页面一起开始下
 const BUILD_ID = crypto.createHash('sha256').update(html(bundleJs(artModule('web', files, sprs, ''), true), preload)).digest('hex').slice(0, 12);
 let checked = false;
 if (want('web')) {

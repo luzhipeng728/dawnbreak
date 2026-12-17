@@ -10,12 +10,18 @@ set -e
 cd "$(dirname "$0")/.."
 web() {
   node build.mjs --web
-  rsync -az --exclude version.json dist/web/ cc:/opt/dawnbreak/
-  L=$(md5 -q dist/web/index.html 2>/dev/null || md5sum dist/web/index.html | cut -d' ' -f1)
+  # 页面先压成 brotli 一起传（比服务器现压的 zstd 再小三成）；Caddy 的 precompressed 会优先发它，所以每次都必须跟着页面一起更新
+  node -e 'const z=require("zlib"),f=require("fs"),c=z.constants,b=f.readFileSync("dist/web/index.html");f.writeFileSync("dist/web/index.html.br",z.brotliCompressSync(b,{params:{[c.BROTLI_PARAM_QUALITY]:11,[c.BROTLI_PARAM_LGWIN]:24,[c.BROTLI_PARAM_SIZE_HINT]:b.length}}))'
+  # 先素材、后页面：素材网址带版本号、浏览器存一年，要是新页面先到，中间打开的人会把旧图存在新网址下
+  rsync -az --exclude version.json --exclude 'index.html*' dist/web/ cc:/opt/dawnbreak/
+  # 页面和它的 .br 先传到旁边，核对过再一起换上去：两种浏览器不会拿到不同版本
+  rsync -az dist/web/index.html dist/web/index.html.br cc:/opt/dawnbreak/.next/
+  L=$(cat dist/web/index.html dist/web/index.html.br | { md5 -q 2>/dev/null || md5sum | cut -d' ' -f1; })
   # 先在 cc 上核对静态文件；本机可能无法穿过公网代理访问 Caddy，不能因此
   # 在 version.json 上传前中止，留下“文件已更新、版本号仍旧”的半发布状态。
-  R=$(ssh cc 'md5sum /opt/dawnbreak/index.html' | cut -d' ' -f1)
-  [ "$L" = "$R" ] || { echo "前端首页和本地不一致（没有更新 version.json，玩家不会收到更新提示）"; exit 1; }
+  R=$(ssh cc 'cat /opt/dawnbreak/.next/index.html /opt/dawnbreak/.next/index.html.br | md5sum' | cut -d' ' -f1)
+  [ "$L" = "$R" ] || { echo "传上去的首页和本地不一致（线上的页面和 version.json 都没动）"; exit 1; }
+  ssh cc 'cd /opt/dawnbreak && mv -f .next/index.html .next/index.html.br . && rmdir .next'
   # 首页和素材都到位了才发版本号：玩家收到提示时新文件一定已经在服务器上
   rsync -az dist/web/version.json cc:/opt/dawnbreak/version.json
   ID=$(node -p "require('./dist/web/version.json').id")

@@ -243,7 +243,7 @@ function pageEnum(names) {
     for (const rar of [undefined, 0, 1, 2, 3, 4, 5]) {
       const x = rar === undefined ? it : { ...it, rar };
       try { add(itemArtKey(x), 'itemArtKey:' + key); } catch (e) { }
-      try { const s = itemIconSrc(x); if (s && /^assets\//.test(s)) add(s.replace(/^assets\//, '').replace(/\.webp$/, ''), 'itemIconSrc:' + key); } catch (e) { }
+      try { const s = itemIconSrc(x); if (s && /^assets\//.test(s)) add(s.replace(/^assets\//, '').replace(/\.webp.*$/, ''), 'itemIconSrc:' + key); } catch (e) { }
     }
     if (it.slot === 'weapon') for (const cls of clsList) for (const sk of skins) for (const rar of [undefined, 0, 1, 2, 3, 4]) { try { const w = weaponArtOf(rar === undefined ? it : { ...it, rar }, cls, sk); if (w) add('weapon/' + w, 'weaponArtOf:' + key); } catch (e) { } }
   }

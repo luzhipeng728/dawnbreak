@@ -3,7 +3,7 @@
 #   /admin、/admin/* → 同一个服务端（后台管理页面，server/admin/）
 # 注意：handle 块要写在原有的 file_server 之前（或原有配置也放进 handle { } 里），保证 /api、/ws 不会被当成静态文件
 dnf.cc.l-hate.com {
-	# ……原有的 tls / root / file_server 配置保持不变……
+	# ……原有的 tls / root 保持不变；原有的 encode / header / file_server 换成下面的……
 
 	@dnfnet path /api/* /ws /admin /admin/*
 	handle @dnfnet {
@@ -14,7 +14,24 @@ dnf.cc.l-hate.com {
 		}
 	}
 
-	# 页面不要长期缓存，保证大家拿到同一个版本（队友版本不一致时联机会提示刷新）
-	@html path / /index.html
-	header @html Cache-Control "no-cache"
+	encode zstd gzip
+	# 素材网址带内容版本号（build.mjs 的 ?v=），内容变了网址就变：浏览器存一年，不用每张都来问。
+	# 只对真有的文件生效，免得把 404 也存一年。其余（页面、version.json、没带版本号的）每次都确认，
+	# 保证大家拿到同一个版本（队友版本不一致时联机会提示刷新）
+	@versioned {
+		path /assets/*
+		query v=*
+		file
+	}
+	@fresh not {
+		path /assets/*
+		query v=*
+		file
+	}
+	header @versioned Cache-Control "public, max-age=31536000, immutable"
+	header @fresh Cache-Control "no-cache"
+	# 页面有预先压好的 index.html.br（tools/deploy.sh 生成），浏览器支持就直接发它，比现压的小三成
+	file_server {
+		precompressed br
+	}
 }

@@ -1,16 +1,17 @@
-// 第一次打开要等多久：本地 HTTP/2 服务（和线上一样 gzip）+ 限速，量「看见东西 / 标题能点 / 选角 / 进城 / 进第一张图」各要几秒、下了多少。node test/load.mjs [线路,…]；DIR=目录 测别的构建；SHOT=目录 存每一步的截图；REPEAT=1 再开一次（有缓存）
+// 第一次打开要等多久：本地 HTTP/2 服务（和线上一样 brotli、带版本号的素材长期缓存）+ 限速，量「看见东西 / 标题能点 / 选角 / 进城 / 进第一张图」各要几秒、下了多少。node test/load.mjs [线路,…]；DIR=目录 测别的构建；SHOT=目录 存每一步的截图；REPEAT=1 再开一次（有缓存）
 import http2 from 'node:http2'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import zlib from 'node:zlib'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import crypto from 'node:crypto';
 import { chromium, CHROME_EXE, oldHand } from './lib.mjs';
 const ROOT = process.env.DIR || fileURLToPath(new URL('../dist/web/', import.meta.url)), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dnf-load-'));
 execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-keyout', tmp + '/k.pem', '-out', tmp + '/c.pem', '-days', '2', '-subj', '/CN=localhost'], { stdio: 'pipe' });
 const spki = crypto.createHash('sha256').update(new crypto.X509Certificate(fs.readFileSync(tmp + '/c.pem')).publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
+const br = b => zlib.brotliCompressSync(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_LGWIN]: 24 } });
 const T = { '.html': 'text/html; charset=utf-8', '.webp': 'image/webp', '.js': 'text/javascript', '.json': 'application/json' }, zip = {}, log = { n: 0, bytes: 0, hit: 0 };
 const srv = http2.createSecureServer({ key: fs.readFileSync(tmp + '/k.pem'), cert: fs.readFileSync(tmp + '/c.pem') }, (req, res) => {
   const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html')); let b; try { b = fs.readFileSync(p); } catch { res.writeHead(404); res.end(); return; }
-  const tag = '"' + crypto.createHash('md5').update(b).digest('hex').slice(0, 16) + '"', h = { 'content-type': T[path.extname(p)] || 'application/octet-stream', 'cache-control': 'no-cache', etag: tag }; log.n++;
+  const tag = '"' + crypto.createHash('md5').update(b).digest('hex').slice(0, 16) + '"', h = { 'content-type': T[path.extname(p)] || 'application/octet-stream', 'cache-control': /[?&]v=/.test(req.url) ? 'public, max-age=31536000, immutable' : 'no-cache', etag: tag }; log.n++;
   if (req.headers['if-none-match'] === tag) { log.hit++; res.writeHead(304, h); res.end(); return; }
-  if (/\.(html|js|json)$/.test(p)) { b = zip[p] ??= zlib.gzipSync(b, { level: 6 }); h['content-encoding'] = 'gzip'; } log.bytes += b.length; h['content-length'] = b.length; res.writeHead(200, h); res.end(b);
-}); await new Promise(r => srv.listen(0, r)); const URL0 = 'https://localhost:' + srv.address().port + '/';
+  if (/\.(html|js|json)$/.test(p)) { b = zip[p] ??= br(b); h['content-encoding'] = 'br'; } log.bytes += b.length; h['content-length'] = b.length; res.writeHead(200, h); res.end(b);
+}); await new Promise(r => srv.listen(0, r)); const URL0 = 'https://localhost:' + srv.address().port + '/'; { const p = path.join(ROOT, 'index.html'); zip[p] = br(fs.readFileSync(p)); }   // 页面先压好，别算进第一次打开的时间
 const LINES = { '家用 20M': [20, 40, 1], '普通 10M': [10, 60, 1], '手机 4M': [4, 120, 4] }, want = (process.argv[2] || '').split(',').filter(Boolean), rows = [];
 for (const [name, [mbps, rtt, cpu]] of Object.entries(LINES)) {
   if (want.length && !want.some(w => name.includes(w))) continue;

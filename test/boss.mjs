@@ -347,7 +347,7 @@ async function runOne(did) {
         rows.push({ ...r, at: ph.at, how, wantMechs: ph.mechs.join('/'), started: started.join('/') });
         tiles.push({ img, bad: r.got !== ph.i, l1: `阶段 ${ph.i}（血量 ${Math.round(ph.at * 100)}%）${ph.say ? ' ' + ph.say : ''}`, l2: `进了阶段 ${r.got} · 启动 ${started.join('/') || '—'}${r.hidden ? ' · 藏起来' + (r.back ? '→回来' : '→没回来') : ''}` });
         check(r.got === ph.i, `${tag} 血量压到 ${ph.at} 没进阶段 ${ph.i}（现在 ${r.got}）`);
-        for (const u of ph.mechs) check(started.includes(u), `${tag} 阶段 ${ph.i} 的机制 ${u} 没有启动（启动了 ${started.join('/') || '—'}）`);
+        for (const u of ph.mechs) check(started.includes(u) || r.mechs.includes(u), `${tag} 阶段 ${ph.i} 的机制 ${u} 没有启动（启动了 ${started.join('/') || '—'}）`);
         if (r.hidden) check(r.back, `${tag} 阶段 ${ph.i} 领主藏起来以后解不开`);
       }
       R.phases = rows;

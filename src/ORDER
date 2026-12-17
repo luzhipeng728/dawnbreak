@@ -207,6 +207,8 @@ content/regions/power.js
 content/abyss.js
 # 小怪 / 地图特色数据（tools/gen_identity.mjs 生成）：改 MON / DUNGEONS，要在所有区域、团本、深渊之后
 content/monsters/identity.js
+# 1~30 级领主的阶段 / 机制 / 招牌招（defineBossKit）：要在 identity.js 之后（它会改写一部分怪的招式表）、图鉴文字之前
+content/monsters/low_bosses.js
 # 怪的台词 + 叫声 / 台词 / 环境声的规矩（docs/SOUND.md）：要在所有怪之后
 content/monsters/lines.js
 # 怪物图鉴（docs/BESTIARY.md）：每种怪一句"会什么" + 一句"怎么打"；规则（打倒次数、星星、死因）；窗口在 ui/beast.js

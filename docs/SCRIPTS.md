@@ -297,7 +297,7 @@
 | [`test/ui.mjs`](../test/ui.mjs) | 界面与操作测试：角色创建 / 选择 / 删除 / 切换（各自存档）、快捷键 → 窗口、改键生效并持久化、技能拖到技能栏、 |
 | [`test/walk.mjs`](../test/walk.mjs) | 以玩家视角把联机和新玩法走一遍（本机临时服务端，不连线上；1 个浏览器里 2 个玩家）： |
 
-### 其他（23）
+### 其他（24）
 
 | 脚本 | 作用 |
 |---|---|
@@ -314,6 +314,7 @@
 | [`test/issue4.mjs`](../test/issue4.mjs) | Issue #4：尼尔巴斯护送对象卡深渊、第二波权重与房间池、复活上限显示、图鉴跨分类搜索回归。 |
 | [`test/lazy_art.mjs`](../test/lazy_art.mjs) | 图标边玩边下（网页版）：首屏下多少、窗口里的图标最后都补齐、断网重试、开打前特效齐、脚本坏了有提示。node test/lazy_art.mjs（要先 node build.mjs；自己起网页版，不用设 WEB） |
 | [`test/load.mjs`](../test/load.mjs) | 第一次打开要等多久：本地 HTTP/2 服务（和线上一样 brotli、带版本号的素材长期缓存）+ 限速，量「看见东西 / 标题能点 / 选角 / 进城 / 进第一张图」各要几秒、下了多少。node test/load.mjs [线路,…]；DIR=目录 测别的构建；SHOT=目录 存每一步的截… |
+| [`test/low_bosses.mjs`](../test/low_bosses.mjs) | 1~30 级领主打法（content/monsters/low_bosses.js）：特性真的触发、只给领主、升空不发呆、格挡只反击正面、双眼结算、深渊领主死后收干净 |
 | [`test/map_identity.mjs`](../test/map_identity.mjs) | 新地图不照抄（docs/ITERATE_B.md）：新区域的每张图，房间规则全游戏独一份、小怪不和别的图共用、招式 + 特性组合和所有老怪都不一样、领主有自己的钩子。用法：node test/map_identity.mjs [区域 id,...] |
 | [`test/mon_traits.mjs`](../test/mon_traits.mjs) | 小怪特色 + 地图特色（docs/MONSTER_TRAITS.md）：数据体检、每种小怪每一招都能放、13 种特性和 15 类房间规则真的生效、每张图能清完房。用法：node test/mon_traits.mjs [data,natural,skills,traits,edge,rules,… |
 | [`test/newbie.mjs`](../test/newbie.mjs) | 新手头半小时：curve 从 1 级新号按主线一张张打，记下每一步的等级 / 用时 / 死亡 / 喝药，对比"什么都不会"和"照着做" |

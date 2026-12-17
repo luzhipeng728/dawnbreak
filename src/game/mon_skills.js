@@ -134,7 +134,7 @@ function msAoe(e, p) {
   if (p.shape === 'circle' || p.shape === 'ring') {
     for (let i = 0; i < p.n; i++) {
       const x = i ? ax + rnd(-p.scatter, p.scatter) : ax, y = clamp(i ? ay + rnd(-50, 50) : ay, 8, DEPTH - 8);
-      const g = telegraph({ x, y, r: p.r, dur: p.windup, col, jump: !!p.jump, r0: p.shape === 'ring' ? p.r0 : 0, follow: !i && p.follow && p.at === 'target' ? pl : p.at === 'self' ? e : null, fire: g => { if (e.dead) return; boom(g.x, g.y, p.r); msArea(e, g.x, g.y, p.r, p, p.shape === 'ring' ? p.r0 : 0); if (p.linger && typeof msPoolAt === 'function') msPoolAt(e, g.x, g.y, { ...MON_SKILLS.pool.defaults, ...p, zone: p.zone || 'poison' }); } });   // linger：落地后留下残留区（pool）
+      const g = telegraph({ x, y, r: p.r, dur: p.windup, col, jump: !!p.jump, r0: p.shape === 'ring' ? p.r0 : 0, follow: !i && p.follow && p.at === 'target' ? pl : p.at === 'self' && p.follow ? e : null, fire: g => { if (e.dead) return; boom(g.x, g.y, p.r); msArea(e, g.x, g.y, p.r, p, p.shape === 'ring' ? p.r0 : 0); if (p.linger && typeof msPoolAt === 'function') msPoolAt(e, g.x, g.y, { ...MON_SKILLS.pool.defaults, ...p, zone: p.zone || 'poison' }); } });   // linger：落地后留下残留区（pool）
       if (p.shape === 'ring') addFx({ x, y: y + 0.4, z: 0, dur: p.windup, g, draw(c) {   // 内圈安全区：白色描边
         const X = sx(this.g.x), Y = sy(this.g.y, 0); c.save(); c.globalAlpha = 0.8; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.ellipse(X, Y, p.r0, p.r0 * GR, 0, 0, TAU); c.stroke(); c.restore(); } });
     }
@@ -369,8 +369,9 @@ function msDeathExplode(D) { const T = D.msTraits || {}; return T.onDeath === 'e
 // 特性钩子（docs/BOSS_SPEC.md §3）：MS_TRAIT_HOOKS[特性名] = { spawn(m, cfg, o), damaged(m, cfg, a, dmg, crit, h), update(m, cfg, dt), getup(m, cfg), puppet(m, cfg) }
 // 怪物 traits 里写了这个名字才调用；game/mon_skills_ext.js 往里注册（hitHp、saVsRanged、reflectRanged、rooted、back、onGetup、grabOnly、stacks、substitute、trail）
 const MS_TRAIT_HOOKS = {};
+const msTraitsOf = m => { const D = m.def_; return D && (m.boss && D.msBossTraits || D.msTraits); };   // 套件的特性（defineBossKit traits）只给当领主的那只，同种的普通怪用自己的
 function msTraitCall(m, fn, a, b, c, d, e) {
-  const T = m.def_ && m.def_.msTraits; if (!T) return;
+  const T = msTraitsOf(m); if (!T) return;
   for (const k in T) { const H = MS_TRAIT_HOOKS[k]; if (H && H[fn]) H[fn](m, T[k], a, b, c, d, e); }
 }
 // 受伤倍率：各机制 / 特性往 m.msMul 里写一项，乘起来就是 m.dmgTakenMul（没有机制的普通怪也能立刻生效）
@@ -395,11 +396,11 @@ function msBossSpawn(m) {
   const H = D.hook && REGION_HOOKS[D.hook]; if (H && H.onSpawn) H.onSpawn(m);
 }
 function msOnDamaged(m, a, dmg, crit, h) {
-  const D = m.def_, T = D.msTraits || {};
+  const D = m.def_, T = msTraitsOf(m) || {};
   if (T.sa === 'always') m.superArmor = Math.max(m.superArmor || 0, 0.25);
   if (m.msRegen) m.msRegen.last = game.t;
   if (m.msShieldHp > 0) { const take = Math.min(m.msShieldHp, dmg); m.msShieldHp -= take; m.hp += take; }
-  if (m.msGuard && !m.msGuard.fired && m.act && m.act.msGuard) { m.msGuard.fired = true; m.msCounterNow = true; }
+  if (m.msGuard && !m.msGuard.fired && m.act && m.act.msGuard && !(a && Math.sign(a.x - m.x || 1) !== m.face)) { m.msGuard.fired = true; m.msCounterNow = true; }
   if (T.reflect && a && a.team === 'p' && h && h.box && !a.dead) { const r = Math.round(dmg * T.reflect); if (r > 0 && a.hp > r) { a.hp -= r; beast.hurt(a, m, r, { mv: '反弹' }); addNumber(r, a.x, a.y, a.z, { player: true }); } }
   msTraitCall(m, 'damaged', a, dmg, crit, h || {});
   if (m.champ && !m.champ.done) champHit(m, a);   // 强化怪（game/mon_champ.js）
@@ -453,11 +454,11 @@ function msDriveLegacy(m) {
   m.onDamaged = (t, a, dmg, crit, h) => { if (od) od(t, a, dmg, crit, h); msOnDamaged(t, a, dmg, crit, h); };
 }
 // 老领主套件（docs/BOSS_SPEC.md §4）：手写 AI 不动，只往上挂阶段 / 机制 / 技能库招式 / 特性 / 钩子；只在当领主（boss: true）刷出来时生效
-// defineBossKit('tauKing', { mechs: [...], traits: {...}, hook, skills: [...], phases: [{ at: 0.5, say, col, roar, heal, summon, mechs, skills, only }] })
+// defineBossKit('tauKing', { hp: 血量倍率, mechs: [...], traits: {...}, hook, skills: [...], phases: [{ at: 0.5, say, col, roar, heal, summon, mechs, skills, only }] })
 function defineBossKit(kind, K) {
   const D = MON[kind]; if (!D) throw new Error(`defineBossKit：没有怪物 ${kind}`);
   D.msKit = K; D.boss_ = true;
-  D.msTraits = { ...(D.msTraits || {}), ...(K.traits || {}) };
+  if (K.traits) D.msBossTraits = { ...(D.msTraits || {}), ...K.traits };
   D.msMechs = K.mechs || [];
   if (K.hook) D.hook = K.hook;
   const P = K.phases || [], phases = P.length && (P[0].at ?? 1) >= 1 ? P : [{ at: 1 }, ...P];
@@ -466,14 +467,15 @@ function defineBossKit(kind, K) {
   const n = phases.length, from = i => Array.from({ length: n - i }, (_, k) => i + k), boss = A => { const c = A.cond; A.cond = m => !!m.boss && (!c || c(m)); return A; };
   const add = [...(K.skills || []).map(s => boss(monSkill(s, D))), ...phases.flatMap((Q, i) => (Q.skills || []).map(s => boss(monSkill({ phase: Q.only ? i : from(i), ...s }, D))))];
   D.attacks = [...D.attacks, ...add];   // 新数组：换色的同模怪（catCurse = { ...MON.catKing }）共用招式表，不能原地改
-  msPrecompile(D, [K.mechs, phases, K.skills, K.traits]);
+  msPrecompile(D, [K.mechs, phases, K.skills, K.traits]); msTraitPrecompile(D, D.msBossTraits);
   if (typeof regionKinds === 'function') D.summons = [...new Set([...(D.summons || []), ...regionKinds([K.skills, phases, K.mechs, K.traits])])];
   const os = D.onSpawn;
   D.onSpawn = (m, o) => { if (os) os(m, o); if (o && o.boss) msKitSpawn(m); };
   return D;
 }
 function msKitSpawn(m) {
-  const T = m.def_.msTraits || {};
+  const hk = m.def_.msKit && m.def_.msKit.hp; if (hk) m.hp = m.hpMax = Math.round(m.hpMax * hk);   // 加了打法以后要多走位、少输出：血相应少一些，普通装备打完的时间和以前差不多
+  const T = msTraitsOf(m) || {};
   if (T.immune) m.statusImmune = { ...(m.statusImmune || {}), ...Object.fromEntries(T.immune.map(k => [k, 1])) };
   msTraitCall(m, 'spawn', { boss: true });
   msBossSpawn(m);
@@ -507,7 +509,7 @@ function msEnterPhase(m, i) {
   if (E.say) toastMsg(E.say, E.col || '#d8b0ff');   // 机制提示只走横幅：和头顶的字是同一句，以前叠两遍
   if (E.heal) { const h = Math.round(m.hpMax * E.heal); m.hp = Math.min(m.hpMax, m.hp + h); addNumber(h, m.x, m.y, m.z + 40, { heal: true }); }
   if (E.summon) msSummon(m, E.summon.kind, E.summon.n || 2, E.summon.lvlOff ?? -1);
-  for (const s of E.mechs || []) msMechStart(m, s);
+  for (const s of E.mechs || []) if (!(s.use === 'safezone' && msMechActive(m, 'safezone')) && !(s.fly && (m.msMechs || []).some(q => q.p.fly && !q.done))) msMechStart(m, s);   // 已经在读审判 / 已经飞在天上：不再叠一层
   const H = m.def_.hook && REGION_HOOKS[m.def_.hook]; if (H && H.onPhase) H.onPhase(m, i);
 }
 
@@ -533,6 +535,12 @@ function msMechUpdate(m, dt) {
   for (const st of m.msMechs) { if (st.done) { msMechEnd(m, st); continue; } st.t += dt; const M = BOSS_MECHS[st.id]; if (M.update) M.update(m, st, st.p, dt); if (st.done) msMechEnd(m, st); }
   m.msMechs = m.msMechs.filter(s => !s.ended);
   let mul = 1; for (const k in m.msMul) mul *= m.msMul[k]; m.dmgTakenMul = mul;
+}
+// 领主死了但不结算（深渊领主）：没跑完的机制（熄灯、空铠甲、塌顶）和他种下的东西跟着收掉
+function msBossCleanup(m) {
+  for (const st of m.msMechs || []) msMechEnd(m, st);
+  m.msMechs = [];
+  for (const o of ents.slice()) if (o.msPlantBy === m && !o.dead && !o.remove) { o.hp = 0; killEnt(o, m, {}); }
 }
 // 领主藏起来（离开场地，不能被打到）：机制更新改由一个特效对象驱动
 function msHide(m, on) {
@@ -593,7 +601,7 @@ defineBossMech('invuln', { defaults: { until: 'crystals', n: 4, kind: 'msCrystal
   hud(c, m, st, x, y) { const p = st.p, left = st.objs.filter(o => !o.dead && !o.remove).length; uiText(p.until === 'survive' ? `无敌 · 撑过 ${Math.max(0, p.survive - st.t).toFixed(0)} 秒` : p.until === 'hook' ? '无敌' : `无敌 · 击破${p.name || MON[p.kind].name} ${p.n - left}/${p.n}`, x, y + 14, { size: 16, color: '#d8c8ff', sw: 3 }); return 18; } });
 // 可破护盾：护盾值 hp×最大 HP（或 hits 次命中）挡住全部伤害；dur 秒内没打破 → punish（heal 回血 | nova 大范围冲击）；onBreak: 'groggy' 打破后直接破招
 defineBossMech('shield', { defaults: { hp: 0.06, hits: 0, dur: 0, punish: 'heal', onBreak: '', col: '#7ae0c8', say: '' },
-  start(m, st, p) { st.hp = st.max = p.hits || Math.round(m.hpMax * p.hp); msShieldFx(m, st, p); },
+  start(m, st, p) { st.hp = st.max = p.hits || Math.round(m.hpMax * p.hp); if (p.dur) m.invul = 0; msShieldFx(m, st, p); },
   onHit(m, st, dmg) { const take = st.p.hits ? 1 : Math.min(st.hp, dmg); st.hp -= take; m.hp = Math.min(m.hpMax, m.hp + (st.p.hits ? dmg : take)); if (st.hp <= 0) { st.done = true; st.broken = true; } },
   update(m, st, p) { if (p.dur && st.t > p.dur && !st.done) { st.done = true; if (p.punish === 'heal') { const h = Math.round(m.hpMax * 0.05); m.hp = Math.min(m.hpMax, m.hp + h); addNumber(h, m.x, m.y, m.z + 40, { heal: true }); } msShieldPunish(m, p); msNetEv(m, st, 'pn'); } },
   end(m, st, p) { msMechResult(m, st, !!st.broken); if (!st.broken) return; msShieldBreakFx(m, p); if (p.onBreak === 'groggy') msGroggyBreak(m); else if (p.onBreak === 'stun' && !m.dead) msBreakStun(m, p.stun || 4); },
@@ -801,7 +809,7 @@ defineBossMech('stagger', { defaults: { windup: 3, need: 0.04, hits: 0, onBreak:
   },
   start(m, st, p) {
     const o = st.spec; if (!o._pc) { Object.defineProperty(o, '_pc', { value: true }); BOSS_MECHS.stagger.precompile(m.def_, o); }
-    st.acc = 0; st.n = 0; st.k = 0; st.S = o._S; m.msQueue = [];
+    st.acc = 0; st.n = 0; st.k = 0; st.S = o._S; m.msQueue = []; m.invul = 0;   // 读条一开始就得打得动（进阶段咆哮的无敌会吃掉一小半时间）
     msStart(m, o._H); m.act.msHold = st;
     msStaggerFx(m, st, p);
   },
@@ -820,7 +828,10 @@ defineBossMech('stagger', { defaults: { windup: 3, need: 0.04, hits: 0, onBreak:
   netState: st => ({ k: +(st.k || 0).toFixed(2) }),
   mirror: { start(m, st, p) { st.k = 0; if (m) msStaggerFx(m, st, p); }, end(m, st, p, d) { st.done = true; if (d.b && m) msStaggerBreakFx(m); } },
   hud(c, m, st, x, y, w) { msBar(c, x, y, w, st.k || 0, st.p.col, `打断 ${Math.round((st.k || 0) * 100)}%`); return 16; } });
-function msStaggerFx(m, st, p) { toastMsg(p.say, p.col, 'now'); msHeadBar(m, () => st.k || 0, p.col, '打断！', () => !st.done); }
+function msStaggerFx(m, st, p) { toastMsg(p.say, p.col, 'now');
+  if (p.prop) addFx({ x: m.x, y: m.y + 0.6, z: 0, dur: 1e9, update() { const e = msLive(m); this.x = e.x; this.y = e.y + 0.6; }, draw(c) {   // 头顶举着的东西（巨石 / 火球）：越蓄越大，打断或放出就没了
+    const e = msLive(m), k = Math.min(1, this.t / p.windup); if (st.done || e.dead) { this.t = this.dur; return; } if (!msShown(e)) return; const s = p.prop.w * (0.45 + 0.55 * easeOut(Math.min(1, k * 1.4))), X = sx(e.x) + Math.sin(game.t * 31) * 1.5 * k, Y = sy(e.y, e.z) - e.h * (e.scale || 1) * 0.95 - s * 0.42;
+    if (p.prop.img === 'orb') { drawSpr(c, fxTint('orb', p.col), X, Y, s * 1.5, s * 1.5, { alpha: 0.9 }); drawSpr(c, 'orb', X, Y, s * 0.7, s * 0.7, { alpha: 0.8 }); } else drawSpr(c, p.prop.img, X, Y, s, s, { add: false }); } }); msHeadBar(m, () => st.k || 0, p.col, '打断！', () => !st.done); }
 function msStaggerBreakFx(m) { fxText('打断！', m.x, m.y, m.z + m.h * (m.scale || 1) + 30, { col: '#ffd23a', size: 22, dur: 1.4 }); cam.flash = 0.12; cam.flashCol = '#ffe0a0'; sfx.boom(1); }
 // ---- form 形态切换：换精灵 / 体型 / 浮空 / 招式表（过渡无敌）；dur 秒后变回（0 = 一直保持到领主倒下），land = 变回来时接的一招 ----
 defineBossMech('form', { defaults: { art: null, scale: 1, fly: 0, dur: 0, skills: null, replace: null, invulT: 1.2, say: '', col: '#bfe6ff', name: '' },
@@ -844,7 +855,7 @@ function msFormLook(m, st, p) {
   fxBurst(m.x, m.y, 60, 220, p.col); sfx.boom(0.8); cam.shake = Math.max(cam.shake, 6);
 }
 function msFormUnlook(m, st) { if (!st.prev) return; if (m.msFormSt === st) { m.model = st.prev.model; m.scale = st.prev.scale; m.msFormSt = null; } fxBurst(m.x, m.y, 60, 180, st.p.col); }
-function msFormHover(m, p, dt) { m.z = damp(m.z, p.fly, 3, dt); m.vz = 0; m.superArmor = Math.max(m.superArmor || 0, 0.2); if (m.st === 'air' || m.st === 'down') m.setState('idle'); }
+function msFormHover(m, p, dt) { m.z = damp(m.z, p.fly, 3, dt); m.vz = 0; m.superArmor = Math.max(m.superArmor || 0, 0.2); if (m.st === 'air' || m.st === 'down' || (m.st === 'jump' && !m.act)) m.setState('idle'); }
 // 按美术名造一个精灵模型（form 换图 / lanes 奔袭的影子）；素材没加载就返回 null（保持原样）
 function msArtModel(art) {
   const [r, o] = [].concat(art); if (typeof SPR_DATA === 'undefined' || !SPR_DATA[r] || !IMG[`spr/${r}/idle`]) return null;
@@ -865,7 +876,10 @@ defineBossMech('stance', { defaults: { modes: [], every: [12, 16], at: null, say
   net: (m, st) => ({ i: st.i }),
   mirror: { start(m, st, p, d) { st.i = -1; if (m) msStanceLook(m, st, p, d.i | 0); }, ev(m, st, p, e, d) { if (e === 'md' && m) msStanceLook(m, st, p, d.i | 0); }, update(m, st, p) { if (m && m.msStanceSt !== st && st.i >= 0) msStanceLook(m, st, p, st.i); }, end(m, st, p) { if (m) msStanceLook(m, st, p, -1); } },
   hud(c, m, st, x, y) { const md = st.p.modes[st.i]; if (!md) return 0; uiText(`${md.name || md.id || '模式'}${st.p.at ? '' : ` · ${Math.max(0, st.next || 0).toFixed(0)}s`}`, x + 790, y + 14, { size: 15, align: 'right', color: md.col || '#ffe070', sw: 3 }); return 18; } });
-function msStanceClear(m, st) { if (st.gate && m.msGates) m.msGates = m.msGates.filter(g => g !== st.gate); st.gate = null; msMulSet(m, 'stance', null); if (st.base) { m.speed = st.base.speed; m.atk = st.base.atk; } }
+function msStanceClear(m, st) {
+  if (st.set && st.base) for (const k of ['speed', 'atk']) if (st.set[k] && m[k] !== st.set[k]) st.base[k] *= m[k] / st.set[k];   // 架势期间别处改过（残血加速、搭档暴怒）：按比例带回去
+  st.set = null;
+  if (st.gate && m.msGates) m.msGates = m.msGates.filter(g => g !== st.gate); st.gate = null; msMulSet(m, 'stance', null); if (st.base) { m.speed = st.base.speed; m.atk = st.base.atk; } }
 function msStanceSet(m, st, p, i, send) {
   msStanceClear(m, st);
   const md = p.modes[i]; st.i = i; st.next = rnd(...[].concat(p.every, p.every).slice(0, 2));
@@ -873,6 +887,7 @@ function msStanceSet(m, st, p, i, send) {
   if (md.dmgTaken !== undefined) msMulSet(m, 'stance', md.dmgTaken);
   if (md.speed) m.speed = st.base.speed * md.speed;
   if (md.atk) m.atk = Math.round(st.base.atk * md.atk);
+  st.set = { speed: m.speed, atk: m.atk };
   msStanceLook(m, st, p, i);
   if (send) msNetEv(m, st, 'md', { i });
 }
@@ -903,7 +918,7 @@ defineBossMech('duo', { defaults: { with: [], hp: 1, window: 0, reviveHp: 0.5, o
     p.with.forEach((k, i) => {
       if (!MON[k]) return;
       const o = spawnMonster(k, clamp(m.x + side * (260 + i * 140), 80, W - 80), clamp(m.y + (i % 2 ? -60 : 60), 20, DEPTH - 20), { lvl: m.lvl + p.lvl, boss: true, drop: true, ...skyMul() });
-      if (p.hp !== 1) o.hp = o.hpMax = Math.round(o.hpMax * p.hp);
+      const hk = p.hp * ((game.dungeon && game.dungeon.hpMul) || 1); if (hk !== 1) o.hp = o.hpMax = Math.round(o.hpMax * hk);   // 组队：和本体一样按人数加血
       o.msDuo = st; st.group.push(o);
     });
     m.msDuo = st;

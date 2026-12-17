@@ -59,7 +59,7 @@ bhQuest('q_b07', { type: 'main', chapter: Q_CH6, name: '巨型黑章鱼', npc: '
 bhQuest('q_b08', { type: 'main', chapter: Q_CH6, name: '长脚罗特斯', npc: 'ophelia', lvl: 29, pre: 'q_b07',
   desc: '袭击神殿、把信徒们变成怪物的元凶，就是盘踞在脊椎深处的长脚罗特斯。打倒它。',
   goals: [{ type: 'kill', kind: 'lotus', boss: true, dungeon: 'second_spine', text: '在第二脊椎打倒 长脚罗特斯' }],
-  talk: { offer: ['一切的元凶，就是长脚罗特斯。', '它几乎不会移动，但触手能扫过一整排。地上亮起细细的紫线时，上下躲开。', '还有……它 4 秒没挨打就会回血。请一直打下去，不要停。'],
+  talk: { offer: ['一切的元凶，就是长脚罗特斯。', '它几乎不会移动，但触手能扫过一整排。地上亮起细细的紫线时，上下躲开。', '还有……它歇上几秒没挨打就会回血。请一直打下去，不要停。'],
     doing: ['不要让它有喘息的机会。'], done: ['……罗特斯倒下了。', '谢谢你，{name}。神殿的钟声，终于停了。'] },
   reward: QR(29, 0.16, 3000, { items: [QE('weapon', 30, 2)] }) });
 bhQuest('q_b09', { type: 'main', chapter: Q_CH6, name: '天帷巨兽的悲鸣', npc: 'ophelia', to: 'sharan', lvl: 30, pre: 'q_b08',   // 自创：本作的篇章收尾

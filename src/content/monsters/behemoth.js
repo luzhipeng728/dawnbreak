@@ -184,16 +184,17 @@ function bhSummon(e, kind, n, lvl, text, col = '#ffd060') {
   const W = game.room ? game.room.x1 : 1400;
   for (let i = 0; i < n; i++) spawnMonster(kind, clamp(e.x + (i % 2 ? 1 : -1) * rnd(120, 240), 80, W - 80), rnd(20, DEPTH - 20), { lvl: lvl ?? e.lvl - 3, drop: true, ...skyMul() });
 }
-// 长脚罗特斯：4 秒没挨打就开始回血（官方：回血很快，要连续打）
+// 长脚罗特斯：7 秒没挨打就开始回血（官方：回血很快，要连续打）；打进下一阶段后回不过那条线
 function bhRegen(m) {
   m.lastHurt = game.t;
   if (m.regenFx && fxList.includes(m.regenFx)) return;
   m.regenFx = addFx({ x: m.x, y: m.y, z: 0, dur: 1e9, tick: 0, ent: m, update(dt) {
     const E = this.ent; if (E.dead) { this.t = this.dur; return; }
     this.x = E.x; this.y = E.y;
-    if (game.t - E.lastHurt < 4 || E.hp >= E.hpMax) return;
+    if (skyAlive('lowTentacle')) E.lastHurt = game.t;   // 正缠着人：人在挣脱，不算停手
+    const P = E.def_.msPhases && E.msPhase > 0 && E.def_.msPhases[E.msPhase], cap = E.hpMax * (P ? P.at : 1); if (game.t - E.lastHurt < 7 || E.hp >= cap) return;
     this.tick -= dt; if (this.tick > 0) return; this.tick = 1;
-    const h = Math.round(E.hpMax * 0.006); E.hp = Math.min(E.hpMax, E.hp + h); addNumber(h, E.x, E.y, E.z + 40, { heal: true });
+    const h = Math.round(E.hpMax * 0.004); E.hp = Math.min(cap, E.hp + h); addNumber(h, E.x, E.y, E.z + 40, { heal: true });
     if (!this.told) { this.told = true; fxText('罗特斯在回血——别停手！', E.x, E.y, E.z + 150, { col: '#8aff9a', size: 12 }); }
   }, draw() {} });
 }
@@ -332,7 +333,7 @@ Object.assign(MON, {
       { clip: 'cast', range: [120, 900], dy: 40, cd: [5, 7], w: 1.3, act: { dur: 1.9, superArmor: true, events: [evAt(0.15, e => skyLaser(e, e.y, { dmg: 1.6, col: '#ff8a8a' }))] } },
       { clip: 'cast', range: [0, 900], dy: 900, cd: [8, 11], w: 1.1, act: { dur: 1.6, superArmor: true, events: [evAt(0.2, e => bhMissiles(e, e.enraged ? 4 : 3))] } },
       { clip: 'roar', range: [0, 900], dy: 900, cd: [18, 24], w: 0.7, cond: () => skyAlive('gblBeliever') < 2, act: { dur: 1.3, superArmor: true, events: [evAt(0.6, e => bhSummon(e, 'gblBeliever', 2, null, '空投！', '#ff8a5a'))] } }] },
-  // 长脚罗特斯（第二脊椎）：几乎不动；触手横扫（沿纵深，先出细线）、触手连砸、喷墨、召唤小八爪；4 秒没挨打会回血
+  // 长脚罗特斯（第二脊椎）：几乎不动；触手横扫（沿纵深，先出细线）、触手连砸、喷墨、召唤小八爪；7 秒没挨打会回血
   lotus: { name: '长脚罗特斯', lvl: 30, hp: 170000, atk: 338, def: 650, w: 26, d: 18, h: 140, weight: 9, speed: 22, exp: 4400, gold: [480, 860], shadowR: 34, pref: 140, clips: BEAST_CLIPS, scale: 1.25, bars: 30, noGrab: true,
     model: () => buildCat({ fur: '#4a2a5a', belly: '#8a5a9a', ear: '#2a1a3a', eye: '#ff3a3a', cloth: '#1a0a2a', eyeGlow: true }),
     onDamaged: (m) => { m.superArmor = Math.max(m.superArmor, 0.3); bhRegen(m); },
@@ -341,7 +342,7 @@ Object.assign(MON, {
       { clip: 'cast', range: [0, 900], dy: 900, cd: [5, 7], w: 1.6, act: { dur: 1.8, superArmor: true, events: [evAt(0.1, e => { const p = game.player; if (p) bhTentacleSweep(e, p.y); })] } },
       { clip: 'roar', range: [0, 900], dy: 900, cd: [6, 8], w: 1.3, act: { dur: 1.6, superArmor: true, events: [evAt(0.2, e => bhTentacleSlam(e, e.enraged ? 4 : 3))] } },
       { clip: 'throw', range: [0, 300], dy: 60, cd: [5, 7], w: 1.1, act: { dur: 1.3, superArmor: true, events: [evAt(0.1, e => bhInk(e))] } },
-      { clip: 'roar', range: [0, 900], dy: 900, cd: [20, 26], w: 0.8, cond: () => skyAlive('babyOcto') < 2, act: { dur: 1.3, superArmor: true, events: [evAt(0.6, e => bhSummon(e, 'babyOcto', 2, null, '去吧，小八爪们！', '#ff9ad8'))] } }] },
+      { clip: 'roar', range: [0, 900], dy: 900, cd: [20, 26], w: 0.8, cond: m => !(m.msPhase > 0) && skyAlive('babyOcto') < 2, act: { dur: 1.3, superArmor: true, events: [evAt(0.6, e => bhSummon(e, 'babyOcto', 2, null, '去吧，小八爪们！', '#ff9ad8'))] } }] },   // 二阶段换成章鱼蛋（low_bosses.js）
   // 审判者马塞尔（天帷禁地）：官方“全程霸体”——三连飞刀（上下错开）、拔刀刺、震飞、血色护罩（把他引出来）、复活教徒
   marcel: { name: '审判者马塞尔', lvl: 30, hp: 165000, atk: 340, def: 650, w: 16, d: 14, h: 122, weight: 3, speed: 95, exp: 4500, gold: [480, 860], shadowR: 24, pref: 120, clips: BEAST_CLIPS, scale: 1.15, bars: 30,
     model: () => buildZombie({ skin: '#e0d8e0', hair: '#1a1a1a', eye: '#ff3a3a', cloth: '#6a0a1a', pants: '#1a0a0a' }),

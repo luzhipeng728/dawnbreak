@@ -2,6 +2,7 @@
 
 > 2026-09-30 · 数据来自 `d8cfe62` 的代码导出（在 Node vm 里把全部内容跑一遍，读 DUNGEONS / MON / MON_ART / REGIONS / ABYSS / QUESTS）。
 > 机器可读版：`docs/boss_inventory.json`（每张图：现状、重复度、官方对照、目标、所属块；另有 `summary` / `primitives` / `blocks`）。
+> **2026-12-18：B1~B3（1~30 级 22 个领主）已做完**，套件在 `src/content/monsters/low_bosses.js`，测试 `test/low_bosses.mjs`；下面表里这 22 行的"阶段 0、机制 —"是做之前的样子。
 > 本文件只做调研和规划，不含实现。子智能体领活时读 §3.2（原语）+ §4（自己的块）+ §2 里自己那几行。
 
 ## 0. 结论

@@ -91,7 +91,7 @@ function beastRank(k, f) {
 function beastDetail(el, k) {
   const s = beast.star(k), B = beast.data(), D = MON[k], boss = beastIndex().boss.has(k), G = BEAST_GUIDE[k], n = B.k[k] || 0, nd = beast.need(k), left = i => `再打倒 ${nd[i] - n} ${boss ? '次' : '只'}`;
   if (!s) return h('div', { class: 'bdet' }, h('div', { class: 'bstage', style: 'display:grid;place-items:center;padding:1.2em 0' }, (() => { const c = beastThumb(k, 220, true); c.style.cssText = 'width:11em;height:10em'; return c; })()), h('div', { class: 'bname' }, '？？？'), h('div', { class: 'bline lock' }, '还没见过。去 ' + beastIndex().at[k].slice(0, 3).map(d => DUNGEONS[d].name).join('、') + ' 找找。'));
-  const T = D.msTraits || {}, cv = h('canvas', { width: 600, height: 400 }), mv = h('div', { class: 'mv' }), V = voxOf(k), L = MON_LINES[k] ?? (V && MON_LINES['@' + V.fam]), row = (b, t, cls = '') => h('div', { class: 'bline ' + cls }, h('b', {}, b), t);
+  const T = boss && D.msBossTraits || D.msTraits || {}, cv = h('canvas', { width: 600, height: 400 }), mv = h('div', { class: 'mv' }), V = voxOf(k), L = MON_LINES[k] ?? (V && MON_LINES['@' + V.fam]), row = (b, t, cls = '') => h('div', { class: 'bline ' + cls }, h('b', {}, b), t);
   beastStage(k, cv, mv);
   const chips = []; if (T.weakTo) chips.push(`怕${ELEM_NAME_MS[T.weakTo.elem]}：伤害 ×${T.weakTo.mult || 2}`); if (T.immune && T.immune.length) chips.push('不吃：' + T.immune.map(i => STATUS_NAME[i]).filter(Boolean).join('、')); if (T.sa === 'always') chips.push('一直霸体'); if (T.rooted) chips.push('不会走动'); if (D.elem && ELEM_NAME_MS[D.elem]) chips.push(ELEM_NAME_MS[D.elem] + '属性');
   const pip = (nm, f) => [h('span', {}, nm), h('span', {}, [1, 2, 3, 4, 5].map(i => h('i', { class: i <= beastRank(k, f) ? 'on' : '' })))];

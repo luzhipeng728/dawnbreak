@@ -1,0 +1,15 @@
+{
+ "id": "low_bosses",
+ "name": "1~30 级领主的可打碎物件（手写，不是从 src 导出；region_art.py art/regions/low_bosses.json world --only p_low）",
+ "art": {
+  "chars": {},
+  "gates": {},
+  "props": {
+   "p_lowIce": "a cluster of tall sharp pale-blue ice crystal pillars bursting up out of cracked frozen ground, translucent with bright edges, jagged, slightly leaning, frost shards at the base",
+   "p_lowGrave": "a freshly disturbed burial mound: a low wide heap of dark muddy earth with a crooked broken wooden grave marker, two bony zombie hands clawing out of the dirt, a few scattered bones and a skull half buried",
+   "p_lowRoot": "a thick gnarled living tree root erupting upward from the soil in a twisted knot, bark covered in moss, with pulsing amber sap glowing through deep cracks, small leaves sprouting, clods of earth at the base",
+   "p_lowTentacle": "a single huge purple octopus tentacle bursting straight up out of the ground and curling at the tip, rows of pale pink suckers along the inner side, wet glossy skin, broken rocks around its base",
+   "p_lowEgg": "a cluster of three glossy translucent pink octopus eggs stuck together in slimy membrane, a tiny dark baby octopus silhouette visible inside the biggest one, sitting in a small nest of seaweed"
+  }
+ }
+}

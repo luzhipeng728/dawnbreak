@@ -136,7 +136,7 @@
 `{ use: 'mech', ... }` 新增 `gap: 秒`：同种机制**结束后**至少隔 gap 秒才再放（form / stagger 这种持续好几秒的一定要写）。
 
 ### stagger 蓄力破招窗口
-领主霸体读条 `windup` 秒（头顶打断条 + 血条下的进度）；期间打够 `need`×最大 HP 的伤害（或 `hits` 次）→ 打断 + `onBreak`（有破招槽就破招，否则眩晕 `stun` 秒）；没打断 → 放出 `skill`（普通难度伤害打 6 折）。
+领主霸体读条 `windup` 秒（头顶打断条 + 血条下的进度）；期间打够 `need`×最大 HP 的伤害（或 `hits` 次）→ 打断 + `onBreak`（有破招槽就破招，否则眩晕 `stun` 秒）；没打断 → 放出 `skill`（普通难度伤害打 6 折）。`prop: { kind, dx }` = 读条时手里 / 头顶举着一件东西（巨石、火球），打断就掉下来。
 ```js
 const XX_CHARGE = { use: 'stagger', windup: 3.2, need: 0.035, onBreak: 'groggy', say: '蓄力中——打断它！',
   skill: { use: 'cone', ang: 120, len: 520, windup: 0.4, dur: 1.2, dmg: 0.6, status: 'freeze' } };
@@ -162,6 +162,7 @@ mechs: [{ use: 'stance', every: [12, 15], modes: [
 
 ### duo 多领主同场
 `with: [怪物 id...]`（区域领主或普通怪都行），搭档也算领主：**全部倒下才结算**，掉落只在最后一个倒下时掉；血条下面叠小血条。
+搭档如果是领主自己的另一半（悬空城的右眼），在它的怪物定义里写 `mateOf: '主领主 id'`：图鉴按领主算、不进深渊抽取、最后倒的是它也掉卡片。
 `hp 1`（搭档血量倍率）、`onPartnerDown: 'enrage'`（其余的 攻击 ×`atk` 移速 ×`speed` 出招更快）| `'none'`、`window: 0`（>0 = 必须 n 秒内一起倒下，否则倒下的按 `reviveHp` 复活）。
 ```js
 mechs: [{ use: 'groggy', max: 110 }, { use: 'duo', with: ['sabertooth'], window: 0, say: '鲁乌格和冰齿沙凡特一起上了！' }]
@@ -207,6 +208,7 @@ mechs: [{ use: 'protect', kind: 'charlieHeart', lives: 5, at: 0.15, threat: 'toy
 ---
 
 ## 3. 特性（`traits: { ... }`）
+`defineBossKit` 里写的特性**只在它当领主时生效**（存在 `D.msBossTraits`，读的时候用 `msTraitsOf(m)`）；同一种怪当小怪刷出来不带。
 | 特性 | 写法 | 作用 |
 |---|---|---|
 | `hitHp` | `hitHp: 6` | 固定 6 下打碎（每下恒为 1） |
@@ -230,7 +232,7 @@ brickPile: { name: '砖堆', size: [30, 14, 90], obj: { shape: 'block', col: '#9
 ```
 
 ## 4. 老领主（1~30 级，手写 AI 不动）：`defineBossKit`
-写在区域块自己的文件里（如 `content/bosses/grand_flores.js`，ORDER 放在 region.js 之后）。只在当领主刷出来时生效。
+1~30 级 22 个领主的套件都在 `src/content/monsters/low_bosses.js`。只在当领主刷出来时生效。
 ```js
 defineBossKit('tauKing', {
   mechs: [{ use: 'groggy', max: 80 }], traits: { onGetup: { use: 'aoe', at: 'self', r: 140, windup: 0.6 } },
@@ -238,6 +240,12 @@ defineBossKit('tauKing', {
   phases: [{ at: 0.5, say: '萨乌塔举起了巨斧！', skills: [{ use: 'mech', mech: { use: 'stagger', windup: 3, need: 0.05, skill: { use: 'aoe', at: 'front', r: 150, dmg: 2 } }, cd: [20, 26], gap: 12 }] }] });
 ```
 阶段字段：`at say col roar heal summon mechs skills only`。form / stance 的 `replace` 对手写招式也生效。
+`hp: 0.8` = 血量倍率。新机制会让人多走位、少输出，加了招就该减血；标准是同级蓝装、不强化的机器人用时不超过改之前的约 1.2 倍：
+`GEAR=rare ENH=0 BOTCLS=sword,gun node test/boss.mjs <图> bot`（不写 GEAR 是全身 +12 史诗，`GEAR=base` 是几乎裸装，都不代表真实玩家）。
+机制护盾 `onBreak: 'stun'`（`stun` 秒）= 打碎就晕，给没有破招槽的领主用。
+
+### 4.1 出图的物件怪
+`obj: { shape, col, h, w, art: 'world/p_xxx', sway }`：有 `art` 就画图，没载完先用程序画的顶着；`sway` = 轻轻摇（触手、根须）。图的描述写在 `art/regions/low_bosses.json` 的 `props`，走 `art/tools/region_art.py`。
 
 ## 5. 招牌动作（sig）
 技能写 `clip: 'sigA' | 'sigB' | 'rage'`。精灵有 `sigA1~sigA4 / sigB1~sigB4 / rage` 帧就用（美术队列按 3×3 出一张 sig 表：第 1 行 sigA、第 2 行 sigB、第 3 行 rage + 空），没有就退回 atk / cast 帧，可以先写数据后出图。

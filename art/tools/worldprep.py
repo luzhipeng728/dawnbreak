@@ -20,7 +20,7 @@ PROP_NAMES = {
                     'p_crystal', 'p_books', 'p_cauldron', 'p_telescope', 'p_blackcat', 'p_magiclamp', 'p_blueflower', 'p_chest'],
 }
 PROP_H = 280   # 道具存图的最大高度（显示时一般只有 30~150 像素高）
-WHITE_OK = {'b_skystair', 'g_dragon_tower', 'g_lord_palace', 'g_floating_castle'}
+WHITE_OK = {'p_lowIce', 'b_skystair', 'g_dragon_tower', 'g_lord_palace', 'g_floating_castle'}
 only = sys.argv[1:]
 
 def save(im, n):

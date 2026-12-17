@@ -19,7 +19,16 @@ const msPlayers = () => ents.filter(t => t.team === 'p' && !t.dead && !t.remove 
 class MsObjModel {
   constructor(shape, col, h) { this.shape = shape; this.col = col; this.h = h; this.skel = { map: {} }; this.seed = Math.floor(Math.random() * 1e6); }
   state() { const e = this.ent, dmg = e && e.hpMax ? 1 - clamp(e.hp / e.hpMax, 0, 1) : 0, fuse = e && e.msFuseMax ? clamp(e.msFuseT / e.msFuseMax, 0, 1) : 0; return { dmg, fuse, k: Math.max(dmg, fuse) }; }
+  drawArt(c, t) {   // 有图的物件：从地里冒出来 → 轻轻晃；快到点时一闪一闪、抖得越来越厉害。图还没到就先用程序画的
+    const im = IMG[this.art]; if (!im) { if (!this.asked) { this.asked = true; loadArtKeys([this.art]); } return false; }
+    const S = this.state(), pulse = S.fuse > 0.6 ? 0.5 + 0.5 * Math.sin(t * (6 + S.fuse * 14)) : 0; if (S.dmg > (this.dmg0 || 0)) { this.dmg0 = S.dmg; this.hitT = game.t; }
+    this.t0 ??= game.t; const a = game.t - this.t0, up = a < 0.3 ? easeOut(a / 0.3) : 1, sway = Math.sin(a * 2.1 + this.seed) * (this.sway || 0.015), jit = pulse * 2 + (this.hitT ? Math.max(0, 1 - (game.t - this.hitT) / 0.2) * 3 : 0), H = this.h * 1.12, W = H * im.width / im.height, y = -H * 0.97 + H * (1 - up);
+    c.save(); c.translate((Math.random() - 0.5) * jit, 0); c.transform(1, 0, sway, 1, 0, 0); c.beginPath(); c.rect(-W, -H * 1.2, W * 2, H * 1.2 + 6); c.clip(); c.drawImage(im, -W / 2, y, W, H);
+    if (pulse > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= pulse * 0.45; c.drawImage(im, -W / 2, y, W, H); }
+    c.restore(); return true;
+  }
   draw(c, pose, t = 0) {
+    if (this.art && this.drawArt(c, t)) return;
     const h = this.h, col = this.col, S = this.state(), R = mulberry(this.seed), dk = shade(col, -0.45, 1), lt = shade(col, 0.45, 1);
     const pulse = S.fuse > 0.6 ? 0.5 + 0.5 * Math.sin(t * (6 + S.fuse * 14)) : 0;
     const grad = (x0, y0, r0, x1, y1, r1, a, b, cc) => { const g = c.createRadialGradient(x0, y0, r0, x1, y1, r1); g.addColorStop(0, a); g.addColorStop(0.55, b); g.addColorStop(1, cc); return g; };
@@ -86,7 +95,7 @@ const MS_OBJ_CLS = {};   // 外观名 → 自己的模型类（区域专用的�
 function msObjDef(name, o = {}) {
   const h = o.h || 60;
   return { name, lvl: 30, hp: 1000, atk: 1, def: 200, w: o.w || 16, d: 12, h, weight: 99, speed: 0, exp: 0, gold: [0, 0], shadowR: o.w || 16, pref: 0, clips: BEAST_CLIPS, noGrab: true, attacks: [], msObj: true, customModel: true,
-    botSkip: !!o.botSkip, model: () => new (MS_OBJ_CLS[o.shape] || MsObjModel)(o.shape || o.kind || 'bomb', o.col || '#ffb070', h), onSpawn: (m, so) => { if (m.model instanceof MsObjModel) m.model.ent = m; msOnSpawn(m, so); }, onDamaged: msOnDamaged, msTraits: o.traits || {} };
+    botSkip: !!o.botSkip, objArt: o.art, model: () => Object.assign(new (MS_OBJ_CLS[o.shape] || MsObjModel)(o.shape || o.kind || 'bomb', o.col || '#ffb070', h), o.art ? { art: o.art, sway: o.sway } : null), onSpawn: (m, so) => { if (m.model instanceof MsObjModel) m.model.ent = m; msOnSpawn(m, so); }, onDamaged: msOnDamaged, msTraits: o.traits || {} };
 }
 Object.assign(MON, {
   msPlant: msObjDef('定时炸弹', { shape: 'bomb', col: '#ff8a4a', h: 56 }),
@@ -391,7 +400,7 @@ function msTrailStart(e, p, mi) {
   let t = 0;
   msTicker(dt => { t += dt; if (e.dead || t > p.dur) return true; tk -= dt; if (tk > 0) return false; tk = p.every; if (Math.hypot(e.x - lx, e.y - ly) < 20) return false; lx = e.x; ly = e.y; const L = [[Math.round(e.x), Math.round(e.y)]]; msPoolDrop(e, p, L, true); msNetEv(e, null, 'hook', { h: 'msPool', mi, l: L, now: 1 }); return false; });
 }
-MS_MIRROR.msPool = (m, d) => { const p = d.tr ? { ...MS_TRAIL_DEF, ...m.def_.msTraits.trail } : msMiP(m, d.mi); if (p) msPoolDrop(m, p, d.l || [], !!d.now); };
+MS_MIRROR.msPool = (m, d) => { const p = d.tr ? { ...MS_TRAIL_DEF, ...(msTraitsOf(m) || {}).trail } : msMiP(m, d.mi); if (p) msPoolDrop(m, p, d.l || [], !!d.now); };
 
 /* ================= pull 吸 / 推 ================= */
 // windup 秒预警（圈 r）→ 一下爆发（status 异常 + dmg，可选）→ dur 秒持续把圈里的人吸向 / 推离领主（mode in / out）或吸向最近的 to 物件（mode toward，或写 'toward:<怪物>'）
@@ -479,7 +488,7 @@ MS_TRAIT_HOOKS.saVsRanged = { damaged(m, c, a, dmg, crit, h) { if (!msRanged(h))
 const MS_REFL_DEF = { on: 3, off: 6, k: 0.3, mul: 0.3, col: '#ffe070' };
 MS_TRAIT_HOOKS.reflectRanged = {
   spawn(m) { m.msReflT = 2; },
-  update(m, c, dt) { if (!msAuth(m)) return; const C = { ...MS_REFL_DEF, ...(typeof c === 'object' ? c : {}) }; if ((m.msReflT -= dt) > 0) return; const on = !m.msReflOn; m.msReflT = on ? C.on : C.off; msReflSet(m, on, C); msNetEv(m, null, 'hook', { h: 'msRefl', on: on ? 1 : 0 }); },
+  update(m, c, dt) { if (!msAuth(m)) return; const C = { ...MS_REFL_DEF, ...(typeof c === 'object' ? c : {}) }; if ((m.msReflT -= dt) > 0) return; const on = !m.msReflOn; if (on && msMechActive(m, 'shield')) { m.msReflT = 1; return; } m.msReflT = on ? C.on : C.off; msReflSet(m, on, C); msNetEv(m, null, 'hook', { h: 'msRefl', on: on ? 1 : 0 }); },
   damaged(m, c, a, dmg, crit, h) { if (!m.msReflOn || !msRanged(h)) return; msReflectHit(m, a, dmg, h, { k: ({ ...MS_REFL_DEF, ...(typeof c === 'object' ? c : {}) }).k, col: '#ffe070', type: 'all' }); } };
 function msReflSet(m, on, C) {
   m.msReflOn = on; msMulSet(m, 'reflect', on ? C.mul : null);
@@ -487,7 +496,7 @@ function msReflSet(m, on, C) {
   addFx({ x: m.x, y: m.y + 0.5, z: 0, dur: C.on, update() { const E = msLive(m); this.x = E.x; this.y = E.y + 0.5; if (!E.msReflOn || E.dead) this.t = this.dur; },
     draw(c) { const E = msLive(m); if (!msShown(E)) return; const H = E.h * (E.scale || 1), X = sx(E.x), Y = sy(E.y, E.z); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + 0.15 * Math.sin(game.t * 9); c.strokeStyle = C.col; c.lineWidth = 3; c.setLineDash([10, 6]); c.beginPath(); c.ellipse(X, Y - H * 0.5, H * 0.55, H * 0.7, 0, 0, TAU); c.stroke(); c.restore(); } });
 }
-MS_MIRROR.msRefl = (m, d) => { const C = { ...MS_REFL_DEF, ...(typeof m.def_.msTraits.reflectRanged === 'object' ? m.def_.msTraits.reflectRanged : {}) }; msReflSet(m, !!d.on, C); };
+MS_MIRROR.msRefl = (m, d) => { const R = (msTraitsOf(m) || {}).reflectRanged, C = { ...MS_REFL_DEF, ...(typeof R === 'object' ? R : {}) }; msReflSet(m, !!d.on, C); };
 // 反伤（reflectRanged、stance 的 reflect: 'phys' | 'magic' | 'ranged' | 'melee' | 'all'）：只打本机的攻击者（队友的攻击由队友那边结算）
 function msReflectHit(m, a, dmg, h, R) {
   if (!a || a.ghost || a.dead || a.team !== 'p' || a.summon || !(a === msSelf() || a === game.player)) return;
@@ -505,8 +514,9 @@ MS_TRAIT_HOOKS.back = {
   damaged(m, c, a, dmg, crit, h) {
     if (!msAuth(m) || !a || m.dead || Math.sign(a.x - m.x || 1) === m.face || (m.msBackT > game.t)) return;
     const C = typeof c === 'object' ? c : { interrupt: c === 'interrupt' || c === true };
+    const brk = C.interrupt !== false && (C.interrupt || !C.do) && m.act && m.act.superArmor && !m.act.msHold; if (!brk && !C._A) return;   // 没打断、也没有反击：不进冷却，下次出招时绕后还能打断
     m.msBackT = game.t + (C.cd ?? 6);
-    if (C.interrupt !== false && (C.interrupt || !C.do) && m.act && m.act.superArmor && !m.act.msHold) { msBreakStun(m, C.stun ?? 1.5); fxText('背击打断！', m.x, m.y, m.z + m.h * (m.scale || 1) + 30, { col: '#ffd23a', size: 16 }); MS_STATS.mech.backBreak = (MS_STATS.mech.backBreak || 0) + 1; msLog('solve', m, { id: 'back' }); }
+    if (brk) { msBreakStun(m, C.stun ?? 1.5); fxText('背击打断！', m.x, m.y, m.z + m.h * (m.scale || 1) + 30, { col: '#ffd23a', size: 16 }); MS_STATS.mech.backBreak = (MS_STATS.mech.backBreak || 0) + 1; msLog('solve', m, { id: 'back' }); }
     if (C._A) { (m.msQueue ??= []).unshift(C._A); MS_STATS.mech.backDo = (MS_STATS.mech.backDo || 0) + 1; }
   } };
 // onGetup: 技能 spec | { do: 技能 spec, cd } —— 倒地起身时立刻反击（起身冲击波 / 龙之吼）
@@ -557,7 +567,7 @@ MS_TRAIT_HOOKS.trail = {
     const L = [[Math.round(m.x), Math.round(m.y)]]; msPoolDrop(m, C, L, true); msNetEv(m, null, 'hook', { h: 'msPool', tr: 1, l: L, now: 1 });
   } };
 // 定义时预编译特性里的招式（region.js / defineBossKit 调用）
-function msTraitPrecompile(D) { const T = D.msTraits || {}; for (const k in T) { const H = MS_TRAIT_HOOKS[k]; if (H && H.precompile && T[k] && typeof T[k] === 'object') H.precompile(D, T[k]); } }
+function msTraitPrecompile(D, T = D.msTraits || {}) { for (const k in T) { const H = MS_TRAIT_HOOKS[k]; if (H && H.precompile && T[k] && typeof T[k] === 'object') H.precompile(D, T[k]); } }
 
 /* ================= 机器人（game/bot.js、test/boss.mjs bot）：新原语怎么躲、先打谁 =================
    msBotThreat(p) → null（没事）| { x, y } 走过去（跑）| { jump } 现在跳 | { face } 转成这个朝向、别动 | { stay } 原地打（安全区 / 等着跳）；why = 原因（统计用）

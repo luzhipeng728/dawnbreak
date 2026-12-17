@@ -15,8 +15,8 @@ function beastIndex() {
   for (const s in SCENES) for (const g of SCENES[s].gates || []) if (g.dungeon) area[g.dungeon] ??= SCENES[s].area || SCENES[s].name;
   for (const id of Object.keys(DUNGEONS).sort((a, b) => DUNGEONS[a].lvl[0] - DUNGEONS[b].lvl[0])) {
     const D = DUNGEONS[id], B = [].concat(D.boss || []).map(b => b.kind || b); if (D.story) continue;
-    const L = [...new Set([...(D.mobs || []).map(m => m[0]), ...((MAP_IDENTITY[id] || {}).mobs || []).map(m => m[0]), ...[].concat(D.elite || [], D.preBossKind || [], BEAST_WITH[id] || [], (JSON.stringify(D.fixed || 0).match(/\w+/g) || [])), ...B, ...B.flatMap(k => (MON[k] || {}).summons || [])])].filter(k => BEAST_GUIDE[k] && MON[k]); if (!L.length) continue;   // 小怪、精英、守门的、团本固定房间里的、领主和他叫出来的
-    dg[id] = L; for (const k of L) (at[k] ??= []).push(id); for (const k of B) boss.add(k);
+    const L = [...new Set([...(D.mobs || []).map(m => m[0]), ...((MAP_IDENTITY[id] || {}).mobs || []).map(m => m[0]), ...[].concat(D.elite || [], D.preBossKind || [], BEAST_WITH[id] || [], (JSON.stringify(D.fixed || 0).match(/\w+/g) || [])), ...B, ...B.flatMap(k => (MON[k] || {}).summons || [])])].filter(k => BEAST_GUIDE[k] && MON[k] && !(D.abyss && MON[k].mateOf)); if (!L.length) continue;   // 小怪、精英、守门的、团本固定房间里的、领主和他叫出来的
+    dg[id] = L; for (const k of L) (at[k] ??= []).push(id); for (const k of B) boss.add(k); for (const k of L) if (B.includes(MON[k].mateOf)) boss.add(k);   /* 同场的搭档（悬空城右眼）也按领主算 */
     const a = /^abyss_/.test(id) ? '深渊派对' : D.raid ? ({ si: '团本 · 希洛克', an: '团本 · 安徒恩' }[id.slice(5, 7)] || '团本 · 奥兹玛') : area[id] || '其他'; if (!G.has(a)) G.set(a, []); G.get(a).push(id);
   }
   return beastIdxV = { groups: [...G], dg, at, boss };

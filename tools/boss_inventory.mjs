@@ -61,7 +61,7 @@ export const BOSS_SCAN_SRC = String.raw`(() => {
     const mechSpecs = [...mechs, ...phases.flatMap(P => P._mk), ...skills.filter(s => s.use === 'mech' && s.mech).map(s => s.mech)];
     const skillUses = [...new Set(skills.map(s => s.use).filter(u => u !== 'mech'))].sort();
     const mechSet = [...new Set(mechSpecs.map(m => m.use))].sort();
-    const traits = (src && src.traits) || D.msTraits || {};
+    const traits = (src && src.traits) || D.msBossTraits || D.msTraits || {};
     const sig = [], seen = new Set(), add = (name, why) => { name = String(name); if (!seen.has(name)) { seen.add(name); sig.push({ name, why }); } };
     for (const s of skills) {
       const v = variant(s), nm = typeof s.sig === 'string' ? s.sig : s.say || s.use + (v ? '.' + v : '');
@@ -128,7 +128,7 @@ function gameJs() {
     }
   };
   if (fs.existsSync(ART)) walk('');
-  const art = `const ASSET_SRC = ${JSON.stringify(src)};\nconst ASSET_BUNDLE = ${JSON.stringify(bundle)};\nconst SPR_DATA = ${JSON.stringify(sprs)};\nconst BUILD_MODE = 'web';\nconst BUILD_ID = 'inventory';\n`;
+  const art = `const ASSET_SRC = ${JSON.stringify(src)};\nconst ASSET_BUNDLE = ${JSON.stringify(bundle)};\nconst SPR_DATA = ${JSON.stringify(sprs)};\nconst BUILD_MODE = 'web';\nconst BUILD_ID = 'inventory';\nconst SFX_SRC = {}, SFX_BANK = {};\n`;
   return '"use strict";\n' + order.map(f => fs.readFileSync(path.join(SRC, f), 'utf8') + (f === 'engine/core.js' ? '\n' + art : '')).join('\n');
 }
 function dummy() {

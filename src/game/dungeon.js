@@ -125,7 +125,7 @@ class Dungeon {
     // 领主房单独的背景、稀有领主的精灵：进图时后台预载（到领主房还没载完就用普通背景 / 不换稀有领主）
     const B = this.def, pre = [...(B.bossTheme ? ['bg:' + B.bossTheme] : []), ...(B.bossAlt && MON[B.bossAlt.kind] ? monBundles([B.bossAlt.kind]) : [])];
     if (pre.length && typeof loadBundles === 'function') loadBundles(pre).catch(() => {});
-    { const L = (B.bossProps || []).map(P => P.art).filter(Boolean); if (L.length) loadArtKeys(L); }
+    { const L = [...(B.bossProps || []).map(P => P.art), ...[B.boss && B.boss.kind, B.abyssLord].flatMap(k => ((MON[k] || {}).summons || []).map(s => (MON[s] || {}).objArt))].filter(Boolean); if (L.length) loadArtKeys(L); }
     bus.emit('dungeonEnter', { id: this.def.id, diff: this.diff });
   }
   // 进入房间：from 为进来的方向（'left' 表示从本房间左门进来）

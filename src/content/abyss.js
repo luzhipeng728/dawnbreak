@@ -216,7 +216,7 @@ function abyssLord(dg) {
   const b = spawnMonster(kind, clamp(p.x + (p.x < W / 2 ? 360 : -360), 120, W - 120), DEPTH / 2, { lvl: A.lordLvl, boss: true, mul: dg.D.hp, atkMul: dg.D.atk });
   b.hpMax = b.hp = Math.round(b.hpMax * L.hp); b.atk *= L.atk; b.name = '深渊领主 · ' + b.name; b.scale = (b.scale || 1) * 1.1;
   b.z = 200; b.vz = -60; b.invul = 1.5; b.setState('jump'); b.abyssLord = true; b.abyssMob = true;
-  const od = b.onDeath; b.onDeath = a => { b.boss = false; if (od) od(a); };   // 深渊领主不是这张地下城的领主：死了不结算（地下城照常往下打）
+  const od = b.onDeath; b.onDeath = a => { msBossCleanup(b); b.boss = false; if (od) od(a); };   // 深渊领主不是这张地下城的领主：死了不结算（地下城照常往下打）
   game.lastTarget = b; game.lastTargetT = game.t; dg.abyssRun.lord = b;
   abyssLordMechs(b, L);
   addFx({ x: b.x, y: b.y - 1, z: 0, dur: 9999, ent: b, draw(c) {   // 领主脚下的深渊光环（跟随，领主死后消失）

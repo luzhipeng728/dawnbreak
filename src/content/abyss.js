@@ -354,7 +354,7 @@ function abyssCardRow(dg) {
   const flip = i => {
     if (picked) return; picked = true; const r = rw[i];
     cards[i].classList.add('flip'); sfx.card();
-    if (r.gold) { game.gold += r.gold; sfx.coin(); } else { giveItem(r.item); if ((r.item.rar || 0) >= 5) { sfx.epic(); S.epics = (S.epics || 0) + 1; S.pity[id] = 0; sub.textContent = `史诗保底 0/${A.pity}`; } }
+    if (r.gold) { game.gold += r.gold; bus.emit('gold', { n: r.gold }); sfx.coin(); } else { giveItem(r.item); if ((r.item.rar || 0) >= 5) { sfx.epic(); S.epics = (S.epics || 0) + 1; S.pity[id] = 0; sub.textContent = `史诗保底 0/${A.pity}`; } }
     save.write();
     cards.forEach((c, j) => j !== i && setTimeout(() => { c.classList.add('flip', 'used'); c.style.opacity = 0.55; }, 600));
     if (row._done) row._done();

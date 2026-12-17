@@ -380,7 +380,7 @@ const inv = {
 function giveItem(it) {
   if (!it) return false;
   const dg = game.dungeon;
-  if ((it.rar || 0) >= 5 && it.kind === 'equip' && game.scene === 'dungeon' && dg && dg.state === 'result') bus.emit('announce', { kind: 'epic', item: it, dungeon: dg.def.id, abyss: !!dg.def.abyss, via: 'card' });   // 翻牌翻到史诗
+  if ((it.rar || 0) >= 5 && it.kind === 'equip' && game.scene === 'dungeon' && dg && dg.state === 'result') bus.emit('announce', { kind: 'epic', item: it, dungeon: dg.def.id, abyss: !!(dg.def.abyss || (lootAll.from && lootAll.from.abyss)), via: lootAll.from ? undefined : 'card' });   // 翻牌翻到史诗；结算时从地上收起来的算掉落
   if (inv.add(it)) { bus.emit('gotItem', { item: it }); return true; }
   const g = Math.max(1, sellPrice(it));
   game.gold += g; toastMsg(`背包已满，${it.name} 已自动出售（+${fmtNum(g)} G）`, '#ffd070'); return false;

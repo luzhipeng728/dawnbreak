@@ -185,7 +185,7 @@ Object.assign(menus, {
   },
 });
 // 选角界面的方向键
-addEventListener('keydown', e => { if (e.repeat || isTyping()) return; const el = menus.wins[menus.top()]; if (el && el._key) el._key(e); });
+addEventListener('keydown', e => { if (e.repeat || isTyping()) return; const el = menus.wins[menus.top()]; if (el && el._key && el._key(e) === true) { e.preventDefault(); e.stopImmediatePropagation(); } });   // 返回 true = 这次按键窗口用掉了，后面的监听（回车打开聊天……）不再收到
 /* ---- 返回角色选择：保存当前角色 → 清场（实体 / 特效 / 掉落 / 窗口 / 地下城）→ 回到选角界面 ---- */
 function backToCharSelect() {
   if (game.scene === 'dungeon') { toastMsg('地下城里不能切换角色，请先返回城镇', '#ffd0a0'); sfx.error(); return false; }

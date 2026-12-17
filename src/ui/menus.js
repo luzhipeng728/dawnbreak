@@ -268,16 +268,28 @@ const menus = {
         h('div', { style: 'line-height:1.6;min-height:4.5em' }, sel.desc),
         up ? h('div', { class: 'small', style: 'color:#ffce7a' }, `${PM.length > 1 ? '全队' : '你'}的等级比这里高：怪物会跟着涨到 Lv.${sel.lvl[0] + up}~${sel.lvl[1] + up}，经验和掉落不变`) : null,
         low ? h('div', { class: 'small', style: 'color:#ff9a8a' }, `等级偏低（当前 Lv.${game.lvl}），怪物会非常强，建议先去前面的地下城练级`) : null,
-        h('div', { class: 'diffs' }, DIFFS.map((D, i) => h('div', { class: 'diff' + (i === diff ? ' sel' : '') + (i > un ? ' lock' : ''), style: `color:${D.col}`, onclick: () => { if (i > un) { sfx.error(); return; } diff = i; sfx.click(); render(); } }, D.name, i > un ? h('div', { class: 'small dim' }, '🔒') : null))),
+        h('div', { class: 'diffs' }, DIFFS.map((D, i) => h('div', { class: 'diff' + (i === diff ? ' sel' : '') + (i > un ? ' lock' : ''), style: `color:${D.col}`, onclick: () => setDiff(i) }, D.name, i > un ? h('div', { class: 'small dim' }, '🔒') : null))),
         h('div', { class: 'small dim' }, un < 3 ? `解锁下一难度：${['通关普通', '冒险难度评价 B 以上', '勇士难度评价 S 以上'][un]}` : '已解锁全部难度'),
         h('div', { class: 'row' }, h('span', {}, '最佳评价：'), h('b', { style: `color:${best ? RANK_COL[best] : '#777'};font-size:1.4em` }, best || '—'), h('span', { class: 'sp' }), h('span', { class: 'small' }, `疲劳 ${save.data.fatigue}/${typeof fatigueMax === 'function' ? fatigueMax() : FATIGUE_MAX}`)),
         beastHere(sel.id),
-        h('div', { class: 'row' }, h('button', { class: 'btn big' + (save.data.fatigue < sel.rooms ? ' off' : ''), onclick: () => { sfx.click(); if (enterDungeon(sel.id, diff)) this.close('dungeon'); } }, '进入地下城'), h('button', { class: 'btn', onclick: () => { sfx.click(); this.close('dungeon'); } }, '取消')),
+        h('div', { class: 'row' }, h('button', { class: 'btn big' + (save.data.fatigue < sel.rooms ? ' off' : ''), 'data-go': '1', onclick: () => { sfx.click(); if (enterDungeon(sel.id, diff)) this.close('dungeon'); } }, '进入地下城'), h('button', { class: 'btn', onclick: () => { sfx.click(); this.close('dungeon'); } }, '取消')),
+        onTouch() ? null : h('div', { class: 'small dim' }, `← → 选难度${ids.length > 1 ? '　↑ ↓ 选地下城' : ''}　${keyName('attack')} / 回车 进入　Esc 取消`),
       ].filter(Boolean));
     };
-    const listEl = ids.length > 1 ? h('div', { class: 'dglist' }, ids.map(id => { const d = DUNGEONS[id]; return h('div', { class: 'dgi', 'data-id': d.id, onclick: () => { sel = d; diff = Math.min(diff, save.data.unlocked[d.id] || 0); sfx.click(); render(); } }, h('b', {}, d.name), h('small', {}, `Lv.${d.lvl[0]}~${d.lvl[1]}`)); })) : null;
+    const setDiff = i => { if (i < 0 || i >= DIFFS.length || i > (save.data.unlocked[sel.id] || 0)) { sfx.error(); return; } diff = i; sfx.click(); render(); };
+    const setSel = d => { sel = d; diff = Math.min(diff, save.data.unlocked[d.id] || 0); sfx.click(); render(); };
+    const listEl = ids.length > 1 ? h('div', { class: 'dglist' }, ids.map(id => { const d = DUNGEONS[id]; return h('div', { class: 'dgi', 'data-id': d.id, onclick: () => setSel(d) }, h('b', {}, d.name), h('small', {}, `Lv.${d.lvl[0]}~${d.lvl[1]}`)); })) : null;
     if (listEl) body.append(listEl); body.append(detail); render();
-    return this.win(S.name && S.name !== sel.name ? `${S.name} · ${sel.name}` : sel.name, body, { w: listEl ? 44 : 32 });
+    const el = this.win(S.name && S.name !== sel.name ? `${S.name} · ${sel.name}` : sel.name, body, { w: listEl ? 44 : 32 }), gate = kbGate(350, 0);
+    el._key = e => {
+      const d = KB_DIR(e);
+      if (d === 'left' || d === 'right') setDiff(diff + (d === 'left' ? -1 : 1));
+      else if (d && ids.length > 1) { const i = ids.indexOf(sel.id), j = clamp(i + (d === 'up' ? -1 : 1), 0, ids.length - 1); if (j !== i) { setSel(DUNGEONS[ids[j]]); const x = listEl.children[j]; if (x) x.scrollIntoView({ block: 'nearest' }); } }
+      else if (KB_OK(e)) { const b = gate.hit() && detail.querySelector('[data-go]'); if (b) b.click(); }
+      else return false;
+      return true;
+    };
+    return el;
   },
 
   /* ---------------- 结算 + 翻牌 ---------------- */
@@ -287,8 +299,8 @@ const menus = {
     const reward = gold => rollCardReward(dg, gold);   // 掉落表统一在 drops.js
     const freeCount = typeof vipActive === 'function' && vipActive() ? 3 : 2;
     const rewards = Array.from({ length: freeCount + 2 }, (_, i) => reward(i >= freeCount));
-    let freePicked = false;
-    const give = (rw) => { if (rw.gold) { game.gold += rw.gold; sfx.coin(); } else if (!giveItem(rw.item)) { /* 已自动出售 */ } else if ((rw.item.rar || 0) >= 5) sfx.epic(); save.write(); };
+    let freePicked = false; const loot = dg.def.story ? null : runLoot.panel(dg);
+    const give = (rw) => { if (rw.gold) { game.gold += rw.gold; sfx.coin(); if (loot) { runLoot.of(dg).gold += rw.gold; } } else if (!giveItem(rw.item)) { /* 已自动出售 */ } else if ((rw.item.rar || 0) >= 5) sfx.epic(); save.write(); if (loot) loot._draw(); };
     const faceOf = (rw) => rw.gold ? [h('div', { style: 'font-size:2.2em' }, '💰'), h('b', { class: 'gold' }, `${fmtNum(rw.gold)} G`)] : [h('img', { src: itemIconURL(rw.item) }), h('b', { class: `r${rw.item.rar || 0}`, style: 'font-size:.85em' }, (rw.item.n > 1 ? rw.item.n + '× ' : '') + rw.item.name)];
     const cardEls = rewards.map((rw, i) => {
       const gold = i >= freeCount;
@@ -298,27 +310,53 @@ const menus = {
         if (!gold) {
           if (freePicked) return; freePicked = true; dg.result.freeCard = i; dg.result.cards.push({ kind: 'free', index: i, reward: rw }); dg.flipStage = 'revealed'; c.classList.add('flip'); sfx.card(); give(rw);
           const other = cardEls.find((x, j) => j < freeCount && j !== i); if (other) setTimeout(() => { other.classList.add('flip', 'used'); other.style.opacity = 0.55; }, 600);
-          btns.classList.remove('hidden'); goldHint.classList.remove('hidden');
+          btns.classList.remove('hidden'); goldHint.classList.remove('hidden'); gate.hold(650); kb.row = 1; kb.i = 0; kb.show();
         } else {
           if (!freePicked) { toastMsg('先从上排选择一张免费卡牌'); sfx.error(); return; }
           if (game.gold < lvCost) { toastMsg('金币不足'); sfx.error(); return; }
-          game.gold -= lvCost; dg.result.goldCards.push(i); c.classList.add('flip', 'used'); sfx.card(); give(rw);
+          game.gold -= lvCost; dg.result.goldCards.push(i); c.classList.add('flip', 'used'); sfx.card(); give(rw); kb.show();
         }
       });
       return c;
     });
     const goldHint = h('div', { class: 'cardlbl hidden' }, `下排为黄金卡牌，每张 ${fmtNum(lvCost)} G`);
+    const again = d => { if (!freePicked) return; sfx.click(); dg.finishFlip(); this.close('result'); lootAll(); if (!enterDungeon(dg.def.id, d)) goTown(); };
+    const solo = !dg.raid && !(typeof coop !== 'undefined' && coop.role), nextD = solo && dg.diff < Math.min(DIFFS.length - 1, save.data.unlocked[dg.def.id] || 0) ? dg.diff + 1 : 0;   // 已经解锁的下一档难度
     const btns = h('div', { class: 'row hidden', style: 'margin-top:.8em' },
-      h('button', { class: 'btn big', onclick: () => { if (!freePicked) return; sfx.click(); dg.finishFlip(); this.close('result'); lootAll(); const id = dg.def.id, d = dg.diff; if (!enterDungeon(id, d)) goTown(); } }, '再次挑战'),
-      h('button', { class: 'btn big blue', onclick: () => { if (!freePicked) return; sfx.click(); dg.finishFlip(); this.close('result'); lootAll(); goTown(); } }, '返回城镇'));
+      h('button', { class: 'btn big', 'data-kh': keyName('attack'), onclick: () => again(dg.diff) }, '再次挑战'),
+      nextD ? h('button', { class: 'btn big', style: `color:${DIFFS[nextD].col}`, 'data-kh': R.newDiff ? 'NEW' : '', onclick: () => again(nextD) }, `挑战${DIFFS[nextD].name}`) : null,
+      h('button', { class: 'btn big blue', 'data-kh': 'Esc', onclick: () => { if (!freePicked) return; sfx.click(); dg.finishFlip(); this.close('result'); lootAll(); goTown(); } }, '返回城镇'));
     const el = h('div', { id: 'result' },
       h('div', { class: 'ttl' }, 'DUNGEON CLEAR!'),
       h('div', { class: 'dim' }, `${dg.def.name} · ${dg.D.name} · 用时 ${Math.floor(R.time / 60)}分${Math.floor(R.time % 60)}秒`),
       h('div', { class: 'rank', style: `color:${col}` }, R.rank),
       h('div', { class: 'line' }, h('span', {}, '操作 ', h('b', {}, R.S.ops)), h('span', {}, '技巧 ', h('b', {}, R.S.tech)), h('span', {}, '被击 ', h('b', { style: 'color:#ff8a8a' }, dg.hurt)), h('span', {}, '最高连击 ', h('b', {}, game.maxCombo))),
       h('div', { class: 'line' }, h('span', {}, '击杀经验 ', h('b', {}, fmtNum(dg.expGot))), h('span', {}, '通关经验 ', h('b', {}, fmtNum(R.clearExp)), R.champs ? h('span', { style: `color:${CHAMP_COL}` }, `（强化怪 ${R.champs} 只 +${R.champs * 3}%）`) : null), h('span', {}, '评价加成 ', h('b', {}, `+${fmtNum(R.bonus)}`))),
-      h('div', { class: 'cardlbl' }, '选择一张卡牌'),
-      h('div', { class: 'cards' }, cardEls), goldHint, btns);
+      h('div', { class: 'cardlbl' }, kt(`选择一张卡牌（← → 选，${keyName('attack')} 翻开）`, '选择一张卡牌')),
+      h('div', { class: 'cards' }, cardEls), goldHint, btns,
+      solo ? h('div', { class: 'small dim' }, `疲劳 ${save.data.fatigue}/${typeof fatigueMax === 'function' ? fatigueMax() : FATIGUE_MAX} · 这张图还能打 ${Math.floor(save.data.fatigue / Math.max(1, dg.def.rooms))} 局`) : null);
+    if (loot) el.append(loot);
+    for (const b of el.querySelectorAll('[data-kh=""]')) b.removeAttribute('data-kh');
+    // 键盘：第 0 排 = 免费卡，1 = 按钮，2 = 黄金卡（在按钮上面，按 ↑ 上去）。团本节点没有卡牌，直接是按钮
+    const kb = {
+      row: 0, i: 0,      list(r) { const vis = x => x.isConnected && x.offsetParent; return r === 0 ? (freePicked ? [] : cardEls.slice(0, freeCount).filter(vis)) : r === 1 ? [...btns.children].filter(vis) : cardEls.slice(freeCount).filter(x => vis(x) && !x.classList.contains('flip')); },
+      show() { for (const x of el.querySelectorAll('.kf')) x.classList.remove('kf'); let L = this.list(this.row); if (!L.length) { this.row = 1; L = this.list(1); } this.i = clamp(this.i, 0, Math.max(0, L.length - 1)); return kbFocus(L, this.i); },
+    };
+    const gate = kbGate();
+    el._key = e => {
+      const d = KB_DIR(e), noCard = !el.querySelector('.card');
+      if (noCard) kb.row = 1;
+      if (d === 'left' || d === 'right') { kb.i += d === 'left' ? -1 : 1; kb.show(); sfx.click(); }
+      else if (d === 'up' && kb.row === 1 && kb.list(2).length) { kb.row = 2; kb.show(); sfx.click(); }
+      else if (d === 'down' && kb.row === 2) { kb.row = 1; kb.i = 0; kb.show(); sfx.click(); }
+      else if (KB_OK(e)) { if (!gate.hit()) return true; const x = kb.show(); if (x) x.click(); }
+      else if (e.code === 'KeyG' && loot) { const b = loot.querySelector('.wear'); if (b && gate.hit()) b.click(); }
+      else if (/^(Digit|Numpad)[1-9]$/.test(e.code)) { if (freePicked || !gate.hit()) return true; const x = kb.list(0)[+e.code.slice(-1) - 1]; if (x) x.click(); }   // 数字键只翻免费牌，不碰要花钱的
+      else if ((KEYMAP.menu || []).includes(e.code)) { if (!gate.hit()) return true; if (noCard || freePicked) { const b = [...btns.children].find(x => x.classList.contains('blue')); if (b) b.click(); } else { const x = cardEls[0]; if (x) x.click(); } }
+      else return false;
+      return true;
+    };
+    if (!onTouch()) requestAnimationFrame(() => kb.show());   // 窗口挂上去之后才知道哪些看得见
     game.paused = true;
     setTimeout(() => sfx.clear(), 200);
     return el;
@@ -398,7 +436,13 @@ menus.touchHelp = function () {
 const cmdText = seq => seq === '' ? '' : seq === 'hold' ? '按住→' : seq.split('').map(ch => ({ f: '→', b: '←', d: '↓', u: '↑' })[ch]).join('');
 const skillCost = (S, lv) => Math.round((S.spBase || (S.awaken ? 120 : 20)) * (1 + lv * 0.25));
 function applyVolumes() { if (!sfx.ctx) return; sfx.bus.gain.value = uiPref('sfx'); sfx.mus.gain.value = uiPref('music'); vox.setVol(uiPref('voice')); }
-function lootAll() { let n = 0; for (const d of drops) { if (d.kind === 'gold') { game.gold += d.amount; n++; } else { giveItem(d.item); n++; } } drops.length = 0; if (n) toastMsg(`自动拾取了 ${n} 件掉落物`, '#ffe8a8'); }
+// quiet：结算时先收起来，东西列在“本局收获”里，不另外报数
+function lootAll(quiet) {
+  let n = 0, g = 0; const L = drops.slice(); drops.length = 0;
+  for (const d of L) { n++; if (d.kind === 'gold') { game.gold += d.amount; g += d.amount; } else { lootAll.from = d; giveItem(d.item); } }
+  lootAll.from = null; if (g) bus.emit('gold', { n: g });
+  if (n && !quiet) toastMsg(`自动拾取了 ${n} 件掉落物`, '#ffe8a8');
+}
 /* ---- 截图（F12）：把世界层和 HUD 层合成一张 PNG 下载 ---- */
 function takeScreenshot() {
   try {

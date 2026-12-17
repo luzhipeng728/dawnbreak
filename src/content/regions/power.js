@@ -171,7 +171,7 @@ defineRegion({
         look: 'a brutal club made of a giant clenched black rock fist and forearm with glowing molten orange cracks, iron grip' },
       { key: 'ep_pw_flare', slot: 'weapon', wtype: 'revolver', lvl: 65, name: '照明弹手枪', fx: { critDmg: 0.2, fire: 22, crit: 0.06, mcrit: 0.06 }, desc: '停电那天晚上，它是整座工业区里唯一亮着的东西。',
         look: 'a stubby orange flare gun revolver with a wide barrel, brass fittings and a small red signal flare in the chamber' },
-      { key: 'ep_pw_soul', slot: 'necklace', lvl: 70, name: '帕特里斯之魂', fx: { light: 26, crit: 0.05, mcrit: 0.05, dmgUp: 0.06 }, desc: '挂在脖子上的一小截闪电。冬天脱毛衣的时候，请先摘下来。',
+      { key: 'ep_pw_soul', slot: 'neck', lvl: 70, name: '帕特里斯之魂', fx: { light: 26, crit: 0.05, mcrit: 0.05, dmgUp: 0.06 }, desc: '挂在脖子上的一小截闪电。冬天脱毛衣的时候，请先摘下来。',
         look: 'a copper coil necklace with a round glass pendant holding a tiny pale blue lightning bolt' },
       { key: 'ep_pw_ring', slot: 'ring', lvl: 70, name: '闪电玛格托姆戒指', fx: { light: 18, aspd: 0.05, cspd: 0.05, critDmg: 0.08 }, desc: '内圈刻着正号，外圈刻着负号。戴反了也没关系，它自己会转过来。',
         look: 'a ring made of two twisted bands, one copper and one dark steel, with a small pale blue crystal between a plus and a minus mark' },

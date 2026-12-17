@@ -35,7 +35,9 @@
 | [`SKILL_UI.md`](SKILL_UI.md) | 现行 | 技能和决斗界面：冷却 / 缺蓝提示、连击伤害、保护条、决斗上方头像血条、技能窗标签和时间条，以及技能实测表怎么重新生成 |
 | [`ITERATE_5.md`](ITERATE_5.md) | 过程记录 | 第一批连续 5 轮优化的计划、每轮规范、红线和记录（已全部上线；规范仍在用） |
 | [`ITERATE_B.md`](ITERATE_B.md) | 过程记录 | 第二批 5 轮优化：满级 70、新地图不照抄的规矩、每轮记录 |
-| [`ITERATE_C.md`](ITERATE_C.md) | 进行中 | 第三批 4 轮优化：声音等，每轮开头自己找方向、每轮记录 |
+| [`ITERATE_LOG.md`](ITERATE_LOG.md) | 现行 | **迭代总账**：每一轮最终做了什么，定新方向前先查，防止重复 |
+| [`ITERATE_C.md`](ITERATE_C.md) | 过程记录 | 第三批 4 轮优化：声音、打开速度、怪物图鉴、决斗电脑，每轮记录 |
+| [`ITERATE_D.md`](ITERATE_D.md) | 进行中 | 第四批 10 轮优化：每轮开头自己找方向、每轮记录 |
 | [`PVP_COMBO_SOURCES.md`](PVP_COMBO_SOURCES.md) | 现行 | 决斗连招考据：官方 / 社区资料、和本作的差距、67 套连招回归用例（`test/data/pk_combos.json`）的来源 |
 | [`dnf_reference.md`](dnf_reference.md) | 参考 | DNF 玩法机制参考（只描述机制，名称与美术须原创） |
 | [`skills/`](skills) | 现行 | 每个职业 / 转职的官方技能规格（`<职业>.json` 供 `skillaudit --compare` 对比，`*_final.md` 为逐项对照） |

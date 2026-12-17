@@ -74,13 +74,14 @@ Object.assign(menus, {
             f.broken && sel.enh < ENH_MAX ? h('label', { class: 'small', style: 'cursor:pointer' }, itemCheckBox(!!(IW.enhGuard && guardN), v => { IW.enhGuard = v; }, !guardN), ` 使用强化保护券（持有 ${guardN}）：失败时不破碎，但强化等级归零`) : null,
             (() => { const s = enhStats({ ...sel, enh: Math.min(ENH_MAX, sel.enh + 1) }), cur = enhStats(sel); return h('div', { class: 'small', style: 'color:#8fe8ff' }, '成功后：', Object.keys(s).map(k => `${(STAT_INFO[k] || [k])[0]} ${fmtStatVal(k, s[k])}${cur[k] ? `（+${fmtNum(s[k] - cur[k])}）` : ''}`).join('，') || '-'); })(),
             h('div', { class: 'enhbar' + (IW.enhBusy ? ' run' : '') }, h('i')),
-            h('button', { class: 'btn big' + (IW.enhBusy || sel.enh >= ENH_MAX ? ' off' : ''), onclick: () => enhGo(el, sel) }, IW.enhBusy ? '强化中……' : '强化')].filter(Boolean));
+            h('button', { class: 'btn big' + (IW.enhBusy || sel.enh >= ENH_MAX ? ' off' : ''), 'data-go': '1', 'data-kh': keyName('attack'), onclick: () => enhGo(el, sel) }, IW.enhBusy ? '强化中……' : '强化')].filter(Boolean));
         }
         right.append(h('div', { class: 'enhmsg ' + (M ? M.cls : '') }, M ? M.text : ''));
       }
       return [npc && npc.lines ? h('div', { class: 'greet', style: 'color:#c8b890;font-size:.85em;font-style:italic' }, `“${pick(npc.lines)}”`) : null, h('div', { class: 'enhwrap' }, left, right),
         h('div', { class: 'ihint' }, '+1~+3 必定成功；+4 起失败会降级；武器 +12、防具 / 首饰 +10 以上失败会破碎。强化 +10 以上成功会发公告。')];
     }, { w: 40, at: 'left' });
+    const gate = kbGate(350, 0); el._key = e => { if (!KB_OK(e)) return false; const b = el.querySelector('[data-go]'); if (gate.hit() && !IW.enhBusy && performance.now() - (IW.enhT || 0) > 450 && !el.querySelector('.idlg-wrap') && b && !b.classList.contains('off')) b.click(); return true; };   // 出结果后停一下再收下一次，连按也看得清结果
     el._arg = npc;
     return el;
   },
@@ -136,7 +137,7 @@ function enhGo(el, it) {
   const run = () => {
     IW.enhBusy = true; IW.enhMsg = null; el._render(); sfx.charge();
     setTimeout(() => {
-      IW.enhBusy = false;
+      IW.enhBusy = false; IW.enhT = performance.now();
       if (!el.isConnected) return;
       const res = tryEnhance(it, !!IW.enhGuard && f.broken);
       if (res.err) { IW.enhMsg = { text: res.err, cls: 'fail', item: it }; sfx.error(); }

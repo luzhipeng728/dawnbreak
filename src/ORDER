@@ -122,6 +122,8 @@ ui/items/shop.js
 ui/items/smith.js
 ui/items/storage.js
 ui/items/bulk.js
+# 本局收获（结算画面左侧）+ 结算 / 选图 / NPC 菜单的键盘操作；gearup 在 ui/coach.js，运行时才用到
+ui/runloot.js
 ui/items/amplify.js
 ui/items/enchant.js
 ui/items/codex.js

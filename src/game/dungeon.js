@@ -311,7 +311,8 @@ class Dungeon {
     const bonus = Math.round((this.expGot + clearExp) * rk[2]);
     gainExp(clearExp + bonus);
     this.result = { S, rank: rk[0], clearExp, bonus, champs, time: this.t, cards: [], freeCard: -1, goldCards: [] };
-    save.onClear(this.def.id, this.diff, rk[0]);
+    const un0 = save.data.unlocked[this.def.id] || 0; save.onClear(this.def.id, this.diff, rk[0]); this.result.newDiff = (save.data.unlocked[this.def.id] || 0) > un0;
+    lootAll(true);   // 地上的先收进包里，结算画面的“本局收获”才齐
     bus.emit('dungeonClear', { id: this.def.id, diff: this.diff, rank: rk[0], time: this.t, hurt: this.hurt, maxCombo: game.maxCombo });
     menus.open('result', this);
   }

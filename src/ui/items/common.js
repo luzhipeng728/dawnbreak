@@ -277,7 +277,7 @@ function itemDialog(win, { title = '确认', msg, body, okText = '确定', cance
   wrap.append(h('div', { class: 'idlg' }, h('h4', {}, title), msg ? h('div', { class: 'msg', html: msg }) : null, body || null,
     h('div', { class: 'row' }, h('button', { class: 'btn sm blue', onclick: () => { sfx.click(); close(); } }, cancelText), h('button', { class: 'btn sm' + (danger ? ' red' : ''), onclick: () => { sfx.click(); ok(); } }, okText))));
   wrap.addEventListener('pointerdown', ev => { if (ev.target === wrap) close(); });
-  win.append(wrap); idlgOpen = wrap;
+  win.append(wrap); idlgOpen = wrap; wrap._gate = danger ? kbGate(400, 0) : null;
   const inp = wrap.querySelector('input'); if (inp && !onTouch()) setTimeout(() => { inp.focus(); inp.select(); }, 30);   // 手机上不自动弹键盘，先给加减按钮
   return wrap;
 }
@@ -298,7 +298,7 @@ function qtyDialog(win, { title, max, init = 1, unit = 0, onOk }) {
 addEventListener('keydown', ev => {
   if (!idlgOpen || !idlgOpen.isConnected) { idlgOpen = null; return; }
   if (ev.key === 'Escape') { ev.stopImmediatePropagation(); ev.preventDefault(); closeItemDialog(); }
-  else if (ev.key === 'Enter') { ev.stopImmediatePropagation(); ev.preventDefault(); idlgOpen._ok(); }
+  else if (ev.key === 'Enter' || ev.target.tagName !== 'INPUT' && KB_OK(ev)) { ev.stopImmediatePropagation(); ev.preventDefault(); if (!ev.repeat && (!idlgOpen._gate || idlgOpen._gate.hit())) idlgOpen._ok(); }   // 危险操作：刚弹出来的 0.4 秒不算，别把“装备会破碎”一下子确认掉
   else if (ev.target.tagName !== 'INPUT') ev.stopImmediatePropagation();
 }, true);
 // 贵重物品判断（买卖前二次确认）

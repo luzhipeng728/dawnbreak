@@ -279,7 +279,7 @@ let codexSrcNext = null;
 function codexSrcNow() {
   if (codexSrcNext) return codexSrcNext;
   const dg = game.dungeon;
-  if (game.scene === 'dungeon' && dg) return (dg.def.abyss ? '深渊派对 · ' : '') + dg.def.name + (dg.state === 'result' ? '（翻牌）' : '');
+  if (game.scene === 'dungeon' && dg) return (dg.def.abyss ? '深渊派对 · ' : '') + dg.def.name + (dg.state === 'result' && !lootAll.from ? '（翻牌）' : '');
   if (typeof menus !== 'undefined' && menus.isOpen && menus.isOpen('shop')) return '商店购买';
   return '城镇';
 }

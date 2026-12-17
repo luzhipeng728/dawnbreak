@@ -96,7 +96,7 @@ Object.assign(menus, {
       if (!S || (S.show && !S.show(N))) continue;
       list.append(h('button', { class: 'btn' + (id === 'job' ? ' hot' : ''), onclick: () => { sfx.click(); this.close('npc'); S.run(N, arg); } }, S.label));
     }
-    list.append(h('button', { class: 'btn', onclick: () => { sfx.click(); npcSet(N, 'greet'); this.refresh('npc', N); } }, '闲聊'), h('button', { class: 'btn blue', onclick: () => { sfx.click(); this.close('npc'); } }, '离开'));
+    list.append(h('button', { class: 'btn', onclick: () => { sfx.click(); npcSet(N, 'greet'); this.refresh('npc', N); } }, '闲聊'), h('button', { class: 'btn blue', onclick: () => { sfx.click(); this.close('npc'); } }, '离开'), onTouch() ? '' : h('div', { class: 'small dim', style: 'text-align:center' }, `↑ ↓ 选择　${keyName('attack')} 确认`));
     // 中间：台词（打字机效果，点击 / X / 空格 / 回车推进）
     const sp = npcSpeaker(N, U.pages[U.page] || '……');
     // 立绘跟着说话的人换（「我：」时留着刚才那位、变暗）；别的 NPC 不在这个场景里，立绘可能还没加载
@@ -158,11 +158,14 @@ function npcFinish(N, q) {
 }
 // 键盘：X / 空格 / 回车 推进对话；最后一页时触发主按钮（接受 / 完成 / 确定）
 addEventListener('keydown', e => {
-  if (e.repeat || !menus.isOpen('npc') || menus.stack[menus.stack.length - 1] !== 'npc') { if (!e.repeat && menus.isOpen('npcquest') && ['KeyX', 'Space', 'Enter', 'NumpadEnter'].includes(e.code) && menus.stack[menus.stack.length - 1] === 'npcquest') { e.preventDefault(); const b = menus.wins.npcquest.querySelector('.btn'); if (b) b.click(); } return; }
-  if (!['KeyX', 'Space', 'Enter', 'NumpadEnter'].includes(e.code)) return;
+  if (e.repeat || !menus.isOpen('npc') || menus.stack[menus.stack.length - 1] !== 'npc') { if (!e.repeat && menus.isOpen('npcquest') && KB_OK(e) && menus.stack[menus.stack.length - 1] === 'npcquest') { e.preventDefault(); const b = menus.wins.npcquest.querySelector('.btn'); if (b) b.click(); } return; }
+  const d = KB_DIR(e);
+  if (d === 'up' || d === 'down') { const L = [...menus.wins.npc.querySelectorAll('.npcmenu .qitem, .npcmenu .btn')], i = L.findIndex(x => x.classList.contains('kf')); if (L.length) { kbFocus(L, i < 0 ? (d === 'down' ? 0 : L.length - 1) : (i + (d === 'down' ? 1 : L.length - 1)) % L.length); sfx.click(); } return; }
+  if (!KB_OK(e)) return;
   e.preventDefault();
   if (npcUI.finishTyping && npcUI.finishTyping()) return;
   if (npcUI.page < npcUI.pages.length - 1 || npcUI.mode === 'talk') { npcAdvance(); return; }
+  const kf = menus.wins.npc && menus.wins.npc.querySelector('.npcmenu .kf'); if (kf) { kf.click(); return; }   // 用 ↑ ↓ 选中了右边的一项
   const b = menus.wins.npc && menus.wins.npc.querySelector('.qbtns .btn'); if (b) { b.click(); return; }
   const qi = npcUI.mode === 'greet' && menus.wins.npc && menus.wins.npc.querySelector('.npcmenu .qitem'); if (qi) qi.click();   // 寒暄页按 X：打开第一个任务
 });

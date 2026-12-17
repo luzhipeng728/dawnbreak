@@ -26,7 +26,11 @@ if (mode === 'fast') {
   ok(e.cap === 70 && e.lvl === 70, 'Lv30 靠经验一路升到 Lv70', e);
   ok(e.sp === e.spWant, `31~70 每级照常发 SP（共 ${e.spWant}）`, e.sp);
   ok(e.stay, '满级后经验不再增加、不再升级');
-  ok(e.mono && e.jump30 < 1.1 && e.jump31 < 1.1 && e.jump61 < 1.1, '经验曲线单调，Lv30 / Lv60 前后平滑', e);
+  ok(e.mono && e.jump30 < 1.1 && e.jump31 < 1.3 && e.jump61 < 1.1, '经验曲线单调，Lv30 / Lv60 前后平滑', e);
+  // 1b. 30 级以后放慢（EXP_SLOW）：老存档这一级的进度按百分比换算，只换一次；新角色、30 级以下、满级不动
+  const m = await page.evaluate(() => { const pct = (l, f) => { const d = { lvl: l, exp: Math.round(expNeedV0(l) * f) }; expMigrate(d); const a = d.exp; expMigrate(d); return [+(a / expNeed(l)).toFixed(3), d.exp === a, d.expVer]; }; const same = l => { const d = { lvl: l, exp: 1234 }; expMigrate(d); return d.exp === 1234; };
+    return { mid: pct(45, 0.8), hi: pct(66, 0.999), lo: [12, 30, 70].every(same), fresh: save.data.expVer === 1, slow: +(expNeed(45) / expNeedV0(45)).toFixed(2), low: expNeed(29) === expNeedV0(29) }; });
+  ok(m.mid[0] === 0.8 && m.mid[1] && m.hi[0] < 1 && m.lo && m.fresh && m.slow > 2.4 && m.low, '放慢 30 级以后的升级：老存档进度按百分比换算、只换一次', m);
   // 2. 属性：同一身装备，Lv30 → 60 属性一路涨
   const st = await page.evaluate(() => { const p = game.player, o = []; for (const L of [30, 40, 50, 60, 70]) { game.lvl = L; recalcStats(p); o.push([Math.round(p.baseStats.atk), p.hpMax, Math.round(p.def), p.str]); } return o; });
   ok(st.every((r, i) => !i || r.every((v, k) => v > st[i - 1][k])), '物攻 / HP / 防御 / 力量随等级继续成长（Lv30 / 40 / 50 / 60 / 70）', st);

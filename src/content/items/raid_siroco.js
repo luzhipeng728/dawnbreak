@@ -1,9 +1,9 @@
-/* 希洛克融合装备：独立于现有深渊 / 区域史诗，三类融合位各 5 个可选词条。 */
+/* 希洛克融合装备：独立于现有深渊 / 区域史诗，三类融合位各 5 个可选词条。noDrop：只从团本翻牌和材料兑换来，不进随机掉落、深渊和宇宙灵魂兑换。 */
 const SIROCO_RAID_GEAR = [];
 function defineSirocoFusionSet(id, name, slot, options, desc) {
   defineSet(id, { name, epic: true, fusion: true, bonus: { 1: { st: { dmgUp: 0.08 }, desc: '融合装备伤害增加 8%，高于现有 Lv60 史诗套装的单部位收益。' } } });
   for (const [i, o] of options.entries()) { const key = `raid_si_${id.replace('set_siroco_', '')}_${i + 1}`;
-    defineGear(key, { rar: 5, tier: 4, lvl: 63, slot, ...(slot === 'bottom' ? { atype: 'light' } : {}), name: o.name, icon: 'item_' + key, fx: o.fx, proc: o.proc, set: id, desc: `${desc}${o.desc ? ` ${o.desc}` : ''}（希洛克独立融合装备）`, src: '希洛克攻坚战翻牌、无形之息兑换' });
+    defineGear(key, { rar: 5, tier: 4, lvl: 63, noDrop: true, slot, ...(slot === 'bottom' ? { atype: 'light' } : {}), name: o.name, icon: 'item_' + key, fx: o.fx, proc: o.proc, set: id, desc: `${desc}${o.desc ? ` ${o.desc}` : ''}（希洛克独立融合装备）`, src: '希洛克攻坚战翻牌、无形之息兑换' });
     SETS[id].pieces.push(key); SIROCO_RAID_GEAR.push(key);
   }
 }

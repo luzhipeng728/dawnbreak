@@ -196,6 +196,7 @@ const save = {
     // 后跳-强化改成 10 级白送（bsupFree = 已经白送过）：以前花 50 SP 学的退回去；白送过却没了 = 在旧版页面里洗点换走了 50 SP，扣回来（不然新旧版本来回切能反复退）
     { const L = d.skillLv ??= {}, has = L.c_bsup > 0; if (has && !d.bsupFree) d.sp = (d.sp || 0) + 50; else if (!has && d.bsupFree) d.sp = (d.sp || 0) - 50;
       if ((d.lvl || 1) >= SKILLS.c_bsup.lvReq) { L.c_bsup = 1; d.bsupFree = 1; } }
+    expMigrate(d);   // 30 级以后升级放慢：这一级的进度按百分比换算（game/progress.js）
     spMigrate(d);   // 补到「每一级都能加满技能」的 SP 曲线（game/progress.js）
     if (typeof g60MigrateChar === 'function') g60MigrateChar(d);   // 装备 2.0：官方史诗回到官方等级 → 等级不够的补发继承装备（content/items/gear60_api.js，按 d.g60m 只处理一次）
     if (!Array.isArray(d.skillBar)) d.skillBar = [];
@@ -227,7 +228,7 @@ const save = {
   newGame(cls, name) {
     this.loadAll();   // 先读出已有角色，新角色追加在后面，不覆盖
     this.data = this.defaults(cls, name || CLASSES[cls].name);
-    this.data.spVer = SP_VER;   // 新角色一开始就按当前 SP 曲线拿（不能放进 defaults：老存档读档时先铺 defaults，会跳过补发）
+    this.data.expVer = 1; this.data.spVer = SP_VER;   // 新角色一开始就按当前 SP 曲线拿（不能放进 defaults：老存档读档时先铺 defaults，会跳过补发）
     this.cur = -1;
     const C = CLASSES[cls];
     for (const id of C.start) this.data.skillLv[id] = 1;

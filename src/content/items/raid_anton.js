@@ -10,7 +10,7 @@ function defineAntonFusionSet(id, name, slot, options, desc) {
   for (const [i, o] of options.entries()) {
     const key = `raid_an_${id.replace('set_anton_', '')}_${i + 1}`;
     const setIcon = id.includes('gluttony') ? 'item_raid_an_glutton_set' : (id.includes('primeval') ? 'item_raid_an_ancient_set' : 'item_raid_an_heartshard');
-    defineGear(key, { rar: 5, tier: 4, lvl: 62, slot, ...(slot === 'bottom' ? { atype: 'light' } : {}), name: o.name, icon: typeof ASSET_SRC === 'undefined' || ASSET_SRC['icon/item_' + key] ? 'item_' + key : setIcon, fx: o.fx, proc: o.proc, set: id, desc: `${desc}${o.desc ? ` ${o.desc}` : ''}（安徒恩独立融合装备）`, src: '安徒恩攻坚战翻牌、荒古融合核兑换' });
+    defineGear(key, { rar: 5, tier: 4, lvl: 62, noDrop: true, slot, ...(slot === 'bottom' ? { atype: 'light' } : {}), name: o.name, icon: typeof ASSET_SRC === 'undefined' || ASSET_SRC['icon/item_' + key] ? 'item_' + key : setIcon, fx: o.fx, proc: o.proc, set: id, desc: `${desc}${o.desc ? ` ${o.desc}` : ''}（安徒恩独立融合装备）`, src: '安徒恩攻坚战翻牌、荒古融合核兑换' });
     SETS[id].pieces.push(key); ANTON_RAID_GEAR.push(key);
   }
 }

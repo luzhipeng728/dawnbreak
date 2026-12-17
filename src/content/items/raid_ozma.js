@@ -14,7 +14,7 @@ function defineOzmaFusionSet(sid, name, slot, iconFrom, options, desc) {
   for (const [i, o] of options.entries()) {
     const key = `raid_oz_${sid}_${i + 1}`;
     const defIcon = OZMA_SET_ICONS[sid] || `item_raid_si_${iconFrom}_${i + 1}`;
-    defineGear(key, { rar: 5, tier: 4, lvl: 65, slot, name: o.name, icon: typeof ASSET_SRC === 'undefined' || ASSET_SRC['icon/item_' + key] ? 'item_' + key : defIcon,
+    defineGear(key, { rar: 5, tier: 4, lvl: 65, noDrop: true, slot, name: o.name, icon: typeof ASSET_SRC === 'undefined' || ASSET_SRC['icon/item_' + key] ? 'item_' + key : defIcon,
       fx: o.fx, proc: o.proc, set: id, desc: `${desc}${o.desc ? ` ${o.desc}` : ''}（奥兹玛独立融合装备）`, src: '奥兹玛攻坚战翻牌、混沌的怨念兑换' });
     SETS[id].pieces.push(key); OZMA_RAID_GEAR.push(key);
   }

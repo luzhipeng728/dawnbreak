@@ -144,7 +144,7 @@ const killTele = g => { const i = groundFx.indexOf(g); if (i >= 0) groundFx.spli
 /* ---- 地面预警：到时间后执行回调（落雷黄圈、陨石六芒星、白霜等） ---- */
 const groundFx = [];
 function telegraph(o) { const g = { t: 0, dur: 1, r: 30, col: '#ffe070', kind: 'circle', ...o }; groundFx.push(g); return g; }
-function updateGroundFx(dt) { for (let i = groundFx.length - 1; i >= 0; i--) { const g = groundFx[i]; g.t += dt; if (g.follow && g.t < g.dur * 0.35) { g.x = damp(g.x, g.follow.x, 3, dt); g.y = damp(g.y, g.follow.y, 3, dt); } if (g.t >= g.dur) { groundFx.splice(i, 1); if (g.fire) g.fire(g); } } }
+function updateGroundFx(dt) { for (let i = groundFx.length - 1; i >= 0; i--) { const g = groundFx[i]; if (!g) continue; /* 上一个触发时领主倒下，整张表被清空 */ g.t += dt; if (g.follow && g.t < g.dur * 0.35) { g.x = damp(g.x, g.follow.x, 3, dt); g.y = damp(g.y, g.follow.y, 3, dt); } if (g.t >= g.dur) { groundFx.splice(i, 1); if (g.fire) g.fire(g); } } }
 function drawGroundFx(c) {
   for (const g of groundFx) {
     const k = g.t / g.dur, X = sx(g.x), Y = sy(g.y, 0), R = g.r, blink = Math.floor(g.t * (6 + k * 14)) % 2, pulse = 0.55 + 0.35 * blink;

@@ -10,7 +10,11 @@ const PVE_CD_BASE = PARAMS.has('rawcd') ? 1 : 0.6;   // 技能表里的 cd 是�
 const EXP_CURVE_MUL = 1.8, EXP_HI_POW = 1.25;
 const expNeedLo = lv => Math.round((200 * Math.pow(lv, 1.85) + 300) * EXP_CURVE_MUL);
 // Lv30 以后：从 Lv30 的值接着按 (lv / 30)^EXP_HI_POW 平滑增长（31~60 约是 1~30 的 1.5~2 倍时间，推算见 docs/GEAR.md「等级段」）
-const expNeed = lv => lv < OLD_CAP ? expNeedLo(lv) : Math.round(expNeedLo(OLD_CAP) * Math.pow(lv / OLD_CAP, EXP_HI_POW));
+// 2026-12-17 放慢：原来 30 级以后每做一个主线任务升一级，地图却要两个任务才高一级，46 级的图就满级了。乘上 EXP_SLOW（[等级, 倍数]，中间按直线过渡），让人一路只比地图高几级（docs/MID_CURVE.md §7）
+const EXP_SLOW = [[OLD_CAP, 1], [37, 2.5], [52, 2.6], [58, 4], [62, 4.1], [MAX_LVL, 3.7]];   // 52 级以后主线任务变密（60 级一口气 15 个），倍数跟着抬
+const expSlow = lv => { let i = 1; while (i < EXP_SLOW.length - 1 && lv > EXP_SLOW[i][0]) i++; const [a, x] = EXP_SLOW[i - 1], [b, y] = EXP_SLOW[i]; return x + (y - x) * clamp((lv - a) / (b - a), 0, 1); };
+const expNeedV0 = lv => lv < OLD_CAP ? expNeedLo(lv) : Math.round(expNeedLo(OLD_CAP) * Math.pow(lv / OLD_CAP, EXP_HI_POW));   // 放慢之前的曲线，老存档换算进度用
+const expNeed = lv => lv < OLD_CAP ? expNeedLo(lv) : Math.round(expNeedV0(lv) * expSlow(lv));
 // 技能等级上限随满级继续涨（SKILLS_OFFICIAL_common.md 的 lvStep 规则往满级延伸）：普通主动技能（maxLv ≥ 5，不含被动 / BUFF / 觉醒）
 // Lv30 以后每 3 级上限 +1（Lv60 时 +10，Lv70 时 +13）；第 n 级（n > maxLv）的学习等级 = max(lvReq + (n−1)×lvStep, 30 + 3×(n − maxLv))。
 // 决斗按固定 Lv30 + S.maxLv（fighter_ai.js），不受影响
@@ -30,6 +34,12 @@ function gainExp(n) {
   const p = game.player;
   game.exp += Math.round(n * (1 + (p && p.expUp || 0)));
   while (game.exp >= expNeed(game.lvl) && game.lvl < MAX_LVL) { game.exp -= expNeed(game.lvl); game.lvl++; onLevelUp(); }
+}
+// 老存档：曲线放慢时把当前这一级的进度按百分比换算，经验条不会突然缩短；只换一次（d.expVer）
+function expMigrate(d) {
+  if (d.expVer) return;
+  const l = d.lvl || 1; if (l > OLD_CAP && l < MAX_LVL) d.exp = Math.round((d.exp || 0) * expNeed(l) / expNeedV0(l));
+  d.expVer = 1;
 }
 // SP：原作第 n 级得 28+n。本作先按 ×SP_LEGACY_MUL 发，再保证每一级结束时，累计 SP 够把
 // 「当前等级能学的技能」全部加满（取所有职业里最贵的那个；初始技能和转职自动学会的 1 级不花钱）。

@@ -142,7 +142,7 @@
 | [`test/raid_mech_multi.mjs`](../test/raid_mech_multi.mjs) | 团本领主机制多人化（src/game/raid_mech.js）的纯逻辑测试：哈妮尔传心、崔拉 & 昙娜各引一球、卢克西吸血挡位，以及人少时的降级。 |
 | [`test/raid_mech_rt_multi.mjs`](../test/raid_mech_rt_multi.mjs) | 团本领主机制运行时的多人化（game/raid_mech_rt.js）：同房全部玩家都是输入、队员的挨打 / 状态走 msNetEv、队员那边按 netState / mirror 镜像 |
 | [`test/raid_rewards.mjs`](../test/raid_rewards.mjs) | 团本拾取规则单测（不开浏览器）：队长分配 / 随机分配 / 竞拍三种拾取方式的权限与结算 |
-| [`test/raid_shop.mjs`](../test/raid_shop.mjs) | 团本商店：融合装备只能用对应团本的材料兑换、材料本身不卖；材料不够不扣东西；普通商店照旧收金币；价格约等于普通模式一周的收入 |
+| [`test/raid_shop.mjs`](../test/raid_shop.mjs) | 团本商店：融合装备只能用对应团本的材料兑换（随机掉落 / 领主 / 深渊 / 宇宙灵魂兑换 / 史诗自选都没有）、材料本身不卖；材料不够不扣东西；普通商店照旧收金币；价格约等于普通模式一周的收入 |
 | [`test/raid_siroco_elite.mjs`](../test/raid_siroco_elite.mjs) | 希洛克团本精英 / 小怪（content/raids/siroco_raid.js）：数据一致性（纯 vm）+ 浏览器里每个精英真的挂上破防条件、打得动、倒下上报 |
 | [`test/raid_siroco_rules.mjs`](../test/raid_siroco_rules.mjs) | 无形之希洛克团本的官方规则（纯规则核心，不开浏览器、不连服务端）：破坏之门共享时限、知性之境跨图惩罚（噩梦之夜叠层 / 幻影之界 / 归还之昼）、 |
 | [`test/raid_siroco_teams.mjs`](../test/raid_siroco_teams.mjs) | 希洛克多队版（16 人 4 队）的规则测试（纯规则核心）：参数随队数缩放、守门人顺序对应 4 队、倒计时节点由不同队分担、真理之棺三队共用一条血；两人版数值不变 |
@@ -312,7 +312,7 @@
 | [`test/hitstun.mjs`](../test/hitstun.mjs) | 决斗平 A 体检：逐职业、逐武器量普攻每一下给对手的僵直、双方停顿、击倒 / 浮空，用来和官方排序、倍率对照（docs/PVP_HITSTUN.md）。 |
 | [`test/issue4.mjs`](../test/issue4.mjs) | Issue #4：尼尔巴斯护送对象卡深渊、第二波权重与房间池、复活上限显示、图鉴跨分类搜索回归。 |
 | [`test/lazy_art.mjs`](../test/lazy_art.mjs) | 图标边玩边下（网页版）：首屏下多少、窗口里的图标最后都补齐、断网重试、开打前特效齐、脚本坏了有提示。node test/lazy_art.mjs（要先 node build.mjs；自己起网页版，不用设 WEB） |
-| [`test/load.mjs`](../test/load.mjs) | 第一次打开要等多久：本地 HTTP/2 服务（和线上一样 gzip）+ 限速，量「看见东西 / 标题能点 / 选角 / 进城 / 进第一张图」各要几秒、下了多少。node test/load.mjs [线路,…]；DIR=目录 测别的构建；SHOT=目录 存每一步的截图；REPEAT=1 再开一… |
+| [`test/load.mjs`](../test/load.mjs) | 第一次打开要等多久：本地 HTTP/2 服务（和线上一样 brotli、带版本号的素材长期缓存）+ 限速，量「看见东西 / 标题能点 / 选角 / 进城 / 进第一张图」各要几秒、下了多少。node test/load.mjs [线路,…]；DIR=目录 测别的构建；SHOT=目录 存每一步的截… |
 | [`test/map_identity.mjs`](../test/map_identity.mjs) | 新地图不照抄（docs/ITERATE_B.md）：新区域的每张图，房间规则全游戏独一份、小怪不和别的图共用、招式 + 特性组合和所有老怪都不一样、领主有自己的钩子。用法：node test/map_identity.mjs [区域 id,...] |
 | [`test/mon_traits.mjs`](../test/mon_traits.mjs) | 小怪特色 + 地图特色（docs/MONSTER_TRAITS.md）：数据体检、每种小怪每一招都能放、13 种特性和 15 类房间规则真的生效、每张图能清完房。用法：node test/mon_traits.mjs [data,natural,skills,traits,edge,rules,… |
 | [`test/newbie.mjs`](../test/newbie.mjs) | 新手头半小时：curve 从 1 级新号按主线一张张打，记下每一步的等级 / 用时 / 死亡 / 喝药，对比"什么都不会"和"照着做" |

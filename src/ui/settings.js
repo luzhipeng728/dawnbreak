@@ -22,6 +22,7 @@ Object.assign(menus, {
     };
     const pct = v => Math.round(v * 100) + '%';
     let page;
+    if (tab === 'sound') sfxBank.load('world');   // 下面拖“怪物叫声”滑块时要马上能听到
     if (tab === 'sound') page = h('div', { class: 'col' },
       slider('音乐音量', 'music', 0, 1, 0.05, pct, applyVolumes), slider('音效音量', 'sfx', 0, 1, 0.05, pct, () => { applyVolumes(); sfx.click(); }),
       slider('怪物叫声和环境声', 'voice', 0, 1, 0.05, pct, () => { applyVolumes(); vox.cry('goblin', 'a'); }),

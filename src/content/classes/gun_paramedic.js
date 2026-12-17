@@ -18,9 +18,9 @@ function pmExclude() {
   for (const id of CLASSES.gun.skills) { const S = SKILLS[id]; if (!S || S.cls !== 'gun' || S.job || PM_BASE.includes(id)) continue; if (!(S.excl || (S.excl = [])).includes(PM)) S.excl.push(PM); }
 }
 pmExclude();
-sfx.pmZap = function (v = 1) { this.tone('sawtooth', 1400, 500, 0.12, 0.06 * v); this.tone('sine', 900, 1600, 0.1, 0.08 * v); this.noise('highpass', 3000, 800, 0.08, 0.12 * v, 1); };
-sfx.pmBeep = function () { this.tone('square', 1320, 1320, 0.05, 0.05); this.tone('square', 1760, 1760, 0.05, 0.04, { delay: 0.07 }); };
-sfx.pmBlade = function () { this.tone('sawtooth', 700, 1500, 0.08, 0.05); this.noise('bandpass', 4200, 1400, 0.1, 0.18, 1.2); };
+sfx.pmZap = function (v = 1) { this.smp('laser', v); };
+sfx.pmBeep = function () { this.smp('beep', 1, { jit: 0 }); this.smp('beep', 0.9, { jit: 0, rate: 1.33, delay: 0.08 }); };
+sfx.pmBlade = function () { this.smp('blade'); };
 
 /* ---------------- 战场信息 ---------------- */
 const PM_INFO_MAX = 300;

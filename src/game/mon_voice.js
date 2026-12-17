@@ -1,7 +1,7 @@
 /* =====================================================================
    怪会叫、会说话；曲子和环境声跟着战况走（docs/SOUND.md）
    - 不改任何招式 / 受击代码：每帧看一眼场上的怪，状态变了就出声（组队队员那边的傀儡也一样，各人听各人的）
-   - 出声的规矩：要躲的先响（出招的叫声音量最大、不受限），挨打的有间隔，同一瞬间死一片只响三声
+   - 出声的规矩：要躲的先响（出招的叫声音量最大、不受限），挨打的有间隔，同一瞬间死一片只响三声、错开一点
    - 台词：头顶冒泡，同时最多两句，隔 2.2 秒以上；只是气氛，不写任何和躲招有关的话（那是预警的事）
    ===================================================================== */
 // 怪 → 嗓子。按顺序匹配 kind，前面的优先；同一种嗓子里每种怪音高不同（体型 + 名字散列）
@@ -49,7 +49,7 @@ const monVoice = {
   lastHurt: 0, said: [], dieT: [], sayT: 0, says: [], fakes: new Set(), stats: { a: 0, s: 0, h: 0, d: 0, say: 0 },
   cry(m, st, gain = 1, at = 0) {
     const V = voxOf(m.kind); if (!V) return false;
-    const ok = vox.cry(V.fam, st, { max: st === 's' || m.boss ? 48 : 26, pitch: V.pitch * (m.elite || m.champ ? 0.9 : 1), pan: (m.x - cam.x - WW / 2) / (WW * 0.6), gain: gain * (m.boss ? 1.25 : 1), at }); if (ok) this.stats[st]++; return ok;
+    const ok = vox.cry(V.fam, st, { max: st === 's' || m.boss ? 20 : 7, pitch: V.pitch * (m.elite || m.champ ? 0.9 : 1), pan: (m.x - cam.x - WW / 2) / (WW * 0.6), gain: gain * (m.boss ? 1.25 : 1), at }); if (ok) this.stats[st]++; return ok;
   },
   // 台词：LINES[kind] 优先，没有就用这种嗓子的；kind 写 0 = 这种怪不说话
   lineOf(m, st) { const V = voxOf(m.kind), L = MON_LINES[m.kind] ?? (V && MON_LINES['@' + V.fam]); let A = L === 0 ? null : L && L[st] || V && MON_LINES['@' + V.fam]?.[st]; if (!A || !A.length) return null; const B = A.filter(s => !this.said.includes(s)); if (B.length) A = B; return pick(A); },   // 刚说过的先不说
@@ -65,11 +65,11 @@ const monVoice = {
       if (m.team !== 'e' || !m.def_ || m.msObjD || m.fighter) continue; const V = m._vox || (m._vox = { hp: m.hp, mx: m.hpMax, act: null, t: 0, ts: 0, seen: false }), fake = !!m.def_.msShadeOf || m.kind === 'lucasClone';
       if (!m.dead && (m.msDisg || m.pwHide || !voxOf(m.kind))) { V.hp = m.hp; V.mx = m.hpMax; V.act = m.act; continue; }   // 还在装尸体 / 隐身：不出声，也不让曲子紧起来
       if (!m.dead && !rrProp(m)) { fight = true; if (m.boss && m.hpMax && m.hp < m.hpMax * 0.3) rage = true; }
-      if (m.dead) { if (!V.dead) { V.dead = true; this.dieT = this.dieT.filter(t => now - t < 0.35); if (voxOf(m.kind) && (m.boss || this.dieT.length < 3)) { this.dieT.push(now); this.cry(m, 'd', 0.9); } if (!fake && Math.random() < (m.boss ? 1 : 0.16)) this.say(m, 'd', m.boss); } continue; }
+      if (m.dead) { if (!V.dead) { V.dead = true; this.dieT = this.dieT.filter(t => now - t < 0.35); if (voxOf(m.kind) && (m.boss || this.dieT.length < 3)) { this.dieT.push(now); this.cry(m, 'd', 0.9, (this.dieT.length - 1) * 0.07); } if (!fake && Math.random() < (m.boss ? 1 : 0.16)) this.say(m, 'd', m.boss); } continue; }
       const on = m.x > cam.x - 40 && m.x < cam.x + WW + 40;
       if (!V.seen && on && m.invul < 1) { V.seen = true; if (!fake) fresh.push(m); }
       if (m.act !== V.act) { const A = m.act; V.act = A; if (A && on && m.st === 'act' && (A.sig || A.superArmor || m.boss || m.msNow || A.dur > 1.1 || Math.random() < 0.35) && now - V.ts > 0.5) { V.ts = now; this.cry(m, 's', 1.15); if (Math.random() < 0.3) this.say(m, 's'); } }
-      if (m.hp < V.hp - 0.5 && m.hpMax === V.mx && on) { if (now - this.lastHurt > 0.11 && now - V.t > (m.boss ? 1.1 : 0.55) && now - V.ts > 0.3) { V.t = now; this.lastHurt = now; this.cry(m, 'h', 0.62); } if (!V.low && m.hp < m.hpMax * 0.4) { V.low = true; if (Math.random() < 0.3) this.say(m, 'h'); } }
+      if (m.hp < V.hp - 0.5 && m.hpMax === V.mx && on) { if (now - this.lastHurt > 0.16 && now - V.t > (m.boss ? 1.4 : 0.8) && now - V.ts > 0.3) { V.t = now; this.lastHurt = now; this.cry(m, 'h', 0.62); } if (!V.low && m.hp < m.hpMax * 0.4) { V.low = true; if (Math.random() < 0.3) this.say(m, 'h'); } }
       V.hp = m.hp; V.mx = m.hpMax;
     }
     // 一批新怪里只有一两只先叫，另有一只开口

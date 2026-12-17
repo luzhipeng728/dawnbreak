@@ -94,6 +94,7 @@ run acct      node test/acct.mjs
 run bag       node test/bag.mjs
 run skyguide  node test/skyguide.mjs
 run epicfx    node test/epicfx.mjs
+run voice     node test/voice.mjs
 run maxlv     node test/maxlv.mjs
 run maxlvacct node test/maxlv_acct.mjs
 run box100    node test/box100.mjs

@@ -1,4 +1,4 @@
-// 脚本索引生成器：扫描 build.mjs / tools / test / server/test / art/tools 里每个脚本的文件头注释，按文件名规则分类，写成 docs/SCRIPTS.md
+// 脚本索引生成器：扫描 build.mjs / tools / test / server/test / audio/tools / art/tools 里每个脚本的文件头注释，按文件名规则分类，写成 docs/SCRIPTS.md
 //   node tools/gen_scripts_index.mjs           重新生成 docs/SCRIPTS.md
 //   node tools/gen_scripts_index.mjs --check   只检查 docs/SCRIPTS.md 是否最新、每个脚本是否有文件头说明（不写文件，不一致则退出码 1）
 // 新增脚本时：在文件最前面写一行说明（只收录 git 已跟踪的文件，先 git add）（.py 用模块文档字符串，.mjs / .js / .sh 用 // 或 # 注释），再跑一次本脚本即可。
@@ -46,6 +46,10 @@ const SECTIONS = [
   {
     dir: 'server/test', title: '服务端测试（`server/test/`）', note: '直接起本机临时库跑真实服务端（`sh test/all.sh` 会先装好 `server/` 依赖）。',
     rules: [['服务端', /./]],
+  },
+  {
+    dir: 'audio/tools', title: '音效流水线（`audio/tools/`）', note: '把 CC0 录音按配方剪好叠好，打成 `audio/final/` 里的两个包。怎么加、怎么验见 `docs/SOUND.md`。',
+    rules: [['音效', /./]],
   },
   {
     dir: 'art/tools', title: '美术流水线（`art/tools/`）', note: '生图（gpt-image）、去底、切帧、拼图集、质检。总流程见 `docs/ART_PIPELINE.md`；原图写到 `art/src/`（不进 git），成品在 `art/final/`。多数脚本都能 `python3 art/tools/<名字>.py -h` 看用法。',

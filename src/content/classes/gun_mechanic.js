@@ -19,8 +19,8 @@ const MECH_CLIP_FB = { mSet: 'tech', mRemote: 'quantum', mPoint: 'gaim', mCall: 
 const mclip = n => (typeof SPR_ANIMS !== 'undefined' && SPR_ANIMS.gun && SPR_ANIMS.gun[n] && CLIPS.gun && CLIPS.gun[n]) ? n : MECH_CLIP_FB[n];
 const MECH_COL = { light: '#fff0a0', fire: '#ffb060', none: '#d8e4f0' };
 const OUTL = '#1b1e28';
-sfx.mech = function (v = 1) { this.tone('square', 520, 880, 0.06, 0.05 * v); this.tone('square', 880, 660, 0.05, 0.04 * v, { delay: 0.06 }); };
-sfx.beep = function (v = 1) { this.tone('square', 1320, 1320, 0.05, 0.04 * v); };
+sfx.mech = function (v = 1) { this.smp('mech', v); };
+sfx.beep = function (v = 1) { this.smp('beep', v, { jit: 0.01 }); };
 
 /* ---- 数值（本作单位：攻击力的倍数；按官方各技能的相对比例压缩，见第 6.4 节） ---- */
 const MECH_DMG = {

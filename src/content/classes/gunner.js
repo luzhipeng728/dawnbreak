@@ -5,9 +5,9 @@
    转职：漫游枪手 gun_ranger.js、枪炮师 gun_launcher.js
    ===================================================================== */
 const PAL_GUN = { skin: '#f0c8a0', hair: '#4a3024', eye: '#3a6ac8', coat: '#7a5232', coat2: '#54361f', trim: '#d0a050', scarf: '#2a5a8a', pants: '#2c3440', boot: '#3a2a1e', glove: '#4a3424', belt: '#3a2618', blade: '#cfd8e6', glow: '#ffd070', hat: '#5a3a22' };
-sfx.gun = function (v = 1) { this.tone('square', 1100, 140, 0.05, 0.08 * v); this.noise('bandpass', 2600, 700, 0.07, 0.3 * v, 1.1); this.tone('sine', 170, 60, 0.07, 0.3 * v); };
-sfx.cannon = function (v = 1) { this.tone('sine', 120, 40, 0.4, 0.5 * v); this.noise('lowpass', 1400, 200, 0.35, 0.45 * v, 0.8); this.tone('square', 300, 60, 0.12, 0.08 * v); };
-sfx.flame = function () { this.noise('bandpass', 700, 1200, 0.12, 0.08, 0.6); };
+sfx.gun = function (v = 1) { this.smp('gun', Math.min(1.3, 0.3 + v * 0.7)); };
+sfx.cannon = function (v = 1) { this.smp('cannon', Math.min(1.25, 0.25 + v * 0.75)); };
+sfx.flame = function () { this.smp('flame', 1, { gap: 0.08 }); };
 /* ---- 骨骼姿势（没有逐帧素材时的兜底；逐帧动画见 content/sprites.js） ---- */
 POSE.gAim = P(POSE.idle, { torso: -2, head: 0, uaF: 90, faF: 0, wF: -90, uaB: -20, faB: 50, thF: 22, shF: -12, thB: -18, shB: -10 });
 POSE.gRecoil = P(POSE.gAim, { torso: 4, head: -3, uaF: 104, faF: -6, wF: -96 });

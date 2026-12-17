@@ -1,6 +1,27 @@
 /* =====================================================================
-   07. 音效（WebAudio 实时合成）。原则：只有短促的瞬态音，不放任何持续的噪声底
+   07. 音效（docs/SOUND.md）：全部是真实录音，剪好叠好打成两个包 audio/final/battle.mp3（战斗、界面）和 world.mp3（怪叫、环境声）
+   - sfxBank：下载、解码、按名字找到那一段；SFX_BANK（每个音效的音量和各变体的起止时间）、SFX_SRC（网址）由 build.mjs 生成
+   - sfx.smp(名字, 音量, 参数)：放一声。同一个音效有几条变体轮着来，音高每次差一点点，连打不会像复读
+   原则：只有短促的声音，不放持续的底噪；不用振荡器现拼音效（长音、滑音、颤音加混响，听起来就是“鬼叫”）。配乐另算，见 music.js
    ===================================================================== */
+const sfxBank = {
+  buf: {}, job: {}, shift: {}, def: {},
+  // 下载并解码一个包；解码不需要玩家先点屏幕，所以能提前做好。有画面素材正在前台下就先等它（最多 12 秒）。失败了过几秒、下次要用时再试
+  load(k) {
+    return this.job[k] ??= this.idle().then(() => fetch(SFX_SRC[k], { priority: 'low' })).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(b => this.decode(b, k === 'battle' ? 44100 : 32000)).then(b => {
+      const d = b.getChannelData(0), n = Math.min(d.length, Math.floor(b.sampleRate * 0.25)); let i = 0; while (i < n && Math.abs(d[i]) < 0.3) i++;   // 包头 0.1 秒处有一声脉冲：各浏览器解 MP3 开头多出来的空白不一样，用它对齐
+      this.shift[k] = i < n ? i / b.sampleRate - 0.1 : 0; return this.buf[k] = b;
+    }).catch(e => { console.warn('音效包没下来', k, e); setTimeout(() => { this.job[k] = null; }, 5000); return null; });
+  },
+  async idle() { for (let i = 0; i < 40 && fgN > 0; i++) await new Promise(r => setTimeout(r, 300)); },   // fgN：前台还在下几张图（models/imgmodel.js）
+  // 怪叫用低一点的采样率解，省三分之一内存；老 Safari 不支持低采样率就用 44100
+  decode(data, sr) {
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; let c; try { c = new OC(1, 1, sr); } catch (e) { c = new OC(1, 1, 44100); }
+    return new Promise((ok, no) => { const p = c.decodeAudioData(data, ok, no); if (p && p.catch) p.catch(no); });
+  },
+  all() { return Promise.all(Object.keys(SFX_SRC).map(k => this.load(k))); },
+};
+for (const k in SFX_BANK) for (const n in SFX_BANK[k]) { const D = SFX_BANK[k][n]; sfxBank.def[n] = { pack: k, vol: Math.pow(10, D.g / 20), v: D.v, last: 0, t: -9 }; }
 const sfx = {
   n: 0,   // 发过多少次声（静音时也数）：出招到出手一声没有的，补一下挥空声（engine/entity.js）
   ctx: null, muted: PARAMS.has('mute'), vol: { sfx: 0.9, music: 0.6 },
@@ -25,79 +46,51 @@ const sfx = {
   },
   get ok() { return this.ctx && this.ctx.state === 'running'; },
   g(v, to) { const n = this.ctx.createGain(); n.gain.value = v; if (to) n.connect(to); return n; },
-  f(type, freq, q) { const n = this.ctx.createBiquadFilter(); n.type = type; n.frequency.value = freq; if (q) n.Q.value = q; return n; },
-  env(p, t, a, peak, d) { p.setValueAtTime(0.0001, t); p.linearRampToValueAtTime(peak, t + a); p.exponentialRampToValueAtTime(0.0001, t + a + d); },
-  done(src, nodes) { this.voices++; src.onended = () => { this.voices--; for (const x of nodes) x.disconnect(); }; },
-  tone(type, f0, f1, dur, vol, { delay = 0, dest, attack = 0.004 } = {}) {
-    this.n++; if (!this.ok || this.voices > 90) return; const t = this.ctx.currentTime + 0.003 + delay;
-    const g = this.g(0, dest || this.bus), o = this.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t);
-    if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.9);
-    o.connect(g); this.env(g.gain, t, attack, vol, dur); o.start(t); o.stop(t + attack + dur + 0.05); this.done(o, [g]);
-  },
-  // 混响总线（懒建）：接到这里的声音带约 2.4 秒的空间尾音，史诗掉落等“大场面”音效用
-  rev() {
-    if (this.revIn) return this.revIn;
-    const c = this.ctx, n = Math.floor(c.sampleRate * 2.4), b = c.createBuffer(2, n, c.sampleRate);
-    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); }
-    const cv = c.createConvolver(); cv.buffer = b; cv.connect(this.g(0.55, this.bus));
-    this.revIn = this.g(1, this.bus); this.revIn.connect(cv);
-    return this.revIn;
-  },
-  noise(type, f0, f1, dur, vol, q = 1, delay = 0, dest) {
-    this.n++; if (!this.ok || this.voices > 90) return; const t = this.ctx.currentTime + 0.003 + delay;
-    const s = this.ctx.createBufferSource(); s.buffer = this.noiseBuf; const fl = this.f(type, f0, q), g = this.g(0, dest || this.bus);
-    fl.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    s.connect(fl); fl.connect(g); this.env(g.gain, t, 0.003, vol, dur); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.06); this.done(s, [fl, g]);
+  // 放一声。rate 变速（<1 更低更沉），jit 音高随机差多少，gap 秒内同名的只响一次（有 delay 的不限），live 记声数的对象（怪叫单独数，不挤占打击声）。返回时长，没响返回 0
+  smp(name, vol = 1, { rate = 1, jit = 0.04, delay = 0, pan = 0, dest, gap = 0.03, live = this, max = 48 } = {}) {
+    if (live === this) this.n++; const D = sfxBank.def[name]; if (!D || !this.ok || live.voices >= max) return 0;
+    const b = sfxBank.buf[D.pack]; if (!b) { if (!this.muted) sfxBank.load(D.pack); return 0; }
+    const c = this.ctx, t = c.currentTime; if (!delay) { if (Math.abs(t - D.t) < gap) return 0; D.t = t; }
+    const k = D.v.length, i = D.last = k > 1 ? (D.last + 1 + Math.floor(Math.random() * (k - 1))) % k : 0, [at, dur] = D.v[i], r = rate * frnd(1 - jit, 1 + jit);
+    const s = c.createBufferSource(), g = this.g(D.vol * vol, dest || this.bus); s.buffer = b; s.playbackRate.value = r; let p = null;
+    if (pan && c.createStereoPanner) { p = c.createStereoPanner(); p.pan.value = clamp(pan, -0.8, 0.8); s.connect(p); p.connect(g); } else s.connect(g);
+    live.voices++; s.onended = () => { live.voices--; s.disconnect(); g.disconnect(); if (p) p.disconnect(); };
+    s.start(t + 0.002 + delay, Math.max(0, at + sfxBank.shift[D.pack]), dur); return dur / r;
   },
   // ---- 战斗 ----
-  swing(heavy) {
-    const p = frnd(0.9, 1.12);
-    if (heavy) { this.noise('bandpass', 360 * p, 1700 * p, 0.3, 0.42, 1.1); this.noise('highpass', 2600, 4400, 0.16, 0.08, 0.7, 0.03); this.tone('triangle', 380 * p, 900 * p, 0.16, 0.04); }
-    else { this.noise('bandpass', 800 * p, 3000 * p, 0.17, 0.28, 1.4); this.noise('highpass', 3800, 5600, 0.09, 0.06, 0.7, 0.02); }
-  },
-  // 命中 = 三层叠在一起：最前面一下脆的（碰到了）、中间的材质（割开 / 砸实 / 火电冰）、底下一记低频（有分量）。每下音高随机差一点，连打不会像复读
-  // 包络是指数衰减，写的时长 d 里真正听得见的只有前 1/3 左右：低频层至少给 0.2 秒，不然一个周期都没走完就没了（以前就是“嗒”的一声）
+  swing(heavy) { this.smp(heavy ? 'swing_big' : 'swing', 1, { jit: 0.08 }); },
+  // 命中 = 材质那一下（割开 / 砸实 / 火电冰暗）；重击再垫一记低的，挑飞加一道风，暴击加一声金属脆响
   hit(kind = 'slash', crit = false, heavy = false, launch = false) {
     const now = this.ctx ? this.ctx.currentTime : 0; if (now - this.lastHit < 0.022) return; this.lastHit = now;   // 同一瞬间多目标命中只响一次
-    const p = frnd(0.9, 1.1), hv = heavy ? 1.4 : 1, lo = heavy ? 0.95 : 0.74;
-    this.noise('highpass', 5200 * p, 3000, 0.022, 0.5, 0.7);
-    if (kind === 'blunt') { this.tone('sine', 220 * p, 48, 0.26 * hv, lo + 0.12); this.tone('triangle', 130 * p, 42, 0.2 * hv, 0.42); this.noise('lowpass', 2400 * p, 260, 0.15 * hv, 0.62, 0.9); this.noise('bandpass', 1150 * p, 650, 0.08, 0.5, 1.5); }
-    else if (kind === 'stab') { this.tone('sine', 240 * p, 66, 0.18 * hv, lo); this.noise('highpass', 2600 * p, 2200, 0.07, 0.36, 0.8); this.noise('bandpass', 4200 * p, 1400, 0.11, 0.36, 1.6); }
-    else if (kind === 'fire') { this.noise('lowpass', 2400 * p, 320, 0.34 * hv, 0.5, 0.7); this.tone('sine', 170 * p, 46, 0.26 * hv, lo); }
-    else if (kind === 'elec') { this.noise('bandpass', 3600 * p, 1300, 0.15, 0.42, 2); this.tone('sawtooth', 520 * p, 160, 0.12, 0.14); this.tone('sine', 190 * p, 56, 0.2, lo); }
-    else if (kind === 'ice') { this.tone('sine', 1850 * p, 920, 0.14, 0.15); this.noise('highpass', 3200 * p, 1800, 0.1, 0.32, 1.2); this.tone('sine', 185 * p, 56, 0.2, lo); }
-    else if (kind === 'dark') { this.tone('sawtooth', 140 * p, 46, 0.26 * hv, 0.24); this.noise('lowpass', 1600 * p, 300, 0.2 * hv, 0.44, 1.1); this.tone('sine', 160 * p, 44, 0.26 * hv, lo); }
-    else { this.noise('bandpass', 2900 * p, 850, 0.17 * hv, 0.6, 1); this.noise('highpass', 3600 * p, 2300, 0.1, 0.28, 0.8, 0.006); this.tone('sine', 205 * p, 54, 0.23 * hv, lo); this.noise('lowpass', 1300, 300, 0.13, 0.42, 0.8, 0.01); }
-    if (heavy) { this.tone('sine', 92, 32, 0.46, 0.72); this.noise('lowpass', 900, 140, 0.3, 0.46, 0.8, 0.01); }
-    if (launch) { this.noise('bandpass', 480, 2600, 0.32, 0.24, 1.1, 0.03); this.tone('sine', 120, 42, 0.32, 0.5); }
-    if (crit) { this.tone('sine', 2200, 2150, 0.28, 0.08); this.tone('sine', 3120, 3050, 0.22, 0.055); this.tone('sine', 115, 38, 0.3, 0.5); }
+    const k = 'hit_' + kind; this.smp(sfxBank.def[k] ? k : 'hit_slash', heavy ? 1.12 : 1, { rate: heavy ? 0.9 : 1, jit: 0.07, gap: 0 });
+    if (heavy) this.smp('heavy', 0.9); if (launch) this.smp('launch'); if (crit) this.smp('crit', 1, { jit: 0.06 });
   },
-  ko() { this.noise('highpass', 5200, 2400, 0.08, 0.6, 0.7); this.tone('sine', 150, 26, 1.1, 0.8); this.noise('lowpass', 1800, 90, 0.8, 0.5, 0.7); this.noise('bandpass', 3000, 450, 0.5, 0.28, 1, 0.02); },
-  ult(v = 1) { this.tone('sine', 70, 24, 1.3, 0.75 * v); this.noise('lowpass', 1400, 70, 1.1, 0.42 * v, 0.7); this.noise('highpass', 4200, 1600, 0.12, 0.34 * v, 0.7); this.tone('triangle', 220, 46, 0.5, 0.2 * v, { delay: 0.02 }); },   // 大招最后一击：一声闷雷加长尾巴
-  thud(v = 1) { this.tone('sine', 110, 42, 0.28, 0.58 * v); this.noise('lowpass', 560, 160, 0.22, 0.36 * v, 0.7); },
-  ready() { this.tone('sine', 1180, 1180, 0.1, 0.05); this.tone('sine', 1770, 1770, 0.22, 0.045, { delay: 0.06 }); },   // 大技能冷却好了：两声轻的叮
-  jump() { this.noise('bandpass', 380, 900, 0.1, 0.1, 1.2); },
-  step() { this.tone('sine', 140, 90, 0.04, 0.06); },
-  boom(v = 1) { this.tone('sine', 95, 32, 0.55, 0.6 * v); this.noise('lowpass', 900, 120, 0.45, 0.35 * v, 0.7); },
-  charge() { this.tone('sawtooth', 160, 700, 0.38, 0.05, { attack: 0.05 }); this.tone('sine', 320, 1400, 0.38, 0.06, { attack: 0.05 }); },
-  iai() { this.tone('sine', 3200, 2400, 0.4, 0.12); this.tone('sine', 4700, 3900, 0.3, 0.06); this.noise('bandpass', 2500, 900, 0.28, 0.3, 1.2); this.tone('sine', 150, 50, 0.3, 0.5); },
-  buff() { [0, 4, 7, 12].forEach((s, i) => this.tone('triangle', 523 * Math.pow(2, s / 12), 0, 0.25, 0.1, { delay: i * 0.07 })); },
-  awaken() { this.tone('sine', 80, 40, 1.2, 0.5); [0, 7, 12, 16, 19].forEach((s, i) => this.tone('sawtooth', 110 * Math.pow(2, s / 12), 0, 1.0, 0.035, { delay: 0.05 * i, attack: 0.2 })); this.noise('bandpass', 1200, 5000, 0.9, 0.08, 0.8); },
+  ko() { this.smp('ko'); },
+  ult(v = 1) { this.smp('ult', v); },   // 大招最后一击：一声闷雷加长尾巴
+  thud(v = 1) { this.smp('thud', v); },
+  ready() { this.smp('ready', 1, { jit: 0 }); },   // 大技能冷却好了：轻轻一声叮
+  jump() { this.smp('jump'); },
+  boom(v = 1) { if (v < 0.55) this.smp('boom_s', 0.45 + v, { gap: 0.05 }); else if (v < 1.2) this.smp('boom', 0.35 + v * 0.65, { gap: 0.05 }); else this.smp('boom_l', Math.min(1.25, 0.45 + v * 0.42), { gap: 0.05 }); },
+  charge() { this.smp('charge'); },
+  iai() { this.smp('iai'); },
+  buff() { this.smp('buff', 1, { gap: 0.1 }); },
+  awaken() { this.smp('awaken', 1, { gap: 0.1 }); },
+  roar(k = 1) { this.smp('roar', Math.min(1, 0.5 + k * 0.5), { rate: 1 / Math.max(0.8, k) }); this.boom(1.3); },   // 怒吼（格斗家、复仇者）：k 越大越低越长
   // ---- 系统 ----
-  coin() { this.tone('sine', 1900, 0, 0.06, 0.1); this.tone('sine', 2850, 0, 0.12, 0.08, { delay: 0.05 }); },
-  pickup() { this.tone('triangle', 880, 1320, 0.08, 0.12); },
-  drop(rar = 0) { const f = [700, 800, 900, 1000, 1100, 1200][rar] || 700; this.tone('triangle', f, f * 1.5, 0.12, 0.08); if (rar >= 5) this.epic(); },
-  epic() { [0, 4, 7, 11, 14, 19].forEach((s, i) => { this.tone('sine', 784 * Math.pow(2, s / 12), 0, 0.5, 0.09, { delay: i * 0.09 }); this.tone('triangle', 392 * Math.pow(2, s / 12), 0, 0.4, 0.04, { delay: i * 0.09 }); }); },
-  levelUp() { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => this.tone('triangle', 523 * Math.pow(2, s / 12), 0, 0.22, 0.12, { delay: i * 0.06 })); },
-  click() { this.tone('sine', 1500, 0, 0.03, 0.06); },
-  open() { this.tone('triangle', 660, 990, 0.07, 0.06); },
-  error() { this.tone('square', 220, 180, 0.12, 0.05); },
-  door() { this.tone('sine', 300, 600, 0.3, 0.12); this.noise('bandpass', 500, 1500, 0.3, 0.08, 1); },
-  clear() { [0, 7, 12, 16, 19, 24].forEach((s, i) => this.tone('triangle', 440 * Math.pow(2, s / 12), 0, 0.3, 0.1, { delay: i * 0.08 })); },
-  enhanceOk() { [0, 7, 12, 19, 24].forEach((s, i) => this.tone('sine', 660 * Math.pow(2, s / 12), 0, 0.3, 0.1, { delay: i * 0.07 })); },
-  enhanceFail() { this.tone('sawtooth', 300, 90, 0.5, 0.08); this.noise('lowpass', 800, 200, 0.4, 0.12, 0.7); },
-  card() { this.tone('triangle', 1100, 1650, 0.1, 0.1); },
-  gameOver() { [0, -3, -7, -12].forEach((s, i) => this.tone('triangle', 330 * Math.pow(2, s / 12), 0, 0.4, 0.1, { delay: i * 0.2 })); },
+  coin() { this.smp('coin', 1, { gap: 0.05 }); },
+  pickup() { this.smp('pickup', 1, { gap: 0.05 }); },
+  drop(rar = 0) { this.smp('drop', 1, { gap: 0.05 }); if (rar >= 5) this.epic(); },
+  epic() { this.smp('epic', 1, { jit: 0, gap: 0.3 }); },
+  levelUp() { this.smp('jingle_level', 1, { jit: 0, gap: 0.2 }); },
+  click() { this.smp('click'); },
+  open() { this.smp('open'); },
+  error() { this.smp('error', 1, { jit: 0 }); },
+  door() { this.smp('door'); },
+  clear() { this.smp('jingle_clear', 1, { jit: 0 }); },
+  enhanceOk() { this.smp('enhance_ok', 1, { jit: 0 }); },
+  enhanceFail() { this.smp('enhance_fail'); },
+  card() { this.smp('card'); },
+  gameOver() { this.smp('game_over', 1, { jit: 0 }); },
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.85, this.ctx.currentTime, 0.05); },
 };
 // 手机上（尤其 iOS）只有 touchend / click 这类手势才能解锁音频，全部挂上

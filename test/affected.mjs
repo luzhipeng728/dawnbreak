@@ -94,6 +94,7 @@ const RULES = [
   [/^src\/game\/(mon_skills|mon_skills_ext|region)\.js$|^src\/content\/regions\/siroco/, [T('region_siroco', 'test/region.mjs', 'siroco', 'data,skills,mechs')]],
   [/^src\/content\/abyss\.js$/, [T('region_abyss', 'test/region.mjs', 'siroco', 'abyss'), T('mp_abyss', 'test/mp_abyss.mjs', 'A')]],
   [/^src\/(content\/music_bosses|engine\/music)\.js$/, [nodeT('music_bosses')]],
+  [/^src\/engine\/(audio|voice)\.js$|^src\/game\/(mon_voice|gear_fx)\.js$|^audio\/|^build\.mjs$/, [nodeT('voice'), nodeT('epicfx')]],   // 音效 / 怪叫（docs/SOUND.md）
   [/^src\/(content\/avatar|models)\//, [nodeT('avatar'), nodeT('jobvisuals')]],
   [/^art\/final\/spr\/fighter|^src\/content\/avatar\/.*fighter|^art\/tools\/fighter/, [nodeT('fighter_looks'), nodeT('infighter'), nodeT('infighter_contract'), nodeT('priest_infighter')]],
   [/^art\/final\/weapon\/|^src\/content\/avatar\/weapon_art\.js$/, [nodeT('weapons')]],

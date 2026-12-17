@@ -135,12 +135,8 @@ function paHalfFx(p) {
       c.save(); c.globalCompositeOperation = 'lighter'; drawSpr(c, fxTint('orb', PA_COL.eye), X + E.face * 12, sy(E.y, E.z + 92), 14, 0, {});
       c.globalAlpha = 0.55; jlCell(c, 'jv_wisp', '#5a2a8a', Math.floor(t * 8), X - E.face * 8, sy(E.y, E.z) - 20, 64, 1); c.restore(); } });
 }
-// 魔化的吼声（低沉的嘶吼 + 噪声爆裂 + 低频轰鸣；没有录音素材，用合成器拼）
-function paRoarSfx(k = 1) {
-  if (!sfx.ok) return;
-  sfx.tone('sawtooth', 160, 55, 1.2 * k, 0.24, { attack: 0.03 }); sfx.tone('square', 80, 38, 1.3 * k, 0.12, { attack: 0.03 }); sfx.tone('sawtooth', 240, 110, 0.9 * k, 0.08, { attack: 0.05 });
-  sfx.noise('lowpass', 1200, 240, 1.2 * k, 0.32, 0.9); sfx.boom(1.3);
-}
+// 魔化的吼声：比格斗家的怒吼再低一点
+function paRoarSfx(k = 1) { sfx.roar(k * 1.15); }
 
 /* ---- HUD：恶魔能量条（MP 球上方；触屏画在左上 BUFF 下面）；魔化中显示剩余时间 ---- */
 function paHudHook() {

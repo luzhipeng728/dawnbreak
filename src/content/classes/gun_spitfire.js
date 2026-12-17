@@ -20,10 +20,10 @@ const sfElem = p => { const b = sfOver(p); return b ? b.elem : null; };
 const sfMode = p => { if (!p.buffs) return null; for (const id of SF_BULLETS) if (p.buffs[id]) return id; return null; };
 const sfNeedOver = p => sfOver(p) ? true : '需要超负荷装填';
 const sfLv = (p, id) => isSf(p) ? skLv(p, id) : 0;
-sfx.sfNitro = function (v = 1) { this.noise('bandpass', 900, 2400, 0.16, 0.22 * v, 0.9); this.tone('sawtooth', 160, 420, 0.12, 0.05 * v); };
-sfx.sfBeep = function () { this.tone('square', 1800, 1800, 0.05, 0.05); };
-sfx.sfZap = function (v = 1) { this.noise('highpass', 3000, 6000, 0.12, 0.2 * v, 1.2); this.tone('square', 880, 220, 0.1, 0.05 * v); };
-sfx.sfFreeze = function () { this.noise('highpass', 5000, 8000, 0.3, 0.18, 0.6); this.tone('sine', 1400, 700, 0.2, 0.06); };
+sfx.sfNitro = function (v = 1) { this.smp('nitro', v); };
+sfx.sfBeep = function () { this.smp('beep2', 1, { jit: 0.01 }); };
+sfx.sfZap = function (v = 1) { this.smp('zap', v, { rate: 1.1 }); };
+sfx.sfFreeze = function () { this.smp('freeze'); };
 
 /* ---- 单兵推进器 ---- */
 // 官方（韩服技能表）：每跳 7 次、空中机动间隔 0.5 秒、姿态恢复耗 1 次；决斗场每跳 2 次、间隔 2 秒、姿态恢复耗 3 次（要有 02X 的额外 1 次才够）

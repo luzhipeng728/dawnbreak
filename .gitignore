@@ -18,6 +18,8 @@ node_modules/
 /art/proto/
 /art/style/
 /art/.upload_cache.json
+# 音效的原始录音（按 audio/sources.json 重新下载：python3 audio/tools/build_sfx.py --fetch）
+/audio/src/
 __pycache__/
 .DS_Store
 /.team/

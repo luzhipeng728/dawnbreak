@@ -123,12 +123,8 @@ function fsFeetFx(p) {
       c.fillStyle = '#ffb040'; for (const m of this.emb) { c.globalAlpha = 0.9 * (1 - m.t / m.life); c.fillRect(sx(m.x) - 1.5, sy(E.y, m.z) - 1.5, 3, 3); }
       c.restore(); } });
 }
-// 怒吼的声音：低沉的锯齿波嘶吼 + 噪声爆裂 + 低频轰鸣（没有录音素材，用合成器拼）
-function fsRoarSfx(k = 1) {
-  if (!sfx.ok) return;
-  sfx.tone('sawtooth', 210, 80, 1.1 * k, 0.22, { attack: 0.03 }); sfx.tone('square', 105, 48, 1.2 * k, 0.12, { attack: 0.03 }); sfx.tone('sawtooth', 320, 150, 0.8 * k, 0.08, { attack: 0.05 });
-  sfx.noise('lowpass', 1600, 320, 1.1 * k, 0.32, 0.9); sfx.noise('bandpass', 900, 260, 0.9 * k, 0.22, 2.5); sfx.boom(1.3);
-}
+// 怒吼的声音：一声真的咆哮 + 轰鸣
+function fsRoarSfx(k = 1) { sfx.roar(k); }
 // 怒吼：身上炸开地狱火 —— 三圈冲击波、火柱、四周喷出的火舌、地面裂开的火
 function fsRoarFx(e, big = 1) {
   cam.shake = Math.max(cam.shake, 18 * big); cam.flash = 0.16 * big; cam.flashCol = '#ff9a4a';

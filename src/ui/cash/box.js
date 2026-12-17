@@ -83,15 +83,15 @@ const CB_TIER = [
 ];
 const cbTier = r => CB_TIER[clamp(r | 0, 0, 5)];
 const cbSnd = {
-  shake() { for (let i = 0; i < 5; i++) sfx.tone('square', 180 + i * 30, 120, 0.05, 0.03, { delay: i * 0.13 }); },
+  shake() { sfx.smp('shake'); },
   reveal(r) {
     if (r >= 5) { sfx.epic(); sfx.boom(0.6); }
-    else if (r >= 4) { sfx.levelUp(); sfx.tone('sine', 90, 50, 0.6, 0.3); }
+    else if (r >= 4) { sfx.levelUp(); sfx.thud(0.8); }
     else if (r >= 3) sfx.enhanceOk();
-    else if (r >= 2) [0, 5, 9].forEach((s, i) => sfx.tone('triangle', 660 * Math.pow(2, s / 12), 0, 0.2, 0.08, { delay: i * 0.06 }));
+    else if (r >= 2) [0, 5, 9].forEach((s, i) => sfx.smp('note', 1, { rate: Math.pow(2, s / 12), jit: 0, delay: i * 0.06 }));
     else sfx.pickup();
   },
-  flip(r) { sfx.tone('triangle', 700 + r * 140, (700 + r * 140) * 1.4, 0.09, 0.07); if (r >= 4) sfx.tone('sine', 1400 + r * 100, 0, 0.35, 0.06, { delay: 0.05 }); },
+  flip(r) { sfx.smp('card', 1, { rate: 1 + r * 0.04 }); if (r >= 4) sfx.smp('note', 0.8, { rate: 1.5, jit: 0, delay: 0.05 }); },
 };
 const cbItemName = it => `${it.name}${it.n > 1 ? ' ×' + fmtNum(it.n) : ''}`;
 const cbIcon = (it, s = 96) => it.kind === 'gold' ? itemIconSrc({ key: 'gold', kind: 'use', rar: it.rar }, s) : itemIconSrc(it, s);
@@ -296,7 +296,7 @@ Object.assign(menus, {
         const tick = () => {
           cells.forEach(c => c.classList.remove('hot'));
           const c = n >= steps ? cells.find(c => +c.dataset.i === r.i) : cells[n % cells.length];
-          if (c) c.classList.add('hot'); sfx.tone('triangle', 900 + (n % 5) * 60, 0, 0.04, 0.05);
+          if (c) c.classList.add('hot'); sfx.smp('tick', 1, { rate: 1 + (n % 5) * 0.04, jit: 0 });
           if (n++ < steps) setTimeout(tick, 50 + n * 7); else setTimeout(() => { itemsRefresh(); if (CASH_LOTTO[r.i].star || r.items.some(it => it.rar >= 4)) cashShowGot('破晓启示', r.items); else { sfx.card(); toastMsg(`破晓启示：获得 ${r.items.map(cbItemName).join('、')}`, '#ffd23a'); } }, 350);
         };
         tick();

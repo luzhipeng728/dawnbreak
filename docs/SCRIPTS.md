@@ -43,7 +43,7 @@
 | [`tools/dup_globals.mjs`](../tools/dup_globals.mjs) | 同名全局函数检查：src/ 按 src/ORDER 拼成一个全局作用域，顶层 function 重名不会报错，后加载的悄悄覆盖前面的 |
 | [`tools/gen_dodge.mjs`](../tools/gen_dodge.mjs) | 逐招实测「怎么躲」（决斗回顾的提示用，docs/DUEL_AI.md）：对着站着的人放一次，0.25 秒后按一种躲法，看还挨不挨打；结果写进 src/content/dodge.js |
 | [`tools/gen_identity.mjs`](../tools/gen_identity.mjs) | 把小怪 / 地图特色设计稿（docs/data/monster_traits.json）归一化成游戏数据 src/content/monsters/identity.js；改设计稿后重跑：node tools/gen_identity.mjs |
-| [`tools/gen_scripts_index.mjs`](../tools/gen_scripts_index.mjs) | 脚本索引生成器：扫描 build.mjs / tools / test / server/test / art/tools 里每个脚本的文件头注释，按文件名规则分类，写成 docs/SCRIPTS.md |
+| [`tools/gen_scripts_index.mjs`](../tools/gen_scripts_index.mjs) | 脚本索引生成器：扫描 build.mjs / tools / test / server/test / audio/tools / art/tools 里每个脚本的文件头注释，按文件名规则分类，写成 docs/SCRIPTS.md |
 | [`tools/gen_skill_facts.mjs`](../tools/gen_skill_facts.mjs) | 技能实测表：每个技能在测试房间里真放一次，量出段数、出手 / 能接 / 收招时间、有没有霸体 / 无敌 / 抓取 / 浮空 / 异常状态，写进 src/content/skill_facts.js（技能窗的标签和数值用它）。改了技能动作后重跑：node build.mjs --offline &… |
 | [`tools/item_catalog.mjs`](../tools/item_catalog.mjs) | 物品 / 职业目录（给后台管理 /admin 的物品选择器和服务端的物品 key 校验用）： |
 | [`tools/skillgrid.mjs`](../tools/skillgrid.mjs) | 技能范围格子体检：人物站在 x=300，木桩摆成 17 列（身后 400 到身前 900）× 5 行（纵深 ±90），每个技能放一次，记下打到了哪些格子， |
@@ -170,7 +170,7 @@
 | [`test/contract_rules.mjs`](../test/contract_rules.mjs) | 契约 / VIP 规则单测（不开浏览器）：在 Node VM 里跑 src/game/save.js，验证账号级契约、到期、等级上限与过级装备失效 |
 | [`test/econ.mjs`](../test/econ.mjs) | 经济模拟：按正常节奏从 Lv1 玩到 Lv20，统计金币收入（怪物金币 / 翻牌 / 卖装备）与支出（药剂 / 修理 / 买装备 / 强化），验证价格是否平衡 |
 | [`test/enh_nocap.mjs`](../test/enh_nocap.mjs) | 强化 / 增幅不设上限：+16 以后还能继续冲，成功率递减（最低 1%），加成继续变大；界面打开 +20 的装备不报错 |
-| [`test/epicfx.mjs`](../test/epicfx.mjs) | 史诗掉落演出：落地金色闪屏 + 光柱爆闪 + 星芒 + 专属音效（带混响）；设置 → 声音 → 史诗掉落音效（本地自定义文件） |
+| [`test/epicfx.mjs`](../test/epicfx.mjs) | 史诗掉落演出：落地金色闪屏 + 光柱爆闪 + 星芒 + 专属音效；设置 → 声音 → 史诗掉落音效（本地自定义文件） |
 | [`test/gear.mjs`](../test/gear.mjs) | 装备深化测试：新史诗 / 套装、绑定与交易、增幅（净化 / 成功 / 失败 / 归零 / 破碎 / 保护券）、锻造、附魔、装备图鉴、装备评分、 |
 | [`test/gear60.mjs`](../test/gear60.mjs) | 装备 2.0（满级 60，docs/GEAR_PLAN_60.md）：node build.mjs && node test/gear60.mjs [core\|migrate\|content\|power\|all] [--only weapon\|armor\|acc] |
 | [`test/gear_sim.mjs`](../test/gear_sim.mjs) | 装备深化的强度 / 经济模拟：同一套刷图节奏跑两遍——「旧版」（只有原来的史诗、强化）和「新版」（新史诗、深渊派对、增幅、锻造、附魔、图鉴）， |
@@ -321,7 +321,7 @@
 | [`test/strip_js.mjs`](../test/strip_js.mjs) | 网页版去注释的自检：拿 Node 自带的 acorn 把每个源码文件去注释前后各拆成词，逐个比对，必须一模一样。node --expose-internals test/strip_js.mjs |
 | [`test/tower.mjs`](../test/tower.mjs) | 闯塔（docs/TOWER.md）：窗口、进塔、赢输、落盘、规则、换打法、回城、打法真的不同、不影响练习赛 |
 | [`test/ultimate.mjs`](../test/ultimate.mjs) | 大招表现力（docs/ULTIMATE.md）：每个能打中的觉醒都有"最后一击"、压暗背景、闪光不盖住人、插图分三档、关震屏没有推镜 / 反相、队友的不抢镜头、决斗对手的也看得到、不改伤害和时间 |
-| [`test/voice.mjs`](../test/voice.mjs) | 怪的叫声 / 台词 / 环境声（docs/SOUND.md）：每种怪都有嗓子、每种嗓子四种状态离线渲染不静音不爆音、台词不超长、实战里真的会叫会说、死一片不会炸耳朵。PNG=目录 出波形频谱图 |
+| [`test/voice.mjs`](../test/voice.mjs) | 怪的叫声 / 台词 / 环境声（docs/SOUND.md）：录音包能解码、每种怪都有嗓子、每种嗓子四种状态和每个打击 / 界面音效离线渲染不静音不爆音、台词不超长、实战里真的会叫会说、死一片不会炸耳朵。PNG=目录 出频谱图 |
 
 ## 服务端测试（`server/test/`）
 
@@ -336,6 +336,17 @@
 | [`server/test/arena.mjs`](../server/test/arena.mjs) | 决斗场排位（server/modules/arena.js）接口自测，不需要浏览器：匹配 / AI 补位 / 积分 / AI 减半 / 不重复匹配 / 退出队列 / 排队中断线 / 逃跑判负 / 结果对不上作废 / 奖励 / 排行榜 |
 | [`server/test/raid.mjs`](../server/test/raid.mjs) | 团本（server/modules/raid.js + src/game/raid_core.js）自测，不需要浏览器。时间用 cfg.raidShift 平移（不真等），计时靠手动 tick |
 | [`server/test/restore.mjs`](../server/test/restore.mjs) | 服务端重启后恢复队伍和房间（不需要浏览器）：组队 + 地下城房间 / 决斗房间 → 重启服务端（同端口同库）→ 队长登记、队员认领 → 房间恢复、转发照常； |
+
+## 音效流水线（`audio/tools/`）
+
+把 CC0 录音按配方剪好叠好，打成 `audio/final/` 里的两个包。怎么加、怎么验见 `docs/SOUND.md`。
+
+### 音效（2）
+
+| 脚本 | 作用 |
+|---|---|
+| [`audio/tools/build_sfx.py`](../audio/tools/build_sfx.py) | 音效流水线：CC0 录音 → 按配方叠层、裁切、统一响度 → audio/final/{battle,world}.mp3 + bank.json。 |
+| [`audio/tools/recipes.py`](../audio/tools/recipes.py) | 音效配方：每个音效由哪几条录音叠成（audio/tools/build_sfx.py 读这里）。 |
 
 ## 美术流水线（`art/tools/`）
 

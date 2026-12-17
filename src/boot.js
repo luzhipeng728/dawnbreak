@@ -16,6 +16,9 @@ function cutinPreload() {
   if (L.size) loadArtKeys(Object.keys(ASSET_SRC).filter(k => { const m = k.match(/^cutin\/([a-z]+)\d?$/); return m && L.has(m[1]); }), null, true);
 }
 bus.on('sceneEnter', () => setTimeout(cutinPreload, 2500)); bus.on('dungeonEnter', () => { cutinPreload(); setTimeout(cutinPreload, 3000); }); bus.on('duelStart', cutinPreload);
+// 音效包（engine/audio.js）：战斗和界面的标题亮出来就下；怪叫和环境声等进了城 / 进了图再下，不挤首屏。静音（?mute）或怪叫音量为 0 的不下
+function soundPreload(k) { if (!sfx.muted && (k === 'battle' || uiPref('voice') > 0)) sfxBank.load(k); }
+bus.on('sceneEnter', () => setTimeout(() => soundPreload('world'), 2000)); bus.on('dungeonEnter', () => soundPreload('world')); bus.on('duelStart', () => soundPreload('world'));
 if (PARAMS.has('art')) { window.__js = true; loadBundles(allBundles()).then(() => { bootBar.done(); artLab(); }); }
 else {
   touch.init();
@@ -23,7 +26,7 @@ else {
   loadBundles(BUILD_MODE === 'web' ? ['core'] : ['core', 'icon', 'fx', 'cutin'], p => bootBar.set(0.8 + p * 0.1)).then(() => {
     requestAnimationFrame(frame);
     return PARAMS.has('duel') ? bootDuel() : boot();   // ?duel=…：决斗场（game/duel.js）
-  }).then(() => { window.__READY = true; bootBar.done(); prefetchArt(); }, e => { bootBar.fail(e && e.message || e); throw e; });
+  }).then(() => { window.__READY = true; bootBar.done(); soundPreload('battle'); prefetchArt(); }, e => { bootBar.fail(e && e.message || e); throw e; });
 }
 // 调试钩子（测试脚本使用）
 window.__G = { game, ents, input, cam, get player() { return game.player; }, SKILLS, fxList, projs, drops, spawnMonster, startTestRoom };

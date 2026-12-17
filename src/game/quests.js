@@ -393,12 +393,4 @@ function questNextMain() {
 }
 
 /* ---- 音效 ---- */
-function sfxQuest(kind) {
-  if (!sfx.ok) return;
-  if (kind === 'accept') { [0, 7, 12].forEach((s, i) => sfx.tone('triangle', 587 * Math.pow(2, s / 12), 0, 0.18, 0.1, { delay: i * 0.07 })); sfx.tone('sine', 1760, 2200, 0.2, 0.04, { delay: 0.2 }); }
-  else if (kind === 'ready') { [0, 4, 7].forEach((s, i) => sfx.tone('sine', 880 * Math.pow(2, s / 12), 0, 0.22, 0.08, { delay: i * 0.06 })); }
-  else if (kind === 'done') {
-    [0, 4, 7, 12].forEach((s, i) => sfx.tone('triangle', 523 * Math.pow(2, s / 12), 0, 0.3, 0.1, { delay: i * 0.09 }));
-    [12, 16, 19, 24].forEach(s => sfx.tone('sine', 523 * Math.pow(2, s / 12), 0, 0.9, 0.05, { delay: 0.4, attack: 0.02 }));
-  }
-}
+function sfxQuest(kind) { sfx.smp('quest_' + kind, 1, { jit: 0 }); }   // accept / ready / done

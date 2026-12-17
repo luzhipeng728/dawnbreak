@@ -358,6 +358,7 @@ sequenceDiagram
 ```
 src/            游戏源码（engine 引擎 · models 模型 · game 玩法 · content 内容 · ui 界面 · net 联机）
 art/final/      最终美术素材（webp）
+audio/          音效：真实录音包、配方、来源（全部 CC0，见 docs/SOUND.md）
 art/tools/      美术流水线脚本（生图、切帧、锚点、武器、图标、区域）
 server/         联机服务端
 test/           端到端测试

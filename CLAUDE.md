@@ -10,6 +10,7 @@
 | `src/ORDER` | **构建拼接顺序**。所有源码共享同一个全局作用域，后面的文件可直接用前面定义的全局函数 / 常量；新增文件必须登记在这里 |
 | `art/final/` | 最终美术素材（webp + `spr.json`），游戏运行只需要它 |
 | `art/tools/` | 美术流水线脚本（Python）：生图、去底、切帧、锚点、武器、图标、区域 |
+| `audio/` | 音效：`final/` 打好的录音包、`tools/` 配方和打包脚本、`sources.json` 素材来源（全部 CC0）；原始录音 `src/` 不进 git。见 `docs/SOUND.md` |
 | `art/src/` 等 | AI 原图与中间文件，**不进 git**（见 `.gitignore`），只在主仓库本机存在 |
 | `server/` | 联机服务端（Node ≥ 22.13，数据库用 `node:sqlite`，唯一依赖 `ws`）；`server/test/` 是它的测试 |
 | `test/` | 端到端测试（Playwright + 本机 Chrome），公共部分在 `test/lib.mjs` |

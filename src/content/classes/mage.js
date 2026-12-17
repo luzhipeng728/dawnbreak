@@ -6,9 +6,9 @@
    转职：元素师 mage_elemental.js、战斗法师 mage_battle.js
    ===================================================================== */
 const PAL_MAGE = { skin: '#f6d8c4', hair: '#7a4ac8', eye: '#e0a030', coat: '#4a2a7a', coat2: '#2e1a52', trim: '#e8c86a', scarf: '#e85a8a', pants: '#2a2040', boot: '#4a2a3a', glove: '#f6d8c4', belt: '#6a3a5a', blade: '#cfd8e6', glow: '#ff9af0', orb: '#ff6ad0', hat: '#3a2266' };
-sfx.zap = function () { this.tone('sawtooth', 1800, 300, 0.12, 0.06); this.noise('highpass', 4000, 1500, 0.12, 0.22, 0.8); };
-sfx.ice = function () { this.tone('sine', 2400, 1800, 0.18, 0.08); this.tone('sine', 3300, 2600, 0.14, 0.05, { delay: 0.03 }); this.noise('highpass', 5000, 3000, 0.1, 0.12, 1); };
-sfx.magic = function () { this.tone('triangle', 660, 1320, 0.14, 0.08); this.tone('sine', 990, 1980, 0.12, 0.05, { delay: 0.02 }); };
+sfx.zap = function () { this.smp('zap'); };
+sfx.ice = function () { this.smp('ice'); };
+sfx.magic = function () { this.smp('magic'); };
 /* ---- 骨骼姿势（兜底） ---- */
 POSE.mCast = P(POSE.idle, { torso: -4, head: 2, uaF: 100, faF: 10, wF: -60, uaB: -20, faB: 40 });
 POSE.mCastUp = P(POSE.idle, { torso: 6, head: -10, uaF: 170, faF: 10, wF: -20, uaB: 120, faB: 30 });

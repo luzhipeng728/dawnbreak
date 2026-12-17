@@ -1,6 +1,6 @@
 // 构建：把 src/ 下的脚本按 src/ORDER 顺序拼进一个 <script>（共享同一作用域），输出两个版本：
 //   dist/web/index.html + dist/web/assets/**   网页版：美术按分包按需加载（进城 / 进地下城时再加载对应素材）
-//   dist/dawnbreak.html                        离线单文件：全部美术以 data URI 内嵌，双击即可游玩
+//   dist/dawnbreak.html                        离线单文件：全部美术和音效以 data URI 内嵌，双击即可游玩
 // 用法：node build.mjs            （两个都出；测试默认读离线单文件，quick.sh / all.sh 用这个）
 //       node build.mjs --web      （只出网页版，快、不写 175 MB 的单文件；部署 tools/deploy.sh 用这个）  node build.mjs --offline（只出离线版）
 // 版本号 BUILD_ID = 网页版页面内容的哈希（内容不变就不变，两个版本共用）；网页版另写 dist/web/version.json { id, time, notes }，
@@ -71,6 +71,13 @@ function artModule(mode, files, sprs, id) {
   }
   return `const ASSET_SRC = ${JSON.stringify(src)};\nconst ASSET_BUNDLE = ${JSON.stringify(bundle)};\nconst SPR_DATA = ${JSON.stringify(sprs)};\n` + tail;
 }
+// ---- 音效：audio/final 下两个录音包和它们的目录 bank.json（audio/tools/build_sfx.py 生成，docs/SOUND.md） ----
+// 文件名里也带版本：页面里写死了每一段的起止时间，没刷新的旧页面必须拿到旧包，不然整包声音都错位
+const SND = path.join(ROOT, 'audio', 'final'), sndPacks = ['battle', 'world'].map(k => { const buf = fs.readFileSync(path.join(SND, k + '.mp3')), v = crypto.createHash('sha256').update(ART_SALT).update(buf).digest('hex').slice(0, 8); return { k, buf, v, name: `${k}.${v}.mp3` }; });
+function sndModule(mode) {
+  const src = Object.fromEntries(sndPacks.map(p => [p.k, mode === 'offline' ? 'data:audio/mpeg;base64,' + p.buf.toString('base64') : `assets/audio/${p.name}?v=${p.v}`]));
+  return `const SFX_SRC = ${JSON.stringify(src)};\nconst SFX_BANK = ${fs.readFileSync(path.join(SND, 'bank.json'), 'utf8').trim()};\n`;
+}
 function bundleJs(art, strip) {   // strip：网页版去掉注释和缩进（少下四分之一）；离线版原样，方便看
   const read = f => { const s = fs.readFileSync(path.join(SRC, f), 'utf8'); return strip ? stripJs(s) : s; };
   const js = '"use strict";\n' + order.map(f => `// ==== ${f} ====\n` + read(f) + (f === 'engine/core.js' ? '\n// ==== art (generated) ====\n' + art : '')).join('\n');
@@ -94,13 +101,14 @@ function patchNotes() {
 }
 
 const { files, sprs } = collectArt(), preload = files.filter(f => bundleOf(f.replace(/\.webp$/, '')) === 'core').map(f => `assets/${f}?v=${verOf(f)}`);   // 标题要等的图，和页面一起开始下
-const BUILD_ID = crypto.createHash('sha256').update(html(bundleJs(artModule('web', files, sprs, ''), true), preload)).digest('hex').slice(0, 12);
+const BUILD_ID = crypto.createHash('sha256').update(html(bundleJs(artModule('web', files, sprs, '') + sndModule('web'), true), preload)).digest('hex').slice(0, 12);
 let checked = false;
 if (want('web')) {
-  const js = bundleJs(artModule('web', files, sprs, BUILD_ID), true); syntaxCheck(js); checked = true;
+  const js = bundleJs(artModule('web', files, sprs, BUILD_ID) + sndModule('web'), true); syntaxCheck(js); checked = true;
   const out = path.join(DIST, 'web');
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(path.join(out, 'assets'), { recursive: true });
   for (const f of files) { const d = path.join(out, 'assets', f); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(path.join(ART, f), d); }
+  fs.mkdirSync(path.join(out, 'assets', 'audio')); for (const p of sndPacks) fs.writeFileSync(path.join(out, 'assets', 'audio', p.name), p.buf);
   const page = html(js, preload); fs.writeFileSync(path.join(out, 'index.html'), page);
   fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ id: BUILD_ID, time: new Date().toISOString(), notes: patchNotes() }));
   writeCatalog(js, out, BUILD_ID);
@@ -108,7 +116,7 @@ if (want('web')) {
   console.log(`dist/web/index.html: ${(page.length / 1024).toFixed(0)} KB + ${files.length} 个素材文件（${(artKB / 1024).toFixed(1)} MB，按需加载），版本 ${BUILD_ID}`);
 }
 if (want('offline')) {
-  const art = artModule('offline', files, sprs, BUILD_ID), js = bundleJs(art); if (!checked) syntaxCheck(js);
+  const art = artModule('offline', files, sprs, BUILD_ID), js = bundleJs(art + sndModule('offline')); if (!checked) syntaxCheck(js);
   fs.mkdirSync(DIST, { recursive: true });
   const page = html(js); fs.writeFileSync(path.join(DIST, 'dawnbreak.html'), page);
   console.log(`dist/dawnbreak.html: ${(page.length / 1024).toFixed(0)} KB（离线单文件，其中美术 ${(art.length / 1024).toFixed(0)} KB），${order.length} 个模块`);

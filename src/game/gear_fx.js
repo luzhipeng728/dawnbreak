@@ -197,26 +197,16 @@ const epicSnd = {
   clear() { try { localStorage.removeItem(EPIC_SND_KEY); localStorage.removeItem(EPIC_SND_KEY + '_name'); } catch (e) { /* */ } this.load(); },
   preview() { sfx.init(); if (this.load()) { setTimeout(() => this.play() || toastMsg('音频解码失败，换个 mp3 / ogg / wav 试试', '#ff8a6a'), 120); return; } gearSfx.epicRise(); setTimeout(() => { gearSfx.lastEpic = 0; gearSfx.epicDrop(); }, 450); },
 };
-/* ---------------- 音效：史诗落地（低沉的“咚”+ 上行的钟声 + 高频余韵）、传说落地 ---------------- */
+/* ---------------- 音效：史诗出现 / 落地、传说落地、深渊门开（录音配方见 audio/tools/recipes.py） ---------------- */
 const gearSfx = {
-  // 史诗出现（刚从怪身上蹦出来）：一道上冲的“嗖——”+ 细碎的闪光声，给落地那一下蓄势
-  epicRise() {
-    if (!sfx.ok || epicSnd.load()) return; const R = sfx.rev();
-    sfx.noise('bandpass', 700, 7000, 0.42, 0.16, 2.2, 0, R);
-    [0, 5, 9, 14].forEach((s, i) => sfx.tone('sine', 1568 * Math.pow(2, s / 12), 0, 0.22, 0.03, { delay: 0.05 + i * 0.06, dest: R }));
-  },
-  // 史诗落地：低沉的“咚”+ 光柱冲天的气流 + 金属钟“叮——”（非整数倍泛音）+ 上行的闪光琶音 + 混响长尾
+  // 史诗出现（刚从怪身上蹦出来）：一口气往里收，给落地那一下蓄势
+  epicRise() { if (sfx.ok && !epicSnd.load()) sfx.smp('epic_rise', 1, { gap: 0.3 }); },
+  // 史诗落地：一声重响 + 上行的铃 + 金币
   epicDrop() {
     if (!sfx.ok) return; const now = sfx.ctx.currentTime; if (now - (this.lastEpic || 0) < 0.3) return; this.lastEpic = now;   // 一次爆好几件只响一次
     if (epicSnd.load() && epicSnd.play()) return;
-    const R = sfx.rev();
-    sfx.tone('sine', 140, 48, 0.75, 0.32, { attack: 0.004 }); sfx.noise('lowpass', 1100, 110, 0.55, 0.2, 0.7);
-    sfx.noise('highpass', 2500, 9000, 0.5, 0.07, 0.6, 0.02, R);
-    const bell = (f, at, v, dur) => [[1, 1], [2.76, 0.45], [5.40, 0.22], [8.93, 0.1]].forEach(([k, a]) => sfx.tone('sine', f * k, 0, dur / Math.sqrt(k), v * a, { delay: at, dest: R, attack: 0.002 }));
-    bell(1318.5, 0.06, 0.1, 2.2); bell(659.3, 0.06, 0.07, 2.6);
-    [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => { const f = 1046.5 * Math.pow(2, s / 12); sfx.tone('sine', f, 0, 0.9, 0.055, { delay: 0.16 + i * 0.055, dest: R }); sfx.tone('triangle', f * 2, 0, 0.35, 0.018, { delay: 0.16 + i * 0.055, dest: R }); });
-    [3136, 3951, 4699, 3520, 5274].forEach((f, i) => sfx.tone('sine', f, 0, 0.5, 0.02, { delay: 0.6 + i * 0.13 + Math.random() * 0.04, dest: R }));
+    sfx.smp('epic_drop', 1, { jit: 0 });
   },
-  legendDrop() { if (!sfx.ok) return; [0, 5, 9].forEach((s, i) => sfx.tone('sine', 659 * Math.pow(2, s / 12), 0, 0.5, 0.07, { delay: i * 0.06 })); },
-  abyssOpen() { if (!sfx.ok) return; sfx.tone('sawtooth', 70, 40, 1.2, 0.12); sfx.noise('lowpass', 400, 80, 1.2, 0.2, 0.8); [0, 3, 6].forEach((s, i) => sfx.tone('sine', 220 * Math.pow(2, s / 12), 0, 0.8, 0.06, { delay: 0.2 + i * 0.15 })); },
+  legendDrop() { sfx.smp('legend', 1, { jit: 0, gap: 0.15 }); },
+  abyssOpen() { sfx.smp('abyss', 1, { gap: 0.3 }); },
 };

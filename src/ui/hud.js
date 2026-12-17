@@ -139,7 +139,7 @@ const ui = {
     const fight = game.scene === 'dungeon' || game.scene === 'test';
     if (this.inGame()) this.trackReady(game.player);
     if (this.panelOn()) { this.drawLog(c, rdt); this.drawPanel(c); }
-    if (fight) { this.drawCombo(c); this.drawTarget(c); if (game.dungeon) game.dungeon.drawUI(c); if (typeof drawQuestTracker === 'function') drawQuestTracker(c); }
+    if (fight) { this.drawCombo(c); this.drawTarget(c); bossIntro.draw(c); if (game.dungeon) game.dungeon.drawUI(c); if (typeof drawQuestTracker === 'function') drawQuestTracker(c); }
     if (game.scene === 'town' && world) worldUI(c);
     if (game.cutin && uiPref('cutin')) this.drawCutin(c);
     if (game.scene === 'title') drawToastBanner(c, 120);
@@ -295,13 +295,23 @@ const ui = {
     one(this.combo, game.combo, game.comboDmg, game.comboT, D ? D.b && game.player === D.b ? D.a.hpMax : D.b.hpMax : T ? T.hpMax : 1, X, true, 72);
     if (D) one(this.foe, game.foeCombo, game.foeComboDmg, game.foeComboT, game.player ? game.player.hpMax : 1, touch.on ? 260 : 130, false, 50, '对手连击');
   },
-  // 目标血条：最近被玩家打中的怪物（领主多管血条颜色循环 紫→蓝→绿→黄→红，旁边显示剩余管数 ×N）
+  // 血条画谁：领主房里固定画领主（以前打一下小怪就被顶掉、6 秒没打到还会消失），刚打到的小怪缩成一条细的放在旁边（sub）；平时画最近打中的那只
+  barOf() {
+    const T = game.lastTarget, D = game.dungeon, ok = t => t && !(t.dead && t.deadT > 1) && (!t.remove || t.msHidden), hot = ok(T) && game.t - (game.lastTargetT || 0) <= 6;
+    const live = e => e.boss && e.team === 'e' && !e.dead, AL = D && D.abyssRun && D.abyssRun.lord;
+    let B = D && D.room && D.room.type === 'boss' ? (ok(D.boss) ? D.boss : ents.find(live)) : AL && !AL.dead && ents.includes(AL) ? AL : null, host = null;   // 本体先倒的多领主：换成还活着的那个；深渊领主不在领主房里
+    const G = B && B.msMechs && B.msMul && B.msMul.gauntlet === 0 && B.msMechs.find(s => s.id === 'gauntlet' && !s.done);   // 车轮战：领主在旁边看着，主血条给正在打的那个
+    if (G) { host = B; B = (hot && T !== B && !T.dead ? T : (G.cur || []).find(o => !o.dead && !o.remove)) || B; }
+    const main = hot && (T.boss && T !== host || !B) ? T : B;
+    return { main, host: host || main, sub: hot && T !== main && T !== host && !T.dead ? T : null };
+  },
+  // 目标血条（领主多管血条颜色循环 紫→蓝→绿→黄→红，旁边显示剩余管数 ×N；下面一条细的是总血量，菱形是会变阶段的位置）
   drawTarget(c) {
-    const t = game.lastTarget; if (!t || (t.dead && t.deadT > 1.0) || game.t - (game.lastTargetT || 0) > 6) return;
+    const { main: t, sub } = this.barOf(); if (!t) return;
     const x = 560, y = 24, w = 800, hh = 26, boss = t.boss;
     const bars = boss ? t.bars || 10 : 1, per = t.hpMax / bars, idx = Math.min(bars - 1, Math.floor(Math.max(0, t.hp - 1) / per)), frac = t.hp <= 0 ? 0 : ((t.hp - idx * per) / per);
     const cols = ['#b050e0', '#3a78ff', '#3ac060', '#f0c030', '#e83a3a'];
-    c.fillStyle = 'rgba(10,8,12,.8)'; c.fillRect(x - 70, y - 6, w + 80, hh + 32);
+    c.fillStyle = 'rgba(10,8,12,.8)'; c.fillRect(x - 70, y - 6, w + 80, hh + (boss ? 40 : 32));
     c.fillStyle = '#2a2024'; c.fillRect(x - 64, y, 54, 54); c.strokeStyle = boss ? '#ffd23a' : '#8a7a6a'; c.lineWidth = 2; c.strokeRect(x - 64, y, 54, 54);
     uiText(boss ? '领' : t.elite ? '精' : game.pvp ? '敌' : '怪', x - 37, y + 38, { size: 28, align: 'center', color: boss ? '#ffd23a' : '#ddd' });
     if (boss && idx > 0) { c.fillStyle = cols[(idx - 1) % 5]; c.fillRect(x, y, w, hh); }
@@ -312,8 +322,18 @@ const ui = {
     if (tf > frac) { c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(x + w * frac, y, w * (tf - frac), hh); }
     c.fillStyle = boss ? cols[idx % 5] : '#e83a3a'; c.fillRect(x, y, w * frac, hh);
     c.strokeStyle = '#000'; c.lineWidth = 2; c.strokeRect(x, y, w, hh);
-    uiText(`Lv.${t.lvl ?? ''} ${t.name || ''}`, x + 6, y + hh + 22, { size: 20, color: boss ? '#ffd23a' : t.champ ? CHAMP_COL : '#fff', sw: 4 });
-    if (boss) uiText(`×${idx + 1}`, x + w - 4, y + hh + 24, { size: 24, align: 'right', color: '#fff', sw: 5 });
+    uiText(`Lv.${t.lvl ?? ''} ${t.name || ''}`, x + 6, y + hh + (boss ? 29 : 22), { size: 20, color: boss ? '#ffd23a' : t.champ ? CHAMP_COL : '#fff', sw: 4 });
+    if (!boss) return;
+    uiText(`×${idx + 1}`, x + w - 4, y + hh + 31, { size: 24, align: 'right', color: '#fff', sw: 5 });
+    const all = clamp(t.hp / t.hpMax, 0, 1), P = ((t.def_ && t.def_.msPhases) || []).slice(1).map(p => p.at).filter(a => a > 0 && a < 1), sy0 = y + hh + 3;
+    c.fillStyle = '#1a1014'; c.fillRect(x, sy0, w, 5); c.fillStyle = '#ffe2b0'; c.fillRect(x, sy0, w * all, 5);
+    const ph = Math.max(t.msPhase || 0, P.filter(a => all <= a).length);   // 阶段只进不退：回了血也不变回去
+    for (const [i, a] of P.entries()) { const on = i >= ph, X = x + w * a, hp = a * t.hpMax;
+      c.fillStyle = on ? '#ff5a3a' : '#6a5a50'; c.strokeStyle = '#120a0c'; c.lineWidth = 2; c.beginPath(); c.moveTo(X, sy0 - 5); c.lineTo(X + 7, sy0 + 2.5); c.lineTo(X, sy0 + 10); c.lineTo(X - 7, sy0 + 2.5); c.closePath(); c.fill(); c.stroke();
+      if (on && Math.min(bars - 1, Math.floor(hp / per)) === idx) { const bx = x + w * (hp - idx * per) / per; c.fillStyle = '#120a0c'; c.fillRect(bx - 3, y, 6, hh); c.fillStyle = '#ffe2b0'; c.fillRect(bx - 1, y, 2, hh); } }   // 就在当前这一管里：大血条上也画一道
+    if (P.length) uiText(`阶段 ${ph + 1}/${P.length + 1}`, x + w - 74, y + hh + 29, { size: 17, align: 'right', color: '#ffc8a0', sw: 4 });
+    if (sub) { const X = x + 420, W = 190, Y = y + hh + 17; c.fillStyle = '#300'; c.fillRect(X, Y, W, 10); c.fillStyle = sub.elite || sub.champ ? '#e8a030' : '#e83a3a'; c.fillRect(X, Y, W * clamp(sub.hp / sub.hpMax, 0, 1), 10); c.strokeStyle = '#000'; c.lineWidth = 2; c.strokeRect(X, Y, W, 10);
+      uiText(sub.name || '', X - 8, Y + 11, { size: 16, align: 'right', color: '#ffe0d0', sw: 4 }); }
   },
   // 插图右边缘渐隐：斜带比图宽，直接画会露出一条竖直的硬边
   cutArt(art) {

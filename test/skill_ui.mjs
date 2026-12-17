@@ -15,7 +15,7 @@ try {
     o.quick = hudQuickSlotAt(HUD.quick.x + 10, HUD.quick.y + 10);
     const R0 = hudSkillRect(0), R1 = hudSkillRect(12), R2 = hudSkillRect(13); o.fit = R0.x > HUD_DUEL.hp.x + HUD_DUEL.hp.r + 9 && R1.x + R1.s < HUD_DUEL.mp.x - HUD_DUEL.mp.r - 9 && R2.y + R2.s <= 1080;
     // 冷却转好
-    let ding = 0; const r0 = sfx.ready; sfx.ready = () => { ding++; }; const A = game.skillBar.filter(x => x && !SKILLS[x].awaken), [x, y] = A;
+    let ding = 0; const r0 = sfx.ready; sfx.ready = () => { ding++; }; const A = game.skillBar.filter(x => x && !SKILLS[x].awaken), x = A.find(k => skillCdMax(p, SKILLS[k]) >= 9), y = A.find(k => k !== x);
     p.cool[x] = 9; p.cool[y] = 3; ui.draw(); p.cool[x] = p.cool[y] = 0.05; ui.draw(); S(6); ui.draw(); o.rdy = [ui.rdy[x] !== undefined, ui.rdy[y] !== undefined, ding]; sfx.ready = r0;
     // 我的连击 / 对手的连击
     S(150); p.x = 420; b.x = 480; p.face = 1; b.face = -1; const h0 = b.hp, q0 = p.hp;

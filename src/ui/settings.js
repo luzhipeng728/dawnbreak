@@ -35,6 +35,7 @@ Object.assign(menus, {
       sfx.muted ? h('div', { class: 'small dim' }, '当前以 ?mute 参数启动，声音已静音') : null);
     else if (tab === 'video') page = h('div', { class: 'col' },
       toggle('伤害数字', 'dmgNum', '打中敌人时弹出的数字'),
+      toggle('领主亮相', 'bossIn', '第一次进领主房时镜头先给领主，按任意动作键跳过；关掉就只显示名牌'),
       toggle('屏幕震动', 'shake', '重击、爆炸时的镜头震动'),
       toggle('全屏闪光', 'flash', '大爆炸时整个画面亮一下；对闪烁敏感就关掉，只留一点点'),
       toggle('技能插图特效', 'cutin', '觉醒技能的角色插图'),

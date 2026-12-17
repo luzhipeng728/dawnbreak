@@ -336,7 +336,7 @@ if (parts.includes('bot')) {
 /* ================= dungeon ================= */
 if (parts.includes('dungeon')) {
   const dg = await page.evaluate(async speed => {
-    const D0 = DUNGEONS.skasa_nest, def = { ...D0, id: 'skasa_nest', bossTheme: 'snRidge', bossProps: [{ kind: 'throne', x: 0.85, y: 0.1, col: '#bfe6ff' }, { kind: 'chain', x: 0.2 }, { kind: 'msTotem', x: 0.5, y: 0.8 }], bossAlt: { kind: 'aquiles', chance: 1, say: '稀有领主！' } };
+    const D0 = DUNGEONS.skasa_nest, def = { ...D0, id: 'skasa_nest', bossTheme: 'snRidge', bossProps: [{ art: 'world/p_icethrone', x: 0.85, y: 0.1 }, { art: 'world/p_bonepile', x: 0.2 }, { kind: 'msTotem', x: 0.5, y: 0.8 }], bossAlt: { kind: 'aquiles', chance: 1, say: '稀有领主！' } };
     await loadBundles(['bg:snRidge', ...monBundles(['skasa', 'aquiles', 'babySkasa'])]);
     save.data.fatigue = 999; const d = new Dungeon(def, 0); d.start(); d.enter(d.layout.boss, 'left');
     const b = d.boss, R = { theme: game.room.theme, props: fxList.filter(f => f.dur === 1e9 && f.x > 0).length, totem: ents.some(e => e.kind === 'msTotem'), alt: b.kind };

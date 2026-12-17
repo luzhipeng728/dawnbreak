@@ -32,7 +32,7 @@ REGION_HOOKS.pwAvenger = {
 const pwFireStop = m => { m.pw.warn = 0; m.msPhaseHold = false; msMulSet(m, 'pwFire', null); };
 function pwFireOff(m) { toastMsg('业火被打断了！', '#9affc0'); mtStat('pwFireBreak'); msLog('solve', m, { id: 'pwFire' }); }
 function pwFireStart(m, x, y, w) {
-  const S = m.pw; S.warn = w; S.col = { x, y }; mtStat('pwFire'); toastMsg('他要放「业火」了——躲进右边的蒸汽柱！', '#ff8a5a'); msSay(m, '全部烧光——！', '#ff8a5a', 17); sfx.buff(); pwSteamFx(x, y, w + 0.6);
+  const S = m.pw; S.warn = w; S.col = { x, y }; mtStat('pwFire'); toastMsg('他要放「业火」了——躲进右边的蒸汽柱！', '#ff8a5a', 'now'); msSay(m, '全部烧光——！', '#ff8a5a', 17); sfx.buff(); pwSteamFx(x, y, w + 0.6);
   msTicker(dt => { if (m.dead || !(S.warn > 0)) return true; if ((S.warn -= dt) > 0) return false; if (m.puppet) pwFireRun(m, [msSelf()]); else { pwFireStop(m); pwFireRun(m, msMine(m)); msBreakStun(m, 2.4); } return true; });
   addFx({ x: 0, y: -1, z: 0, dur: w, draw(c) { const L = msLive(m); if (!L || L.dead || !(S.warn > 0)) { this.t = this.dur; return; } const k = 1 - S.warn / w; c.save(); c.globalAlpha = 0.1 + 0.22 * k + 0.06 * Math.sin(this.t * 20); c.fillStyle = '#ff3a10'; c.fillRect(0, 0, WW, WH); c.restore(); uiTextWorld(c, S.warn.toFixed(1), WW / 2, 130, '#ffd0a0'); } });
 }
@@ -151,7 +151,7 @@ function pwFeastOver(m, n, s) {
 }
 /* 闪电风暴：s = 他喊的那一极，身上同极的人雷绕开；每个人只算落在自己头上的雷 */
 function pwStormStart(m, s, t = 0) {   // t：已经过了多久（中途连回来的队员接着走）
-  const S = m.pw; S.s = s; S.storm = PW_STORM.warn + PW_STORM.dur - t; let bk = 0; if (!m.puppet) pwHold(m); mtStat('pwStorm'); msSay(m, s > 0 ? '正——！' : '负——！', pwPolCol(s), 20); toastMsg('闪电风暴！去碰' + (s > 0 ? '正极' : '负极') + '电缆，雷就会绕开你', pwPolCol(s)); sfx.buff(); pwPolStart();
+  const S = m.pw; S.s = s; S.storm = PW_STORM.warn + PW_STORM.dur - t; let bk = 0; if (!m.puppet) pwHold(m); mtStat('pwStorm'); msSay(m, s > 0 ? '正——！' : '负——！', pwPolCol(s), 20); toastMsg('闪电风暴！去碰' + (s > 0 ? '正极' : '负极') + '电缆，雷就会绕开你', pwPolCol(s), 'now'); sfx.buff(); pwPolStart();
   msTicker(dt => {
     const L = msLive(m); if (!L || L.dead || !(S.storm > 0)) return true; t += dt; S.storm = Math.max(0.01, S.storm - dt); if (m.msMul && m.msMul.groggy) { pwStormEnd(m, false); return true; }
     if (t >= PW_STORM.warn + PW_STORM.dur) { pwStormEnd(m, true); return true; } if (t < PW_STORM.warn || (bk -= dt) > 0 || t > PW_STORM.warn + PW_STORM.dur - PW_STORM.fall) return false; bk = PW_STORM.every;

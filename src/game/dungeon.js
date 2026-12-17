@@ -125,6 +125,7 @@ class Dungeon {
     // 领主房单独的背景、稀有领主的精灵：进图时后台预载（到领主房还没载完就用普通背景 / 不换稀有领主）
     const B = this.def, pre = [...(B.bossTheme ? ['bg:' + B.bossTheme] : []), ...(B.bossAlt && MON[B.bossAlt.kind] ? monBundles([B.bossAlt.kind]) : [])];
     if (pre.length && typeof loadBundles === 'function') loadBundles(pre).catch(() => {});
+    { const L = (B.bossProps || []).map(P => P.art).filter(Boolean); if (L.length) loadArtKeys(L); }
     bus.emit('dungeonEnter', { id: this.def.id, diff: this.diff });
   }
   // 进入房间：from 为进来的方向（'left' 表示从本房间左门进来）
@@ -133,7 +134,7 @@ class Dungeon {
     if (first) { room.visited = true; this.roomsEntered++; if (!this.def.story) save.useFatigue(1); }   // story = 剧情图（开场小剧情）：不扣疲劳、不算击杀、死了直接站起来、不画评价
     this.room = room;
     const W = (room.spec && room.spec.w) || (room.type === 'boss' ? 1400 : room.type === 'start' ? 1150 : 1150 + Math.floor(hash2(room.gx, room.gy) * 3) * 250);
-    const BT = room.type === 'boss' && this.def.bossTheme, theme = BT && (hasArt(`bg/${BT}_far`) || THEMES[BT]) ? BT : this.def.theme;   // 领主房单独的背景（bossTheme）
+    const BT = room.type === 'boss' && this.def.bossTheme, theme = BT && hasArt(`bg/${BT}_far`) ? BT : this.def.theme;   // 领主房单独的背景（bossTheme）；还没画 / 还没载完就用本图的，不落到程序画的占位背景
     game.room = { x0: 0, x1: W, theme, seed: room.seed, doors: room.doors, type: room.type };
     buildRoomArt(game.room);
     for (let i = ents.length - 1; i >= 0; i--) if (ents[i].team !== 'p') ents.splice(i, 1);
@@ -154,7 +155,8 @@ class Dungeon {
     this.doorsOpen = room.cleared;
     if (first) bus.emit('roomEnter', { id: this.def.id, room, type: room.type });
     if (!room.cleared) champPick(this, room);   // 等房间脚本摆完再挑（远古图会把刷好的怪换成自己的一批）
-    if (room.type === 'boss' && !room.cleared) { music.play(bossTrack(this.def)); toastMsg(`领主房 · ${MON[this.def.boss.kind].name}`, '#ff6a4a'); }
+    bossIntro.b = null;
+    if (room.type === 'boss' && !room.cleared) { music.play(bossTrack(this.def)); if (this.boss && !this.guest) bossIntro.start(this, this.boss); }
   }
   startRoomRule(room, W, first) {
     const P = dungeonRoomRule(this.def, room);
@@ -167,7 +169,7 @@ class Dungeon {
   }
   updateRoomRule(dt) {
     const P = this.roomRule;
-    if (!P || !this.room || this.room.cleared || this.transition || this.state !== 'play') return;
+    if (!P || !this.room || this.room.cleared || this.transition || this.state !== 'play' || bossIntro.frozen()) return;
     const e = P.source, L = [];
     e.atk = Math.max(80, Math.round((game.player && game.player.atk || 100) * 0.35));
     P.t += dt; if (P.kind) { const K = ROOM_RULES[P.kind]; if (K.update) K.update(this, P, dt); return; }
@@ -199,7 +201,7 @@ class Dungeon {
     if (room.type === 'boss') {
       const A = def.bossAlt, alt = A && MON[A.kind] && Math.random() < (A.chance ?? 0.1) && monBundles([A.kind]).every(b => IMG[b.replace(/^spr:/, 'spr/') + '/idle']);   // 稀有领主替换（素材没载完就不换）
       const b = spawnMonster(alt ? A.kind : def.boss.kind, W - 320, DEPTH / 2, { ...at(def.boss.lvl, true), boss: true }); this.boss = b; game.lastTarget = b; game.lastTargetT = game.t;
-      if (alt) game.after(0.6, () => toastMsg(A.say || `稀有领主 ${b.name} 出现了！`, '#ffd23a'));
+      if (alt) { game.after(1.6, () => toastMsg(A.say || `稀有领主 ${b.name} 出现了！`, '#ffd23a')); }
       for (const P of def.bossProps || []) if (MON[P.kind]) spawnMonster(P.kind, P.x <= 1 ? W * P.x : P.x, (P.y ?? 0.5) <= 1 ? DEPTH * (P.y ?? 0.5) : P.y, at(def.boss.lvl - 1));   // 摆设里是怪物 id 的（投冰车、笼子……）由主机刷
     }
     // 第二波（大房间）
@@ -207,7 +209,8 @@ class Dungeon {
     if (RK && RK.spawned && !RS.prep) RK.spawned(this, this.roomRule, o, pool);
   }
   update(dt) {
-    this.t += dt;
+    if (!bossIntro.frozen()) this.t += dt;   // 领主亮相不算通关时间
+    bossIntro.tick(dt);
     const p = game.player;
     // 转场
     if (this.transition) {
@@ -420,32 +423,12 @@ function drawRoomDoor(c, X, Y, open, boss, dir) {
   c.restore();
 }
 
-/* ---- 领主房摆设（bossProps）：王座 / 锁链 / 笼子 / 柱子 / 骨堆，程序画（art 写了素材名、素材也加载了就画素材）；kind 是怪物 id 的由主机刷（见 spawnRoom） ----
-   bossProps: [{ kind: 'throne' | 'chain' | 'cage' | 'pillar' | 'bones' | <怪物 id>, x: 0~1（按房间宽）| 像素, y: 0~1（按纵深）, h, col, art }] */
+/* ---- 领主房摆设（bossProps）：一张图摆在地上；kind 写怪物 id 的是会动的怪，由主机刷（见 spawnRoom） ----
+   bossProps: [{ art: 'world/p_xxx', x: 0~1（按房间宽）| 像素, y: 0~1（按纵深）, h, flip, when: () => 这会儿画不画 } | { kind: <怪物 id>, x, y }]；图在区域文件的 art.props 里描述，region_art.py <区域> world 出图 */
 function bossPropsFx(L, W) {
   for (const P of L) {
-    if (MON[P.kind]) continue;
-    const x = P.x <= 1 ? W * P.x : P.x, y = (P.y ?? 0.1) <= 1 ? DEPTH * (P.y ?? 0.1) : P.y, h = P.h || 160, col = P.col || '#8a8aa0';
-    addFx({ x, y, z: 0, dur: 1e9, draw(c) { const X = sx(x), Y = sy(y, 0); if (X < -300 || X > WW + 300) return; if (P.art && IMG[P.art]) { drawSpr(c, IMG[P.art], X, Y, 0, h, { ay: 1, add: false }); return; } bossPropDraw(c, P.kind, X, Y, h, col); } });
+    if (!P.art) continue;
+    const x = P.x <= 1 ? W * P.x : P.x, y = (P.y ?? 0.1) <= 1 ? DEPTH * (P.y ?? 0.1) : P.y;
+    addFx({ x, y, z: 0, dur: 1e9, draw(c) { const X = sx(x), Y = sy(y, 0); if (X < -300 || X > WW + 300 || !IMG[P.art] || P.when && !P.when()) return; drawSpr(c, IMG[P.art], X, Y, 0, P.h || 160, { ay: 0.98, add: false, flip: P.flip }); } });
   }
-}
-function bossPropDraw(c, kind, X, Y, h, col) {
-  const dk = shade(col, -0.4, 1), lt = shade(col, 0.3, 1);
-  c.save(); c.lineWidth = 3; c.strokeStyle = '#120c16';
-  if (kind === 'throne') {
-    c.fillStyle = dk; c.fillRect(X - h * 0.32, Y - h, h * 0.64, h * 0.62); c.strokeRect(X - h * 0.32, Y - h, h * 0.64, h * 0.62);
-    c.fillStyle = col; c.fillRect(X - h * 0.4, Y - h * 0.42, h * 0.8, h * 0.18); c.fillRect(X - h * 0.4, Y - h * 0.26, h * 0.12, h * 0.26); c.fillRect(X + h * 0.28, Y - h * 0.26, h * 0.12, h * 0.26);
-    c.fillStyle = lt; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(X + i * h * 0.2 - h * 0.07, Y - h); c.lineTo(X + i * h * 0.2, Y - h * 1.18); c.lineTo(X + i * h * 0.2 + h * 0.07, Y - h); c.fill(); }
-  } else if (kind === 'chain') {
-    c.strokeStyle = col; c.lineWidth = 4; for (let i = 0; i < 12; i++) { const yy = Y - h * 2 + i * h * 0.17; c.beginPath(); c.ellipse(X + Math.sin(game.t + i) * 2, yy, 6, 10, 0, 0, TAU); c.stroke(); }
-    c.fillStyle = dk; c.fillRect(X - 18, Y - 14, 36, 14);
-  } else if (kind === 'cage') {
-    c.strokeStyle = col; c.lineWidth = 4; for (let i = 0; i <= 5; i++) { const xx = X - h * 0.35 + i * h * 0.14; c.beginPath(); c.moveTo(xx, Y); c.lineTo(xx, Y - h); c.stroke(); }
-    c.fillStyle = dk; c.fillRect(X - h * 0.4, Y - h - 8, h * 0.8, 10); c.fillRect(X - h * 0.4, Y - 6, h * 0.8, 8);
-  } else if (kind === 'bones') {
-    c.fillStyle = '#e8e0cc'; for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(X + (i - 3) * 16, Y - 6 - (i % 2) * 8, 18, 5, (i - 2) * 0.4, 0, TAU); c.fill(); c.stroke(); } c.beginPath(); c.arc(X + 8, Y - 22, 12, 0, TAU); c.fill(); c.stroke();
-  } else {   // pillar
-    c.fillStyle = dk; c.fillRect(X - h * 0.12, Y - h, h * 0.24, h); c.strokeRect(X - h * 0.12, Y - h, h * 0.24, h); c.fillStyle = col; c.fillRect(X - h * 0.16, Y - h - 10, h * 0.32, 12); c.fillRect(X - h * 0.16, Y - 10, h * 0.32, 10);
-  }
-  c.restore();
 }

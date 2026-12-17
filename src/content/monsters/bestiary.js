@@ -145,23 +145,52 @@ const killTele = g => { const i = groundFx.indexOf(g); if (i >= 0) groundFx.spli
 const groundFx = [];
 function telegraph(o) { const g = { t: 0, dur: 1, r: 30, col: '#ffe070', kind: 'circle', ...o }; groundFx.push(g); return g; }
 function updateGroundFx(dt) { for (let i = groundFx.length - 1; i >= 0; i--) { const g = groundFx[i]; if (!g) continue; /* 上一个触发时领主倒下，整张表被清空 */ g.t += dt; if (g.follow && g.t < g.dur * 0.35) { g.x = damp(g.x, g.follow.x, 3, dt); g.y = damp(g.y, g.follow.y, 3, dt); } if (g.t >= g.dur) { groundFx.splice(i, 1); if (g.fire) g.fire(g); } } }
+// 敌人的预警（我方的仍是发光法阵）：深色底 + 元素色 + 深描边的红边，普通混合，雪地、金色地板、熔岩上都看得清（test/telegraph.mjs 量对比）
+// 从中心往外涨的那层涨满 = 打下来；最后 0.18 秒边变白；还在跟着人走的画虚线，停住以后变实线；mark: true = 只是标记（怪要从这里出来），不红也不涨
+const TELE_RED = '#ff3424', TELE_DARK = '#1c0408', teleMix = {};
+const teleFill = col => teleMix[col] ??= (([r, g, b]) => '#' + [r * 0.55 + 115, g * 0.55 + 23, b * 0.55 + 16].map(v => Math.round(Math.min(255, v)).toString(16).padStart(2, '0')).join(''))(hexRgb(col));   // 填充色：元素色里掺 45% 危险红，白色 / 浅蓝的招在雪地上也不会和地面混在一起
+function teleRim(c, path, g, blink, w = 1) {
+  const last = g.dur - g.t < 0.18, loose = g.track || g.follow && g.follow.team === 'p' && g.t < g.dur * 0.35;
+  c.lineJoin = 'round'; if (loose) c.setLineDash([12, 8]);
+  c.globalAlpha = 0.7 * Math.min(1, g.t * 8); c.strokeStyle = TELE_DARK; c.lineWidth = 7 * w; path(); c.stroke();
+  c.globalAlpha = (0.8 + 0.2 * blink) * Math.min(1, g.t * 8); c.strokeStyle = last ? '#ffffff' : g.mark ? g.col : TELE_RED; c.lineWidth = 3 * w; c.stroke(); c.setLineDash([]);
+}
+function drawTele(c, g, X, Y, k, blink) {
+  const R = g.r, r0 = g.r0 || 0, in0 = Math.min(1, g.t * 8), col = g.mark ? g.col : teleFill(g.kind === 'frost' ? '#9fe4ff' : g.col), ring = (a, b) => { c.beginPath(); c.ellipse(X, Y, b, b * GR, 0, 0, TAU); if (a) c.ellipse(X, Y, a, a * GR, 0, 0, TAU, true); };
+  c.save();
+  c.globalAlpha = 0.36 * in0; c.fillStyle = TELE_DARK; ring(r0, R); c.fill();
+  c.globalAlpha = (0.32 + 0.1 * blink) * in0; c.fillStyle = col; c.fill();
+  if (!g.mark) { c.globalAlpha = 0.5 * in0; c.fillStyle = shade(col, -0.1); ring(r0, r0 + (R - r0) * k); c.fill(); }
+  if (!g.img) g.img = fxTint(g.kind === 'hex' ? 'hexagram' : 'rune', g.kind === 'frost' ? '#9fe4ff' : g.col);
+  if (g.img && !r0) { c.save(); c.translate(X, Y); c.scale(1, GR); c.rotate(g.t * (g.kind === 'hex' ? 0.8 : 0.5)); c.globalAlpha = (0.6 + 0.3 * blink) * in0; c.drawImage(g.img, -R, -R, R * 2, R * 2); c.restore(); }
+  teleRim(c, () => { c.beginPath(); c.ellipse(X, Y, R, R * GR, 0, 0, TAU); }, g, blink, R < 30 ? 0.7 : 1);
+  c.restore();
+}
+function drawTeleLine(c, g, X, Y, k, blink) {   // 冲撞路线：带子从中线往两边涨满 + 流动的箭头
+  const hw = g.hw || 10, L = Math.abs(g.len), dir = Math.sign(g.len * g.face) || 1, x0 = Math.min(X, X + g.len * g.face), in0 = Math.min(1, g.t * 8), col = teleFill(g.col);
+  c.save();
+  c.globalAlpha = 0.36 * in0; c.fillStyle = TELE_DARK; c.fillRect(x0, Y - hw, L, hw * 2);
+  c.globalAlpha = (0.32 + 0.1 * blink) * in0; c.fillStyle = col; c.fillRect(x0, Y - hw, L, hw * 2);
+  c.globalAlpha = 0.5 * in0; c.fillStyle = shade(col, -0.1); c.fillRect(x0, Y - hw * k, L, hw * 2 * k);
+  if (hw >= 8) { c.globalAlpha = (0.65 + 0.3 * blink) * in0; c.fillStyle = shade(g.col, 0.35); c.strokeStyle = TELE_DARK; c.lineWidth = 2;
+    for (let ax = 40; ax < L - 20; ax += 70) { const px = X + dir * ((ax + g.t * 160) % Math.max(60, L - 20)); c.beginPath(); c.moveTo(px, Y - hw * 0.6); c.lineTo(px + dir * 18, Y); c.lineTo(px, Y + hw * 0.6); c.closePath(); c.fill(); c.stroke(); } }
+  teleRim(c, () => { c.beginPath(); c.rect(x0, Y - hw, L, hw * 2); }, g, blink, hw < 12 ? 0.6 : 1);
+  c.restore();
+}
 function drawGroundFx(c) {
   for (const g of groundFx) {
-    const k = g.t / g.dur, X = sx(g.x), Y = sy(g.y, 0), R = g.r, blink = Math.floor(g.t * (6 + k * 14)) % 2, pulse = 0.55 + 0.35 * blink;
-    if (g.kind === 'line') {   // 冲撞路线：半透明带子 + 流动的箭头
-      c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = shade(g.col, 0, 0.5 + 0.4 * blink); c.fillStyle = shade(g.col, 0, 0.1 + 0.25 * k); c.lineWidth = 1.5;
-      const hw = g.hw || 10, x0 = Math.min(X, X + g.len * g.face); c.fillRect(x0, Y - hw, Math.abs(g.len), hw * 2); c.strokeRect(x0, Y - hw, Math.abs(g.len), hw * 2);
-      c.fillStyle = shade(g.col, 0.2, 0.35 + 0.3 * blink); const dir = Math.sign(g.len * g.face) || 1;
-      for (let ax = 40; ax < Math.abs(g.len) - 20; ax += 70) { const px = X + dir * ((ax + g.t * 160) % Math.max(60, Math.abs(g.len) - 20)); c.beginPath(); c.moveTo(px, Y - hw * 0.6); c.lineTo(px + dir * 18, Y); c.lineTo(px, Y + hw * 0.6); c.closePath(); c.fill(); }
-      c.restore(); continue;
+    const k = clamp(g.t / g.dur, 0, 1), X = sx(g.x), Y = sy(g.y, 0), R = g.r, blink = Math.floor(g.t * (6 + k * 14)) % 2, pulse = 0.55 + 0.35 * blink;
+    if (g.kind === 'ms' || g.draw && !(g.r > 0)) continue;   // 自己画的（扇形、场地、残留区……）：见 game/mon_skills.js
+    if (g.kind === 'line') { drawTeleLine(c, g, X, Y, k, blink); continue; }
+    if (!g.friendly) { if (R > 0) drawTele(c, g, X, Y, k, blink); }
+    else {   // 我方的：发光法阵平铺在地面上缓慢旋转，内圈随时间收缩到中心 = 快要落下
+      if (!g.img) g.img = fxTint(g.kind === 'hex' ? 'hexagram' : 'rune', g.kind === 'frost' ? '#bfefff' : g.col);
+      c.save(); c.translate(X, Y); c.scale(1, GR); c.rotate(g.t * (g.kind === 'hex' ? 0.8 : 0.5));
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, g.t * 6) * pulse;
+      if (g.img) c.drawImage(g.img, -R, -R, R * 2, R * 2);
+      c.globalAlpha = 0.25 + 0.3 * k; c.fillStyle = g.kind === 'frost' ? '#dff6ff' : g.col; c.beginPath(); c.arc(0, 0, R * (1 - k), 0, TAU); c.fill();
+      c.restore();
     }
-    // 圆形预警：法阵素材（按颜色换色）平铺在地面上缓慢旋转，内圈随时间收缩到中心 = 快要落下
-    if (!g.img) g.img = fxTint(g.kind === 'hex' ? 'hexagram' : 'rune', g.kind === 'frost' ? '#bfefff' : g.col);
-    c.save(); c.translate(X, Y); c.scale(1, GR); c.rotate(g.t * (g.kind === 'hex' ? 0.8 : 0.5));
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, g.t * 6) * pulse;
-    if (g.img) c.drawImage(g.img, -R, -R, R * 2, R * 2);
-    c.globalAlpha = 0.25 + 0.3 * k; c.fillStyle = g.kind === 'frost' ? '#dff6ff' : g.col; c.beginPath(); c.arc(0, 0, R * (1 - k), 0, TAU); c.fill();
-    c.restore();
     if (g.kind === 'frost') { c.save(); c.globalAlpha = 0.25 + 0.4 * k; drawSpr(c, 'frost', X, Y, R * 2.1, 0, { ay: 0.7, alpha: 0.3 + 0.5 * k }); c.restore(); }
     // 陨石：落地前 0.45 秒从左上方砸下来
     if (g.kind === 'hex' && !g.friendly && g.t > g.dur - 0.45) { const f = 1 - (g.dur - g.t) / 0.45; drawSpr(c, 'meteor', X - 200 * (1 - f), Y - 440 * (1 - f), 110, 0, { ax: 0.8, ay: 0.82 }); }

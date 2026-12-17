@@ -16,7 +16,7 @@ gear_icons.py（史诗图标画风与切图）、summon_scale.py（比例校正�
   outline  描边（spec 里写了 outline 颜色的角色，只跑一次）
   edge     交界带（以远景为参考）         → .../bg/<主题>_edge.png
   bgcut    背景裁切 → art/final/bg/<主题>_{far,floor,edge}.webp
-  world    NPC 立绘 + 地下城门 → <主仓库>/art/src/world/*.png → art/final/world/*.webp
+  world    NPC 立绘 + 地下城门 + 领主房摆设（art.props）→ <主仓库>/art/src/world/*.png → art/final/world/*.webp
   icons    史诗 / 任务道具图标（每 6 个一张表）→ art/final/icon/
   review   最终审图：游戏比例的整张区域联系表 + 纯绿 / 品红检查 → .../review_final.png（有招牌动作 / 形态的也一起摆上）
 生图并发最多 2；429 退避。规则：帧里不画特效（烟、火花、光束、速度线都由游戏运行时画），任何地方不用纯绿和品红。
@@ -276,6 +276,8 @@ def st_world(spec, only):
             L.append((os.path.join(wsrc, f'npc_{n}.png'), f'Full-body NPC character illustration for a 2D side-scrolling fantasy RPG town. {d["look"]}.{NOFX} {jobs.NPC_TAIL2}', '1024x1536', 'gpt-image-2.5-sunburst', ()))
     for g, d in spec['art'].get('gates', {}).items():
         if ('g_' + g).startswith(only or 'g_'): L.append((os.path.join(wsrc, f'g_{g}.png'), f'{d}.{NOFX} {jobs.GATE}', '1536x1024', None, ()))
+    for n, d in spec['art'].get('props', {}).items():   # 领主房摆设（bossProps 里写 art: 'world/p_xxx'）
+        if n.startswith(only or 'p_'): L.append((os.path.join(wsrc, f'{n}.png'), f'A single game prop for a 2D side-scrolling fantasy RPG: {d}.{NOFX} {jobs.STYLE}. Seen straight from the side / front, the whole object fully visible and centered with wide empty margins, no ground, no shadow, no characters, no text, plain pure white background.', '1024x1536', None, ()))
     run_jobs(L)
     if DRY: return
     names = [os.path.basename(j[0])[:-4] for j in L if os.path.exists(j[0])]

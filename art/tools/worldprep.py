@@ -57,6 +57,6 @@ for f in sorted(os.listdir(src)):
     else: im = fill_holes(remove_bg(im), min_area=400, thr=250)
     if n == 'b_signpost': im = keep_largest_left(im)
     im = im.crop(im.getbbox())
-    H = 560 if n.startswith(('b_', 'g_')) else 300
+    H = 560 if n.startswith(('b_', 'g_')) else 420 if n.startswith('p_') else 300
     im = im.resize((round(im.width * H / im.height), H), Image.LANCZOS)
     save(im, n)

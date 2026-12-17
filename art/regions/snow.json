@@ -151,6 +151,38 @@
     "carved ice balustrades, frozen rose bushes and small ice sculptures"
    ]
   },
+  "snDojoBoss": {
+   "grade": {
+    "tint": "rgba(140,100,60,0.08)",
+    "fog": "rgba(255,230,190,0.10)"
+   },
+   "ambient": "motes",
+   "rgb": "255,236,210",
+   "floorW": 1700,
+   "pal": {
+    "sky": [
+     "#5a4a48",
+     "#9a8a80",
+     "#d8ccc0"
+    ],
+    "haze": "#ffe0b0",
+    "wall": [
+     "#5a4030",
+     "#3a2a20"
+    ],
+    "floor": [
+     "#b8aaa0",
+     "#c8bab0",
+     "#a89a90"
+    ],
+    "line": "rgba(120,80,40,.4)"
+   },
+   "bg": [
+    "Bwanga's training ground of the Bantu tribes on a snowy mountain plateau: a big circular arena fenced with thick log palisades, huge carved bear skull totems and crossed spiked clubs, drying animal hides, braziers with warm fire, Bantu war banners, snowy peaks behind under a pale sky.",
+    "a trampled snowy dirt arena floor with footprints, scattered straw and a painted tribal circle",
+    "a low log fence with bear skulls, weapon racks holding clubs and axes, and snow drifts"
+   ]
+  },
   "snNest": {
    "edgeHoles": true,
    "grade": {
@@ -688,14 +720,7 @@
     112
    ],
    "weight": 2.5,
-   "art": [
-    "tau",
-    {
-     "hue": -150,
-     "sat": 0.6,
-     "bright": 1.1
-    }
-   ],
+   "art": "snTulus",
    "skills": [
     {
      "use": "swipe",
@@ -732,14 +757,7 @@
     120
    ],
    "weight": 3,
-   "art": [
-    "tauArmored",
-    {
-     "hue": -120,
-     "sat": 0.9,
-     "bright": 1.1
-    }
-   ],
+   "art": "snTulusElite",
    "traits": {
     "sa": "cast"
    },
@@ -924,14 +942,7 @@
     80
    ],
    "elem": "ice",
-   "art": [
-    "deGhost",
-    {
-     "hue": -40,
-     "sat": 1.3,
-     "bright": 1.2
-    }
-   ],
+   "art": "snIceWisp",
    "traits": {
     "immune": [
      "freeze"
@@ -979,11 +990,10 @@
    ],
    "elem": "ice",
    "art": [
-    "deGhost",
+    "snIceWisp",
     {
-     "hue": -70,
-     "sat": 0.9,
-     "bright": 0.7
+     "sat": 0.7,
+     "bright": 0.75
     }
    ],
    "skills": [
@@ -1629,48 +1639,627 @@
     }
    ]
   },
-  "sabertooth": {
-   "name": "冰齿沙凡特",
-   "tier": "elite",
+  "toyHard": {
+   "name": "坚硬的玩具士兵",
+   "tier": "normal",
    "arch": "aggressive",
    "size": [
-    22,
-    15,
-    90
+    12,
+    11,
+    84
    ],
-   "scale": 1.45,
-   "weight": 3,
-   "speed": 135,
-   "elem": "ice",
+   "speed": 95,
    "art": [
-    "snTiger",
+    "snToy",
     {
-     "hue": 20,
-     "sat": 0.8,
-     "bright": 0.9
+     "hue": 180,
+     "sat": 0.35,
+     "bright": 0.75
     }
    ],
-   "noGrab": true,
+   "traits": {
+    "hitHp": 6
+   },
    "skills": [
     {
      "use": "swipe",
-     "clip": "bite",
-     "reach": 90,
-     "width": 28,
-     "dmg": 1.2,
+     "n": 2,
+     "dmg": 1,
      "cd": [
       1.6,
-      2.4
+      2.6
+     ],
+     "w": 2
+    }
+   ]
+  },
+  "charlieHeart": {
+   "name": "查理的心脏",
+   "tier": "swarm",
+   "size": [
+    18,
+    12,
+    70
+   ],
+   "obj": {
+    "shape": "heart",
+    "col": "#8ad8ff",
+    "h": 70,
+    "botSkip": true
+   }
+  },
+  "kuniTotemRed": {
+   "name": "库尼红图腾",
+   "tier": "swarm",
+   "size": [
+    16,
+    12,
+    110
+   ],
+   "obj": {
+    "shape": "totem",
+    "col": "#ff6a5a",
+    "h": 110
+   }
+  },
+  "kuniTotemBlue": {
+   "name": "库尼蓝图腾",
+   "tier": "swarm",
+   "size": [
+    16,
+    12,
+    110
+   ],
+   "obj": {
+    "shape": "totem",
+    "col": "#6ab0ff",
+    "h": 110
+   }
+  },
+  "iceBlock": {
+   "name": "冰块",
+   "tier": "swarm",
+   "size": [
+    20,
+    12,
+    70
+   ],
+   "obj": {
+    "shape": "block",
+    "col": "#bfe6ff",
+    "h": 70
+   }
+  },
+  "iceCart": {
+   "name": "投冰车",
+   "tier": "swarm",
+   "size": [
+    26,
+    16,
+    64
+   ],
+   "obj": {
+    "shape": "block",
+    "col": "#d8e8f4",
+    "h": 64,
+    "w": 40
+   }
+  },
+  "bantuMalaga": {
+   "name": "勇士马拉加",
+   "tier": "elite",
+   "arch": "aggressive",
+   "size": [
+    15,
+    12,
+    112
+   ],
+   "scale": 1.08,
+   "elem": "ice",
+   "art": [
+    "snBantu",
+    {
+     "hue": -110,
+     "sat": 0.7,
+     "bright": 1.15
+    }
+   ],
+   "traits": {
+    "sa": "cast"
+   },
+   "skills": [
+    {
+     "use": "swipe",
+     "n": 2,
+     "reach": 90,
+     "windup": 0.6,
+     "dmg": 1,
+     "cd": [
+      1.8,
+      2.8
      ],
      "w": 2
     },
     {
+     "use": "plant",
+     "kind": "iceBlock",
+     "n": 2,
+     "at": "target",
+     "spread": 130,
+     "fuse": 5,
+     "hits": 4,
+     "onFuse": "explode",
+     "r": 90,
+     "dmg": 1.1,
+     "max": 4,
+     "label": "冰块",
+     "col": "#bfe6ff",
+     "cd": [
+      9,
+      12
+     ],
+     "w": 1.4,
+     "say": "冰块——在碎裂前打掉它！"
+    },
+    {
+     "use": "rain",
+     "kind": "hex",
+     "n": 4,
+     "r": 48,
+     "windup": 1.2,
+     "dmg": 1,
+     "col": "#bfe6ff",
+     "cd": [
+      8,
+      11
+     ],
+     "say": "冰块砸下来了！"
+    }
+   ]
+  },
+  "bantuLerit": {
+   "name": "勇士莱里特拉里",
+   "tier": "elite",
+   "arch": "aggressive",
+   "size": [
+    15,
+    12,
+    112
+   ],
+   "scale": 1.08,
+   "speed": 130,
+   "art": [
+    "snBantu",
+    {
+     "hue": 90,
+     "sat": 0.6,
+     "bright": 1.1
+    }
+   ],
+   "traits": {
+    "sa": "cast"
+   },
+   "skills": [
+    {
+     "use": "swipe",
+     "n": 3,
+     "reach": 88,
+     "windup": 0.55,
+     "dmg": 0.9,
+     "cd": [
+      1.6,
+      2.6
+     ],
+     "w": 2
+    },
+    {
+     "use": "pull",
+     "mode": "in",
+     "r": 360,
+     "force": 250,
+     "windup": 1,
+     "dur": 1.4,
+     "dmg": 0.5,
+     "col": "#e8f4ff",
+     "cd": [
+      10,
+      13
+     ],
+     "w": 1.3,
+     "say": "旋风——往外跑！"
+    },
+    {
+     "use": "dash",
+     "spin": true,
+     "len": 380,
+     "speed": 520,
+     "windup": 1,
+     "dmg": 1,
+     "col": "#e8f4ff",
+     "cd": [
+      7,
+      9
+     ],
+     "w": 1.2,
+     "say": "旋风斩！"
+    }
+   ]
+  },
+  "bantuMedusa": {
+   "name": "勇士美杜莎莎",
+   "tier": "elite",
+   "arch": "kiter",
+   "size": [
+    15,
+    12,
+    112
+   ],
+   "scale": 1.05,
+   "art": [
+    "snBantu",
+    {
+     "hue": 150,
+     "sat": 0.4,
+     "bright": 0.95
+    }
+   ],
+   "skills": [
+    {
+     "use": "swipe",
+     "n": 2,
+     "reach": 86,
+     "windup": 0.6,
+     "dmg": 0.95,
+     "cd": [
+      1.8,
+      2.8
+     ],
+     "w": 2
+    },
+    {
+     "use": "shot",
+     "mode": "homing",
+     "n": 2,
+     "spread": 50,
+     "speed": 240,
+     "dmg": 0.8,
+     "status": "slow",
+     "col": "#9ab0a0",
+     "cd": [
+      4,
+      5.5
+     ],
+     "w": 1.4
+    },
+    {
+     "use": "mech",
+     "mech": {
+      "use": "facing",
+      "mode": "away",
+      "windup": 1.6,
+      "frac": 0.08,
+      "status": "stun",
+      "sdur": 1.6,
+      "col": "#9ab0a0",
+      "say": "美杜莎莎的石化凝视——背对她！"
+     },
+     "cd": [
+      11,
+      14
+     ],
+     "gap": 4,
+     "w": 1.2
+    }
+   ]
+  },
+  "bantuHokey": {
+   "name": "勇士霍克伊",
+   "tier": "elite",
+   "arch": "kiter",
+   "size": [
+    15,
+    12,
+    112
+   ],
+   "scale": 1.05,
+   "art": [
+    "snBantu",
+    {
+     "hue": 30,
+     "sat": 1.1,
+     "bright": 0.85
+    }
+   ],
+   "skills": [
+    {
+     "use": "swipe",
+     "n": 2,
+     "reach": 86,
+     "windup": 0.6,
+     "dmg": 0.95,
+     "cd": [
+      1.8,
+      2.8
+     ],
+     "w": 2
+    },
+    {
+     "use": "shot",
+     "mode": "straight",
+     "speed": 380,
+     "dmg": 0.9,
+     "cd": [
+      3.5,
+      5
+     ],
+     "w": 1.4,
+     "say": "飞斧！"
+    },
+    {
+     "use": "summon",
+     "kind": "hokeyHawk",
+     "n": 2,
+     "max": 3,
+     "cd": [
+      9,
+      12
+     ],
+     "w": 1.2,
+     "say": "猎鹰，去！"
+    }
+   ]
+  },
+  "hokeyHawk": {
+   "name": "霍克伊的猎鹰",
+   "tier": "swarm",
+   "arch": "flier",
+   "size": [
+    14,
+    11,
+    70
+   ],
+   "scale": 0.7,
+   "speed": 150,
+   "art": [
+    "wyvern",
+    {
+     "hue": -70,
+     "sat": 0.5,
+     "bright": 0.85
+    }
+   ],
+   "skills": [
+    {
      "use": "dash",
      "clip": "pounce",
-     "len": 420,
-     "speed": 760,
+     "len": 300,
+     "speed": 700,
      "windup": 0.7,
-     "dmg": 1.3,
+     "dmg": 0.8,
+     "cd": [
+      3.5,
+      5
+     ],
+     "w": 2
+    },
+    {
+     "use": "swipe",
+     "clip": "bite",
+     "reach": 56,
+     "dmg": 0.7,
+     "cd": [
+      1.6,
+      2.4
+     ]
+    }
+   ]
+  },
+  "maidHeal": {
+   "name": "回复宫女",
+   "tier": "caster",
+   "arch": "kiter",
+   "size": [
+    12,
+    11,
+    100
+   ],
+   "scale": 0.8,
+   "elem": "ice",
+   "art": [
+    "snRose",
+    {
+     "hue": 100,
+     "sat": 0.6,
+     "bright": 1.1
+    }
+   ],
+   "skills": [
+    {
+     "use": "buff",
+     "kind": "heal",
+     "target": "allies",
+     "r": 900,
+     "amt": 0.03,
+     "cd": [
+      6,
+      8
+     ],
+     "w": 2,
+     "say": "女王陛下，请保重！"
+    },
+    {
+     "use": "buff",
+     "kind": "haste",
+     "target": "allies",
+     "r": 600,
+     "dur": 6,
+     "amt": 0.3,
+     "cd": [
+      12,
+      15
+     ],
+     "w": 1
+    },
+    {
+     "use": "shot",
+     "mode": "straight",
+     "speed": 300,
+     "dmg": 0.7,
+     "col": "#9affc0",
+     "cd": [
+      4,
+      6
+     ]
+    }
+   ]
+  },
+  "maidKick": {
+   "name": "踢腿宫女",
+   "tier": "normal",
+   "arch": "aggressive",
+   "size": [
+    12,
+    11,
+    100
+   ],
+   "scale": 0.8,
+   "speed": 130,
+   "elem": "ice",
+   "art": [
+    "snRose",
+    {
+     "hue": -60,
+     "sat": 0.8,
+     "bright": 1.05
+    }
+   ],
+   "skills": [
+    {
+     "use": "swipe",
+     "n": 2,
+     "reach": 70,
+     "windup": 0.5,
+     "dmg": 0.9,
+     "knock": 320,
+     "cd": [
+      1.8,
+      2.8
+     ],
+     "w": 2,
+     "say": ""
+    }
+   ]
+  },
+  "maidLaunch": {
+   "name": "击飞宫女",
+   "tier": "normal",
+   "arch": "aggressive",
+   "size": [
+    12,
+    11,
+    100
+   ],
+   "scale": 0.8,
+   "speed": 120,
+   "elem": "ice",
+   "art": [
+    "snRose",
+    {
+     "hue": 40,
+     "sat": 0.9,
+     "bright": 1
+    }
+   ],
+   "skills": [
+    {
+     "use": "swipe",
+     "reach": 72,
+     "windup": 0.6,
+     "dmg": 1,
+     "launch": 380,
+     "cd": [
+      2.4,
+      3.4
+     ],
+     "w": 2
+    }
+   ]
+  },
+  "maidConfuse": {
+   "name": "混乱宫女",
+   "tier": "caster",
+   "arch": "kiter",
+   "size": [
+    12,
+    11,
+    100
+   ],
+   "scale": 0.8,
+   "elem": "ice",
+   "art": [
+    "snRose",
+    {
+     "hue": 160,
+     "sat": 0.9,
+     "bright": 0.95
+    }
+   ],
+   "skills": [
+    {
+     "use": "shot",
+     "mode": "homing",
+     "speed": 220,
+     "dmg": 0.6,
+     "status": "confuse",
+     "sdur": 2,
+     "col": "#ff8ae0",
+     "cd": [
+      5,
+      7
+     ],
+     "w": 2,
+     "say": "混乱吧……"
+    }
+   ]
+  },
+  "maidCaller": {
+   "name": "召唤宫女",
+   "tier": "caster",
+   "arch": "kiter",
+   "size": [
+    12,
+    11,
+    100
+   ],
+   "scale": 0.8,
+   "elem": "ice",
+   "art": [
+    "snRose",
+    {
+     "hue": -120,
+     "sat": 0.7,
+     "bright": 1
+    }
+   ],
+   "skills": [
+    {
+     "use": "summon",
+     "kind": "iceSprite",
+     "n": 2,
+     "max": 3,
+     "cd": [
+      10,
+      13
+     ],
+     "w": 2,
+     "say": "冰精灵们，来吧！"
+    },
+    {
+     "use": "shot",
+     "mode": "straight",
+     "speed": 300,
+     "dmg": 0.7,
+     "col": "#bfe6ff",
      "cd": [
       4,
       6
@@ -1683,6 +2272,7 @@
   "charlie": {
    "name": "查理",
    "lvl": 37,
+   "power": 1.55,
    "size": [
     20,
     15,
@@ -1713,59 +2303,112 @@
        "clip": "slam",
        "reach": 116,
        "width": 32,
-       "windup": 0.7,
+       "windup": 0.95,
        "dmg": 1.3,
        "down": true,
        "sa": true,
        "cd": [
-        2,
-        3
+        2.2,
+        3.2
        ],
        "w": 2
       },
       {
        "use": "aoe",
-       "shape": "circle",
-       "at": "self",
-       "r": 150,
-       "windup": 1.2,
-       "dmg": 1.2,
-       "jump": true,
-       "status": "slow",
+       "id": "rocket",
+       "clip": "sigA",
+       "shape": "line",
+       "at": "front",
+       "len": 620,
+       "hw": 30,
+       "windup": 1,
+       "dmg": 1.4,
+       "knock": 280,
+       "col": "#bfe6ff",
+       "cd": [
+        7,
+        9
+       ],
+       "w": 1.4,
+       "say": "火箭拳——往上下躲开这一条！"
+      },
+      {
+       "use": "dash",
+       "clip": "charge",
+       "len": 420,
+       "speed": 700,
+       "windup": 1,
+       "dmg": 1.3,
+       "col": "#bfe6ff",
        "cd": [
         8,
         10
        ],
-       "say": "冰冷的拳头——跳起来！"
+       "say": "霸体冲撞！"
+      },
+      {
+       "use": "rain",
+       "kind": "hex",
+       "n": 5,
+       "r": 50,
+       "windup": 1.2,
+       "dmg": 1,
+       "col": "#bfe6ff",
+       "cd": [
+        9,
+        12
+       ],
+       "say": "冰块从天而降！"
       },
       {
        "use": "summon",
-       "kind": "toySoldier",
+       "id": "hardToys",
+       "clip": "sigB",
+       "kind": "toyHard",
        "n": 2,
        "max": 3,
        "cd": [
-        12,
-        16
+        14,
+        18
        ],
-       "w": 0.8,
-       "say": "我的玩具……保护我！"
-      },
-      {
-       "use": "shot",
-       "clip": "throw",
-       "mode": "arc",
-       "n": 2,
-       "r": 56,
-       "dmg": 1,
-       "cd": [
-        5,
-        7
-       ]
+       "w": 0.9,
+       "say": "坚硬的玩具——只能一下一下地敲碎！"
       }
      ]
     },
     {
-     "at": 0.5,
+     "at": 0.7,
+     "enter": {
+      "col": "#8ad8ff",
+      "mechs": [
+       {
+        "use": "protect",
+        "kind": "charlieHeart",
+        "name": "查理的心脏",
+        "lives": 4,
+        "at": 0.14,
+        "threat": [
+         "toySoldier",
+         "toyMass",
+         "toyHard"
+        ],
+        "spawn": {
+         "kind": "toyMass",
+         "n": 2,
+         "every": 9,
+         "first": 3
+        },
+        "onTouch": "heal",
+        "heal": 0.04,
+        "onLose": "heal",
+        "col": "#8ad8ff",
+        "say": "玩具士兵朝查理的心脏走去了——别让它们碰到！"
+       }
+      ]
+     }
+    },
+    {
+     "at": 0.35,
      "enter": {
       "say": "查理的心脏在发光——打碎守护它的冰晶！",
       "col": "#bfe6ff",
@@ -1776,7 +2419,8 @@
         "dur": 14,
         "punish": "heal",
         "onBreak": "groggy",
-        "col": "#bfe6ff"
+        "col": "#bfe6ff",
+        "say": "冰晶之心——打碎它！"
        }
       ]
      },
@@ -1789,22 +2433,12 @@
         "dur": 14,
         "punish": "heal",
         "onBreak": "groggy",
-        "col": "#bfe6ff"
+        "col": "#bfe6ff",
+        "say": "冰晶之心——打碎它！"
        },
        "cd": [
         26,
         32
-       ],
-       "say": "冰晶之心！"
-      },
-      {
-       "use": "summon",
-       "kind": "toyBerserk",
-       "n": 1,
-       "max": 2,
-       "cd": [
-        16,
-        20
        ],
        "w": 0.7
       }
@@ -1846,80 +2480,107 @@
        "reach": 124,
        "width": 34,
        "windup": 0.7,
-       "dmg": 1.4,
+       "dmg": 1.3,
        "down": true,
        "sa": true,
        "cd": [
-        2,
-        3
+        2.4,
+        3.4
        ],
-       "w": 2
+       "w": 1.4
       },
       {
        "use": "grab",
-       "reach": 84,
-       "hold": 0.9,
-       "throwDmg": 1.6,
+       "id": "iceGrab",
+       "clip": "sigA",
+       "reach": 100,
+       "windup": 0.9,
+       "hold": 0.85,
+       "dmg": 0.45,
+       "throwDmg": 1.8,
        "cd": [
-        8,
+        7,
         10
-       ]
+       ],
+       "w": 1.6,
+       "say": "霸体抓取——被抓住就甩出去！"
       },
       {
        "use": "aoe",
-       "shape": "cross",
-       "at": "target",
-       "hw": 26,
-       "windup": 1.2,
-       "dmg": 1.3,
+       "id": "nova",
+       "clip": "sigB",
+       "shape": "circle",
+       "at": "self",
+       "r": 210,
+       "windup": 1.15,
+       "dmg": 1.25,
        "status": "freeze",
-       "sdur": 1,
+       "sdur": 1.6,
+       "jump": true,
+       "col": "#e8f4ff",
        "cd": [
-        7,
-        9
+        9,
+        12
        ],
-       "say": "冰裂！"
+       "w": 1.5,
+       "say": "霜之新星——跳起来，不然会被冻在原地！"
+      },
+      {
+       "use": "dash",
+       "id": "charge",
+       "clip": "charge",
+       "len": 480,
+       "speed": 860,
+       "windup": 0.85,
+       "dmg": 1.5,
+       "cd": [
+        5,
+        7
+       ],
+       "w": 1.7,
+       "say": "前冲——贴上去，或者拉开，别停在中间！"
+      },
+      {
+       "use": "plant",
+       "id": "cart",
+       "kind": "iceCart",
+       "operator": "frostGoblin",
+       "n": 1,
+       "at": "spots",
+       "fuse": 14,
+       "hits": 8,
+       "onFuse": "explode",
+       "r": 120,
+       "dmg": 1.3,
+       "max": 1,
+       "label": "投冰车",
+       "col": "#d0e8ff",
+       "cd": [
+        16,
+        20
+       ],
+       "w": 1.2,
+       "say": "投冰车开来了——先打倒驾驶的哥布林！"
       }
      ]
     },
     {
      "at": 0.5,
      "enter": {
-      "say": "利库召来了暴风雪！",
-      "col": "#e8f4ff",
-      "mechs": [
-       {
-        "use": "hazard",
-        "kind": "debris",
-        "every": 4,
-        "n": 3,
-        "col": "#bfe6ff"
-       }
-      ]
+      "say": "石头裂开了——冰霜石巨人爬出来了！",
+      "col": "#e8f4ff"
      },
      "skills": [
       {
        "use": "summon",
        "kind": "frostGolem",
-       "n": 1,
-       "max": 2,
+       "n": 2,
+       "max": 3,
        "cd": [
-        18,
-        24
-       ]
-      },
-      {
-       "use": "rain",
-       "kind": "hex",
-       "n": 5,
-       "r": 48,
-       "windup": 1.2,
-       "dmg": 1.1,
-       "col": "#bfe6ff",
-       "cd": [
-        8,
-        10
-       ]
+        16,
+        22
+       ],
+       "say": "再来几个！"
       }
      ]
     }
@@ -1928,6 +2589,8 @@
   "ruug": {
    "name": "野兽师鲁乌格",
    "lvl": 39,
+   "power": 1.3,
+   "variantOf": "avalancheRabina",
    "size": [
     15,
     12,
@@ -1942,8 +2605,11 @@
      "bright": 0.85
     }
    ],
-   "scale": 1.15,
-   "pref": 150,
+   "scale": 1.3,
+   "pref": 140,
+   "traits": {
+    "saVsRanged": 1.2
+   },
    "mechs": [
     {
      "use": "groggy",
@@ -1951,14 +2617,16 @@
      "dur": 6
     },
     {
-     "use": "tether",
-     "kind": "sabertooth",
-     "mode": "close",
-     "dist": 200,
-     "hp": 0.4,
-     "onBreak": "groggy",
-     "say": "冰齿沙凡特靠近鲁乌格时会互相回血——把它们分开！",
-     "col": "#bfe6ff"
+     "use": "duo",
+     "with": [
+      "sabertooth"
+     ],
+     "hp": 0.55,
+     "onPartnerDown": "enrage",
+     "atk": 1.3,
+     "speed": 1.2,
+     "col": "#bfe6ff",
+     "say": "野兽师鲁乌格和冰齿沙凡特一起上了——被远程打到它们会霸体，贴上去打！"
     }
    ],
    "phases": [
@@ -1967,25 +2635,42 @@
      "skills": [
       {
        "use": "swipe",
+       "id": "uppercut",
+       "clip": "sigA",
+       "reach": 92,
+       "windup": 0.95,
+       "dmg": 1.2,
+       "launch": 340,
+       "cd": [
+        4,
+        6
+       ],
+       "w": 1.4,
+       "say": "上勾拳！"
+      },
+      {
+       "use": "swipe",
        "n": 2,
        "reach": 90,
+       "windup": 0.95,
        "dmg": 1,
        "cd": [
-        1.6,
-        2.6
+        1.8,
+        2.8
        ],
        "w": 2
       },
       {
        "use": "shot",
+       "clip": "sigB",
        "mode": "spread",
        "n": 3,
        "spread": 50,
        "speed": 300,
        "dmg": 0.85,
        "cd": [
-        4,
-        5.5
+        5,
+        7
        ],
        "say": "飞斧！"
       },
@@ -2007,33 +2692,124 @@
        "target": "allies",
        "dur": 8,
        "cd": [
-        16,
-        20
+        15,
+        19
        ],
        "w": 0.6,
-       "say": "狂野的号令"
+       "say": "狂野的号令——加速！"
       }
      ]
     },
     {
      "at": 0.5,
      "enter": {
-      "say": "鲁乌格吹响了兽笛！",
+      "col": "#bfe6ff",
       "mechs": [
        {
         "use": "enrage",
-        "t": 90,
-        "atk": 1.4,
-        "speed": 1.2
+        "t": 1,
+        "atk": 1.25,
+        "speed": 1.2,
+        "say": "吹响了兽笛——野兽们狂暴了！"
        }
       ]
      }
     }
    ]
   },
+  "sabertooth": {
+   "name": "冰齿沙凡特",
+   "lvl": 39,
+   "power": 1.2,
+   "size": [
+    22,
+    15,
+    90
+   ],
+   "scale": 1.45,
+   "weight": 3,
+   "speed": 140,
+   "elem": "ice",
+   "art": [
+    "snTiger",
+    {
+     "hue": 20,
+     "sat": 0.8,
+     "bright": 0.9
+    }
+   ],
+   "pref": 80,
+   "noGrab": true,
+   "traits": {
+    "saVsRanged": 1.2
+   },
+   "mechs": [
+    {
+     "use": "groggy",
+     "max": 70,
+     "dur": 5
+    }
+   ],
+   "phases": [
+    {
+     "at": 1,
+     "skills": [
+      {
+       "use": "swipe",
+       "clip": "bite",
+       "reach": 94,
+       "width": 28,
+       "windup": 0.95,
+       "dmg": 1.2,
+       "cd": [
+        1.8,
+        2.6
+       ],
+       "w": 2
+      },
+      {
+       "use": "leap",
+       "id": "bleedLeap",
+       "crouch": 0.25,
+       "up": 0.3,
+       "track": 0.55,
+       "fall": 0.5,
+       "r": 100,
+       "hover": 360,
+       "dmg": 1.3,
+       "status": "bleed",
+       "sdur": 3,
+       "col": "#e04a4a",
+       "cd": [
+        9,
+        12
+       ],
+       "w": 1.3,
+       "say": "出血飞跃——锁定后跑出圈！"
+      },
+      {
+       "use": "dash",
+       "clip": "pounce",
+       "len": 420,
+       "speed": 760,
+       "windup": 1,
+       "dmg": 1.2,
+       "col": "#bfe6ff",
+       "cd": [
+        6,
+        8
+       ],
+       "say": "爪击突进！"
+      }
+     ]
+    }
+   ]
+  },
   "seski": {
    "name": "塞斯奇",
    "lvl": 40,
+   "power": 1.7,
+   "variantOf": "frostApe",
    "size": [
     22,
     16,
@@ -2057,7 +2833,7 @@
    "mechs": [
     {
      "use": "groggy",
-     "max": 110,
+     "max": 120,
      "dur": 6
     }
    ],
@@ -2067,45 +2843,77 @@
      "skills": [
       {
        "use": "grab",
-       "reach": 90,
-       "hold": 1.1,
-       "dmg": 0.7,
-       "throwDmg": 1.6,
+       "id": "pummel",
+       "clip": "sigA",
+       "reach": 96,
+       "windup": 0.95,
+       "hold": 1.4,
+       "dmg": 0.8,
+       "throwDmg": 1.7,
        "cd": [
-        5,
-        7
+        6,
+        8
        ],
        "w": 1.6,
-       "say": ""
+       "say": "抓住了——举过头顶狂扁！"
       },
       {
        "use": "swipe",
        "clip": "slam",
-       "reach": 120,
+       "reach": 124,
        "width": 34,
-       "windup": 0.6,
+       "windup": 0.95,
        "dmg": 1.3,
        "down": true,
        "cd": [
-        2,
-        3
+        2.2,
+        3.2
        ],
        "w": 2
       },
       {
-       "use": "aoe",
-       "shape": "line",
-       "at": "front",
-       "len": 520,
-       "hw": 30,
-       "windup": 1,
+       "use": "lanes",
+       "id": "snowwave",
+       "clip": "sigB",
+       "kind": "wave",
+       "lanes": 5,
+       "hit": 4,
+       "from": "boss",
+       "windup": 1.1,
+       "speed": 900,
        "dmg": 1.3,
+       "col": "#e8f4ff",
        "cd": [
-        7,
-        9
+        9,
+        12
        ],
-       "say": "雪波！",
-       "col": "#e8f4ff"
+       "w": 1.4,
+       "say": "双掌震地——雪波！站进没亮的那一排！",
+       "then": {
+        "use": "hold",
+        "dur": 2,
+        "clip": "roar",
+        "col": "#e8f4ff"
+       }
+      },
+      {
+       "use": "plant",
+       "id": "totemRed",
+       "kind": "kuniTotemRed",
+       "n": 1,
+       "at": "spots",
+       "fuse": 10,
+       "hits": 5,
+       "onFuse": "buff",
+       "max": 1,
+       "label": "红图腾",
+       "col": "#ff6a5a",
+       "cd": [
+        18,
+        22
+       ],
+       "w": 0.8,
+       "say": "库尼红图腾——不打碎它，塞斯奇会狂暴！"
       },
       {
        "use": "summon",
@@ -2113,15 +2921,16 @@
        "n": 2,
        "max": 3,
        "cd": [
-        14,
-        18
+        15,
+        19
        ],
-       "w": 0.8
+       "w": 0.7,
+       "say": "小雪魈们，上！"
       }
      ]
     },
     {
-     "at": 0.45,
+     "at": 0.5,
      "enter": {
       "say": "塞斯奇捶胸咆哮！",
       "col": "#e8f4ff",
@@ -2129,9 +2938,10 @@
        {
         "use": "safezone",
         "mode": "far",
-        "r": 220,
+        "r": 240,
         "windup": 3,
         "frac": 0.35,
+        "col": "#e8f4ff",
         "say": "捶地——离塞斯奇远一点！"
        }
       ]
@@ -2142,30 +2952,37 @@
        "mech": {
         "use": "safezone",
         "mode": "far",
-        "r": 220,
+        "r": 240,
         "windup": 3,
         "frac": 0.35,
+        "col": "#e8f4ff",
         "say": "捶地——离塞斯奇远一点！"
        },
        "cd": [
         24,
         30
-       ]
+       ],
+       "w": 0.7
       },
       {
-       "use": "aoe",
-       "shape": "line",
-       "at": "front",
-       "len": 520,
-       "hw": 30,
+       "use": "plant",
+       "id": "totemBlue",
+       "kind": "kuniTotemBlue",
        "n": 2,
-       "windup": 1,
-       "dmg": 1.2,
+       "at": "spots",
+       "fuse": 9,
+       "hits": 5,
+       "onFuse": "heal",
+       "heal": 0.05,
+       "max": 2,
+       "label": "蓝图腾",
+       "col": "#6ab0ff",
        "cd": [
-        8,
-        10
+        20,
+        24
        ],
-       "col": "#e8f4ff"
+       "w": 0.8,
+       "say": "库尼蓝图腾——不打碎它，塞斯奇会回血！"
       }
      ]
     }
@@ -2174,7 +2991,7 @@
   "bwanga": {
    "name": "布万加",
    "lvl": 41,
-   "power": 1.35,
+   "power": 1.6,
    "size": [
     18,
     14,
@@ -2195,9 +3012,38 @@
      "dur": 6
     },
     {
-     "use": "enrage",
-     "t": 200,
-     "say": "认真起来了！"
+     "use": "gauntlet",
+     "boss": "watch",
+     "gap": 1.5,
+     "col": "#ffd070",
+     "say": "布万加：“先打赢我的四个勇士！”",
+     "done": "布万加：“好！轮到我了！”",
+     "waves": [
+      {
+       "kind": "bantuMalaga",
+       "name": "勇士马拉加",
+       "hp": 1,
+       "say": "勇士马拉加——被冰块封住之前打碎它！"
+      },
+      {
+       "kind": "bantuLerit",
+       "name": "勇士莱里特拉里",
+       "hp": 1,
+       "say": "勇士莱里特拉里——旋风会把你吸过去，往外跑！"
+      },
+      {
+       "kind": "bantuMedusa",
+       "name": "勇士美杜莎莎",
+       "hp": 1,
+       "say": "勇士美杜莎莎——她凝视的时候背对她！"
+      },
+      {
+       "kind": "bantuHokey",
+       "name": "勇士霍克伊",
+       "hp": 1,
+       "say": "勇士霍克伊——先打掉他的猎鹰！"
+      }
+     ]
     }
    ],
    "phases": [
@@ -2207,26 +3053,65 @@
       {
        "use": "swipe",
        "clip": "club",
-       "n": 3,
-       "reach": 104,
+       "n": 2,
+       "reach": 108,
        "width": 30,
-       "dmg": 1.1,
+       "windup": 0.95,
+       "dmg": 1.2,
+       "status": "stun",
+       "sdur": 0.7,
+       "knock": 260,
        "cd": [
-        1.6,
-        2.4
+        2,
+        3
        ],
        "w": 2
       },
       {
-       "use": "dash",
-       "clip": "charge",
-       "len": 400,
-       "speed": 720,
-       "windup": 0.7,
-       "dmg": 1.3,
+       "use": "leap",
+       "id": "slam",
+       "clip": "sigA",
+       "crouch": 0.2,
+       "up": 0.3,
+       "track": 0.6,
+       "fall": 0.5,
+       "r": 170,
+       "hover": 600,
+       "jump": true,
+       "dmg": 1.8,
+       "col": "#ffd070",
        "cd": [
-        5,
-        7
+        11,
+        14
+       ],
+       "w": 1.4,
+       "say": "起跳砸地——落地的瞬间跳起来！"
+      },
+      {
+       "use": "seq",
+       "id": "backstab",
+       "clip": "sigB",
+       "cd": [
+        9,
+        12
+       ],
+       "w": 1.3,
+       "say": "布万加消失了——小心背后！",
+       "steps": [
+        {
+         "use": "blink",
+         "to": "behind",
+         "dist": 70,
+         "col": "#ffd070"
+        },
+        {
+         "use": "swipe",
+         "clip": "slam",
+         "reach": 100,
+         "windup": 0.6,
+         "dmg": 1.3,
+         "launch": 380
+        }
        ]
       },
       {
@@ -2234,48 +3119,18 @@
        "dur": 2.4,
        "reduce": 0.85,
        "cd": [
-        9,
-        12
+        11,
+        14
        ],
        "counter": {
         "use": "aoe",
         "shape": "circle",
         "at": "self",
-        "r": 140,
-        "windup": 0.45,
-        "dmg": 1.4
+        "r": 150,
+        "windup": 0.9,
+        "dmg": 1.4,
+        "col": "#ffd070"
        }
-      },
-      {
-       "use": "seq",
-       "cd": [
-        9,
-        12
-       ],
-       "w": 1.2,
-       "steps": [
-        {
-         "use": "blink",
-         "to": "front",
-         "dist": 80
-        },
-        {
-         "use": "swipe",
-         "clip": "slam",
-         "reach": 110,
-         "windup": 0.4,
-         "dmg": 1.3,
-         "down": true
-        },
-        {
-         "use": "aoe",
-         "shape": "cross",
-         "at": "self",
-         "hw": 24,
-         "windup": 0.6,
-         "dmg": 1.2
-        }
-       ]
       }
      ]
     },
@@ -2288,9 +3143,10 @@
        {
         "use": "safezone",
         "mode": "near",
-        "r": 110,
+        "r": 120,
         "windup": 3.2,
         "frac": 0.35,
+        "col": "#ffd070",
         "say": "战吼——贴近布万加！"
        }
       ]
@@ -2301,15 +3157,17 @@
        "mech": {
         "use": "safezone",
         "mode": "near",
-        "r": 110,
+        "r": 120,
         "windup": 3.2,
         "frac": 0.35,
+        "col": "#ffd070",
         "say": "战吼——贴近布万加！"
        },
        "cd": [
         24,
         30
-       ]
+       ],
+       "w": 0.7
       }
      ]
     }
@@ -2318,6 +3176,7 @@
   "rose": {
    "name": "冰雪女王洛丝",
    "lvl": 42,
+   "power": 1.7,
    "size": [
     15,
     12,
@@ -2325,9 +3184,14 @@
    ],
    "speed": 95,
    "elem": "ice",
-   "art": "snRose",
+   "art": "snRose_throne",
    "scale": 1.15,
-   "pref": 180,
+   "pref": 220,
+   "hook": "roseClock",
+   "traits": {
+    "rooted": true,
+    "sa": "cast"
+   },
    "mechs": [
     {
      "use": "groggy",
@@ -2354,7 +3218,7 @@
        "mode": "homing",
        "n": 3,
        "spread": 60,
-       "speed": 230,
+       "speed": 250,
        "turn": 2,
        "dmg": 0.9,
        "status": "slow",
@@ -2384,80 +3248,190 @@
        "col": "#bfe6ff"
       },
       {
-       "use": "blink",
-       "to": "away",
-       "dist": 240,
+       "use": "aoe",
+       "shape": "circle",
+       "at": "self",
+       "r": 150,
+       "windup": 1,
+       "dmg": 1.2,
+       "status": "freeze",
+       "sdur": 1,
+       "col": "#bfe6ff",
        "cd": [
-        7,
-        10
+        6,
+        8
        ],
-       "w": 0.8
+       "w": 1.3,
+       "say": "别靠近王座！"
       },
       {
-       "use": "swipe",
-       "reach": 70,
-       "dmg": 0.9,
+       "use": "summon",
+       "id": "maidHeal",
+       "clip": "sigA",
+       "kind": "maidHeal",
+       "n": 1,
+       "max": 1,
        "cd": [
-        2,
-        3
-       ]
+        16,
+        20
+       ],
+       "w": 1.2,
+       "say": "回复宫女，照顾好我——先打倒她！"
+      },
+      {
+       "use": "summon",
+       "kind": "maidKick",
+       "n": 2,
+       "max": 2,
+       "cd": [
+        14,
+        18
+       ],
+       "w": 0.8,
+       "say": "宫女们，保护女王！"
       }
      ]
     },
     {
      "at": 0.55,
      "enter": {
-      "say": "洛丝把梦境投射到了现实——找出真正的洛丝！",
-      "col": "#d8f0ff",
-      "mechs": [
-       {
-        "use": "clones",
-        "n": 3,
-        "dur": 12,
-        "punish": "heal"
-       }
-      ]
+      "say": "洛丝唤来了更多的宫女！",
+      "col": "#d8f0ff"
      },
      "skills": [
       {
-       "use": "mech",
-       "mech": {
-        "use": "clones",
-        "n": 3,
-        "dur": 12,
-        "punish": "heal"
-       },
+       "use": "summon",
+       "kind": "maidLaunch",
+       "n": 1,
+       "max": 1,
        "cd": [
-        22,
-        28
+        16,
+        20
        ],
-       "say": "梦境"
+       "w": 0.8
       },
       {
-       "use": "laser",
-       "windup": 1.2,
-       "dur": 1.2,
-       "sweep": 70,
-       "dmg": 0.5,
+       "use": "summon",
+       "kind": "maidConfuse",
+       "n": 1,
+       "max": 1,
+       "cd": [
+        18,
+        22
+       ],
+       "w": 0.8
+      },
+      {
+       "use": "summon",
+       "kind": "maidCaller",
+       "n": 1,
+       "max": 1,
+       "cd": [
+        20,
+        24
+       ],
+       "w": 0.7
+      },
+      {
+       "use": "cone",
+       "id": "blizzard",
+       "clip": "sigB",
+       "ang": 70,
+       "len": 360,
+       "windup": 1,
+       "dur": 1,
+       "tick": 0.25,
+       "dmg": 0.35,
+       "status": "freeze",
+       "sdur": 0.8,
        "col": "#bfe6ff",
        "cd": [
-        8,
-        10
-       ]
+        9,
+        12
+       ],
+       "w": 1.3,
+       "say": "冰雪吐息——绕到侧面！"
       }
      ]
     },
     {
      "at": 0.25,
      "enter": {
-      "say": "冰雪宫殿在收缩！",
+      "col": "#d8f0ff",
       "mechs": [
        {
-        "use": "hazard",
-        "kind": "shrink",
-        "minW": 680,
-        "speed": 22,
-        "col": "#bfe6ff"
+        "use": "form",
+        "name": "走下王座",
+        "art": "snRose",
+        "scale": 1.08,
+        "dur": 0,
+        "invulT": 1.5,
+        "col": "#d8f0ff",
+        "say": "洛丝离开了王座——梦境化成了现实！",
+        "skills": [
+         {
+          "use": "blink",
+          "to": "away",
+          "dist": 240,
+          "cd": [
+           6,
+           8
+          ],
+          "w": 1
+         },
+         {
+          "use": "aoe",
+          "shape": "circle",
+          "at": "target",
+          "r": 72,
+          "n": 4,
+          "scatter": 160,
+          "windup": 1.1,
+          "dmg": 1.1,
+          "status": "freeze",
+          "sdur": 1.2,
+          "col": "#bfe6ff",
+          "cd": [
+           5,
+           7
+          ],
+          "w": 1.5
+         },
+         {
+          "use": "cone",
+          "ang": 80,
+          "len": 380,
+          "windup": 1,
+          "dur": 1,
+          "tick": 0.25,
+          "dmg": 0.35,
+          "status": "freeze",
+          "sdur": 0.8,
+          "col": "#bfe6ff",
+          "cd": [
+           7,
+           9
+          ],
+          "w": 1.3,
+          "say": "冰雪吐息——绕到侧面！"
+         },
+         {
+          "use": "shot",
+          "mode": "homing",
+          "n": 4,
+          "spread": 70,
+          "speed": 260,
+          "turn": 2.2,
+          "dmg": 0.85,
+          "status": "slow",
+          "col": "#bfe6ff",
+          "cd": [
+           4,
+           5.5
+          ],
+          "w": 1.4
+         }
+        ]
        }
       ]
      }
@@ -2515,25 +3489,29 @@
        "down": true,
        "follow": false,
        "cd": [
-        5,
-        7
+        4.5,
+        6.5
        ],
-       "w": 1.6,
+       "w": 1.8,
        "say": "前爪拍地——跳起来！",
        "col": "#bfe6ff"
       },
       {
        "use": "swipe",
+       "id": "bite",
        "clip": "bite",
-       "reach": 140,
-       "width": 36,
-       "dmg": 1.2,
-       "down": true,
+       "reach": 170,
+       "width": 48,
+       "windup": 0.55,
+       "dmg": 1.1,
+       "knock": 90,
        "cd": [
-        2.5,
-        3.5
+        5.5,
+        7.5
        ],
-       "w": 1.2
+       "w": 1.2,
+       "say": "咬！",
+       "col": "#d8f0ff"
       },
       {
        "use": "cone",
@@ -2551,7 +3529,7 @@
         8,
         10
        ],
-       "w": 1.4,
+       "w": 1.5,
        "say": "极寒龙息——绕到侧面！",
        "col": "#bfe6ff"
       },
@@ -2867,7 +3845,7 @@
     "x": 420,
     "col": "170,220,255"
    },
-   "desc": "被冰龙变成冰霜巨人的少年查理，和他的玩具士兵们。血量过半时他的心脏会被冰晶护住——打碎冰晶他就会破招。",
+   "desc": "被冰龙变成冰霜巨人的少年查理，和他的玩具士兵们。火箭拳是一条直线，往上下躲开；坚硬的玩具只能一下一下地敲碎。之后玩具士兵会走向查理的心脏——别让它们碰到，否则查理会回血；心脏被冰晶护住时，打碎冰晶他就会破招。",
    "drops": {
     "boss": [
      [
@@ -2937,7 +3915,7 @@
     "x": 900,
     "col": "200,230,255"
    },
-   "desc": "冰封的天井里，寒冰巨人利库守着班图族的冰壁。他的冰裂会冻住人；血量过半后会召来暴风雪和冰霜石巨人。",
+   "desc": "冰封的天井里，寒冰巨人利库守着班图族的冰壁。霜之新星会冻住身边的人，跳起来能躲开；前冲在中距离最疼，贴上去或者拉开。霸体抓取会把人甩出去。投冰车要先打倒驾驶的哥布林。血量过半后会召来冰霜石巨人。",
    "drops": {
     "boss": [
      [
@@ -3002,7 +3980,7 @@
     "x": 1380,
     "col": "220,235,255"
    },
-   "desc": "班图族勇士们的试炼之地。野兽师鲁乌格和冰齿沙凡特靠在一起时会互相回血——把它们分开，先打倒沙凡特，鲁乌格就会破招。",
+   "desc": "班图族勇士们的试炼之地。野兽师鲁乌格和冰齿沙凡特一起上（两条血条，全部打倒才算赢）：被远程打到它们会霸体，贴上去打；倒下一个，另一个就会暴怒。沙凡特的出血飞跃在锁定后跑出圈。",
    "drops": {
     "boss": [
      [
@@ -3067,7 +4045,7 @@
     "x": 1860,
     "col": "240,245,255"
    },
-   "desc": "雪魈占据的古代废墟。巨猿塞斯奇一靠近就会把人抓起来狂揍，双掌震地的雪波直线很长；它捶胸咆哮时，离它远一点。",
+   "desc": "雪魈占据的古代废墟。巨猿塞斯奇一靠近就会把人举过头顶狂揍；双掌震地的雪波一排一排地推过来，站进没亮的那一排；库尼图腾要在亮完之前打碎（红的让它狂暴，蓝的给它回血）；它捶胸咆哮时，离它远一点。",
    "drops": {
     "boss": [
      [
@@ -3137,7 +4115,8 @@
     "x": 2340,
     "col": "255,220,140"
    },
-   "desc": "【隐藏】班图族族长、四剑圣之一的布万加亲自出手的修炼场。他会架起格挡反击；“战吼”读条时要贴近他才安全。",
+   "desc": "【隐藏】班图族族长、四剑圣之一的布万加的修炼场。先要打赢他的四个勇士：马拉加的冰块要打碎，莱里特拉里的旋风往外跑，美杜莎莎凝视时背对她，霍克伊的猎鹰先打掉。布万加亲自出手后，起跳砸地时在落地的瞬间跳起来，他消失时小心背后；“战吼”读条时要贴近他才安全。",
+   "bossTheme": "snDojoBoss",
    "drops": {
     "boss": [
      [
@@ -3202,7 +4181,15 @@
     "x": 2820,
     "col": "190,230,255"
    },
-   "desc": "冰雪女王洛丝的宫殿。雷剑克鲁斯把洛丝当成了自己的恋人，拼死守护她——先打倒克鲁斯；洛丝把梦境投射到现实时，打中真正的她幻影就会散掉。",
+   "desc": "冰雪女王洛丝的宫殿。洛丝和冰晶王座融为一体，一步也不动；雷剑克鲁斯把她当成了自己的恋人，拼死守护她——先打倒克鲁斯。宫女里的回复宫女会给女王回血，先打她；壁钟敲响时躲到王座后面。血量很低时洛丝会走下王座。",
+   "bossProps": [
+    {
+     "x": 0.772,
+     "y": 0.4,
+     "h": 190,
+     "art": "world/p_icethrone"
+    }
+   ],
    "drops": {
     "boss": [
      [
@@ -3627,10 +4614,10 @@
     "talk": {
      "offer": [
       "鲁乌格曾经是族里最好的驯兽师。冰龙醒来以后，他和他的野兽都疯了。",
-      "沙凡特靠近他的时候，两个都会回血——把它们分开。"
+      "他和冰齿沙凡特会一起上。离远了打，它们会霸体——贴上去。"
      ],
      "doing": [
-      "先打沙凡特。"
+      "倒下一个，另一个会暴怒。尽量一起打低。"
      ],
      "done": [
       "你是真正的战士。好——我告诉你班图族的事。",
@@ -3681,7 +4668,8 @@
     "talk": {
      "offer": [
       "那个冰巨人叫查理……是巴尔雷娜失散多年的哥哥。冰龙把他变成了那样。",
-      "他的心脏被冰晶护着——打碎冰晶，他才会停下来。"
+      "他的心脏被冰晶护着——打碎冰晶，他才会停下来。",
+      "玩具士兵会往他的心脏那边走。别让它们碰到。"
      ],
      "doing": [
       "把项链碎片带给巴尔雷娜。"
@@ -3726,10 +4714,11 @@
     "desc": "打倒利库天井深处的寒冰巨人利库。",
     "talk": {
      "offer": [
-      "利库的冰裂会把人冻住。看到地上的十字就走开。"
+      "利库的霜之新星会把身边的人冻住，跳起来能躲开。",
+      "他往前冲的时候，别停在半路。投冰车要先打驾驶的哥布林。"
      ],
      "doing": [
-      "它召来暴风雪的时候，注意头顶。"
+      "被他抓住就会甩出去。石头裂开以后，冰霜石巨人会爬出来。"
      ],
      "done": [
       "利库倒下了。……白色废墟那边，雪魈们也不安分了。"
@@ -3794,10 +4783,12 @@
     "talk": {
      "offer": [
       "我的哥哥布万加——族长，四剑圣之一。他想亲手试试你的实力。",
-      "修炼场的入口是隐藏的，在万年雪山的中间。"
+      "修炼场的入口是隐藏的，在万年雪山的中间。",
+      "他会先让四个勇士上场：马拉加、莱里特拉里、美杜莎莎、霍克伊。"
      ],
      "doing": [
-      "他架起格挡的时候别打正面。“战吼”的时候贴近他。"
+      "美杜莎莎凝视的时候背对她。",
+      "布万加跳起来砸地的时候，落地那一下你也跳。“战吼”的时候贴近他。"
      ],
      "done": [
       "布万加：“哈哈哈！好！你就是真正的勇士！”",
@@ -3840,10 +4831,10 @@
     "talk": {
      "offer": [
       "那个男人是雷剑克鲁斯。洛丝在梦里骗他，让他以为自己是他的恋人。先打倒克鲁斯——别杀他。",
-      "洛丝能把梦境变成现实。打中真正的她，幻影就会散掉。"
+      "洛丝坐在王座上不会动。她的宫女里有一个会给她回血——先打那个。"
      ],
      "doing": [
-      "宫殿会收缩，别被逼到边上。"
+      "壁钟敲响的时候，躲到王座后面。"
      ],
      "done": [
       "族人们醒过来了。克鲁斯……也醒了。",
@@ -3922,7 +4913,11 @@
     "desc": "Charlie the Frozen-Hearted Boy, a boss of the eternal snow mountain: a big childlike frost giant made of pale blue ice and packed snow, a round boyish face with sad big eyes, a small tuft of icy hair, a tattered knitted scarf and a small wooden toy soldier tucked in his belt, a glowing blue ice crystal heart visible in his chest, huge icy fists.",
     "atk": "his huge icy fist",
     "cast": "hugging himself as his crystal heart glows",
-    "low": "crouching low and punching the ground"
+    "low": "crouching low and punching the ground",
+    "sig": [
+     "rocket punch: pulling one icy arm far back, then firing the fist straight forward like a rocket with the arm fully extended, body leaning into it",
+     "toy command: holding a wooden toy soldier high over his head with both hands, stomping and crying out"
+    ]
    },
    "snBantu": {
     "h": 108,
@@ -3930,7 +4925,11 @@
     "desc": "A Bantu tribe warrior of the snowy mountains: a sturdy tanned man with braided dark hair, a grey wolf head pelt worn as a hood, fur-trimmed leather armor with bone and bead ornaments, fur boots, painted tribal marks on the cheeks, holding a bone-handled war axe.",
     "atk": "the war axe",
     "cast": "raising the war axe overhead with a war cry",
-    "low": "charging forward low with the axe held back"
+    "low": "charging forward low with the axe held back",
+    "sig": [
+     "rising uppercut: crouching low, then springing upward with a huge uppercut of the free fist, feet leaving the ground",
+     "axe throw: winding the bone-handled war axe far behind the head and hurling it forward in a spinning throw"
+    ]
    },
    "snTiger": {
     "h": 72,
@@ -3951,7 +4950,11 @@
     "desc": "A snow ape (yeti) monster of the white ruins: a big hunched ape with shaggy white fur, a pale blue-grey face with a heavy brow, long powerful arms with huge hands, a few icicles hanging from its fur, big flat feet.",
     "atk": "its huge hands",
     "cast": "beating its chest with both fists",
-    "low": "knuckle-walking forward low"
+    "low": "knuckle-walking forward low",
+    "sig": [
+     "overhead pummel: grabbing forward with both huge hands, lifting the catch high above its head and slamming it down again and again",
+     "double palm quake: rearing up on its legs and slamming both palms flat onto the ground so hard its fur flies up"
+    ]
    },
    "snRose": {
     "h": 124,
@@ -3962,7 +4965,24 @@
     "desc": "Rose the Snow Queen, a boss of the Ice Palace: an elegant cold beautiful woman made from snow given a human body, pale blue skin, long flowing white hair with ice crystal ornaments, an ice crown, a long modest high-collared gown of layered pale blue and white frost fabric with long sleeves, holding a slender ice crystal scepter.",
     "atk": "the ice crystal scepter",
     "cast": "raising the scepter as her gown flutters",
-    "low": "gliding forward low with the scepter pointed"
+    "low": "gliding forward low with the scepter pointed",
+    "sig": [
+     "summon maidens: raising the ice scepter high with one hand and sweeping the other hand out in a regal command",
+     "blizzard breath: leaning forward and blowing a long freezing breath over the scepter held flat in front of her lips"
+    ],
+    "forms": {
+     "throne": {
+      "h": 170,
+      "sheets": [
+       "act",
+       "more"
+      ],
+      "desc": "Rose the Snow Queen seated on (merged with) a tall glittering ice crystal throne: an elegant cold beautiful woman made from snow given a human body, pale blue skin, long flowing white hair with ice crystal ornaments, an ice crown, a long high-collared gown of layered pale blue and white frost fabric whose hem melts into the throne; the throne has tall jagged crystal spires and frozen roses. She never stands up.",
+      "atk": "pointing the ice scepter forward from the throne",
+      "cast": "raising the scepter high from the throne as the spires glow",
+      "low": "leaning forward on the throne with the scepter pointed down"
+     }
+    }
    },
    "snBwanga": {
     "h": 132,
@@ -3971,7 +4991,11 @@
     "desc": "Bwanga, the chief of the Bantu tribes and one of the four sword saints: a huge muscular cheerful man with tanned skin, wild long dark hair and a thick beard, a big bear pelt cloak with the head as a hood, heavy fur and leather armor with tribal bone ornaments, bracers, holding a huge spiked iron club on his shoulder.",
     "atk": "the huge spiked club",
     "cast": "raising the club high with a hearty laugh",
-    "low": "charging forward low with the club held back"
+    "low": "charging forward low with the club held back",
+    "sig": [
+     "leaping slam: crouching deep, leaping high with the spiked club raised over the head with both hands, then crashing down club-first",
+     "vanishing backstab: turning around mid-step and swinging the club upward from low behind in a launching uppercut swing"
+    ]
    },
    "snSkasa": {
     "h": 140,
@@ -3997,6 +5021,9 @@
     ],
     "rage": "enraged roar: rearing up to full height, head thrown back roaring, both huge fists raised and clenched"
    }
+  },
+  "props": {
+   "p_icethrone": "an empty tall throne carved from glittering pale blue ice crystal, with sharp ice spires fanning out on top of the back, a wide seat and frosted armrests, snow piled on the base"
   },
   "gates": {
    "frozen_heart": "an ice cave entrance framed by giant blue ice crystals with a frozen wooden toy soldier on each side, a pale blue portal",

@@ -118,7 +118,7 @@
 | [`test/fighter_pvp.mjs`](../test/fighter_pvp.mjs) | 男格斗家（B9）决斗：AI 用得出各转职的主要技能 + 抓取在决斗里公平（抓取保护 / 强制硬直上限 / 没有无限连）+ 决斗表登记 |
 | [`test/pvp_balance.mjs`](../test/pvp_balance.mjs) | 决斗场平衡：23 种职业 / 转职两两 AI 对打（难度 3，公正决斗规则），无渲染快进（直接调 step），统计每个职业的回合胜率 |
 
-### 领主、团本与区域（33）
+### 领主、团本与区域（34）
 
 | 脚本 | 作用 |
 |---|---|
@@ -126,6 +126,7 @@
 | [`test/behemoth_route.mjs`](../test/behemoth_route.mjs) | 天帷巨兽整条路线：西海岸的船（Lv.24 限制）→ 神殿之路 →（Lv.27）脊背 → 走到每个地下城门口弹出选择窗口 → 点“进入地下城” |
 | [`test/boss.mjs`](../test/boss.mjs) | 通用领主测试（docs/BOSS_PLAN.md §4.2 P0-C）：进图后直接传到领主房，逐阶段 / 逐招 / 逐机制验一遍，机器人打一遍，组队对照一遍 |
 | [`test/boss_prims.mjs`](../test/boss_prims.mjs) | 领主差异化 P0 原语的实验室测试（docs/BOSS_SPEC.md）：node test/boss_prims.mjs [skills,mechs,traits,engine,dungeon] |
+| [`test/bossview.mjs`](../test/bossview.mjs) | 领主战看得清：敌方预警在亮地面上的对比度、领主血条常驻 + 阶段刻度 + 小怪细条、同一句话不叠两遍、领主房都有画好的背景、领主亮相（停手 / 跳过 / 再刷只出名牌）、精灵没有残留白底 |
 | [`test/ozma_content.mjs`](../test/ozma_content.mjs) | 奥兹玛内容单测（纯 Node，不开浏览器）：次元之门谜题、18 个领主脚本（每个 puzzle 用得上、脚本能跑到读条并解开 / 失败）、5 种精英破防（破招闪光窗口 / 拦截 / 破壳 / 分身） |
 | [`test/ozma_core.mjs`](../test/ozma_core.mjs) | 奥兹玛团本核心规则单测（不开浏览器）：src/game/ozma_core.js 的 12 人队伍、阶段计时与事件 |
 | [`test/ozma_maps.mjs`](../test/ozma_maps.mjs) | 奥兹玛团本地图单测（不开浏览器）：P1 三域各 5 张图的进图 / 小怪波次 / Boss 攻击与机制阶段 / 通关，及 P2 三个终局 Boss 的阶段清单 |
@@ -296,7 +297,7 @@
 | [`test/ui.mjs`](../test/ui.mjs) | 界面与操作测试：角色创建 / 选择 / 删除 / 切换（各自存档）、快捷键 → 窗口、改键生效并持久化、技能拖到技能栏、 |
 | [`test/walk.mjs`](../test/walk.mjs) | 以玩家视角把联机和新玩法走一遍（本机临时服务端，不连线上；1 个浏览器里 2 个玩家）： |
 
-### 其他（22）
+### 其他（23）
 
 | 脚本 | 作用 |
 |---|---|
@@ -318,6 +319,7 @@
 | [`test/newbie.mjs`](../test/newbie.mjs) | 新手头半小时：curve 从 1 级新号按主线一张张打，记下每一步的等级 / 用时 / 死亡 / 喝药，对比"什么都不会"和"照着做" |
 | [`test/pk_combo.mjs`](../test/pk_combo.mjs) | 决斗连招体检：模拟真人连按（不渲染、直接跑 step），逐职业量“A 接 B 连不连得上”，断在哪（对手先恢复 / 打空 / 技能没放出来），也能跑 test/data/pk_combos.json 里的官方经典连招。 |
 | [`test/power_station.mjs`](../test/power_station.mjs) | 能源中心（docs/POWER_STATION.md）：锅炉压力 / 传送带 / 正负极 / 虚无之眼四条房间规则、起重机电闸和笼子、新小怪的招牌、四个领主的招牌机制、支线的"地图机关"目标、按任务出没的 NPC。用法：node test/power_station.mjs [boiler,be… |
+| [`test/runloot.mjs`](../test/runloot.mjs) | 结算“本局收获”与键盘操作：node test/runloot.mjs（构建后运行；SHOT=目录 时存截图） |
 | [`test/strip_js.mjs`](../test/strip_js.mjs) | 网页版去注释的自检：拿 Node 自带的 acorn 把每个源码文件去注释前后各拆成词，逐个比对，必须一模一样。node --expose-internals test/strip_js.mjs |
 | [`test/tower.mjs`](../test/tower.mjs) | 闯塔（docs/TOWER.md）：窗口、进塔、赢输、落盘、规则、换打法、回城、打法真的不同、不影响练习赛 |
 | [`test/ultimate.mjs`](../test/ultimate.mjs) | 大招表现力（docs/ULTIMATE.md）：每个能打中的觉醒都有"最后一击"、压暗背景、闪光不盖住人、插图分三档、关震屏没有推镜 / 反相、队友的不抢镜头、决斗对手的也看得到、不改伤害和时间 |
@@ -477,10 +479,11 @@
 | [`art/tools/witch_wpn.py`](../art/tools/witch_wpn.py) | 魔道学者骑扫把帧的武器轨迹修正（切帧之后跑一次；重复跑没有影响）。 |
 | [`art/tools/witch_wpncheck.py`](../art/tools/witch_wpncheck.py) | 按 spr.json 的武器轨迹把扫把合成到魔道学者的帧上（和 models/avatar.js 的长杆画法一致），基础造型 + 6 套时装各一行。 |
 
-### 其他（2）
+### 其他（3）
 
 | 脚本 | 作用 |
 |---|---|
 | [`art/tools/raid_art.py`](../art/tools/raid_art.py) | 团本专属美术流水线（希洛克 / 安徒恩 / 奥兹玛）：读 raid_art_spec.py 的角色 / 背景 / 图标设定，复用 region_art.py 的各阶段出图。 |
 | [`art/tools/raid_art_spec.py`](../art/tools/raid_art_spec.py) | 团本专属美术设定（希洛克 / 安徒恩 / 奥兹玛）：角色 / 背景 / 图标的数据，供 raid_art.py 使用。 |
+| [`art/tools/spr_clean.py`](../art/tools/spr_clean.py) | 清掉怪物 / 领主精灵帧里没抠干净的白底：封闭在腿间 / 光圈里的白块、整块白卡、发光处的白雾（转成半透明）、脚下的黑地线、邻格的碎片，并按清理后的脚底重算锚点 |
 

@@ -65,7 +65,7 @@ const SYS_CHROME = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrom
 export const CHROME_EXE = CHROME || SYS_CHROME.find(f => existsSync(f)) || undefined;
 
 // 老玩家的界面设置：不放开场小剧情、不出新手提示、菜单全开。测别的功能时都用它；测新手引导本身（test/newbie.mjs）传 newbie: true
-export const oldHand = () => { try { const k = 'dawnbreak_ui_v1', d = JSON.parse(localStorage.getItem(k) || '{}'); if (!('prologue' in d)) localStorage.setItem(k, JSON.stringify({ prologue: true, coach: false, gearCard: false, menuAll: true, ...d })); } catch (e) { /* about:blank 没有存储 */ } };
+export const oldHand = () => { try { const k = 'dawnbreak_ui_v1', d = JSON.parse(localStorage.getItem(k) || '{}'); if (!('prologue' in d)) localStorage.setItem(k, JSON.stringify({ prologue: true, coach: false, gearCard: false, menuAll: true, bossIn: false, ...d })); } catch (e) { /* about:blank 没有存储 */ } };
 export async function launch({ newbie = false, width = 1280, height = 720, gpu = process.env.PELICAN_GPU || (process.platform === 'darwin' ? 'metal' : 'default') } = {}) {
   const args = ['--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', '--js-flags=--expose-gc', '--ignore-gpu-blocklist'];
   if (gpu === 'swiftshader') args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader');

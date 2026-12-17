@@ -25,7 +25,7 @@ function snClockStart(m) {
 // 预警：从左墙到王座前面、整条纵深闪烁（安全的只有王座后面那一段，画一条白色虚线）；地面层自己画，到点结算
 function snClockRun(m, C) {
   const S = C.tx - 20;
-  toastMsg('洛丝的壁钟敲响了——躲到王座后面！', '#bfe6ff'); msSay(m, '时间……冻结吧。', '#bfe6ff', 15); sfx.buff();
+  toastMsg('洛丝的壁钟敲响了——躲到王座后面！', '#bfe6ff', 'now'); msSay(m, '时间……冻结吧。', '#bfe6ff', 15); sfx.buff();
   msGround((c, g) => {
     const k = g.t / g.dur, blink = Math.floor(g.t * (5 + k * 12)) % 2, X0 = sx(20), X1 = sx(S), Y0 = sy(0, 0), Y1 = sy(DEPTH, 0);
     c.save(); c.globalAlpha = 0.14 + 0.18 * k + 0.1 * blink; c.fillStyle = '#bfe6ff'; c.fillRect(X0, Y0, (X1 - X0) * Math.min(1, 0.3 + k), Y1 - Y0);

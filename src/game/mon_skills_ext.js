@@ -171,14 +171,15 @@ function msInCone(C, a0, p, t) {
 function msConeDraw(c, C, p, k, live) {
   const X = sx(C.x), Y = sy(C.y, 0), a0 = msConeAng(C, p, live ? k * p.dur : 0), h = p.ang * D2R / 2, col = msCol(p), blink = Math.floor((live ? k * 10 : k * (6 + k * 14))) % 2;
   c.save(); c.translate(X, Y); c.scale(C.face, GR);
-  c.globalAlpha = 0.55; c.strokeStyle = '#0a1830'; c.lineWidth = 5; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, p.len, a0 - h, a0 + h); c.closePath(); c.stroke();   // 深色描边：亮色地图（雪地）上也看得清
-  c.globalCompositeOperation = 'lighter';
-  c.globalAlpha = live ? 0.3 + 0.15 * blink : 0.12 + 0.2 * k + 0.12 * blink; c.fillStyle = col;
-  c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, p.len, a0 - h, a0 + h); c.closePath(); c.fill();
-  c.globalAlpha = live ? 0.8 : 0.6; c.strokeStyle = col; c.lineWidth = 2.5; c.stroke();
-  if (!live) { c.globalAlpha = 0.35; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, p.len * k, a0 - h, a0 + h); c.closePath(); c.fill(); }
+  const fan = r => { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a0 - h, a0 + h); c.closePath(); };
+  if (!live) {   // 和圆圈 / 直线同一套画法（drawGroundFx）：涨满就喷
+    c.globalAlpha = 0.36; c.fillStyle = TELE_DARK; fan(p.len); c.fill(); c.globalAlpha = 0.32 + 0.1 * blink; c.fillStyle = teleFill(col); c.fill();
+    c.globalAlpha = 0.5; c.fillStyle = shade(teleFill(col), -0.1); fan(p.len * k); c.fill(); teleRim(c, () => fan(p.len), { t: k, dur: 1 }, blink); c.restore(); return;
+  }
+  c.globalAlpha = 0.55; c.strokeStyle = '#0a1830'; c.lineWidth = 5; fan(p.len); c.stroke();   // 深色描边：亮色地图（雪地）上也看得清
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3 + 0.15 * blink; c.fillStyle = col; c.fill();
+  c.globalAlpha = 0.8; c.strokeStyle = col; c.lineWidth = 2.5; c.stroke();
   c.restore();
-  if (!live) return;
   const img = fxTint('flame', col); if (!img) return;
   for (let i = 0; i < 9; i++) { const f = ((game.t * 2.2 + i / 9) % 1), a = a0 + (Math.sin(i * 7.3) * 0.8) * h, r = p.len * f; drawSpr(c, img, X + Math.cos(a) * r * C.face, Y + Math.sin(a) * r * GR - 30, 40 + 70 * f, 0, { alpha: (1 - f) * 0.9, rot: a * C.face }); }
 }
@@ -240,7 +241,7 @@ function msMarkRun(e, p, tg) {
   // 单人爆炸的圈最后一段停住、变白，留够反应和跑出去的时间（圈越大停得越早）；倒数太短的补长一点
   const lock = one ? 0.25 + p.r / 200 : 0, wait = one ? Math.max(p.delay, lock + 0.35) : p.delay;
   const txt = { burst: msPlayers().length > 1 ? '标记：离队友远一点，圈停住就跑开！' : '标记：圈停住就跑开！', share: '标记：和队友站在一起分摊！', move: '标记：不要停下！', cover: '被瞄准了：躲到掩体后面！' }[p.mode];
-  if (tg === msSelf()) toastMsg(p.say || txt, col);
+  if (tg === msSelf()) toastMsg(p.say || txt, col, 'now');
   if (p.mode === 'move') tg.msMarkMove = game.t + p.delay + p.dur; else if (p.mode === 'cover') tg.msMarkCover = { until: game.t + p.delay, e };   // 给机器人看（game/bot.js → msBotThreat）
   addFx({ x: tg.x, y: tg.y + 3, z: 0, dur: wait + (p.mode === 'move' ? p.dur : 0), update() { this.x = tg.x; this.y = tg.y + 3; },
     draw(c) { const X = sx(tg.x), Y = sy(tg.y, tg.z + tg.h + 34), left = wait - this.t;
@@ -308,7 +309,7 @@ function msPlantRun(e, p, mi) {
 }
 function msPlantFx(e, p, L, root) {
   for (const o of L) { o.msFuseT = 0; o.msFuseMax = p.fuse; msHeadBar(o, () => 1 - o.msFuseT / p.fuse, p.col, p.label || '', () => !o.dead && !o.remove && o.msFuseT < p.fuse); }   // 引信：主机的计时器推进 msFuseT；队员这边的头顶条本地走
-  if (root && root === msSelf()) { addStatus(root, 'bind', p.fuse, { src: e, force: true }); toastMsg('走不动了——打掉身边的物件就能挣脱！', p.col); if (L.length) msTicker(() => { if (!hasStatus(root, 'bind')) return true; if (!L.every(o => o.dead || o.remove)) return false; delete root.status.bind; return true; }); }   // 束缚：走不了、跳不了，但能出招（定身连手都动不了，就没法自己解了）
+  if (root && root === msSelf()) { addStatus(root, 'bind', p.fuse, { src: e, force: true }); toastMsg('走不动了——打掉身边的物件就能挣脱！', p.col, 'now'); if (L.length) msTicker(() => { if (!hasStatus(root, 'bind')) return true; if (!L.every(o => o.dead || o.remove)) return false; delete root.status.bind; return true; }); }   // 束缚：走不了、跳不了，但能出招（定身连手都动不了，就没法自己解了）
   if (p.say) msSay(e, p.say, p.col, 14);
 }
 function msPlantDone(e, o, root, fused) {
@@ -414,9 +415,9 @@ defineMonSkill('pull', { clip: 'roar', sa: true, desc: '吸 / 推', defaults: { 
       onEnd: e => { if (e.msPull && e.msPull.fx) e.msPull.fx.t = 1e9; e.msPull = null; } }; } });
 function msPullDraw(c, S, p, mode, k, live) {
   const X = sx(S.x), Y = sy(S.y, 0), col = msCol(p);
+  if (live === undefined) { drawTele(c, { r: p.r, col, t: k, dur: 1 }, X, Y, k, Math.floor(k * (6 + k * 14)) % 2); return; }
   c.save(); c.globalAlpha = 0.5; c.strokeStyle = '#0a1830'; c.lineWidth = 5; c.beginPath(); c.ellipse(X, Y, p.r, p.r * GR, 0, 0, TAU); c.stroke();
   c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.lineWidth = 2.5;
-  if (live === undefined) { c.globalAlpha = 0.3 + 0.5 * k; c.beginPath(); c.ellipse(X, Y, p.r, p.r * GR, 0, 0, TAU); c.stroke(); c.globalAlpha = 0.12; c.fillStyle = col; c.beginPath(); c.ellipse(X, Y, p.r * k, p.r * k * GR, 0, 0, TAU); c.fill(); c.restore(); return; }
   for (let i = 0; i < 4; i++) { const f = ((live * 1.6 + i / 4) % 1), r = p.r * (mode === 'out' ? f : 1 - f); c.globalAlpha = 0.5 * (1 - Math.abs(f - 0.5) * 2); c.beginPath(); c.ellipse(X, Y, r, r * GR, 0, 0, TAU); c.stroke(); }
   c.restore();
 }
@@ -527,7 +528,7 @@ MS_TRAIT_HOOKS.stacks = {
     const S = a.msStk && game.t - a.msStk.t < C.dur ? a.msStk : (a.msStk = { n: 0, t: game.t, fx: null }); S.n++; S.t = game.t;
     if (!S.fx || S.fx.t >= S.fx.dur) S.fx = addFx({ x: a.x, y: a.y + 3, z: 0, dur: 1e9, update() { this.x = a.x; this.y = a.y + 3; if (!a.msStk || a.msStk !== S || game.t - S.t > C.dur || a.dead) this.t = this.dur; }, draw(c2) { const X = sx(a.x), Y = sy(a.y, a.z + a.h + 30); uiTextWorld2(c2, `炸弹 ${S.n}/${C.n}`, X, Y, C.col); } });
     if (S.n < C.n) return;
-    a.msStk = null; toastMsg('炸弹满了——要爆炸了！', C.col);
+    a.msStk = null; toastMsg('炸弹满了——要爆炸了！', C.col, 'now');
     telegraph({ x: a.x, y: a.y, r: C.r, dur: 0.9, col: C.col, follow: a, fire: g => { meteorImpact(g, 0.6); if (inGround(a, g.x, g.y, C.r) && a.z < 30) msTrueHit(m, a, C.frac * msPunishK()); } });
     msLog('fail', m, { id: 'stacks' });
   } };

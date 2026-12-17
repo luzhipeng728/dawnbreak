@@ -504,7 +504,7 @@ function msEnterPhase(m, i) {
   msLog('phase', m, { i });
   m.msQueue = [];
   if (E.roar !== false) msPhaseRoar(m, i);
-  if (E.say) { msSay(m, E.say, E.col || '#ffb0ff', 15); toastMsg(E.say, E.col || '#d8b0ff'); }
+  if (E.say) toastMsg(E.say, E.col || '#d8b0ff');   // 机制提示只走横幅：和头顶的字是同一句，以前叠两遍
   if (E.heal) { const h = Math.round(m.hpMax * E.heal); m.hp = Math.min(m.hpMax, m.hp + h); addNumber(h, m.x, m.y, m.z + 40, { heal: true }); }
   if (E.summon) msSummon(m, E.summon.kind, E.summon.n || 2, E.summon.lvlOff ?? -1);
   for (const s of E.mechs || []) msMechStart(m, s);
@@ -596,7 +596,7 @@ defineBossMech('shield', { defaults: { hp: 0.06, hits: 0, dur: 0, punish: 'heal'
   start(m, st, p) { st.hp = st.max = p.hits || Math.round(m.hpMax * p.hp); msShieldFx(m, st, p); },
   onHit(m, st, dmg) { const take = st.p.hits ? 1 : Math.min(st.hp, dmg); st.hp -= take; m.hp = Math.min(m.hpMax, m.hp + (st.p.hits ? dmg : take)); if (st.hp <= 0) { st.done = true; st.broken = true; } },
   update(m, st, p) { if (p.dur && st.t > p.dur && !st.done) { st.done = true; if (p.punish === 'heal') { const h = Math.round(m.hpMax * 0.05); m.hp = Math.min(m.hpMax, m.hp + h); addNumber(h, m.x, m.y, m.z + 40, { heal: true }); } msShieldPunish(m, p); msNetEv(m, st, 'pn'); } },
-  end(m, st, p) { msMechResult(m, st, !!st.broken); if (!st.broken) return; msShieldBreakFx(m, p); if (p.onBreak === 'groggy') msGroggyBreak(m); },
+  end(m, st, p) { msMechResult(m, st, !!st.broken); if (!st.broken) return; msShieldBreakFx(m, p); if (p.onBreak === 'groggy') msGroggyBreak(m); else if (p.onBreak === 'stun' && !m.dead) msBreakStun(m, p.stun || 4); },
   net: (m, st) => ({ max: st.max }),
   netState: st => ({ hp: Math.round(st.hp) }),
   mirror: {
@@ -629,7 +629,7 @@ defineBossMech('safezone', { defaults: { windup: 3.2, n: 2, r: 70, frac: 0.45, m
     update(m, st, p) { if (!st.fired && st.t >= p.windup) { st.fired = true; if (m) msSafezoneFire(m, st, p, [msSelf()]); } },
     end(m, st, p) { if (!st.fired) { st.fired = true; if (m) msSafezoneFire(m, st, p, [msSelf()]); } } } });
 function msSafezoneFx(m, st, p) {
-    toastMsg(p.say, p.safeCol); msSay(m, p.say, p.safeCol, 16); sfx.buff();
+    toastMsg(p.say, p.safeCol, 'now'); sfx.buff();
     addFx({ x: 0, y: -1, z: 0, dur: p.windup, st, draw(c) {
       const k = this.t / this.dur, Y0 = sy(0, 0), Y1 = sy(DEPTH, 0), blink = Math.floor(this.t * (4 + k * 10)) % 2;
       c.save(); c.globalAlpha = 0.16 + 0.12 * blink; c.fillStyle = p.col; c.fillRect(0, Y0 - 10, WW, Y1 - Y0 + 20); c.globalAlpha = 1;
@@ -692,7 +692,7 @@ defineBossMech('enrage', { defaults: { t: 180, atk: 1.8, speed: 1.3, say: '狂�
   update(m, st, p) { if (st.fired || st.t < p.t) return; st.fired = true; m.atk = Math.round(m.atk * p.atk); m.speed *= p.speed; m.msCdMul = 0.6; msEnrageFx(m, p); msNetEv(m, st, 'f'); },
   mirror: { ev(m, st, p, e) { if (e === 'f') { st.fired = true; if (m) msEnrageFx(m, p); } } },   // 攻击力变了会随生成信息重发（net/coop.js snapshot）
   hud(c, m, st, x, y) { const left = st.p.t - st.t; uiText(st.fired ? '狂暴中' : `狂暴倒计时 ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`, x + 790, y + 14, { size: 15, align: 'right', color: st.fired || left < 30 ? '#ff6a4a' : '#e8d8c8', sw: 3 }); return 18; } });
-function msEnrageFx(m, p) { msSay(m, p.say, '#ff4a3a', 18); toastMsg(`${m.name}${p.say}`, '#ff6a4a'); fxAura(m, '#ff3a2a', 1.2); sfx.boom(1); }
+function msEnrageFx(m, p) { toastMsg(`${m.name}${p.say}`, '#ff6a4a'); fxAura(m, '#ff3a2a', 1.2); sfx.boom(1); }
 // 分身：召出 n 个暗影（kind 默认 <领主 id>Shade），领主混在里面换位置；打暗影会被惩罚（punish: nova 爆炸 | heal 领主回血），打中本体分身就散了
 defineBossMech('clones', { defaults: { n: 3, hp: 0.015, dur: 14, punish: 'nova', dmg: 1.2, r: 110, kind: '', say: '' },
   start(m, st, p) {
@@ -763,7 +763,7 @@ defineBossMech('tether', { defaults: { kind: '', mode: 'guard', mul: 0.35, share
     if (st.pt.dead || st.pt.remove) { st.done = true; return; }
     if (p.mode === 'close') { st.tick -= dt; if (st.tick <= 0) { st.tick = 1; if (Math.abs(st.pt.x - m.x) < p.dist) for (const e of [m, st.pt]) { const h = Math.round(e.hpMax * 0.01); e.hp = Math.min(e.hpMax, e.hp + h); addNumber(h, e.x, e.y, e.z + 40, { heal: true }); } } }
   },
-  end(m, st, p) { msMechResult(m, st, !!st.pt.dead); delete m.msMul.tether; fxText('连线断开了！', m.x, m.y, m.z + 90, { col: p.col, size: 16, dur: 1.4 }); if (p.onBreak === 'groggy' && st.pt.dead) msGroggyBreak(m); },
+  end(m, st, p) { msMechResult(m, st, !!st.pt.dead); delete m.msMul.tether; fxText('连线断开了！', m.x, m.y, m.z + 90, { col: p.col, size: 16, dur: 1.4 }); if (!st.pt.dead || m.dead) return; if (p.onBreak === 'groggy') msGroggyBreak(m); else if (p.onBreak === 'stun') msBreakStun(m, p.stun || 4); },
   hud(c, m, st, x, y) { const p = st.p; uiText(p.mode === 'guard' ? `${st.pt.name}在守护：伤害 ×${p.mul}，先打倒${st.pt.name}` : p.mode === 'share' ? `伤害分担给${st.pt.name}` : `把${m.name}和${st.pt.name}分开`, x, y + 14, { size: 15, color: '#ffc8d8', sw: 3 }); return 18; } });
 function msTetherFx(m, st, p) {
   if (p.say) toastMsg(p.say, p.col);
@@ -820,7 +820,7 @@ defineBossMech('stagger', { defaults: { windup: 3, need: 0.04, hits: 0, onBreak:
   netState: st => ({ k: +(st.k || 0).toFixed(2) }),
   mirror: { start(m, st, p) { st.k = 0; if (m) msStaggerFx(m, st, p); }, end(m, st, p, d) { st.done = true; if (d.b && m) msStaggerBreakFx(m); } },
   hud(c, m, st, x, y, w) { msBar(c, x, y, w, st.k || 0, st.p.col, `打断 ${Math.round((st.k || 0) * 100)}%`); return 16; } });
-function msStaggerFx(m, st, p) { toastMsg(p.say, p.col); msHeadBar(m, () => st.k || 0, p.col, '打断！', () => !st.done); }
+function msStaggerFx(m, st, p) { toastMsg(p.say, p.col, 'now'); msHeadBar(m, () => st.k || 0, p.col, '打断！', () => !st.done); }
 function msStaggerBreakFx(m) { fxText('打断！', m.x, m.y, m.z + m.h * (m.scale || 1) + 30, { col: '#ffd23a', size: 22, dur: 1.4 }); cam.flash = 0.12; cam.flashCol = '#ffe0a0'; sfx.boom(1); }
 // ---- form 形态切换：换精灵 / 体型 / 浮空 / 招式表（过渡无敌）；dur 秒后变回（0 = 一直保持到领主倒下），land = 变回来时接的一招 ----
 defineBossMech('form', { defaults: { art: null, scale: 1, fly: 0, dur: 0, skills: null, replace: null, invulT: 1.2, say: '', col: '#bfe6ff', name: '' },
@@ -840,7 +840,7 @@ function msFormLook(m, st, p) {
   st.prev = st.prev || { model: m.model, scale: m.scale };
   if (p.art) { const md = msArtModel(p.art); if (md) m.model = md; }
   m.scale = st.prev.scale * (p.scale || 1); m.msFormSt = st;
-  if (p.say) { msSay(m, p.say, p.col, 16); toastMsg(p.say, p.col); }
+  if (p.say) toastMsg(p.say, p.col);
   fxBurst(m.x, m.y, 60, 220, p.col); sfx.boom(0.8); cam.shake = Math.max(cam.shake, 6);
 }
 function msFormUnlook(m, st) { if (!st.prev) return; if (m.msFormSt === st) { m.model = st.prev.model; m.scale = st.prev.scale; m.msFormSt = null; } fxBurst(m.x, m.y, 60, 180, st.p.col); }
@@ -882,7 +882,7 @@ function msStanceLook(m, st, p, i) {
   m.msReflect = md && md.reflect ? { type: md.reflect, k: md.reflectK ?? 0.3, col: md.col || '#ff8a8a' } : null;
   m.msInvis = md ? md.invis || 0 : 0;
   if (!md) return;
-  const col = md.col || '#ffe070'; if (md.say || p.say) { msSay(m, md.say || p.say, col, 15); toastMsg(md.say || p.say, col); }
+  const col = md.col || '#ffe070'; if (md.say || p.say) toastMsg(md.say || p.say, col);
   fxAura(m, col, 1); sfx.buff();
   if (!st.auraFx || st.auraFx.t >= st.auraFx.dur) st.auraFx = addFx({ x: m.x, y: m.y + 0.5, z: 0, dur: 1e9, st, update() { const E = msLive(m); this.x = E.x; this.y = E.y + 0.5; if (this.st.done || E.dead) this.t = this.dur; },
     draw(c) { const E = msLive(m), M = this.st.p.modes[this.st.i]; if (!M || !msShown(E) || M.aura === false) return; const H = E.h * (E.scale || 1), X = sx(E.x), Y = sy(E.y, E.z);
@@ -943,7 +943,7 @@ defineBossMech('gauntlet', { defaults: { waves: [], boss: 'watch', elite: true, 
   start(m, st, p) {
     st.i = -1; st.cur = []; st.wait = 1.0; msMulSet(m, 'gauntlet', 0);
     if (p.boss === 'hide') msHide(m, true); else { m.msIdle = 'still'; m.botSkip = true; }
-    if (p.say) { toastMsg(p.say, p.col); msSay(m, p.say, p.col, 15); }
+    if (p.say) toastMsg(p.say, p.col);
   },
   update(m, st, p, dt) {
     if (p.window) for (let i = 0; i < st.cur.length; i++) { const o = st.cur[i]; if (!o.dead) continue; o.msGDown ??= game.t; if (st.cur.some(x => !x.dead) && game.t - o.msGDown > p.window) { const n = spawnMonster(o.kind, o.x, o.y, { lvl: o.lvl, elite: o.elite, drop: true, ...skyMul() }); n.hp = Math.round(n.hpMax * p.reviveHp); n.name = o.name; st.cur[i] = n; toastMsg(`${n.name}复活了！`, '#ff6a6a'); msLog('fail', m, { id: 'gauntlet', why: 'revive' }); } }
@@ -986,7 +986,7 @@ defineBossMech('arena', { defaults: { kind: 'fog', dur: 0, r: 260, vx: -70, cols
 // 地砖布局：cols 列，热格至少留一半安全（最少 1 格）
 function msTileMask(p) { const n = p.cols, hot = clamp(Math.round(n * p.hot), 1, n - 1), idx = Array.from({ length: n }, (_, i) => i).sort(() => Math.random() - 0.5).slice(0, hot); return Array.from({ length: n }, (_, i) => (idx.includes(i) ? 1 : 0)); }
 function msArenaLook(m, st, p) {
-  if (p.say) { toastMsg(p.say, p.col); msSay(m, p.say, p.col, 15); }
+  if (p.say) toastMsg(p.say, p.col);
   st.tick = 0; st.mom = 0; st.lx = null;
   if (p.kind === 'fog') st.g = msGround(null, { fogR: p.r });
   if (p.kind === 'tiles') st.g = msGround((c, g) => { const W = msRoomW(), w = W / p.cols, Y0 = sy(0, 0), Y1 = sy(DEPTH, 0), blink = Math.floor(game.t * 8) % 2;
@@ -1026,7 +1026,7 @@ defineBossMech('protect', { defaults: { kind: 'msHeart', lives: 5, at: 'left', t
       if (!m.dead && (m.msHidden || !m.remove && ents.includes(m))) return false;
       st.cancelled = true; msMechEnd(m, st); return true;
     });
-    if (p.say) { toastMsg(p.say, p.col); msSay(m, p.say, p.col, 15); }
+    if (p.say) toastMsg(p.say, p.col);
     msProtectFx(m, st, p);
   },
   update(m, st, p, dt) {
@@ -1074,7 +1074,7 @@ defineBossMech('facing', { defaults: { mode: 'away', windup: 1.8, frac: 0.15, st
   update(m, st, p) { if (st.t < p.windup) return; st.done = true; msFacingResolve(m, st, p); },
   mirror: { start(m, st, p) { if (m) msFacingFx(m, st, p); }, update(m, st, p) { if (!st.fired && st.t >= p.windup) { st.fired = true; if (m) msFacingResolve(m, st, p); } }, end(m, st, p) { if (!st.fired) { st.fired = true; if (m) msFacingResolve(m, st, p); } } } });
 function msFacingFx(m, st, p) {
-  const txt = p.say || (p.mode === 'away' ? `${m.name}的凝视——背对它！` : `${m.name}的威压——面朝它！`); toastMsg(txt, p.col); msSay(m, txt, p.col, 15); sfx.buff();
+  const txt = p.say || (p.mode === 'away' ? `${m.name}的凝视——背对它！` : `${m.name}的威压——面朝它！`); toastMsg(txt, p.col, 'now'); sfx.buff();
   addFx({ x: m.x, y: m.y + 1, z: 0, dur: p.windup, draw(c) { const E = msLive(m), k = this.t / this.dur, H = E.h * (E.scale || 1), X = sx(E.x), Y = sy(E.y, E.z) - H * 0.55;
     c.save(); c.globalAlpha = Math.min(1, k * 4); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + game.t * 0.8, ex = X + Math.cos(a) * H * 0.7, ey = Y + Math.sin(a) * H * 0.42, o = Math.min(1, k * 1.6);
       c.fillStyle = '#f4ecff'; c.beginPath(); c.ellipse(ex, ey, 9, 5 * o + 0.5, 0, 0, TAU); c.fill(); c.fillStyle = p.col; c.beginPath(); c.arc(ex, ey, 3 * o, 0, TAU); c.fill(); }
@@ -1111,7 +1111,7 @@ if (typeof ui !== 'undefined' && ui.drawTarget) {
   const base = ui.drawTarget;
   ui.drawTarget = function (c) {
     base.call(this, c);
-    const t = game.lastTarget; if (!t || t.dead || !t.boss || game.t - (game.lastTargetT || 0) > 6) return;
+    const t = this.barOf().host; if (!t || t.dead || !t.boss) return;
     let y = 84;
     if (t.msMechs) for (const st of t.msMechs) { const M = BOSS_MECHS[st.id]; if (!st.done && M.hud) y += M.hud(c, t, st, 560, y, 800); }
     const H = t.def_.hook && REGION_HOOKS[t.def_.hook]; if (H && H.hud) H.hud(c, t, 560, y);

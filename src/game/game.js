@@ -41,7 +41,7 @@ function step(dt) {
     // 只让怪物变慢的时间倍率（团本子弹时间「无之轨迹」，docs/RAID_SIROCO.md §12）：game.monSlowT 秒内敌方实体的 dt × game.monSlow，到点自己失效
     const mts = game.monSlowT > 0 ? clamp(game.monSlow || 1, 0.05, 1) : 1; if (game.monSlowT > 0) game.monSlowT -= dt;
     const edt = e => (mts !== 1 && e.team === 'e' ? dt * mts : dt);
-    for (const e of ents) if (e.control && e.hitstop <= 0 && !(game.dungeon && game.dungeon.transition)) { try { e.control(e, edt(e)); } catch (err) { frameErr('control:' + (e.kind || e.cls || '?'), err); } }   // 一个实体出错不拖垮整帧
+    for (const e of ents) if (e.control && e.hitstop <= 0 && !(game.dungeon && (game.dungeon.transition || bossIntro.frozen()))) { try { e.control(e, edt(e)); } catch (err) { frameErr('control:' + (e.kind || e.cls || '?'), err); } }   // 一个实体出错不拖垮整帧
     for (const e of ents) { try { const d = edt(e); e.update(d); if (e.status && !e.dead) updateStatus(e, d); if (e.act && e.act._err) e.act._err = 0; } catch (err) { frameErr('update:' + (e.kind || e.cls || '?'), err); if (e.act && (e.act._err = (e.act._err || 0) + 1) > 20) { try { e.endAct(); } catch (er) { frameErr('endAct', er); } } } }   // 同一个动作连着 20 帧报错：动作永远走不完，人就定死了——照正常收尾收掉它
     resolveHits();
     updateProjs(dt);
@@ -73,7 +73,7 @@ function updateCamera(dt) {
   if (p && R) {
     cam.look = damp(cam.look ?? p.face * 70, p.face * 70, 4, dt);   // 朝向前瞻先平滑一层：转身时相机速度连续变化，不会突然甩一下（docs/ANIMATION.md）
     const want = clamp((game.duel ? game.duel.focusX() : p.x + cam.look) - WW / 2, R.x0, R.x1 - WW);
-    cam.x = damp(cam.x, want, 5, dt);
+    cam.x = bossIntro.frozen() ? bossIntro.camX(want) : damp(cam.x, want, 5, dt);
     cam.x = clamp(cam.x, R.x0, Math.max(R.x0, R.x1 - WW));
   }
   if (cam.shake > 0) { cam.shx = Math.round(rnd(-1, 1) * cam.shake); cam.shy = Math.round(rnd(-1, 1) * cam.shake * 0.6); cam.shake = Math.max(0, cam.shake - dt * 40); } else { cam.shx = cam.shy = 0; }

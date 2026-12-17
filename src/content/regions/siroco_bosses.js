@@ -23,7 +23,7 @@ function sirocoGazeStart(m) {
   msNetEv(m, null, 'hook', { h: 'gaze', w: G.warn, n: G.next });
 }
 function sirocoGazeFx(m, dur) {
-  toastMsg('希洛克睁开了无数只眼睛——背对她！', '#ff9ad0'); msSay(m, '看着我……', '#ff9ad0', 15); sfx.buff();
+  toastMsg('希洛克睁开了无数只眼睛——背对她！', '#ff9ad0', 'now'); msSay(m, '看着我……', '#ff9ad0', 15); sfx.buff();
   addFx({ x: m.x, y: m.y + 1, z: 0, dur, ent: m, draw(c) {   // 身边浮现一圈眼睛
     const E = msLive(this.ent), k = this.t / this.dur, H = E.h * (E.scale || 1), X = sx(E.x), Y = sy(E.y, E.z) - H * 0.55;
     c.save(); c.globalAlpha = Math.min(1, k * 4);

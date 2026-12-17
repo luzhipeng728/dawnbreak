@@ -149,6 +149,11 @@ let toastList = [];   // 横幅队列，[0] 是正在显示的
 const TOAST_LOG_RE = /^(获得 |自动拾取|接受任务|放弃了任务|新的主线任务|任务目标达成)/;
 function toastMsg(msg, col = '#fff', kind) {
   if ((kind || (TOAST_LOG_RE.test(msg) ? 'log' : 'banner')) === 'log' && typeof ui !== 'undefined' && ui.inGame()) { ui.pushLog(msg, col); return; }
+  if (kind === 'now') {   // 马上要躲 / 要打断的：顶掉正在显示的那条，不排队（读条只有一两秒）
+    const i = toastList.findIndex(m => m.msg === msg); if (i >= 0) toastList.splice(i, 1);
+    const c = toastList[0]; if (c) { if (c.t > 0.25) toastList.shift(); else c.t = 0; }   // 刚出来、还没看清的那条排到后面再放
+    toastList.unshift({ msg, col, t: 0, end: 2.6, born: performance.now() }); if (toastList.length > 4) toastList.splice(2, 1); return;
+  }
   const same = toastList.find(m => m.msg === msg);
   if (same) { if (same === toastList[0] && same.t > 0.3) { same.t = 0.3; same.end = Math.max(same.end, 2.6); } return; }
   toastList.push({ msg, col, t: 0, end: 2.6, born: performance.now() });

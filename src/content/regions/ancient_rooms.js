@@ -375,7 +375,7 @@ ANC.rooms.wailing_cave = {
     start(dg, R) {
       const x = R.W * 0.62, y = DEPTH / 2; R.spot = { x, y }; R.dig = 3;
       R.diggers = [0, 1, 2, 3].map(i => { const e = ancSpawn('graveDigger', x + Math.cos(i * 1.57 + 0.6) * 110, y + Math.sin(i * 1.57 + 0.6) * 45, { drop: true }); e.aiCd = 3.2; e.face = x > e.x ? 1 : -1; return e; });
-      telegraph({ x, y, r: 70, dur: 3, col: '#b050ff' });
+      telegraph({ x, y, r: 70, dur: 3, col: '#b050ff', mark: true });
     },
     update(dg, R, dt) {
       if (R.dig > 0) { R.dig -= dt; if (R.dig <= 0) {
@@ -452,8 +452,8 @@ function bugKingBurrow(m) {
 }
 // 钻地的预警和破土冲击：预警跟着目标走，2.2 秒后在那里破土 + 两圈往外扩（跑远或者跳起来）；land(g) 由主机把领主摆到破土的位置
 function bugKingDig(m, p, land) {
-  toastMsg('虫王钻进了地下——它在找你！', '#d8b0ff'); msSay(m, '', '#d8b0ff');
-  telegraph({ x: p.x, y: p.y, r: 120, dur: 2.2, follow: p, col: '#b070ff', kind: 'hex', friendly: true, fire: g => {   // 范围跟着虫王的体型（scale 2.2）
+  toastMsg('虫王钻进了地下——它在找你！', '#d8b0ff', 'now');
+  telegraph({ x: p.x, y: p.y, r: 120, dur: 2.2, follow: p, col: '#b070ff', fire: g => {   // 范围跟着虫王的体型（scale 2.2）
     land(g); if (m.dead) return;
     const x = clamp(g.x, 80, game.room.x1 - 80), y = clamp(g.y, 20, DEPTH - 20); cam.shake = 14; sfx.boom(1.3);
     const ring = (r0, r1) => { fxShock(x, y, r1, '#b070ff'); for (const t of ancFoes()) if (t.invul <= 0 && t.z < 30 && inGround(t, x, y, r1) && !(r0 > 0 && inGround(t, x, y, r0))) { applyHit(m, t, { dmg: 1.3, sure: true, knock: 260, launch: 260, hs: 0.05 }, { proj: true }); ancStat('burrowHit'); } };

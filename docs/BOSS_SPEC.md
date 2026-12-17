@@ -246,12 +246,12 @@ defineBossKit('tauKing', {
 ## 6. 领主房（地下城字段）
 | 字段 | 写法 | 说明 |
 |---|---|---|
-| `bossTheme` | `'snNestBoss'` | 领主房单独的背景（`themes` 里要有；没出图时用程序兜底画面） |
-| `bossProps` | `[{ kind: 'throne' \| 'chain' \| 'cage' \| 'pillar' \| 'bones' \| <怪物 id>, x: 0~1, y: 0~1, h, col, art }]` | 摆设；怪物 id 的由主机刷（投冰车、笼子…） |
+| `bossTheme` | `'snNestBoss'` | 领主房单独的背景（`themes` 里要有；没出图时用本图自己的背景，不落到程序画的占位） |
+| `bossProps` | `[{ art: 'world/p_xxx', x: 0~1, y: 0~1, h, flip, when }]` 或 `[{ kind: <怪物 id>, x, y }]` | 摆设：一张图（描述写在区域文件 `art.props`，`region_art.py <区域> world` 出图）；怪物 id 的由主机刷（投冰车、笼子…） |
 | `bossAlt` | `{ kind, chance: 0.1, say }` | 稀有领主替换（素材没载完就不换；任务目标用 clear 别用 kill） |
 | `bossBgm` | `'boss_<区域>'` | 区域自己的领主曲（B12） |
 ```js
-skasa_nest: { ..., bossTheme: 'snNestBoss', bossProps: [{ kind: 'bones', x: 0.2, y: 0.1 }], bossAlt: { kind: 'skasaAncient', chance: 0.1 } }
+skasa_nest: { ..., bossTheme: 'snNestBoss', bossProps: [{ art: 'world/p_bonepile', x: 0.2, y: 0.1, h: 62 }], bossAlt: { kind: 'skasaAncient', chance: 0.1 } }
 ```
 
 ## 7. 组队

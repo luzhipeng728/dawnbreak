@@ -212,6 +212,8 @@ content/monsters/lines.js
 # 怪物图鉴（docs/BESTIARY.md）：每种怪一句"会什么" + 一句"怎么打"；规则（打倒次数、星星、死因）；窗口在 ui/beast.js
 content/monsters/guide.js
 game/beast.js
+# 领主亮相（进领主房先看清它长什么样、叫什么、怎么打）：镜头、停手、名牌；用到图鉴
+game/boss_intro.js
 game/mon_voice.js
 # 每张图一首曲子（docs/SOUND.md）；领主曲用到它的旋律，放在 music_bosses 前面
 content/music_maps.js

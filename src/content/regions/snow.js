@@ -327,11 +327,11 @@ defineRegion({
       mobs: [['bantuWarrior', 2], ['bantuElite', 1], ['tulusWarrior', 1.5], ['kuniShaman', 1]], elite: 'bantuElite', boss: 'bwanga', bossAdds: 0, bgm: 'dungeon3', bossBgm: 'boss',
       preBoss: { kind: 'tulusElite', say: '图卢斯族的精英战士在等你。' },
       gate: { x: 2340, col: '255,220,140' }, desc: '【隐藏】班图族族长、四剑圣之一的布万加的修炼场。先要打赢他的四个勇士：马拉加的冰块要打碎，莱里特拉里的旋风往外跑，美杜莎莎凝视时背对她，霍克伊的猎鹰先打掉。布万加亲自出手后，起跳砸地时在落地的瞬间跳起来，他消失时小心背后；“战吼”读条时要贴近他才安全。',
-      bossTheme: 'snDojoBoss', bossProps: [{ kind: 'pillar', x: 0.12, y: 0.1, h: 180, col: '#8a6a4a' }, { kind: 'pillar', x: 0.88, y: 0.1, h: 180, col: '#8a6a4a' }],
+      bossTheme: 'snDojoBoss',
       drops: { boss: [['ep_sn_charlie', 0.02]], mats: [['crystal', 0.12, 10], ['m_soul', 0.003, 1], ['m_obsidian', 0.006, 1]] } },
     ice_palace: { name: '冰雪宫殿', lvl: [41, 42], theme: 'snPalace', layout: 'long', mobs: [['iceSprite', 2], ['kuniShaman', 1.5], ['tulusWarrior', 2], ['iceLurker', 1.5], ['aquiles', 0.5]], elite: 'tulusElite', boss: 'rose', bgm: 'dungeon3', bossBgm: 'boss',
       gate: { x: 2820, col: '190,230,255' }, desc: '冰雪女王洛丝的宫殿。洛丝和冰晶王座融为一体，一步也不动；雷剑克鲁斯把她当成了自己的恋人，拼死守护她——先打倒克鲁斯。宫女里的回复宫女会给女王回血，先打她；壁钟敲响时躲到王座后面。血量很低时洛丝会走下王座。',
-      bossProps: [{ kind: 'throne', x: 0.772, y: 0.4, h: 180, col: '#cfeaff' }],
+      bossProps: [{ x: 0.772, y: 0.4, h: 190, art: 'world/p_icethrone', when: () => { const b = game.dungeon && game.dungeon.boss; return !b || b.dead || !!b.msFormSt; } }],   // 她坐着的时候王座画在她身上，走下来以后才露出空王座（壁钟敲响时要躲到它后面）
       drops: { boss: [['ep_sn_charlie', 0.012]], mats: [['crystal', 0.12, 10], ['m_elem2', 0.01, 1], ['c_blue', 0.03, 2]] } },
     skasa_nest: { name: '斯卡萨之巢', lvl: [42, 42], bossLvl: 44, theme: 'snNest', layout: 'raid', mobs: [['tulusWarrior', 2], ['iceLurker', 1.5], ['babySkasa', 1.5], ['iceSpider', 1.5], ['tulusElite', 0.5]], elite: 'aquiles', boss: 'skasa', bossAdds: 0,
       bgm: 'abyss', bossBgm: 'boss', preBoss: { kind: 'aquiles', say: '冰影阿奎利斯守在巢穴前……' },
@@ -446,6 +446,7 @@ defineRegion({
         atk: 'its huge icy jaws biting', cast: 'rearing its head up and spreading its wings', low: 'lowering its head and lunging forward' },
       snLik: { h: 150, boss: true, hold: null, outline: '#2a4a7a', desc: 'Lik the Frost Giant, an ancient boss of the eternal snow mountain: a colossal hulking giant made of dark slate-blue rock armored with thick translucent glacier-blue ice plates, very top-heavy with enormous shoulders and very long massive arms whose fists hang down near the knees, big jagged pale-cyan ice crystal clusters growing out of his shoulders and upper back like frozen mountain peaks, a small craggy head sunk low between the shoulders with a heavy frosty brow, two glowing icy cyan eyes and a short beard of icicles, huge blocky fists encrusted with ice crystals, short thick sturdy legs, a broken iron shackle with three chain links around one wrist. Menacing and powerful, an adult giant boss, not a child, not cute.', atk: 'his huge ice-crystal fist', cast: 'raising both huge fists to the sky and roaring', low: 'charging forward shoulder-first with the head down', sig: ['frost nova: hunching down and hugging both huge fists tight against his chest, then throwing both arms and his chest wide open to the sides in a huge outward burst pose', 'giant grab: lunging far forward and reaching out low with one enormous open hand to seize an enemy, then heaving the clenched fist high overhead'], rage: 'enraged roar: rearing up to full height, head thrown back roaring, both huge fists raised and clenched' },
     },
+    props: { p_icethrone: 'an empty tall throne carved from glittering pale blue ice crystal, with sharp ice spires fanning out on top of the back, a wide seat and frosted armrests, snow piled on the base' },
     gates: {
       frozen_heart: 'an ice cave entrance framed by giant blue ice crystals with a frozen wooden toy soldier on each side, a pale blue portal',
       lik_well: 'a deep icy shaft entrance with a wooden Bantu gate frame, hanging ropes and a huge frozen ice wall behind, a white-blue portal',

@@ -488,7 +488,7 @@ const coop = {
     m.onHurt = null; m.onDeath = null;
     const need = typeof monBundles === 'function' ? monBundles([s.kind]).filter(b => !IMG[b.replace(/^spr:/, 'spr/') + '/idle']) : [];
     if (need.length) loadBundles(need).then(() => { if (!m.dead && MON[s.kind]) { const md = MON[s.kind].model(); if (md) m.model = md; } });   // 队长那边房间机关刷出来的怪（素材没预载）
-    if (m.boss && this.dg) { this.dg.boss = m; game.lastTarget = m; game.lastTargetT = game.t; }
+    if (m.boss && this.dg) { const r = this.dg.room; if (r && r.type === 'boss' && !r.introDone) { r.introDone = true; bossIntro.start(this.dg, m); } this.dg.boss = m; game.lastTarget = m; game.lastTargetT = game.t; }
     this.puppets.set(s.id, m);
   },
   localHit(t, a, dmg, crit, h) {
@@ -543,7 +543,7 @@ const coop = {
     if (d.ph !== undefined && m.def_ && m.def_.msPhases && m.def_.msPhases[d.ph]) {   // 领主进阶段的咆哮：本地放同一个咆哮（震开的是自己）和台词；阶段机制只在主机上跑
       const P = game.player; game.player = m.tgt;
       try { msPhaseRoar(m, d.ph); } catch (e) { console.error('傀儡进阶段咆哮出错', e); } finally { game.player = P; }
-      const E = m.def_.msPhases[d.ph].enter || {}; if (E.say) { msSay(m, E.say, E.col || '#ffb0ff', 15); toastMsg(E.say, E.col || '#d8b0ff'); }
+      const E = m.def_.msPhases[d.ph].enter || {}; if (E.say) toastMsg(E.say, E.col || '#d8b0ff');
       m.msPhase = d.ph; m.replaySq = d.sq; m.lockSt = 0; return;
     }
     const MA = d.mi !== undefined && m.def_ && m.def_.msAll ? m.def_.msAll[d.mi] : null;

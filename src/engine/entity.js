@@ -80,7 +80,7 @@ class Ent {
       // 本轮连击统计（被打浮空 / 倒地期间累计；决斗场保护机制用）
       cmb: { air: 0, airDmg: 0, down: 0, downDmg: 0, hits: 0, dmg: 0 },
     }, o);
-    this.hpMax = this.hp;
+    this.hpMax = this.hp; if (evoCur) this._evo = evoCur;
   }
   // 无敌：普通无敌 _inv + 后跳-强化的落地无敌 bsInv（放别的技能就单独解除，dropBackInvul），各算各的时间、取大的；Math.max(e.invul, x) 写回来的如果就是 bsInv 那份，不混进普通无敌
   get invul() { return Math.max(this._inv, this.bsInv); }
@@ -94,17 +94,21 @@ class Ent {
   clipOr(...names) { for (const n of names) if (this.clips[n]) return n; return 'idle'; }
   doAct(def, extra) {
     if (this.fighter && this.act && cancelGhostOk(this.act, { ...def, ...extra })) fxCancelGhost(this);
-    if (this.act) { const o = this.act; this.act = null; if (o.onEnd) o.onEnd(this, true); }   // 被新动作取代时也要做收尾
+    const was = this.act && this.act.evo;
+    if (this.act) { const o = this.act, q = evoCur; this.act = null; if (o.onEnd) { evoCur = was || q && null; o.onEnd(this, true); evoCur = q; } }   // 被新动作取代时也要做收尾（算旧的那一招，不算新招的形态）
     if (this.grabbed) dropGrab(this);
     const a = this.act = { ...def, ...extra }; this.actT = 0; this.hitsDone.clear(); this.setState('act');
     if (a.events) a.events = a.events.map(ev => ({ ...ev, done: false }));
     a.spd = a.speed === 'aspd' ? aspdOf(this) : a.speed === 'cspd' ? cspdOf(this) : typeof a.speed === 'number' ? a.speed : 1;
+    if (!a.evo && a.skill && (evoCur || was) && (evoCur || was).p === this && (evoCur || was).id === a.skill) a.evo = evoCur || was;   // 同一招的追加段 / 换段：还是那一次施放
+    if (!a.evo && evoCur && this.summon && this.owner === evoCur.p) a.evo = evoCur;   // 召唤物：它自己那一次召唤，或主人这一招叫它做的动作
+    if (a.evo) { a.spd *= a.evo.f.spd; if (a.evo.f.rec !== 1) a.recMul = (a.recMul || 1) * a.evo.f.rec; }
     // 破招判定结束时间：最后一个攻击判定结束（没有攻击判定的动作取前 60%）
     if (a.counterEnd === undefined) { let t1 = 0; if (a.hits) for (const h of a.hits) t1 = Math.max(t1, h.t1); a.counterEnd = t1 || a.dur * 0.6; }
     a.dmgMul = a.dmgMul || 1; a.charging = false; a.chargeDone = !a.charge; a._sn = sfx.n;
     this.play(a.clip || def.name, true);
     if (this.grounded && atkInPlace(this, a)) this.vx = 0;   // 走着松手出刀：站住，不带着走路的速度往前滑
-    if (a.onStart) a.onStart(this);
+    if (a.onStart) { const q = evoCur; if (a.evo) evoCur = a.evo; a.onStart(this); evoCur = q; }
   }
   endAct() {
     const a = this.act; this.act = null;
@@ -116,7 +120,8 @@ class Ent {
   interrupt() { this._cmdQ = null; if (this.grabbed) dropGrab(this); if (this.act) { const a = this.act; this.act = null; if (a.onEnd) a.onEnd(this, true); } }
   // 当前的受击盒高度：倒地时很矮、浮空时是横躺的身体
   hurtH() { return this.st === 'down' ? 22 : this.st === 'air' ? this.h * 0.55 : this.st === 'act' && this.act && this.act.hurtH !== undefined ? this.act.hurtH : this.h; }
-  update(dt) {
+  update(dt) { const q = evoCur; evoCur = (this.act && this.act.evo) || this._evo || null; this.updateBody(dt); evoCur = q; }
+  updateBody(dt) {
     if (this.flash > 0) this.flash -= dt;
     if (this.st === 'air' && this.fighter && game.pvp) this.cmb.airT = (this.cmb.airT || 0) + dt;   // 决斗：本轮浮空时长（含打击停顿，DUEL_JUG.airT 时间保护）。刷图不计时，没有浮空时限
     if (this.hitstop > 0) { this.hitstop -= dt; return; }

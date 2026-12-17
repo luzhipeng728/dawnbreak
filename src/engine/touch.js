@@ -295,8 +295,9 @@ const touch = {
     if (rd !== undefined && b._rd !== rd) { b._rd = rd; b.classList.remove('rdy'); void b.offsetWidth; b.classList.add('rdy'); }   // 刚转好：白闪 + 金圈外扩（CSS 动画重新播）
     const txt = cd > 0 && !cdBusy(p, N, cd) ? (cd >= 1 ? Math.ceil(cd) + '' : cd.toFixed(1)) : '';
     if (b._t !== txt) { b._t = txt; b._cn.textContent = txt; }
-    const lv = S ? game.skillLv[id] || 0 : 0, q = S && S.charges ? (p.charges && p.charges[on] ? p.charges[on].n : S.charges) : null, ch = q == null ? '' : '×' + q;
+    const lv = S ? game.skillLv[id] || 0 : 0, q = S && chargeMax(p, on) ? (p.charges && p.charges[on] ? p.charges[on].n : chargeMax(p, on)) : null, ch = q == null ? '' : '×' + q;
     if (b._q !== ch) { b._q = ch; b._ch.textContent = ch; }
+    const F = S && lv > 0 && evoFormOf(p, on), ec = F ? F.col : ''; if (b._ec !== ec) { b._ec = ec; b.style.boxShadow = ec ? `inset 0 -.28em 0 -.06em ${ec}` : ''; }   // 技能进化：底边颜色 = 现在用的形态
     const st = !S ? '' : lv <= 0 || (S.job && S.job !== game.job) ? 'lock' : re ? 'recast' : cd <= 0 && p.mp < skillMpOf(p, on) ? 'nomp' : '';
     if (b._st !== st) { if (b._st) b.classList.remove(b._st); if (st) b.classList.add(st); b._st = st; }
   },

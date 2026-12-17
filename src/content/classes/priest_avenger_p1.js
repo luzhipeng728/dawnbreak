@@ -116,7 +116,7 @@ defSkill('pa_barrier', { name: '恶魔屏障', cls: 'priest', job: PA, tier: 1, 
 
 /* ---- Lv23 以后的转职技能 ---- */
 // 地狱之门：在前方打开地狱之门，门里射出一道远程直线多段（每个目标最多 8 击，射程和重火器差不多远）；门本体也有判定、法阵后方没有；轻微击退；霸体；能量 +40。魔化 +50%
-defSummon('pa_gate_s', { kind: 'field', life: 2.0, max: 1, over: 'oldest', keepRoom: false, type: 'mag', elem: 'dark', col: PA_COL.dark,
+defSummon('pa_gate_s', { kind: 'field', life: 2.0, max: 2, over: 'oldest', keepRoom: false, type: 'mag', elem: 'dark', col: PA_COL.dark,
   onSpawn: s => { s.n = 0; s.hits = new Map(); },
   update: s => { const k = s.lifeT;
     while (s.n < 8 && k >= 0.3 + s.n * 0.18) { s.n++; if (s.n % 2) sfx.hit('slash', false);

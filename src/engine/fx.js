@@ -4,14 +4,15 @@
    ===================================================================== */
 const fxList = [];
 const numList = [];
-function addFx(f) { f.t = 0; fxList.push(f); return f; }
+let evoCur;   // 现在跑的回调属于哪一次"进化过的施放"（game/skill_evo.js）：它放出的特效 / 投射物 / 定时器 / 召唤物都记上
+function addFx(f) { f.t = 0; if (evoCur) evoStamp(f, f.lite || f.over); fxList.push(f); return f; }
 // 同屏特效预算：冷却很短时两三个人一起放大范围技能，特效会堆到几百个——超出上限先去掉最早的；发光特效多了整体调暗，免得叠加成一片白、也免得卡
 // lite = 一闪而过的打击特效（火花 / 刀口 / 血 / 尘土）：单独有上限，超了先丢它们。dur >= 100 的是挂在场景里的东西（房间机制脚本、道具），里面带逻辑，从不丢——以前从最老的开始删，正好先删掉它们
 const FX_CAP = 240, FX_LITE_CAP = 90, NUM_CAP = 110;
 function fxDrop(n, ok) { for (let i = 0; i < fxList.length && n > 0;) if (ok(fxList[i])) { fxList.splice(i, 1); n--; } else i++; return n; }
 let FX_DIM = 1;
 function updateFx(dt) {
-  for (let i = fxList.length - 1; i >= 0; i--) { const f = fxList[i]; if (f.hold && f.hold.hitstop > 0 && f.t >= f.dur * f.holdK && (f.held = (f.held || 0) + dt) < 0.2) continue; f.t += dt; if (f.update) f.update(dt); if (f.t >= f.dur) fxList.splice(i, 1); }
+  for (let i = fxList.length - 1; i >= 0; i--) { const f = fxList[i]; if (f.hold && f.hold.hitstop > 0 && f.t >= f.dur * f.holdK && (f.held = (f.held || 0) + dt) < 0.2) continue; f.t += dt; if (f.update) { evoCur = f._evo || null; f.update(dt); evoCur = undefined; } if (f.t >= f.dur) fxList.splice(i, 1); }
   for (let i = numList.length - 1; i >= 0; i--) { const n = numList[i]; n.t += dt; if (n.t >= n.dur) numList.splice(i, 1); }
   let lite = 0; for (const f of fxList) if (f.lite) lite++;
   if (lite > FX_LITE_CAP) fxDrop(lite - FX_LITE_CAP, f => f.lite);

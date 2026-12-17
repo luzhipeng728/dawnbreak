@@ -129,6 +129,7 @@ run aicombo   node test/ai_combo.mjs 1,3 2 all assert   # 决斗电脑照连招�
 run ultimate  node test/ultimate.mjs         # 大招表现力：每个觉醒都有最后一击、闪光不盖住人、不改伤害和时间
 run combolab  node test/combo_lab.mjs        # 连招练习：每一套示范打得完、断了说得出早 / 晚 / 打空 / 按错
 run pkcombo   node test/pk_combo.mjs   # 决斗连招：官方常用连段能不能接上（普攻 → 技能 → 浮空 → 扫地）、连招上限
+run skillevo node test/skill_evo.mjs   # 技能进化：每个转职 6 招 × 2 种形态都真放一次，伤害 / 冷却和说明对得上；点数、决斗不生效、窗口能点
 run lowbosses node test/low_bosses.mjs   # 1~30 级领主的打法：特性触发、格挡 / 绕背、双眼结算、深渊领主死后收干净
 run montraits node test/mon_traits.mjs   # 每只小怪的特色招式 / 特性、每张图的房间规则：数据、逐个触发、地图里真的出现
 run mobile    node test/mobile.mjs

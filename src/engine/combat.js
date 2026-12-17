@@ -163,9 +163,10 @@ function defaultHitSnd(a, h, elem) {
 
 /* ---- 命中判定：每帧检查所有激活中的攻击框 ---- */
 // 技能攻击范围倍率（a.rngMul，默认没有 = 1；战斗法师装矛 +20%）：只对带技能 id 的非觉醒技能生效，普攻和觉醒不受影响
+const evoSize = a => { const ev = evoOn(a); return ev ? ev.f.size : 1; };   // 技能进化「大范围 / 重击」
 const rngOf = a => a.rngMul && a.act && a.act.skill && !(SKILLS[a.act.skill] || {}).awaken ? a.rngMul : 1;
 function atkBox(a, h, out = {}) {
-  const m = rngOf(a), b = m === 1 ? h.box : [h.box[0] * m, h.box[1] * m, h.box[2] * m, h.box[3], h.box[4]]; out.x0 = a.face > 0 ? a.x + b[0] : a.x - b[1]; out.x1 = a.face > 0 ? a.x + b[1] : a.x - b[0];
+  const m = rngOf(a) * evoSize(a), b = m === 1 ? h.box : [h.box[0] * m, h.box[1] * m, h.box[2] * m, h.box[3], h.box[4]]; out.x0 = a.face > 0 ? a.x + b[0] : a.x - b[1]; out.x1 = a.face > 0 ? a.x + b[1] : a.x - b[0];
   out.y0 = a.y - b[2]; out.y1 = a.y + b[2]; out.z0 = a.z + b[3]; out.z1 = a.z + b[4]; out.basic = !!(a.act && a.act.basic); return out;
 }
 function overlaps(B, t) {
@@ -240,11 +241,16 @@ function instantHit(e, h) {
 // 很多没查倒地，以前会把倒地的怪托起来、重置倒地时间、吃掉追击次数（5 下就强制起身 + 无敌）。这里统一挡掉反应、照常扣血（伤害输出不变）。
 // 决斗不走这里：duel.js 包的那层 applyHit 直接打空（倒地只有扫地判定打得到）
 const pveDownBlock = (t, h, opt) => t.st === 'down' && !(t.fighter && game.pvp) && !h.downHit && !h.grabDown && !h.force && !(opt && opt.force);
-function applyHit(a, t, h, opt = {}) {
+// 技能进化：这一下属于哪次施放（ev）先定下来；结算途中触发的怪物回调（还手、换阶段、死亡）不带这个上下文，只有技能自己的命中回调带
+function applyHit(a, t, h, opt) {
+  const q = evoCur, ev = h.evoX ? null : evoOn(a); evoCur = null;
+  try { return applyHitBody(a, t, h, opt, ev); } finally { evoCur = q; }
+}
+function applyHitBody(a, t, h, opt = {}, ev) {
   if (!t.cmb) return false;   // 地图机关这类“伤害来源”不是场上的人：反击类技能打不着它（以前直接报错，断掉那一帧）
   h = hitFeel(a, h, opt);
   if (a.ghost || t.ghost) return game.hitGhost ? game.hitGhost(a, t, h, opt) : false;   // 组队刷图：队友的影子（net/coop.js）只做表现，不造成也不承受伤害（伤害由各自的客户端结算）；联机决斗：对方先播命中反馈（net/pvp.js）
-  const src = opt.src || a, act = a.act;
+  const src = opt.src || a, act = a.act; if (ev) h = evoHit(ev, t, h);   // 技能进化（game/skill_evo.js）
   // 受击前钩子（职业）：CLASSES[cls].beforeHurt(t, a, h, opt) → { block, mul, minHp, noStun, noStatus }（鬼剑士 自动格挡 / 心眼 / 狂气涌动……）
   const Ct = t.fighter && CLASSES[t.cls], bh = Ct && Ct.beforeHurt ? Ct.beforeHurt(t, a, h, opt) : null;
   if (bh && bh.block) return false;
@@ -280,6 +286,9 @@ function applyHit(a, t, h, opt = {}) {
   if (h.dmgKey) dmg *= 1 + 0.08 * Math.max(0, skLv(a, h.dmgKey) - 1);   // 普攻追加段按对应技能等级成长（里·鬼剑术、连突刺）
   dmg *= 1 + buffVal(a, 'dmg');                                      // 技能 BUFF / 被动的伤害加成
   if (a.dmgUp) dmg *= 1 + a.dmgUp;                                   // 额外伤害（装备词条）
+  if (ev) dmg *= evoMul(ev, t);
+  if (t.evoCrushT > game.t && a.team === 'p') dmg *= 1.1;
+  if (t.evoGuardT > game.t) dmg *= 0.65;   // 护身单独相乘：和别的减伤直接相加会超过 100%
   dmg *= (t.dmgTaken ?? 1) * (t.dmgTakenMul || 1) * (1 + buffVal(t, 'taken'));
   if (t.pwPol) dmg *= pwPolMul(a, t);   // 正负极（特伦斯发电站，game/room_rules_grid.js）
   if (opt.duelHit) dmg *= opt.duelHit.scale;   // 决斗受击状态修正（duel.js）
@@ -318,8 +327,9 @@ function applyHit(a, t, h, opt = {}) {
   if (a.team === 'p') game.onPlayerHit(t, dmg, crit, counter, back);
   if (t.team === 'p' && !t.summon) game.onPlayerHurt(t, dmg, pvp && a.summon ? a.owner : a);   // 召唤物挨打不算玩家被击
   t._jInst = jugInst(a, opt);   // 组队：队员的命中包带上它（net/coop.js localHit），主机按同一招算追击额度
-  if (h.onHit) h.onHit(a, t, dmg);
-  const Ca = a.fighter && CLASSES[a.cls]; if (Ca && Ca.onHit) Ca.onHit(a, t, h, dmg, opt.proj ? null : act, opt);   // 职业命中钩子（狂暴出血、炫纹……）
+  evoCur = ev; if (h.onHit) h.onHit(a, t, dmg);
+  if (ev) evoAfter(ev, a, t, h, opt.mul || (act && !opt.proj ? act.dmgMul : 1) || 1);
+  const Ca = a.fighter && CLASSES[a.cls]; if (Ca && Ca.onHit) Ca.onHit(a, t, h, dmg, opt.proj ? null : act, opt); evoCur = null;   // 职业命中钩子（狂暴出血、炫纹……）
   if (t.onDamaged) t.onDamaged(t, a, dmg, crit, h);
   if (t.status) statusOnHit(t, a, dmg, h);   // 感电追加伤害、睡眠被打醒
   const hasFire = elem === 'fire' || (elems && elems.includes('fire'));

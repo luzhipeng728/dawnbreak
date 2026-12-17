@@ -336,7 +336,7 @@ const coop = {
   unhookPlayer(p) { if (p && Object.prototype.hasOwnProperty.call(p, 'doAct')) delete p.doAct; },
   onLocalAct(p, def, extra, prev) {
     const m = { k: 'a', f: p.face }; if (extra && extra.viaCancel) m.vc = 1; if (extra && extra.escape && !prev) m.es = 1;   // 取消残影：vc 技能收招接普攻、es 受击中后跳脱身
-    if (extra && extra.skill) { m.s = extra.skill; m.lv = extra.lv || 1; if (prev && prev.skill === extra.skill && prev.follow) m.fo = 1; if (typeof extra.speed === 'number') m.sp = +extra.speed.toFixed(2); }
+    if (extra && extra.skill) { m.s = extra.skill; m.lv = extra.lv || 1; if (prev && prev.skill === extra.skill && prev.follow) m.fo = 1; if (typeof extra.speed === 'number') m.sp = +extra.speed.toFixed(2); if (p.act && p.act.evo) m.ev = p.act.evo.f.k; }
     else if (def === BACKSTEP || (p.acts && def === p.acts.back)) m.b = 'back';
     else { let key = null; if (p.acts) for (const k in p.acts) if (p.acts[k] === def) { key = k; break; } if (key) { m.b = key; if (!CLASSES[p.cls].acts[key]) { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } } else { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } }
     this.send(m, 'all');
@@ -615,12 +615,13 @@ const coop = {
       let def = null, extra;
       if (d.s && SKILLS[d.s] && SKILLS[d.s].act) {
         g.kit.lv[d.s] = d.lv || 1; extra = { skill: d.s, lv: d.lv || 1, type: SKILLS[d.s].type || g.dmgType, speed: d.sp || (SKILLS[d.s].cast ? 'cspd' : 1) };
+        (g.evo ??= {})[d.s] = d.ev === 1 || d.ev === 2 ? d.ev : 0; const F = evoFormOf(g, d.s), was = g.act && g.act.skill === d.s && g.act.evo; if (F) { extra.evo = was || evoNew(g, d.s, F); evoCur = extra.evo; if (!was) fxEvoRing(g, F.col); }   // 技能进化的形态
         if (d.fo && g.act && g.act.follow) def = g.act.follow(g); else def = SKILLS[d.s].act(d.lv || 1, g);
       } else if (d.b) shadowActs(g), def = d.b === 'back' ? (g.acts && g.acts.back) || BACKSTEP : g.acts && g.acts[d.b];
       if (!def) def = { name: d.c || 'idle', clip: d.c || 'idle', dur: d.du || 0.4 };
       if (d.vc) extra = { ...extra, viaCancel: true }; if (d.es) fxCancelGhost(g);
       g.doAct(def, extra);
-    });
+    }); evoCur = undefined;
   },
   /* ---------------- 每 50ms：发快照 / 自己的状态；主机切到后台时靠这里推进模拟 ---------------- */
   tick() {

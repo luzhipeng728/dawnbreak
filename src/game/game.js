@@ -14,10 +14,10 @@ const game = {
   onKill(t, a) { if (this.duel) { this.duel.onKill(t, a); return; } if (t.team === 'p') return; for (const e of ents) if (e !== t && !e.dead && e.def_ && e.def_.coward) cowardDrop(e); if (this.dungeon) this.dungeon.onKill(t, a); else { spawnCoins(t, rndi(t.gold ? t.gold[0] : 5, t.gold ? t.gold[1] : 15)); } },
   onSkill(id) { },
   timers: [],
-  after(sec, fn) { this.timers.push({ t: sec, fn }); },
+  after(sec, fn) { this.timers.push({ t: sec, fn, _evo: evoCur }); },
 };
 function step(dt) {
-  snapPrev();
+  snapPrev(); evoCur = undefined;
   game.t += dt;
   if (bot.on) bot.tick(dt);
   if (touch.on) touch.tick();
@@ -41,9 +41,9 @@ function step(dt) {
     // 只让怪物变慢的时间倍率（团本子弹时间「无之轨迹」，docs/RAID_SIROCO.md §12）：game.monSlowT 秒内敌方实体的 dt × game.monSlow，到点自己失效
     const mts = game.monSlowT > 0 ? clamp(game.monSlow || 1, 0.05, 1) : 1; if (game.monSlowT > 0) game.monSlowT -= dt;
     const edt = e => (mts !== 1 && e.team === 'e' ? dt * mts : dt);
-    for (const e of ents) if (e.control && e.hitstop <= 0 && !(game.dungeon && (game.dungeon.transition || bossIntro.frozen()))) { try { e.control(e, edt(e)); } catch (err) { frameErr('control:' + (e.kind || e.cls || '?'), err); } }   // 一个实体出错不拖垮整帧
+    for (const e of ents) if (e.control && e.hitstop <= 0 && !(game.dungeon && (game.dungeon.transition || bossIntro.frozen()))) { evoCur = e._evo || (e.summon ? null : undefined); try { e.control(e, edt(e)); } catch (err) { frameErr('control:' + (e.kind || e.cls || '?'), err); } }   // 一个实体出错不拖垮整帧
     for (const e of ents) { try { const d = edt(e); e.update(d); if (e.status && !e.dead) updateStatus(e, d); if (e.act && e.act._err) e.act._err = 0; } catch (err) { frameErr('update:' + (e.kind || e.cls || '?'), err); if (e.act && (e.act._err = (e.act._err || 0) + 1) > 20) { try { e.endAct(); } catch (er) { frameErr('endAct', er); } } } }   // 同一个动作连着 20 帧报错：动作永远走不完，人就定死了——照正常收尾收掉它
-    resolveHits();
+    evoCur = undefined; resolveHits();   // 普攻和各人自己的近战判定看自己的动作，不跟着上面最后一个召唤物
     updateProjs(dt);
     updateGroundFx(dt);
     updateDrops(dt);
@@ -51,7 +51,7 @@ function step(dt) {
     if (game.duel) game.duel.update(dt);
     else if (!game.paused) { try { beast.tick(); } catch (err) { frameErr('beast', err); } try { monVoice.tick(dt); } catch (err) { frameErr('monVoice', err); } }   // 怪的叫声、台词、环境声（game/mon_voice.js）
   } else if (game.scene === 'town') { worldUpdate(dt); }
-  for (let i = game.timers.length - 1; i >= 0; i--) { const T = game.timers[i]; T.t -= dt * (game.slowmo ? 1 / 0.35 : 1); if (T.t <= 0) { game.timers.splice(i, 1); T.fn(); } }
+  for (let i = game.timers.length - 1; i >= 0; i--) { const T = game.timers[i]; T.t -= dt * (game.slowmo ? 1 / 0.35 : 1); if (T.t <= 0) { game.timers.splice(i, 1); evoCur = T._evo || null; T.fn(); evoCur = undefined; } }
   updateFx(dt); updateFeel(dt);
   if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) { game.combo = 0; game.comboDmg = 0; } }
   if (game.foeComboT > 0 && (game.foeComboT -= dt) <= 0) game.foeCombo = game.foeComboDmg = 0;

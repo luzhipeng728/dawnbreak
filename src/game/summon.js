@@ -32,7 +32,7 @@ function summon(owner, key, o = {}) {
   for (const [L, max] of limits) {
     if (max === undefined || L.length < max) continue;
     if (D.over === 'deny') return null;
-    if (D.over === 'refresh') { const s = L[0]; s.lifeT = 0; s.life = o.life ?? D.life; if (o.lv) s.lv = o.lv; return s; }
+    if (D.over === 'refresh') { const s = L[0]; s._evo = evoCur || null; s.lifeT = 0; s.life = o.life ?? D.life; if (o.lv) s.lv = o.lv; return s; }
     const old = L.slice().sort((a, b) => (a.life - a.lifeT) - (b.life - b.lifeT)); for (let i = 0; i <= L.length - max; i++) dismissOne(old[i], 'replaced');
   }
   const at = o.at === 'feet' ? 0 : 50, x = o.x ?? owner.x + owner.face * at, y = clamp(o.y ?? owner.y, 4, DEPTH - 4);
@@ -53,6 +53,7 @@ function summon(owner, key, o = {}) {
     if (D.kind === 'attach' && !s.host) return null;
     if (s.host) { s.x = s.host.x; s.y = s.host.y; }
   }
+  if (evoCur) s._evo = evoCur; s.bySkill = evoCur ? evoCur.id : owner.act && owner.act.skill || null;   // 哪一招叫出来的：换形态时在场的跟着换
   SUMMONS.push(s);
   if (D.onSpawn) D.onSpawn(s);
   return s;
@@ -206,6 +207,7 @@ function updateSummons(dt) {
   const list = SUMMONS.slice();   // 遍历快照：onTick 里新增 / 删除都安全（新增的下一帧才 tick）
   for (const s of list) {
     if (s.gone) continue;
+    evoCur = s._evo || null;   // 技能进化：召唤它的那一次施放
     const D = s.sdef, o = s.owner;
     if (!o || o.dead || o.remove || ents.indexOf(o) < 0) { dismissOne(s, 'owner'); continue; }
     if (roomChanged) {
@@ -245,10 +247,12 @@ function updateSummons(dt) {
       if (!s.px || fxList.indexOf(s.px) < 0) s.px = addFx({ y: s.y + 0.5, dur: 1e9, s, update() { this.y = this.s.y + 0.5; }, draw(c) { const S = this.s; if (S.gone) return; (S.kind === 'attach' ? S.sdef.draw : S.sdef.drawUpright)(c, S); } });
     }
   }
+  evoCur = undefined;
   for (let i = SUMMONS.length - 1; i >= 0; i--) if (SUMMONS[i].gone) SUMMONS.splice(i, 1);
 }
 function drawSummonGround(c) {
-  for (const s of SUMMONS) if (!s.gone && s.kind === 'field' && s.sdef.draw) s.sdef.draw(c, s);
+  for (const s of SUMMONS) if (!s.gone && s.kind === 'field' && s.sdef.draw) { const k = s._evo ? s._evo.f.size : 1; if (k === 1) { s.sdef.draw(c, s); continue; }
+    const X = sx(s.x), Y = sy(s.y, 0); c.save(); c.translate(X, Y); c.scale(k, k); c.translate(-X, -Y); s.sdef.draw(c, s); c.restore(); }   // 大范围形态：地面图案跟着判定变大
 }
 // 挂进主循环：updateGroundFx 只在地下城 / 测试场景调用；drawGroundFx 在实体之前画（地面层）
 { const u0 = updateGroundFx; updateGroundFx = function (dt) { u0(dt); try { updateSummons(dt); } catch (e) { console.error('召唤物', e); } }; }

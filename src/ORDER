@@ -29,6 +29,8 @@ game/room.js
 game/themes.js
 # 召唤物框架（魔法师对齐组）：follower / field / attach；职业技能文件会用到，所以放在 content/classes 之前、bestiary 之后
 game/summon.js
+# 技能进化（同一招两种形态）：规则；表在 content/skill_evo.js，界面在 ui/skillevo.js
+game/skill_evo.js
 content/classes/common.js
 content/classes/sword.js
 content/classes/sword_blade.js
@@ -84,7 +86,9 @@ ui/npc.js
 ui/dnd.js
 # 技能实测表（自动生成：tools/gen_skill_facts.mjs）：技能窗的标签 / 动作时间条
 content/skill_facts.js
+content/skill_evo.js
 ui/skillwin.js
+ui/skillevo.js
 ui/settings.js
 ui/charselect.js
 ui/menubar.js

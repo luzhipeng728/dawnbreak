@@ -159,7 +159,7 @@ defSummon('en_bear', { kind: 'follower', name: '疯疯熊', bundle: 'madbear', m
 const enBearOf = p => { for (const s of summonsOf(p, 'en_bear')) { if (s.remove || s.dead) dismissOne(s, 'gone'); else return s; } return null; };
 function enBearSpawn(p) {
   const s = summon(p, 'en_bear', { x: p.x + p.face * 58, y: p.y });
-  if (s) { fxBurst(s.x, s.y, 50, 90, '#d8b0ff'); if (!enHasArt('madbear')) enLoadArt(); }
+  if (s) { s._evo = s.bySkill = null; fxBurst(s.x, s.y, 50, 90, '#d8b0ff'); if (!enHasArt('madbear')) enLoadArt(); }   // 熊一直在场：不跟着叫它出来的那一招进化
   return s;
 }
 // 让熊（或人偶剧场中的主角自己）做一个动作；熊离得太远先召回身前

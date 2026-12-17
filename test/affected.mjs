@@ -88,6 +88,7 @@ const RULES = [
   [/^src\/game\/(mon_traits|room_rules|mon_skills|mon_skills_ext|region|dungeon)\.js$|^src\/content\/(monsters|regions)\/|^tools\/gen_identity\.mjs$/, [nodeT('mon_traits')]],   // 小怪特性 / 地图规则（docs/MONSTER_TRAITS.md）
   [/^src\/game\/(duel_review|fighter_combo|fighter_ai|duel_tower|duel|combo_lab)\.js$|^src\/content\/combos\.js$|^src\/net\/pvp\.js$/, [nodeT('duel_review')]],   // 打完决斗的回顾（docs/DUEL_AI.md）
   [/^src\/game\/(fighter_combo|fighter_ai|fighter_style)\.js$|^src\/content\/combos\.js$/, [T('ai_combo', 'test/ai_combo.mjs', '1,3', '2', 'all', 'assert')]],   // 决斗电脑照连招表打
+  [/^src\/(game|content)\/skill_evo\.js$|^src\/ui\/skillevo\.js$|^src\/game\/(player|summon)\.js$|^src\/engine\/(combat|proj|fx|entity)\.js$|^test\/skill_probe\.mjs$/, [nodeT('skill_evo')]],   // 技能进化（docs/SKILL_EVO.md）
   [/^src\/game\/(mon_skills|mon_skills_ext|beast)\.js$|^src\/content\/(abyss|monsters\/low_bosses)\.js$/, [nodeT('low_bosses')]],   // 1~30 级领主的打法
   [/^src\/(game|ui)\/beast\.js$|^src\/content\/monsters\/|^src\/game\/mon_(skills|skills_ext|traits)\.js$|^docs\/data\/monster_traits\.json$/, [nodeT('beast')]],   // 怪物图鉴：说明和打法对得上（docs/BESTIARY.md）
   [/^src\/game\/(mon_traits|room_rules)\.js$|^src\/net\/coop_mech\.js$/, [nodeT('mp_traits')]],
@@ -118,7 +119,7 @@ function pick(files) {
   let core = false;
   for (const f of files) {
     if (SKIP.test(f)) continue;
-    const tm = f.match(/^test\/([a-z0-9_]+)\.mjs$/); if (tm && !['lib', 'net_lib', 'lib_bestkit', 'affected'].includes(tm[1])) { add(nodeT(tm[1]), f); continue; }
+    const tm = f.match(/^test\/([a-z0-9_]+)\.mjs$/); if (tm && !['lib', 'net_lib', 'lib_bestkit', 'skill_probe', 'affected'].includes(tm[1])) { add(nodeT(tm[1]), f); continue; }
     if (/^server\/test\/([a-z]+)\.mjs$/.test(f)) { add(srvT(f.match(/([a-z]+)\.mjs$/)[1]), f); continue; }
     if (CORE.test(f)) core = true;
     const c = classOf(f); if (c) for (const t of classTests(...c)) add(t, f);

@@ -72,12 +72,12 @@ function tickFighter(p, dt) {
   if (!p.ghost) tickHot(p, dt);
   if (p.baseStats) applyBuffs(p);
 }
-// 装填次数制技能（S.charges = 上限，S.reload = 每颗补充秒数；例：G-14 手雷 3 颗、每 2 秒补 1 颗）
+// 装填次数制技能（S.charges = 上限，S.reload = 每颗补充秒数；例：G-14 手雷 3 颗、每 2 秒补 1 颗）；技能进化的「充能」也走这里（chargeMax / chargeReload，game/skill_evo.js）
 function tickCharges(p, dt) {
   const Q = p.charges || (p.charges = {});
-  for (const id in Q) { const S = SKILLS[id], q = Q[id]; if (!S || q.n >= S.charges) { q.t = 0; continue; } q.t += dt; if (q.t >= (S.reload || 2)) { q.t = 0; q.n++; } }
+  for (const id in Q) { const S = SKILLS[id], q = Q[id], max = chargeMax(p, id); if (!max) { delete Q[id]; continue; } if (!S.charges && q.n < 1 && !(p.cool[id] > 0)) { q.n = 1; q.t = 0; } if (q.n >= max) { q.t = 0; continue; } q.t += dt; if (q.t >= chargeReload(p, id)) { q.t = 0; q.n++; } }
 }
-const chargesOf = (p, id) => { const S = SKILLS[id]; if (!S || !S.charges) return null; const Q = p.charges || (p.charges = {}); return (Q[id] ??= { n: S.charges, t: 0 }); };
+const chargesOf = (p, id) => { const n = chargeMax(p, id); if (!n) return null; const Q = p.charges || (p.charges = {}); return (Q[id] ??= { n, t: 0 }); };
 function playerControl(p, dt) {
   if (p.dead) return;
   const I = p.pad, dx = I.dx(), dy = I.dy();
@@ -271,9 +271,9 @@ const recastInstant = (p, S) => !!(S.recast && S.recast.instant && S.recast.ok(p
 // 这一格现在按下去真正放的是哪一招（气功师分身 → 念气分身、散打闪步 → 瞬步、阿修罗领域里的三招……）：冷却 / MP 都看它的
 const skillNow = (p, id) => { const S = SKILLS[id], m = S && S.morph ? S.morph(p) : null; return m && SKILLS[m] ? m : id; };
 // 冷却圈的分母：决斗里有单独冷却的技能按决斗的算
-const skillCdMax = (p, S) => (game.pvp && S.id === 'gb_retrace' ? 20 : (S.cd || 1) * (game.pvp && S.pvpCd ? S.pvpCd : 1)) * (p.cdMul || 1);
+const skillCdMax = (p, S) => { const F = evoFormOf(p, S.id); return (game.pvp && S.id === 'gb_retrace' ? 20 : (S.cd || 1) * (game.pvp && S.pvpCd ? S.pvpCd : 1)) * (p.cdMul || 1) * (F ? F.stackN && !S.charges ? F.reload : F.cd : 1); };
 // 实际要花的 MP（算上职业的消耗修正：枪炮师「重火器精通」、臂铠……）：施放、技能格变灰、技能说明都用它
-const skillMpOf = (p, id) => { const C = CLASSES[p.cls]; return Math.round((SKILLS[id].mp || 0) * (C && C.mpMul ? C.mpMul(p, id) : 1)); };
+const skillMpOf = (p, id) => { const C = CLASSES[p.cls], F = evoFormOf(p, id); return Math.round((SKILLS[id].mp || 0) * (C && C.mpMul ? C.mpMul(p, id) : 1) * (F ? F.mp : 1)); };
 function castSkill(p, id, viaCmd, key) {
   let S = SKILLS[id]; if (!S || !(S.act || S.instant) || S.passive) return false;
   const human = isHuman(p), slot = barOf(p).indexOf(id), flash = msg => { if (human && slot >= 0) ui.flashSlot(slot, msg); return true; };
@@ -293,9 +293,10 @@ function castSkill(p, id, viaCmd, key) {
     if ((p.cool[id + '~'] || 0) > 0) return flash('冷却中');
     if (p.mp < (S.recast.mp || 0)) return flash('MP不足');
     p.cool[id + '~'] = S.recast.cd || 0.3; p.mp -= S.recast.mp || 0; dropBackInvul(p);
-    if (recastInstant(p, S)) { S.recast.act(lv, p); const Ci = CLASSES[p.cls]; if (Ci.onCast) Ci.onCast(p, id, null, 'recast'); return true; }   // 不做动作、不改朝向
+    const ev = evoFormOf(p, id) && p._evoLast && p._evoLast[id] || null, q = evoCur;   // 再按一次还是原来那一次施放的形态
+    if (recastInstant(p, S)) { evoCur = ev; S.recast.act(lv, p); evoCur = q; const Ci = CLASSES[p.cls]; if (Ci.onCast) Ci.onCast(p, id, null, 'recast'); return true; }   // 不做动作、不改朝向
     if (dx0) p.face = dx0;
-    p.doAct(S.recast.act(lv, p), { skill: id, lv, key: key || null, type: S.type || p.dmgType });
+    evoCur = ev; p.doAct(S.recast.act(lv, p), { skill: id, lv, key: key || null, type: S.type || p.dmgType, ...(ev ? { evo: ev } : {}) }); evoCur = q;
     const Cr = CLASSES[p.cls]; if (Cr.onCast) Cr.onCast(p, id, p.act, 'recast'); return true;
   }
   if ((p.cool[id] || 0) > 0) return flash('冷却中');
@@ -306,17 +307,21 @@ function castSkill(p, id, viaCmd, key) {
   p.mp -= mp; p.cool[id] = S.cd * (p.cdMul || 1) * (game.pvp && S.pvpCd ? S.pvpCd : 1);
   if (Q) Q.n--;
   if (dx0) p.face = dx0;
-  const extra = { skill: id, lv, key: key || null, type: S.type || p.dmgType };
+  const extra = { skill: id, lv, key: key || null, type: S.type || p.dmgType }, F = evoFormOf(p, id), ev = F && evoNew(p, id, F);
+  if (ev) extra.evo = ev; if (S.recast) (p._evoLast ??= {})[id] = ev || null;
   if (S.elem) extra.elem = S.elem;
   if (S.pvp) extra.pvp = S.pvp;
   if (S.speed || S.cast) extra.speed = S.speed || 'cspd';
   else if (!S.awaken && extra.type !== 'mag') extra.speed = 1 + (aspdOf(p) - 1) * 0.5;   // 物理技能：攻速一半生效（施法类技能看施放速度）
   const prev = p.act, soft = p._soft, gc = p._gcancel; p._soft = null; p._gcancel = null; dropBackInvul(p);
+  const q = evoCur; evoCur = ev || null;
   if (typeof S.instant === 'function') S.instant(lv, p, extra);
   else { if (p.st === 'hit' || p.st === 'down' || p.st === 'air') { p.interrupt(); p.stun = 0; } p.doAct(S.act(lv, p), extra); }
+  evoCur = q;
   const C = CLASSES[p.cls]; if (soft && soft.a === prev && (soft.id === id || soft.id === id0) && C.softCommit) C.softCommit(p, prev, id);
   else if (gc && prev && gc.a === prev && (gc.id === id || gc.id === id0)) skillCancelCommit(p, prev, id);
   if (C.onCast) C.onCast(p, id, typeof S.instant === 'function' ? null : p.act);   // 职业的施放钩子：扣完 MP / 冷却 / 装填、动作开始之后调（枪炮师：重火器拔击、精通叠层）；无动作施放 act = null，再按（recast）第 4 个参数 'recast'
+  if (ev) evoCast(p, ev);
   if (human) { game.onSkill(id); bus.emit('skillUse', { id }); }
   return true;
 }

@@ -143,8 +143,8 @@ function breakAct(t) {
 const killTele = g => { const i = groundFx.indexOf(g); if (i >= 0) groundFx.splice(i, 1); };
 /* ---- 地面预警：到时间后执行回调（落雷黄圈、陨石六芒星、白霜等） ---- */
 const groundFx = [];
-function telegraph(o) { const g = { t: 0, dur: 1, r: 30, col: '#ffe070', kind: 'circle', ...o }; groundFx.push(g); return g; }
-function updateGroundFx(dt) { for (let i = groundFx.length - 1; i >= 0; i--) { const g = groundFx[i]; if (!g) continue; /* 上一个触发时领主倒下，整张表被清空 */ g.t += dt; if (g.follow && g.t < g.dur * 0.35) { g.x = damp(g.x, g.follow.x, 3, dt); g.y = damp(g.y, g.follow.y, 3, dt); } if (g.t >= g.dur) { groundFx.splice(i, 1); if (g.fire) g.fire(g); } } }
+function telegraph(o) { const g = { t: 0, dur: 1, r: 30, col: '#ffe070', kind: 'circle', ...o }; if (evoCur && g.friendly) { g._evo = evoCur; g.r *= evoCur.f.size; } groundFx.push(g); return g; }
+function updateGroundFx(dt) { for (let i = groundFx.length - 1; i >= 0; i--) { const g = groundFx[i]; if (!g) continue; /* 上一个触发时领主倒下，整张表被清空 */ g.t += dt; if (g.follow && g.t < g.dur * 0.35) { g.x = damp(g.x, g.follow.x, 3, dt); g.y = damp(g.y, g.follow.y, 3, dt); } if (g.t >= g.dur) { groundFx.splice(i, 1); if (g.fire) { evoCur = g._evo || null; g.fire(g); evoCur = undefined; } } } }
 // 敌人的预警（我方的仍是发光法阵）：深色底 + 元素色 + 深描边的红边，普通混合，雪地、金色地板、熔岩上都看得清（test/telegraph.mjs 量对比）
 // 从中心往外涨的那层涨满 = 打下来；最后 0.18 秒边变白；还在跟着人走的画虚线，停住以后变实线；mark: true = 只是标记（怪要从这里出来），不红也不涨
 const TELE_RED = '#ff3424', TELE_DARK = '#1c0408', teleMix = {};
@@ -198,7 +198,7 @@ function drawGroundFx(c) {
 }
 // 在某个位置立即对玩家造成伤害（预警结束后的落雷 / 陨石 / 冲击波）
 const GR = 0.45;   // 地面圆形在屏幕上的纵向压缩比（绘制与判定共用）
-const inGround = (t, x, y, r) => Math.hypot(t.x - x, (t.y - y) / GR) < r + t.w;
+const inGround = (t, x, y, r) => Math.hypot(t.x - x, (t.y - y) / GR) < r * (evoCur ? evoCur.f.size : 1) + t.w;   // evoCur：技能进化的大范围形态
 function areaHit(owner, x, y, r, z, h, o = {}) {
   const fake = { x: x - owner.face * 10, y, z, face: owner.face };
   for (const t of ents) if (t.team !== owner.team && !t.dead && t.invul <= 0 && !t.remove && inGround(t, x, y, r) && t.z < z + (o.zMax ?? 30) && (t.st !== 'down' || h.downHit || (game.pvp && t.fighter && pvpOtg(h)))) { applyHit(owner, t, t.st === 'down' && !h.box ? { ...h, box: [0, r, r, 0, 24] } : h, { proj: true, src: fake }); if (o.status) addStatus(t, o.status, o.sdur || 2, { dps: o.dps ? owner.atk * o.dps : 0, src: owner }); }

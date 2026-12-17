@@ -12,12 +12,14 @@ function spawnProj(o) {
     if (!p.hit.elem && act && act.elem) p.hit.elem = act.elem;
     p.mul = p.mul || (act && act.dmgMul) || 1;
   }
+  const ev = evoCur || (evoCur === undefined && act && act.evo) || null; if (ev) { const k = ev.f.size; evoStamp(p, false, ev); if (k > 1) { p.w *= k; p.d *= k; p.h *= k; } }
   projs.push(p); return p;
 }
 function updateProjs(dt) {
   for (let i = projs.length - 1; i >= 0; i--) {
     const p = projs[i]; if (!p) continue;   // 回调在遍历中删掉了投射物（例如领主死亡清场）
     if (p.owner.hitstop > 0 && p.freezeWithOwner) continue;
+    evoCur = p._evo || null;
     p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.grav) p.vz -= p.grav * dt;
     if (p.update) p.update(p, dt);
     let dead = p.t >= p.life || (p.grav && p.z <= 0 && p.t > 0.05);
@@ -40,6 +42,7 @@ function updateProjs(dt) {
     }
     if (dead) { if (p.onEnd && !p.culled) p.onEnd(p); const j = projs.indexOf(p); if (j >= 0) projs.splice(j, 1); }
   }
+  evoCur = undefined;
 }
 function drawProjShadows(c) { for (const p of projs) if (p.shadow) { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(sx(p.x), sy(p.y, 0), p.shadow, p.shadow * 0.35, 0, 0, TAU); c.fill(); } }
 // 抵消投射物（阿修罗 鬼印珠“飞行中抵消远程攻击”）：删掉和盒子 B 重叠的敌方投射物，不触发它们的 onEnd（爆炸 / 分裂）；

@@ -127,7 +127,7 @@ function sfGrenade(e, o) {
 function sfTickGrenades(p, dt) {
   const fm = sfLv(p, 'gs_firearm') > 0 && sfRifle(p), st = standbyOn(p);
   if (!fm && !st) return;
-  for (const id of SF_GRENADES) { const Q = chargesOf(p, id); if (!Q) continue; if (fm && Q.n < SKILLS[id].charges) Q.t += dt * 0.3; if (st && Q.n < 1) Q.n = 1; }
+  for (const id of SF_GRENADES) { const Q = chargesOf(p, id); if (!Q) continue; if (fm && Q.n < chargeMax(p, id)) Q.t += dt * 0.3; if (st && Q.n < 1) Q.n = 1; }
 }
 const sfRifle = p => { const w = wtypeOf(p); return w === 'rifle' || w === 'bowgun'; };
 

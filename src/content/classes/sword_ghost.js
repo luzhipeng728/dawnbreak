@@ -44,7 +44,7 @@ function gbPhantomDo(p, lv, act, o = {}) {
   let s = gbPhantom(p);
   const x = o.x ?? (s ? s.x : p.x + p.face * 40), y = o.y ?? (s ? s.y : p.y);
   if (!s) { s = summon(p, 'gb_phantom', { x, y, lv, life: act.dur + (o.linger ?? 1) }); if (!s) return null; s.play('pAppear', true); }
-  else { if (o.x !== undefined) s.warp(x, y); s.lifeT = 0; s.life = act.dur + (o.linger ?? 1); }
+  else { s._evo = evoCur || null; if (o.x !== undefined) s.warp(x, y); s.lifeT = 0; s.life = act.dur + (o.linger ?? 1); }
   s.face = o.face ?? p.face; s.retraceOk = true; s.lv = lv;
   summonAct(s, { ...act, onEnd: (e, intr) => { if (act.onEnd) act.onEnd(e, intr); if (!intr && !e.gone) e.doAct({ name: 'linger', clip: 'idle', dur: o.linger ?? 1, linger: true }); } });
   return s;

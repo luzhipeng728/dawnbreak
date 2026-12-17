@@ -16,7 +16,7 @@ function skillTags(id) {
   if (F && F[5]) for (const k of F[5].split(',')) if (STATUS_NAME[k]) L.push([STATUS_NAME[k], STATUS_COL[k] === '#202030' ? '#9a9ac0' : STATUS_COL[k], '让敌人' + STATUS_NAME[k]]);
   if (S.air || S.airOnly) L.push([S.airOnly ? '只能空中放' : '空中可放', '#9fe0ff', '跳起来也能放']);
   if (S.whenHit) L.push(['受击可放', '#ff8a8a', '被打的时候也能放']);
-  if (S.charges) L.push([`可存 ${S.charges} 次`, '#ffe070', '存着的次数用完才进冷却']);
+  const q = game.player ? chargeMax(game.player, id) : S.charges; if (q) L.push([`可存 ${q} 次`, '#ffe070', '存着的次数用完才进冷却']);
   return L;
 }
 // 动作时间条：前摇（灰）→ 打出来（红）→ 打中后能接别的技能（绿）；数值同样来自实测表。没有命中段的（BUFF、召唤……）不画
@@ -124,7 +124,7 @@ function skillDown(id) {
   const why = skillDownBlock(id); if (why) { toastMsg(why, '#ffb0a0'); sfx.error(); return false; }
   const S = SKILLS[id], lv = game.skillLv[id];
   game.sp = (game.sp || 0) + skCost(S, lv - 1); game.skillLv[id] = lv - 1;
-  if (!game.skillLv[id]) game.skillBar = game.skillBar.map(x => x === id ? null : x);
+  if (!game.skillLv[id]) { game.skillBar = game.skillBar.map(x => x === id ? null : x); if (save.data.evo) delete save.data.evo[id]; }   // 忘掉的技能不占进化点
   if (S.passive && typeof recalcStats === 'function' && game.player) recalcStats(game.player);
   sfx.click(); save.write(); return true;
 }
@@ -150,6 +150,7 @@ function skillTipHtml(id) {
   if (!S.passive) s += `MP ${skMpText(S)} · 冷却 ${skCdText(S)}<br>`;
   if (cmd && !onTouch()) s += `<span class="gold">指令：${cmd}</span>${cmdLocked(id) ? ' <span style="color:#ff8a8a">（已锁定）</span>' : ''}<br>`;
   s += `<span class="small">${keyText(S.desc || '', id)}</span>`;
+  const F = game.player && evoFormOf(game.player, id); if (F) s += `<br><span class="small" style="color:${F.col}">进化 · ${F.n}：${F.txt.join('；')}</span>`;
   if (detail) {
     const T = skillTiming(id); if (T) s += `<br><span class="small dim">出手 ${T.s(T.first)} 秒${T.hits > 1 ? ` · ${T.hits} 段` : ''}${T.can ? ` · 打中后 ${T.s(T.can)} 秒能接技能` : ''} · 全程 ${T.s(T.end)} 秒</span>`;
     const cur = skillInfo(id, lv), nxt = lv < max ? skillInfo(id, lv + 1) : [];
@@ -164,14 +165,15 @@ Object.assign(menus, {
   w_skills() {
     if (!game.player) return null;
     const cls = game.player.cls, pages = skillPages(cls, game.job), C = CLASSES[cls] || {};
-    let tab = this.skTab === 'job' ? 'job' : 'base';
+    const evo = this.skTab === 'evo'; let tab = evo || this.skTab === 'job' ? 'job' : 'base';
     const ids = [...pages[tab]].sort((a, b) => (SKILLS[a].lvReq || 1) - (SKILLS[b].lvReq || 1));   // 官方：按学习等级排列
     let sel = this.skSel && (ids.includes(this.skSel)) ? this.skSel : ids[0];
     const rf = () => this.refresh('skills');
     const jobName = game.job && C.jobs && C.jobs[game.job] ? C.jobs[game.job].name : game.job;
     const tabs = h('div', { class: 'sktabs' },
-      h('div', { class: 'sktab' + (tab === 'base' ? ' on' : ''), onclick: () => { this.skTab = 'base'; sfx.click(); rf(); } }, '基础技能'),
-      h('div', { class: 'sktab' + (tab === 'job' ? ' on' : ''), onclick: () => { this.skTab = 'job'; sfx.click(); rf(); } }, game.job ? `转职技能 · ${jobName}` : '转职技能'),
+      h('div', { class: 'sktab' + (!evo && tab === 'base' ? ' on' : ''), onclick: () => { this.skTab = 'base'; sfx.click(); rf(); } }, '基础技能'),
+      h('div', { class: 'sktab' + (!evo && tab === 'job' ? ' on' : ''), onclick: () => { this.skTab = 'job'; sfx.click(); rf(); } }, game.job ? `转职技能 · ${jobName}` : '转职技能'),
+      h('div', { class: 'sktab' + (evo ? ' on' : '') + (evoDot() ? ' dot' : ''), 'data-tab': 'evo', onclick: () => { this.skTab = 'evo'; sfx.click(); rf(); } }, '技能进化'),
       h('span', { class: 'sp' }), h('b', { class: 'gold sksp' }, `SP ${fmtNum(game.sp || 0)}`));
     const icon = (id, size = 56) => {
       const S = SKILLS[id], lv = game.skillLv[id] || 0;
@@ -243,9 +245,9 @@ Object.assign(menus, {
     }));
     const reset = () => this.ask({ title: '重置技能', text: '把所有技能降回初始等级，并返还全部 SP？', okText: '重置', danger: true, ok: () => { autoSkillOff(); resetSkills(); rf(); } });
     const body = h('div', { class: 'col skwin' }, tabs,
-      h('div', { class: 'row skmain' }, list, detail),
-      h('div', { class: 'row small dim', style: 'justify-content:space-between' }, h('span', {}, kt('技能栏：拖入技能 / 选中技能后点格子；拖出或右键清空', '选中技能 → 点下面的格子放进去；再点同一格 = 取下')), h('span', { class: 'row', style: 'gap:.4em' }, h('button', { class: 'btn' + (save.data.autoSk ? ' on' : ''), 'data-autosk': 1, style: 'font-size:.9em;padding:.2em .8em', title: '打开后每次升级自动学会新技能、摆进空着的技能栏', onclick: () => { save.data.autoSk = !save.data.autoSk; sfx.click(); autoSkillRun(); save.write(); rf(); } }, '自动学习：' + (save.data.autoSk ? '开' : '关')), h('button', { class: 'btn', 'data-autolearn': 1, style: 'font-size:.9em;padding:.2em .8em;background:linear-gradient(180deg,#c8902a,#7a4a10);border-color:#ffd070', title: '按学习等级从低到高自动升级所有能学的技能（前置会先学）', onclick: () => { if (skillAutoLearn()) rf(); } }, '一键加点'), h('button', { class: 'btn', style: 'font-size:.9em;padding:.2em .8em', onclick: reset }, '重置技能'))),
-      bar);
+      evo ? evoPanel(rf) : h('div', { class: 'row skmain' }, list, detail),
+      evo ? null : h('div', { class: 'row small dim', style: 'justify-content:space-between' }, h('span', {}, kt('技能栏：拖入技能 / 选中技能后点格子；拖出或右键清空', '选中技能 → 点下面的格子放进去；再点同一格 = 取下')), h('span', { class: 'row', style: 'gap:.4em' }, h('button', { class: 'btn' + (save.data.autoSk ? ' on' : ''), 'data-autosk': 1, style: 'font-size:.9em;padding:.2em .8em', title: '打开后每次升级自动学会新技能、摆进空着的技能栏', onclick: () => { save.data.autoSk = !save.data.autoSk; sfx.click(); autoSkillRun(); save.write(); rf(); } }, '自动学习：' + (save.data.autoSk ? '开' : '关')), h('button', { class: 'btn', 'data-autolearn': 1, style: 'font-size:.9em;padding:.2em .8em;background:linear-gradient(180deg,#c8902a,#7a4a10);border-color:#ffd070', title: '按学习等级从低到高自动升级所有能学的技能（前置会先学）', onclick: () => { if (skillAutoLearn()) rf(); } }, '一键加点'), h('button', { class: 'btn', style: 'font-size:.9em;padding:.2em .8em', onclick: reset }, '重置技能'))),
+      evo ? null : bar);
     return this.win('技能', body, { w: 54 });
   },
 });
@@ -271,7 +273,7 @@ function toggleCmdLock(id) {
 function resetSkills() {
   const { base, job } = skillPages();
   let back = 0;
-  for (const id of [...base, ...job]) { const S = SKILLS[id], lv = game.skillLv[id] || 0, m = skMin(id); for (let l = m; l < lv; l++) back += skCost(S, l); if (lv > m) game.skillLv[id] = m; }
+  for (const id of [...base, ...job]) { const S = SKILLS[id], lv = game.skillLv[id] || 0, m = skMin(id); for (let l = m; l < lv; l++) back += skCost(S, l); if (lv > m) game.skillLv[id] = m; if (!game.skillLv[id] && save.data.evo) delete save.data.evo[id]; }
   game.sp = (game.sp || 0) + back;
   game.skillBar = game.skillBar.map(id => id && game.skillLv[id] ? id : null);
   if (game.player && typeof recalcStats === 'function') recalcStats(game.player);

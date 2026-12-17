@@ -247,7 +247,8 @@ const ui = {
       c.save(); c.beginPath(); c.rect(x, y, s, s); c.clip(); c.fillStyle = 'rgba(0,0,0,.62)'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, s, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(cd / top, 0, 1)); c.closePath(); c.fill(); c.restore();
       const soon = cd <= 3, sz = (soon ? 26 : 20) * k; if (!cdBusy(p, S, cd)) uiText(cd >= 1 ? Math.ceil(cd) + '' : cd.toFixed(1), cx, cy + sz * 0.37, { size: sz, align: 'center', color: soon ? '#ffe14a' : '#fff', sw: 4 * k, weight: 900 });
     } else if (noMp) uiText('MP', cx, cy + 8 * k, { size: 20 * k, align: 'center', color: '#ff6a5a', sw: 4 * k, weight: 900 });
-    if (S.charges) { const q = p.charges && p.charges[on], n = q ? q.n : S.charges; uiText('×' + n, x + s - 3, y + s - 4, { size: 14 * k, align: 'right', color: n > 0 ? '#ffe070' : '#ff8a7a', sw: 3 }); }   // 装填次数（G-14 手雷等）
+    const F = lv > 0 && evoFormOf(p, on); if (F) { c.fillStyle = F.col; c.beginPath(); c.moveTo(x, y + s); c.lineTo(x, y + s - 15 * k); c.lineTo(x + 15 * k, y + s); c.closePath(); c.fill(); }   // 技能进化：左下角的颜色 = 现在用的形态
+    const qm = chargeMax(p, on); if (qm) { const q = p.charges && p.charges[on], n = q ? q.n : qm; uiText('×' + n, x + s - 3, y + s - 4, { size: 14 * k, align: 'right', color: n > 0 ? '#ffe070' : '#ff8a7a', sw: 3 }); }   // 装填次数（G-14 手雷等）
     if (re) { c.strokeStyle = '#6aff6a'; c.lineWidth = 3; c.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3); }   // 召唤物在场，可以再按
     const r = game.t - (this.rdy[on] ?? -9);
     if (r >= 0 && r < 0.35) {

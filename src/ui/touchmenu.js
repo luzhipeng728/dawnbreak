@@ -20,7 +20,7 @@ const TM_ICON = {   // 24×24 线条图标
 const TM_DOT = {
   signin: () => socialOn() && !SX.signed, mail: () => socialOn() && SX.unread + SX.pending > 0, friends: () => socialOn() && (netFriends.incoming || []).length > 0,
   guild: () => { const g = socialOn() && GD.data; return !!g && (g.guild ? g.reqs || [] : g.invites || []).length > 0; },
-  achieve: () => achUnclaimed() > 0, beast: () => !!beast.anyGift(), cash: () => ['pkg_newbie', 'pkg_lv10', 'pkg_lv20', 'pkg_lv30'].some(p => !cashGoodsBlock(cashGoods(p))),
+  skills: () => evoDot(), achieve: () => achUnclaimed() > 0, beast: () => !!beast.anyGift(), cash: () => ['pkg_newbie', 'pkg_lv10', 'pkg_lv20', 'pkg_lv30'].some(p => !cashGoodsBlock(cashGoods(p))),
 };
 const tmDot = { t: 0, v: false };
 // 左上角「菜单」键要不要亮红点（engine/touch.js 每 0.1 秒问一次，这里 1.5 秒算一次）

@@ -9,7 +9,7 @@ Object.assign(menus, {
   w_settings(arg) {
     if (arg && arg.tab) this.setTab = arg.tab;
     const tab = this.setTab || 'sound', rf = () => this.refresh(this.isOpen('settings') ? 'settings' : 'keyconfig');
-    const tabs = h('div', { class: 'sktabs' }, [['sound', '声音'], ['video', '画面'], ['keys', '按键设置'], ['touch', '手机按钮']].filter(([id]) => id !== 'keys' || !onTouch()).map(([id, t]) =>
+    const tabs = h('div', { class: 'sktabs' }, [['sound', '声音'], ['video', '画面'], ['keys', '按键设置'], ['pad', '手柄'], ['touch', '手机按钮']].filter(([id]) => (id !== 'keys' && id !== 'pad') || !onTouch()).map(([id, t]) =>
       h('div', { class: 'sktab' + (tab === id ? ' on' : ''), 'data-tab': id, onclick: () => { this.setTab = id; this.capturing = null; sfx.click(); rf(); } }, t)));
     const slider = (label, k, min, max, step, fmt, after) => {
       const val = h('b', { class: 'sv' }, fmt(uiPref(k)));
@@ -60,6 +60,7 @@ Object.assign(menus, {
         h('button', { class: 'btn', onclick: () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } }, '全屏切换'),
         h('button', { class: 'btn', onclick: () => { setPref('winPos', {}); toastMsg('窗口位置已重置（下次打开生效）', '#bfe8ff'); sfx.click(); } }, '重置窗口位置')));
     else if (tab === 'keys') page = this.keyPage(rf);
+    else if (tab === 'pad') page = this.padPage(rf, slider, pct);
     else page = h('div', { class: 'col' },
       h('div', { class: 'small dim' }, touch.on ? '调整屏幕上的虚拟摇杆和按键（关闭设置后即可看到效果）' : '当前不是触屏设备；在手机 / 平板上打开游戏会自动显示虚拟按键（电脑上可以加 ?touch 参数预览）'),
       slider('按钮大小', 'touchSize', 0.7, 1.4, 0.05, pct, () => touch.applyPrefs && touch.applyPrefs()),
@@ -70,7 +71,25 @@ Object.assign(menus, {
         h('button', { class: 'btn', 'data-act': 'touch-edit', onclick: () => { if (!touch.on) return; this.closeAll(); touch.edit(true); sfx.click(); } }, '拖动调整按钮位置'),
         h('button', { class: 'btn', onclick: () => { for (const [k, v] of [['touchSize', 1], ['touchAlpha', 1], ['touchSwap', false], ['touchStickFixed', false], ['touchPos', {}]]) setPref(k, v); if (touch.applyPrefs) touch.applyPrefs(); sfx.click(); rf(); } }, '恢复默认布局')));
     const body = h('div', { class: 'col setwin' }, tabs, h('div', { class: 'setpage' }, page));
-    return this.win('游戏设置', body, { w: tab === 'keys' ? 50 : 34 });
+    return this.win('游戏设置', body, { w: tab === 'keys' ? 50 : tab === 'pad' ? 46 : 34 });
+  },
+  // 手柄页（engine/gamepad.js）：连接状态、按键图标、震动、光标速度，加一张按键表
+  padPage(rf, slider, pct) {
+    const G = padGlyph, six = ['X', 'Y', 'B', 'A', 'RT', 'LT'].map(G).join(' ');
+    const tbl = (title, rows) => h('div', { class: 'padmap' }, h('div', { class: 'kgt' }, title), rows.map(([a, b]) => h('div', { class: 'krow' }, h('span', { class: 'kn' }, a), h('b', {}, b))));
+    return h('div', { class: 'col' },
+      h('div', { class: 'setrow' }, h('span', {}, '手柄', h('span', { class: 'small dim', 'data-padstate': gpad.gp ? 1 : 0 }, gpad.gp ? `  已连接，按${{ xbox: '微软', ps: '索尼', ns: '任天堂' }[gpad.kind]}手柄认键` : !navigator.getGamepads || !window.isSecureContext ? '  这个网址用不了手柄：要用 https 打开' : gpad.nonstd ? '  插着的手柄浏览器认不出标准布局，换个浏览器（推荐 Chrome / Edge）或换个手柄试试' : '  没检测到：插上手柄后按一下手柄上的任意键')),
+        h('button', { class: 'btn', onclick: () => { sfx.click(); rf(); } }, '刷新')),
+      h('div', { class: 'setrow' }, h('span', {}, '按键图标', h('span', { class: 'small dim' }, '  技能栏和提示里的键名')),
+        h('div', { class: 'row seg padseg' }, [['auto', '自动'], ['xbox', '微软'], ['ps', '索尼'], ['ns', '任天堂']].map(([v, t]) => h('button', { class: 'btn' + (uiPref('padGlyph') === v ? ' on' : ''), 'data-glyph': v, onclick: () => { setPref('padGlyph', v); sfx.click(); rf(); } }, t)))),
+      h('div', { class: 'row' }, slider('震动强度', 'padRumble', 0, 1, 0.1, pct), h('button', { class: 'btn', onclick: () => gpad.rumble(0.9, 350) }, '试一下')),
+      slider('光标速度', 'padCur', 0.5, 2, 0.1, v => (+v).toFixed(1) + ' 倍'),
+      h('div', { class: 'padmaps' },
+        tbl('打架', [['移动', '左摇杆 / 十字键，快推两下跑'], ['攻击 / 拾取 / 对话', G('X')], ['跳跃', `${G('A')}（↓+${G('A')} 后跳）`], ['指令键（Z 类技能）', G('B')], ['指令键 2（Space 类）', G('Y')],
+          ['技能栏 1~6', `按住 ${G('RB')}：${six}`], ['技能栏 7', G('RT')], ['扩展技能栏 1~6', `按住 ${G('LB')}：${six}`], ['扩展技能栏 7', G('LT')], ['消耗品 1 / 2', `${G('R3')} / ${G('L3')}`], ['消耗品 3~6', `按住 ${G('LB')}+${G('RB')}：${['X', 'Y', 'B', 'A'].map(G).join(' ')}`],
+          ['团本特殊键 / 剑魂换武器', `按住 ${G('LB')}+${G('RB')}：${G('RT')} / ${G('LT')}`], ['系统菜单', G('START')], ['物品栏', G('VIEW')]]),
+        tbl('窗口', [['选', '十字键 / 左摇杆'], ['确定', G('A')], ['返回 / 关窗口', G('B')], ['穿戴 / 使用（右键）', G('X')], ['换页签', `${G('LB')} / ${G('RB')}`], ['滚动', `${G('LT')} / ${G('RT')}`], ['光标', `右摇杆，停在按钮上按 ${G('A')}`]])),
+      h('div', { class: 'small dim' }, '按下技能键那一刻按着 ' + G('RB') + ' / ' + G('LB') + ' 就算那一排的技能，按住不放一直算它（蓄力照常）。碰一下键盘或鼠标就切回键盘提示。'));
   },
   // 按键设置页
   keyPage(rf) {
@@ -95,7 +114,7 @@ Object.assign(menus, {
 });
 // 改键：捕获阶段拦截下一次按键，不让它传给游戏
 addEventListener('keydown', e => {
-  const cap = menus.capturing; if (!cap) return;
+  const cap = menus.capturing; if (!cap || !e.isTrusted) return;   // 手柄模拟出来的键不算改键
   e.preventDefault(); e.stopImmediatePropagation();
   const rf = () => menus.refresh(menus.isOpen('settings') ? 'settings' : 'keyconfig');
   if (e.code === 'Escape') { menus.capturing = null; rf(); return; }
@@ -106,6 +125,7 @@ addEventListener('keydown', e => {
   else { sfx.click(); if (lost.length) toastMsg(`${keyLabel(e.code)} 原来是「${lost.map(a => ACTION_NAME[a] || a).join('、')}」，已改给「${ACTION_NAME[cap.a]}」`, '#ffd23a'); }
   rf();
 }, true);
+addStyle('.padseg .btn{white-space:nowrap}.padmaps{display:flex;gap:1em;align-items:flex-start}.padmap .kn{white-space:nowrap}.padmap{flex:1}.padmap .krow{display:flex;justify-content:space-between;gap:.6em;padding:.12em 0;border-bottom:1px solid rgba(255,255,255,.06)}.padmap .krow b{color:#ffe08a;font-weight:600;text-align:right}');
 addEventListener('pointerdown', e => { if (menus.capturing && !e.target.closest('.kcell')) { menus.capturing = null; menus.refresh(menus.isOpen('settings') ? 'settings' : 'keyconfig'); } }, true);
 addStyle(`
 .setwin{gap:.6em}.setpage{min-height:16em}

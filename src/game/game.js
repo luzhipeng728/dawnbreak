@@ -138,6 +138,7 @@ function frameErr(where, e) {
 }
 function frameBody(now) {
   const rdt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  try { gpad.tick(rdt); } catch (e) { frameErr('pad', e); }
   fpsAcc += rdt; fpsN++; if (fpsAcc >= 0.5) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; gfxAuto(fps); }
   // 手机竖屏时（提示横屏的遮罩盖住画面）暂停游戏
   const blocked = touch.on && innerHeight > innerWidth;

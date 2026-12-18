@@ -15,7 +15,7 @@
 ![built with](https://img.shields.io/badge/built%20with-Claude%20Opus%205.5-d97757?style=flat-square)
 ![platform](https://img.shields.io/badge/PC%20%2B%20mobile-browser-2b7de9?style=flat-square)
 
-不用下载，不用安装，打开网页就能玩。电脑用键盘，手机横屏用触屏按键。
+不用下载，不用安装，打开网页就能玩。电脑用键盘或手柄，手机横屏用触屏按键。
 
 ### [在线试玩 → dnf.cc.l-hate.com](https://dnf.cc.l-hate.com)
 
@@ -175,6 +175,8 @@ cd server && npm install && npm start      # 唯一依赖是 ws，数据库用 N
 | **Z** / **Space** | 指令键：方向 + Z 或 Space 放技能（如 ↓→ + Z） |
 | **A S D F G H Shift** / **Q W E R T Y V** | 14 格技能栏 |
 | **I** 物品 · **M** 个人信息 · **K** 技能 · **L** 任务 · **N** 世界地图 · **P** 决斗场 · **O** 设置 | 窗口 |
+
+插上手柄按一下就能用：X 攻击、A 跳、B / Y 指令键，按住 RB / LB 换成两排技能，窗口里十字键选、A 确定、B 返回（见 [`docs/GAMEPAD.md`](docs/GAMEPAD.md)）。
 
 完整说明见 [`docs/PLAYER_GUIDE.md`](docs/PLAYER_GUIDE.md)。
 

@@ -21,7 +21,7 @@ function soundPreload(k) { if (!sfx.muted && (k === 'battle' || uiPref('voice') 
 bus.on('sceneEnter', () => setTimeout(() => soundPreload('world'), 2000)); bus.on('dungeonEnter', () => soundPreload('world')); bus.on('duelStart', () => soundPreload('world'));
 if (PARAMS.has('art')) { window.__js = true; loadBundles(allBundles()).then(() => { bootBar.done(); artLab(); }); }
 else {
-  touch.init();
+  touch.init(); gpad.init();
   window.__js = true; bootBar.set(0.8, '正在准备标题画面……');
   loadBundles(BUILD_MODE === 'web' ? ['core'] : ['core', 'icon', 'fx', 'cutin'], p => bootBar.set(0.8 + p * 0.1)).then(() => {
     requestAnimationFrame(frame);

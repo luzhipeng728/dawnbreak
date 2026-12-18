@@ -82,6 +82,8 @@ game/jugdbg.js
 ui/hud.js
 ui/duel_hud.js
 ui/menus.js
+# 手柄（第四批第 8 轮）：要用 menus.js 的 h / addStyle / uiKey
+engine/gamepad.js
 ui/npc.js
 ui/dnd.js
 # 技能实测表（自动生成：tools/gen_skill_facts.mjs）：技能窗的标签 / 动作时间条

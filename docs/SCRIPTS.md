@@ -483,10 +483,11 @@
 | [`art/tools/witch_wpn.py`](../art/tools/witch_wpn.py) | 魔道学者骑扫把帧的武器轨迹修正（切帧之后跑一次；重复跑没有影响）。 |
 | [`art/tools/witch_wpncheck.py`](../art/tools/witch_wpncheck.py) | 按 spr.json 的武器轨迹把扫把合成到魔道学者的帧上（和 models/avatar.js 的长杆画法一致），基础造型 + 6 套时装各一行。 |
 
-### 其他（3）
+### 其他（4）
 
 | 脚本 | 作用 |
 |---|---|
+| [`art/tools/bg_edge_fix.py`](../art/tools/bg_edge_fix.py) | 交界带修整：清掉被栏杆 / 篱笆 / 枝杈包住、去背时没去掉的白底；顶上带一条黑线、没按内容裁高的交界带重新裁高并重算底部渐隐；整条背景没去掉的顶上渐隐。 |
 | [`art/tools/raid_art.py`](../art/tools/raid_art.py) | 团本专属美术流水线（希洛克 / 安徒恩 / 奥兹玛）：读 raid_art_spec.py 的角色 / 背景 / 图标设定，复用 region_art.py 的各阶段出图。 |
 | [`art/tools/raid_art_spec.py`](../art/tools/raid_art_spec.py) | 团本专属美术设定（希洛克 / 安徒恩 / 奥兹玛）：角色 / 背景 / 图标的数据，供 raid_art.py 使用。 |
 | [`art/tools/spr_clean.py`](../art/tools/spr_clean.py) | 清掉怪物 / 领主精灵帧里没抠干净的白底：封闭在腿间 / 光圈里的白块、整块白卡、发光处的白雾（转成半透明）、脚下的黑地线、邻格的碎片，并按清理后的脚底重算锚点 |

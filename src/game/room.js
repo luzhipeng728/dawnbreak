@@ -37,14 +37,34 @@ function drawMirrored(c, img, x0, y, w, h, flipFirst) {
     else c.drawImage(img, x - 0.5, y, w + 1, h);
   }
 }
+/* 远景和地面的交界：远景本来就往地面底下多画了一截，原来地面硬盖上去，交界是一条直线。把压在底下的那一截远景再盖回地面最上面、从上往下渐隐，
+   等于地面顶上一截渐隐进远景（参考 Wolfire《Blending land and sky》）。渐隐的高度不超过远景露在地面底下的那截，免得透出黑底；
+   小条从交界往上多取 4 像素（和远景本身一样，看不出来），震屏时地面比远景多晃一截也不露边；画在"地面远端压暗"之后，不然压暗又在交界处压出一道线。
+   只存那一截（很小，不另存整张地面，手机上画布内存紧），按"哪张远景 + 从哪行起 + 多高"存一份，换掉的旧画布当场清空 */
+let seamStrip = null;
+function farSeam(far, y0, s, top) {
+  if (seamStrip && seamStrip.far === far && seamStrip.y0 === y0 && seamStrip.s === s) return seamStrip.cv;
+  if (seamStrip) seamStrip.cv.width = seamStrip.cv.height = 0;
+  const [cv, x] = offCanvas(far.width, s), g = x.createLinearGradient(0, top, 0, s);
+  x.drawImage(far, 0, y0, far.width, s, 0, 0, far.width, s);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.45, 'rgba(0,0,0,0.5)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+  x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, top, far.width, s - top);
+  seamStrip = { far, y0, s, cv }; return cv;
+}
 function drawArtBack(c, room) {
   const t = room.theme, far = IMG[`bg/${t}_far`], floor = IMG[`bg/${t}_floor`], edge = IMG[`bg/${t}_edge`];
   const ox = cam.x - room.x0, shx = cam.shx, shy = cam.shy;
   c.fillStyle = '#000'; c.fillRect(0, 0, WW, WH);
-  if (far) { const h = far.height * FAR_W / far.width, anchor = h * (BG_GRADE[t] && BG_GRADE[t].anchor || 0.93); drawMirrored(c, far, -ox * 0.2 + shx * 0.5, FLOOR_TOP + 14 - anchor + shy * 0.5, FAR_W, h); }
+  let seam = null;
+  if (far) {
+    const h = far.height * FAR_W / far.width, anchor = h * (BG_GRADE[t] && BG_GRADE[t].anchor || 0.93), x = -ox * 0.2 + shx * 0.5, y = FLOOR_TOP + 14 - anchor, f = Math.min(30, Math.round(y + h - FLOOR_TOP - 8));
+    drawMirrored(c, far, x, y + shy * 0.5, FAR_W, h);
+    if (floor && f >= 4) { const k = far.height / h, y0 = Math.round((FLOOR_TOP - 4 - y) * k), s = Math.round((f + 4) * k), top = Math.round(4 * k); seam = () => drawMirrored(c, farSeam(far, y0, s, top), x, y + y0 / k + shy * 0.5, FAR_W, s / k); }
+  }
   if (floor) { const G = BG_GRADE[t] || {}, w = (G.floorW || floor.width / RS), h = WH - FLOOR_TOP + 6; drawMirrored(c, floor, -ox + shx, FLOOR_TOP + shy, w, h); }
   // 地面远端压暗 + 薄雾，拉出纵深
   const g = c.createLinearGradient(0, FLOOR_TOP, 0, FLOOR_TOP + 90); g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, FLOOR_TOP, WW, 90);
+  if (seam) seam();
   if (edge) { const w = edge.width / RS, h = edge.height / RS; drawMirrored(c, edge, -ox + shx, FLOOR_TOP + 16 - h + shy, w, h); }
 }
 // 画面最上层：色调 + 暗角（暗角预渲染一次）

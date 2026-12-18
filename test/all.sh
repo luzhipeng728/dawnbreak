@@ -31,6 +31,7 @@ run gear60pow node test/gear60.mjs power
 run gear60con node test/gear60.mjs content
 run gearsim   node test/gear_sim.mjs 20
 run cdr60     node test/cdr60.mjs
+run gear70    node test/gear70.mjs
 run contract_rules node test/contract_rules.mjs
 run contract   node test/contract.mjs
 run infighter_contract node test/infighter_contract.mjs

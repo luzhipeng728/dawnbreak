@@ -15,7 +15,7 @@ function defineAntonFusionSet(id, name, slot, options, desc) {
   }
 }
 defineAntonFusionSet('set_anton_gluttony', '贪食融合', 'bottom', [
-  { name: '贪食：吞噬', fx: { dmgUp: 0.17, str: 66, int: 66, cdr: 0.03 }, desc: '技能命中后 3 秒内伤害额外 +6%。' },
+  { name: '贪食：吞噬', fx: { dmgUp: 0.17, str: 66, int: 66, cdr: 0.03 }, proc: { on: 'hit', sk: true, act: 'buff', buff: { dmg: 0.06 }, dur: 3, key: 'an_devour', name: '吞噬', quiet: true }, desc: '技能命中后 3 秒内伤害额外 +6%。' },
   { name: '贪食：饥渴', fx: { dmgUp: 0.16, cdr: 0.08, elemAll: 22 } },
   { name: '贪食：獠牙', fx: { dmgUp: 0.18, fire: 40, critDmg: 0.09 }, proc: { on: 'skill', chance: 0.12, cd: 1.8, act: 'strike', mul: 2.6, elem: 'fire', vis: 'fire', name: '贪食獠牙' } },
   { name: '贪食：饱足', fx: { dmgUp: 0.17, allStat: 42, hpPct: 0.08 }, proc: { on: 'lowhp', cd: 40, act: 'heal', hp: 0.2, name: '饱足回生' } },

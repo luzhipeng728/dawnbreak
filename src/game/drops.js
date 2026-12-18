@@ -20,12 +20,24 @@ function rollRarity(bonus = 0, boss = false) {
 }
 // 掉落装备的等级：地下城推荐等级段内随机（不会高于玩家太多，否则穿不上）
 const dropLvl = (t, dg) => { const L = dg ? dg.def.lvl : [t.lvl, t.lvl]; return clamp(rndi(L[0], L[1] + (t.boss ? 1 : 0)), 1, Math.max(L[1] + 1, game.lvl + 2)); };
-// 随机一件史诗：等级 ≤ lvl + 3；只出本职业武器；深渊专属（abyss: true）的只在深渊派对里出（opt.abyss）
-// opt：{ abyss（深渊派对：可出深渊专属，且偏向接近 lvl 的）, lo（最低等级） }
-function rollEpic(lvl, opt = {}) {
+// 随机一件史诗：等级在 lvl − EPIC_BELOW ~ lvl + 3 之间（掉的是这个等级用得上的）；某个部位在这段里一件都没有，补上这个部位低于下限的最高那一档（5 级以内）；只出本职业武器；深渊专属（abyss: true）的只在深渊派对里出（opt.abyss）
+// opt：{ abyss（深渊派对：可出深渊专属，且偏向接近 lvl 的）, lo（最低等级，不写 = lvl − EPIC_BELOW） }
+const EPIC_BELOW = 10;
+function epicPool(lvl, opt = {}) {
   const cls = game.player ? game.player.cls : 'sword';
   // wtypeJobOk：转职专用的武器（拳套只有散打）不掉给别的转职
-  const pool = EPICS.filter(E => { const D = ITEMS[E.key]; return D && E.lvl <= lvl + 3 && E.lvl >= (opt.lo || 0) && (!E.cls || E.cls === cls) && wtypeJobOk(D.wtype, game.job) && !D.noDrop && (opt.abyss || !D.abyss); });
+  const ok = E => { const D = ITEMS[E.key]; return D && E.lvl <= lvl + 3 && (!E.cls || E.cls === cls) && wtypeJobOk(D.wtype, game.job) && !D.noDrop && (opt.abyss || !D.abyss); };
+  const lo = opt.lo ?? lvl - EPIC_BELOW;
+  const all = EPICS.filter(ok), pool = all.filter(E => E.lvl >= lo);
+  if (opt.lo == null) {
+    const has = new Set(pool.map(E => E.slot)), top = {};
+    for (const E of all) if (E.lvl < lo && !has.has(E.slot)) top[E.slot] = Math.max(top[E.slot] || 0, E.lvl);
+    for (const E of all) if (top[E.slot] && E.lvl < lo && E.lvl >= top[E.slot] - 5) pool.push(E);
+  }
+  return pool;
+}
+function rollEpic(lvl, opt = {}) {
+  const pool = epicPool(lvl, opt);
   if (!pool.length) return null;
   // 越接近目标等级越容易出（深渊派对里更集中）
   const w = pool.map(E => 1 / (1 + Math.abs(lvl - E.lvl) * (opt.abyss ? 0.18 : 0.08)));

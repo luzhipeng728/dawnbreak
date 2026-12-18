@@ -13,7 +13,11 @@
        skillcd 指定技能的冷却减少 { skill, sec }（on: 'skill'）
        extra   附加伤害（按这一击伤害的比例，直接扣血）{ frac, exec?（目标 HP 越低附加越多，最多 frac + exec） }
        debuff  目标受到的伤害增加 { taken, dur }
-     过滤条件：skill（只对某个技能生效）、vs（目标带有某种异常状态才生效，'any' = 任意）、combo（连击数达到 N 时）
+       rotate  轮转（on: 'skill'）：放的技能和上一个不同就叠一层 buff（{ buff, dur, stack }），连着放同一个技能清零
+       awkcd   觉醒冷却减少 { sec }：身上所有觉醒技能的剩余冷却
+     buff 写 quiet: true 不飘字（每下都会触发的，只看状态栏图标）
+     过滤条件：skill（只对某个技能生效）、vs（目标带有某种异常状态才生效，'any' = 任意）、combo（连击数达到 N 时）、
+       back（从背后打中）、counter（打断怪物出招）、air（目标浮在空中）、sk（这一下来自技能，不是普攻）、awaken（on: 'skill' 时只认觉醒）
    只在地下城 / 测试房间里生效，决斗场不生效
    ===================================================================== */
 const GEAR_PROC_VIS = {
@@ -28,7 +32,7 @@ const GEAR_PROC_VIS = {
   swords: (t, col) => { fxSpr('swordrain', t.x, t.y, 0, { h: 200, dur: 0.5, ay: 1, col }); },
   petal: (t, col) => { fxSpr('petal', t.x, t.y, t.z + 40, { w: 160, dur: 0.6, grow: [0.5, 1.3], spin: 2, col }); },
 };
-const gearRt = { cd: {}, busy: false, shield: 0, shieldT: 0, stacks: {} };
+const gearRt = { cd: {}, busy: false, shield: 0, shieldT: 0, stacks: {}, lastSk: {} };
 // 身上生效的 proc 列表（recalcStats 时重建，写在 p.gearProcs）
 function gearProcList(E) {
   const out = [];
@@ -49,6 +53,9 @@ function gearFire(on, ctx = {}) {
     if (P.on !== on) continue;
     if (P.skill && ctx.id !== P.skill) continue;
     if (P.combo && (game.combo || 0) < P.combo) continue;
+    if ((P.back && !ctx.back) || (P.counter && !ctx.counter) || (P.sk && !ctx.sk)) continue;
+    if (P.air && !(ctx.target && ctx.target.st === 'air')) continue;   // 只认被打到空中的（悬浮 / 飞行的怪、跳起来的、被抓的不算）
+    if (P.awaken && !(SKILLS[ctx.id] && SKILLS[ctx.id].awaken)) continue;
     if (P.vs) { const S = ctx.target && ctx.target.status; if (!S || (P.vs === 'any' ? !Object.keys(S).length : !S[P.vs])) continue; }
     if (P.cd && (gearRt.cd[P.id] || 0) > game.t) continue;
     if (Math.random() >= (P.chance ?? 1)) continue;
@@ -90,13 +97,31 @@ function gearAct(p, P, ctx) {
     const n = Math.min(max, (cur ? cur.n || 1 : 0) + 1), B = { t: P.dur || 5, n, name: `${P.name || '装备特效'}${max > 1 ? ` ×${n}` : ''}`, col: P.col || '#ffb24a', src: String(P.id || '').split('#')[0] };
     for (const k in P.buff) B[k] = P.buff[k] * n;
     p.buffs[key] = B;
-    if (!cur || n > (cur.n || 1)) { if (max === 1 || n === max) fxAura(p, P.col || '#ffd23a', 0.5); }
+    if (!cur || n > (cur.n || 1)) { if ((max === 1 && !P.quiet) || n === max) fxAura(p, P.col || '#ffd23a', 0.5); }
     if (max > 1 && cur && n === cur.n) return true;   // 满层：只刷新时间，不再飘字
+    if (P.quiet) return true;
+  } else if (act === 'rotate') {
+    if (!ctx.id) return false;
+    p.buffs = p.buffs || {}; const key = 'gear_' + (P.key || P.id), cur = p.buffs[key], same = gearRt.lastSk[P.id] === ctx.id; gearRt.lastSk[P.id] = ctx.id;
+    if (same) { if (cur) { delete p.buffs[key]; fxText(`${P.name || '轮转'}中断`, p.x, p.y, p.z + 20, { col: '#a0a0b0', size: 11, dur: 0.7 }); } return true; }
+    const max = P.stack || 5, n = Math.min(max, (cur ? cur.n || 1 : 0) + 1), B = { t: P.dur || 10, n, name: `${P.name || '轮转'} ×${n}`, col: P.col || '#ffb24a', src: String(P.id || '').split('#')[0] };
+    for (const k in P.buff) B[k] = P.buff[k] * n;
+    p.buffs[key] = B;
+    if (!cur || n > (cur.n || 1)) fxText(B.name, p.x, p.y, p.z + 20, { col: P.col || '#ffd23a', size: n === max ? 13 : 11, dur: 0.7 });
+    if (n === max && (!cur || cur.n < max)) fxAura(p, P.col || '#ffd23a', 0.5);
+    return true;
+  } else if (act === 'awkcd') {
+    if (SKILLS[ctx.sk] && SKILLS[ctx.sk].awaken) return false;   // 觉醒自己打中的不算
+    let any = false;
+    for (const id in p.cool || {}) if (SKILLS[id] && SKILLS[id].awaken && p.cool[id] > 0) { p.cool[id] = Math.max(0, p.cool[id] - (P.sec || 0.3)); any = true; }
+    if (!any) return false;
+    if (!P.name) return true;
   } else if (act === 'extra') {
     if (!alive || !ctx.dmg) return false;
     const f = (P.frac || 0.1) + (P.exec ? P.exec * (1 - t.hp / t.hpMax) : 0), d = Math.max(1, Math.round(ctx.dmg * f));
-    t.hp -= d; addNumber(d, t.x, t.y, t.z + 26, { col: P.col || '#ffb24a' });
-    if (t.hp <= 0 && !t.dead) { t.hp = 0; killEnt(t, p, {}); }
+    t.hp -= d; if (t.cmb) t.cmb.dmg += d; game.comboDmg += d; addNumber(d, t.x, t.y, t.z + 26, { col: P.col || '#ffb24a' });
+    // 只在命中结算途中触发（playerHit / crit）：打死交给 applyHit 后面的死亡判定，不在这里 killEnt（以前会对死掉的目标再跑一遍受击）；组队打的是傀儡，报给主机结算
+    if (typeof coop !== 'undefined' && coop.puppets && coop.puppets.get(t.nid) === t) coop.localHit(t, p, d, false, { stun: 0, knock: 0, hs: 0 });
     if (!P.name) return true;
   } else if (act === 'debuff') {
     if (!alive) return false;
@@ -127,7 +152,7 @@ bus.on('playerHurt', e => {
   gearFire('hurt', e);
   if (p.hp > 0 && p.hp < p.hpMax * 0.3) gearFire('lowhp', e);
 });
-bus.on('dungeonEnter', () => { gearRt.cd = {}; gearRt.shield = 0; });
+bus.on('dungeonEnter', () => { gearRt.cd = {}; gearRt.shield = 0; gearRt.lastSk = {}; });
 
 /* ---------------- 史诗掉落光柱（预渲染贴图 + lighter 叠加；每帧只 drawImage / fillRect） ---------------- */
 const PILLAR_TEX = {};

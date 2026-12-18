@@ -387,7 +387,7 @@ function itemSourceText(key) {
   if (D.kind === 'equip' && D.rar === 5) {
     const boss = (L.length ? L.slice(0, 3).join('、') + (L.length > 3 ? ' 等' : '') + '的领主；' : '') + nmTxt;
     if (D.abyss) return boss + '深渊派对' + (D.abyssFrom && D.abyssFrom !== '深渊派对' ? `（${D.abyssFrom}）` : '') + '；歌兰蒂斯处用宇宙灵魂兑换';   // 深渊专属也写上攻坚 / 指定领主的来源（官方：深渊 + 攻坚奖励）
-    return boss + `Lv.${Math.max(1, D.lvl - 3)} 以上地下城随机掉落；深渊派对；宇宙灵魂兑换`;
+    return boss + `Lv.${Math.max(1, D.lvl - 3)}~${Math.min(MAX_LVL, D.lvl + EPIC_BELOW)} 地下城随机掉落；深渊派对；宇宙灵魂兑换`;   // 随机史诗只掉 等级 −10 ~ +3 的（drops.js rollEpic）
   }
   if (D.kind === 'equip' && D.named && (NM.length || L.length)) return (nmTxt + (L.length ? L.slice(0, 3).join('、') + '的领主' : '')).replace(/；$/, '');   // 领主神器 / 名品
   if (D.kind === 'equip' && D.set && L.length) return L.slice(0, 3).join('、') + (L.length > 3 ? ' 等' : '') + '的领主';

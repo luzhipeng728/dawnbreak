@@ -325,7 +325,12 @@ function applyHitBody(a, t, h, opt = {}, ev) {
   if (shk) cam.shake = Math.max(cam.shake, shk * (crit ? 1.35 : 1) * (counter ? 1.15 : 1));
   sfx.hit(snd, crit, !!h.heavy, !!h.launch);
   const feel = { dir: h.radial ? Math.sign(t.x - src.x || src.face) : h.pull ? -src.face : src.face, heavy: !!h.heavy, crit, counter, launch: !!h.launch, spike: !!h.spike, down: !!h.down, guard: !!guard, kind: snd, hx, hz, proj: !!opt.proj };
-  if (a.team === 'p') game.onPlayerHit(t, dmg, crit, counter, back);
+  if (a.team === 'p') {   // sk：这一下来自哪个技能（装备特效按它判"技能命中"）。飞行物按发出它的动作；召唤物按叫出它的技能；延迟命中 / 地面阵 / 爆炸这类动作已经结束的，按 3 秒内最后放的技能（这一下是普攻就不算）
+    const sa = opt.srcProj ? opt.srcProj.srcAct : act, o = a.summon ? a.owner : a;
+    let sk = (sa && sa.skill) || (a.summon && a.bySkill) || null;
+    if (!sk && !(sa && sa.basic) && o && o.lastSk && game.t - o.lastSkT < 3) sk = o.lastSk;
+    game.onPlayerHit(t, dmg, crit, counter, back, sk);
+  }
   if (t.team === 'p' && !t.summon) game.onPlayerHurt(t, dmg, pvp && a.summon ? a.owner : a);   // 召唤物挨打不算玩家被击
   t._jInst = jugInst(a, opt);   // 组队：队员的命中包带上它（net/coop.js localHit），主机按同一招算追击额度
   evoCur = ev; if (h.onHit) h.onHit(a, t, dmg);

@@ -320,7 +320,7 @@ function castSkill(p, id, viaCmd, key) {
   else if (gc && prev && gc.a === prev && (gc.id === id || gc.id === id0)) skillCancelCommit(p, prev, id);
   if (C.onCast) C.onCast(p, id, typeof S.instant === 'function' ? null : p.act);   // 职业的施放钩子：扣完 MP / 冷却 / 装填、动作开始之后调（枪炮师：重火器拔击、精通叠层）；无动作施放 act = null，再按（recast）第 4 个参数 'recast'
   if (ev) evoCast(p, ev);
-  if (human) { game.onSkill(id); bus.emit('skillUse', { id }); }
+  if (human) { p.lastSk = id; p.lastSkT = game.t; game.onSkill(id); bus.emit('skillUse', { id }); }
   return true;
 }
 const sortedCmds = C => C.cmdsSorted || (C.cmdsSorted = [...C.cmds].sort((a, b) => cmdRank(b[0]) - cmdRank(a[0]) || (SKILLS[b[1]] ? SKILLS[b[1]].cd : 0) - (SKILLS[a[1]] ? SKILLS[a[1]].cd : 0) || (SKILLS[b[1]] ? SKILLS[b[1]].lvReq : 0) - (SKILLS[a[1]] ? SKILLS[a[1]].lvReq : 0)));

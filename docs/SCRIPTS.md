@@ -157,7 +157,7 @@
 | [`test/skyguide.mjs`](../test/skyguide.mjs) | 时装外观（混搭按件数最多的一套）+ 天空套收集引导（部位状态 / 一键穿整套 / 合成器提示） |
 | [`test/world.mjs`](../test/world.mjs) | 世界测试：内容校验 → 每个场景截图（素材齐全、不黑屏、有路人）→ 走遍所有出口并走回来 → 锁住的路 / 等级限制 → 所有 NPC 可对话 |
 
-### 装备、商店、经济与任务（29）
+### 装备、商店、经济与任务（30）
 
 | 脚本 | 作用 |
 |---|---|
@@ -174,6 +174,7 @@
 | [`test/epicfx.mjs`](../test/epicfx.mjs) | 史诗掉落演出：落地金色闪屏 + 光柱爆闪 + 星芒 + 专属音效；设置 → 声音 → 史诗掉落音效（本地自定义文件） |
 | [`test/gear.mjs`](../test/gear.mjs) | 装备深化测试：新史诗 / 套装、绑定与交易、增幅（净化 / 成功 / 失败 / 归零 / 破碎 / 保护券）、锻造、附魔、装备图鉴、装备评分、 |
 | [`test/gear60.mjs`](../test/gear60.mjs) | 装备 2.0（满级 60，docs/GEAR_PLAN_60.md）：node build.mjs && node test/gear60.mjs [core\|migrate\|content\|power\|all] [--only weapon\|armor\|acc] |
+| [`test/gear70.mjs`](../test/gear70.mjs) | 61~70 级装备（第四批第 9 轮）：随机史诗只掉接近等级的、61~70 每种武器都有史诗、五种材质 Lv70 套装的打法效果、团本三件装备的技能命中增伤、图标 |
 | [`test/gear_sim.mjs`](../test/gear_sim.mjs) | 装备深化的强度 / 经济模拟：同一套刷图节奏跑两遍——「旧版」（只有原来的史诗、强化）和「新版」（新史诗、深渊派对、增幅、锻造、附魔、图鉴）， |
 | [`test/inspect.mjs`](../test/inspect.mjs) | 查看其他玩家：alice 穿 +12 史诗（套装 / 增幅 / 锻造 / 附魔）+ 称号 + 时装 / 武器装扮 / 光环 / 宠物 / 宠物装备，建公会（Lv5 有公会技能） |
 | [`test/items.mjs`](../test/items.mjs) | 装备与经济测试：商店多选 / Shift 数量购买、出售与回购、穿戴与属性、强化成功 / 失败 / 破碎 / 保护券、分解、仓库与账号金库、耐久与修理、刷新后数据仍在 |

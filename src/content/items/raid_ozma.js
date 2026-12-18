@@ -22,7 +22,7 @@ function defineOzmaFusionSet(sid, name, slot, iconFrom, options, desc) {
 defineItem('raid_ozma_grudge', { kind: 'mat', name: '混沌的怨念', rar: 4, price: 1500, sellMul: 0.05, col: '#ff6a8a', icon: 'item_raid_oz_chaos', noSell: true, desc: '奥兹玛攻坚战的混沌残渣。混沌等级越高，翻牌得到的越多，可在攻坚商店兑换奥兹玛融合装备。' });
 
 defineOzmaFusionSet('ruin', '毁灭融合', 'neck', 'immateriality', [
-  { name: '毁灭：灰烬', fx: { dmgUp: 0.22, str: 78, int: 78, cdr: 0.03 }, desc: '技能命中后 3 秒内伤害额外 +8%。' },
+  { name: '毁灭：灰烬', fx: { dmgUp: 0.22, str: 78, int: 78, cdr: 0.03 }, proc: { on: 'hit', sk: true, act: 'buff', buff: { dmg: 0.08 }, dur: 3, key: 'oz_ash', name: '灰烬', quiet: true }, desc: '技能命中后 3 秒内伤害额外 +8%。' },
   { name: '毁灭：裂隙', fx: { dmgUp: 0.21, cdr: 0.09, elemAll: 26 } },
   { name: '毁灭：黑焰', fx: { dmgUp: 0.23, fire: 46, critDmg: 0.11 }, proc: { on: 'skill', chance: 0.12, cd: 1.8, act: 'strike', mul: 3, elem: 'fire', vis: 'fire', name: '毁灭黑焰' } },
   { name: '毁灭：锐锋', fx: { dmgUp: 0.21, crit: 0.07, mcrit: 0.07, cdr: 0.05 } },

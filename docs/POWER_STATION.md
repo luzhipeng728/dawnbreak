@@ -115,11 +115,13 @@
 - 支线：听声音（放气 10 次）、笑脸（收集 6 张贴纸）、让它饿着（关 6 个电闸 + 打萨穆尔）；三个笼子（敲开 3 个笼子）、一下就好（一下打碎 8 只史莱姆）、看见自己（让弗曼看见自己 2 次）；每日：代班、夜班。
 - 新的任务目标类型 `act`（地图机关）：房间规则里 `bus.emit('mapAct', { act })`，任务写 `{ type: 'act', act, dungeon, n, text }`。
 - 6 件 Lv65 史诗（名字来自官方掉落：灭火器、照明弹手枪、萨穆尔之臂……）、6 件 Lv70 史诗（帕特里斯之魂、炽热残影、格莱尼铁钳……）；Lv65 / 70 的通用装备段见 GEAR.md「等级段」。
+- 2026-12-18 补了 20 把武器（剩下 20 种武器各一把）和五种材质各一套 Lv70 五件套（5 件改打法），见 [GEAR.md §12](GEAR.md)。
 
 ## 6. 测试
 
 ```bash
 node test/power_station.mjs                # 四条规则、电闸、笼子、小怪招牌、四个领主、地图机关任务
+node test/gear70.mjs                       # 61~70 级史诗：掉落等级、每种武器都有、五件套打法效果、图标
 node test/map_identity.mjs                 # 不照抄
 node test/mp_traits.mjs boiler,belt,grid   # 两个客户端的规则事件一致；grid = 正负极 / 虚无之眼 / 两个领主
 node test/region.mjs power                 # 区域通用检查 + 机器人

@@ -40,6 +40,7 @@ Object.assign(menus, {
       toggle('全屏闪光', 'flash', '大爆炸时整个画面亮一下；对闪烁敏感就关掉，只留一点点'),
       toggle('技能插图特效', 'cutin', '觉醒技能的角色插图'),
       toggle('怪物台词', 'monTalk', '小怪头顶冒出来的话'),
+      toggle('NPC 闲话', 'npcTalk', '城里走近 NPC 时头顶偶尔冒出来的话，有新话要说的 NPC 头上有个小气泡'),
       toggle('掉落物名称', 'dropNames', kt(`快捷键 ${keyName('dropNames')}`, '')),
       toggle('进图自动修理', 'autoRepair', '进地下城前自动把装备修好（金币够才修）；物品栏里也能一键修理'),
       toggle('小地图', 'minimap', '城镇 / 区域地图右上角的小地图（点击打开世界地图）'),

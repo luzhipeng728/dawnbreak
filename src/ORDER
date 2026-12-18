@@ -143,6 +143,8 @@ content/world/sky_castle.js
 content/monsters/behemoth.js
 content/themes/behemoth.js
 content/world/behemoth.js
+# NPC 闲话台词表（第四批第 7 轮）：ui/npc.js 用，条件里引用的任务 / 地下城在测试里查
+content/world/npc_talk.js
 # 任务与转职（依赖 world / items / save / menus）
 game/quests.js
 content/quests/main.js

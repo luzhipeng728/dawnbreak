@@ -74,6 +74,7 @@ const RULES = [
   [/^src\/(engine\/touch|ui\/mobile)/, [nodeT('mobile'), nodeT('mobile_buff')]],
   [/^src\/ui\/(hud|charselect|login|menus|settings|worldmap)\.js$/, [nodeT('ui')]],
   [/^src\/(game\/quests|ui\/quest|ui\/job|ui\/npc)\.js$|^src\/content\/quests\//, [nodeT('quickquest'), nodeT('quests60')]],
+  [/^src\/(ui\/npc|game\/world|content\/world\/npc_talk)\.js$|^src\/content\/quests\//, [nodeT('npc_talk')]],   // NPC 闲话：台词表里的任务 id 要存在、头顶冒话（docs/ITERATE_D.md 第 7 轮）
   [/^src\/net\/(coop|coop_mech|party_sync)\.js$|^server\/core\/(party|room)\.js$/, [T('mp_coop', 'test/mp_coop.mjs', '2'), nodeT('mp_coop_more')]],
   [/^src\/net\/(account|net|social|town)\.js$|^server\/(core|lib|index)/, [srvT('api'), nodeT('net_account')]],
   [/^server\/modules\/(mail|social|gm|auction)\.js$/, [srvT('api')]],

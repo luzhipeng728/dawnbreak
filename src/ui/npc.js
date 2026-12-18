@@ -36,10 +36,76 @@ function npcAutoQuest(N) {
   return offer ? { mode: 'offer', id: offer } : null;
 }
 function npcGreet(N) { const L = N.greet && N.greet.length ? N.greet : N.lines; return questFmt(pick(L)); }
+/* ---- 闲聊：NPC_TALK（content/world/npc_talk.js）里按进度解锁的话 + 原来的 lines 轮着说 ----
+   打开对话时有刚解锁、还没说过的就先说它（条件多的先说，Valve《Dynamic Dialog》：越具体的越优先），没有就说开场白；
+   点「闲聊」从能说的里挑这一轮还没说过的，一轮说完才重复（Hades 的做法）。
+   说过什么记在 save.data.flags.talk[npc] = { t: 提过的进度台词, s: 这一轮说过的, l: 上一句 }，存的是台词的短哈希，改了台词顶多重说一次 */
+const talkKey = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+function talkOk(w) {
+  const d = save.data; if (!d) return false;
+  if (w.lv && (game.lvl < w.lv[0] || game.lvl > (w.lv[1] ?? 999))) return false;
+  if (w.q && !(d.questDone || {})[w.q]) return false;
+  if (w.nq && (d.questDone || {})[w.nq]) return false;
+  if (w.job && !d.job) return false;
+  if (w.clear && !Object.keys(d.best || {}).some(k => k.startsWith(w.clear + ':'))) return false;
+  if (w.fate && !(d.fate && d.fate.top >= w.fate)) return false;
+  return true;
+}
+function talkState(N) {
+  const F = save.data.flags ??= {};
+  if (!F.talk) { F.talk = {}; for (const id in NPC_TALK) if (NPCS[id]) talkState(NPCS[id]).t.push(...talkUnlocked(NPCS[id]).map(x => x.k)); }   // 第一次建：已经解锁的都算提过，老存档进城不会满城"…"（这些话照样进闲聊轮换）
+  return F.talk[N.id] ??= { t: [], s: [] };
+}
+function talkUnlocked(N) {
+  const D = NPC_TALK[N.id]; if (!D || !D.says) return [];
+  return D.says.filter(r => talkOk(r[0])).map(r => ({ k: r.k ??= talkKey(r.slice(1).join('|')), pages: r.slice(1), n: Object.keys(r[0]).length, news: ['q', 'clear', 'job', 'fate'].some(k => k in r[0]) }));
+}
+function talkFresh(N, news) { if (!save.data) return null; const T = talkState(N); return talkUnlocked(N).filter(x => !T.t.includes(x.k) && (!news || x.news)).sort((a, b) => (b.news - a.news) || (b.n - a.n))[0] || null; }
+function npcChat(N, open) {
+  const T = talkState(N), f = talkFresh(N);
+  if (f) { T.t.push(f.k); T.s.push(f.k); T.l = f.k; for (const e of world.npcs) if (e.npc === N) e.talkT = 0; return f.pages.map(questFmt); }
+  if (open) return [npcGreet(N)];
+  const pool = [...(N.lines || []).map(l => ({ k: talkKey(l), pages: [l] })), ...talkUnlocked(N)];
+  let left = pool.filter(x => !T.s.includes(x.k));
+  if (!left.length) { T.s = []; left = pool.filter(x => x.k !== T.l); }   // 新一轮：只有第一句避开上一句
+  const x = pick(left.length ? left : pool); T.s.push(x.k); T.l = x.k; return x.pages.map(questFmt);
+}
+/* ---- 头顶冒话：走近时 NPC 偶尔冒一句 NPC_TALK[npc].idle，同一时间只冒一个，同一个人 30~60 秒才冒一次；
+   因为做了什么事（任务、通关、转职、命运抉择）才有新话要说、又没有任务标记的 NPC，名牌上面画个"…"小气泡（只看等级的不画，不然开局满城都是） ---- */
+const bark = { who: null, text: [], t: 0, gap: 3, cd: {} };
+function npcBarkTick(dt) {
+  if (bark.who) { if ((bark.t += dt) > 4.2 || !world.npcs.includes(bark.who) || menus.modal() || uiPref('npcTalk') === false) bark.who = null; return; }
+  if ((bark.gap -= dt) > 0 || menus.modal() || uiPref('npcTalk') === false) return;
+  const p = game.player, L = world.npcs.filter(e => { const D = NPC_TALK[e.npc.id]; return D && D.idle && D.idle.length && Math.abs(e.x - p.x) < 380 && (bark.cd[e.npc.id] || 0) <= game.t; });
+  if (!L.length) { bark.gap = 1; return; }
+  const e = pick(L), s = questFmt(pick(NPC_TALK[e.npc.id].idle)), lines = [];
+  for (let i = 0; i < s.length; i += 14) lines.push(s.slice(i, i + 14));
+  Object.assign(bark, { who: e, text: lines, t: 0, gap: rnd(7, 12) }); bark.cd[e.npc.id] = game.t + rnd(30, 60);
+}
+function npcTalkDraw(c, e, X, Y) {   // 名牌循环里：记下冒话的位置（npcBarkDraw 在所有名牌画完后再画，免得被后面的名牌盖住），画"…"
+  const mk = questMarkerInfo(e.npc.id);
+  if (bark.who === e) { bark.X = X; bark.Y = Y; bark.mk = !!mk; return; }
+  if (mk || uiPref('npcTalk') === false) return;
+  if (!(game.t < e.talkT)) { e.talkT = game.t + 0.5; e.talkV = !!talkFresh(e.npc, true); }
+  if (!e.talkV) return;
+  const bob = Math.sin(game.t * 3) * 1.5, by = Y - 34 + bob; c.save();
+  c.fillStyle = 'rgba(255,250,236,0.92)'; c.strokeStyle = '#6a5236'; c.lineWidth = 1;
+  c.beginPath(); c.roundRect ? c.roundRect(X - 9, by, 18, 11, 4) : c.rect(X - 9, by, 18, 11); c.moveTo(X - 3, by + 11); c.lineTo(X, by + 15); c.lineTo(X + 3, by + 11); c.fill(); c.stroke();
+  c.fillStyle = '#3a2a18'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('…', X, by + 8); c.restore();
+}
+function npcBarkDraw(c) {
+  if (!bark.who || bark.X == null) return;
+  const X = bark.X, Y = bark.Y, a = Math.min(1, bark.t * 5, (4.2 - bark.t) * 3), L = bark.text, lh = 11; bark.X = null; c.save(); c.globalAlpha = Math.max(0, a);
+  c.font = 'bold 9px "PingFang SC","Microsoft YaHei",sans-serif'; c.textAlign = 'center';
+  const w = Math.max(...L.map(s => c.measureText(s).width)) + 10, hh = L.length * lh + 6, by = Y - (bark.mk ? 56 : 30) - hh;
+  c.fillStyle = 'rgba(255,250,236,0.95)'; c.strokeStyle = '#6a5236'; c.lineWidth = 1;
+  c.beginPath(); c.roundRect ? c.roundRect(X - w / 2, by, w, hh, 4) : c.rect(X - w / 2, by, w, hh); c.moveTo(X - 4, by + hh); c.lineTo(X, by + hh + 5); c.lineTo(X + 4, by + hh); c.fill(); c.stroke();
+  c.fillStyle = '#3a2a18'; L.forEach((s, i) => c.fillText(s, X, by + 13 + i * lh)); c.restore();
+}
 function npcSet(N, mode, qid, pages) {
   npcUI.N = N; npcUI.mode = mode; npcUI.qid = qid; npcUI.page = 0;
   if (pages) npcUI.pages = pages;
-  else if (mode === 'greet') npcUI.pages = [npcGreet(N)];
+  else if (mode === 'greet') npcUI.pages = npcChat(N, true);
   else {
     const q = QUESTS[qid], T = q.talk;
     const src = mode === 'offer' ? (T.offer.length ? T.offer : [q.desc || '有件事想拜托你。'])
@@ -96,7 +162,7 @@ Object.assign(menus, {
       if (!S || (S.show && !S.show(N))) continue;
       list.append(h('button', { class: 'btn' + (id === 'job' ? ' hot' : ''), onclick: () => { sfx.click(); this.close('npc'); S.run(N, arg); } }, S.label));
     }
-    list.append(h('button', { class: 'btn', onclick: () => { sfx.click(); npcSet(N, 'greet'); this.refresh('npc', N); } }, '闲聊'), h('button', { class: 'btn blue', onclick: () => { sfx.click(); this.close('npc'); } }, '离开'), onTouch() ? '' : h('div', { class: 'small dim', style: 'text-align:center' }, `↑ ↓ 选择　${keyName('attack')} 确认`));
+    list.append(h('button', { class: 'btn', onclick: () => { sfx.click(); npcSet(N, 'greet', null, npcChat(N)); this.refresh('npc', N); } }, '闲聊'), h('button', { class: 'btn blue', onclick: () => { sfx.click(); this.close('npc'); } }, '离开'), onTouch() ? '' : h('div', { class: 'small dim', style: 'text-align:center' }, `↑ ↓ 选择　${keyName('attack')} 确认`));
     // 中间：台词（打字机效果，点击 / X / 空格 / 回车推进）
     const sp = npcSpeaker(N, U.pages[U.page] || '……');
     // 立绘跟着说话的人换（「我：」时留着刚才那位、变暗）；别的 NPC 不在这个场景里，立绘可能还没加载
@@ -145,7 +211,7 @@ function npcSkip() {
 }
 // Esc：对话还没到最后一页时先跳到最后一页，不关窗口（捕获阶段，抢在窗口框架的 Esc 关闭之前）
 addEventListener('keydown', e => {
-  if (e.repeat || !(KEYMAP.menu || []).includes(e.code) || menus.top() !== 'npc') return;
+  if (e.repeat || !(KEYMAP.menu || []).includes(e.code) || menus.top() !== 'npc' || npcUI.mode === 'greet') return;   // 闲聊的话不用跳，Esc 直接关
   if (npcSkip()) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 function npcFinish(N, q) {

@@ -131,6 +131,7 @@ function worldUpdate(dt) {
   }
   if (near && near !== world.near && near.model.hop) near.model.hop();
   world.near = near;
+  npcBarkTick(dt);
   world.exitLock = Math.max(0, world.exitLock - dt);
   // 隐藏地下城的门第一次出现：播放现身特效
   // （门进入画面后才播：刚进场景时门常常在画面外，玩家走过去时特效早就播完了——试玩发现）
@@ -443,8 +444,10 @@ function renderScene(c) {
       const mk = typeof questMarker === 'function' ? questMarker(N.id) : null;
       if (mk) { const bob = Math.sin(game.t * 4) * 2; c.font = '900 18px "Arial Black",sans-serif'; c.lineWidth = 4; c.strokeText(mk, X, Y - 24 + bob); c.fillStyle = mk === '?' ? '#6aff6a' : '#ffd23a'; c.fillText(mk, X, Y - 24 + bob); }
     }
+    npcTalkDraw(c, e, X, Y);
   }
   drawCrowdLabels(c, npcRects);
+  npcBarkDraw(c);
   // 左右出口：箭头 + 目的地名牌
   for (const ex of S.exits) {
     if (ex.side !== 'left' && ex.side !== 'right') continue;

@@ -30,6 +30,7 @@ function defineAch(id, def) {
   T('title_ach_smith', '神之手', 1, 4, { str: 12, int: 12, vit: 12, spr: 12 }, { hardness: 10 }, '成就「神之手」：把一件装备增幅到 +12。');
   T('title_ach_rich', '大富翁', 1, 3, { str: 10, int: 10, vit: 10, spr: 10 }, { goldUp: 0.03 }, '成就「大富翁」：同时持有 100 万金币。');
   T('title_ach_explorer', '阿拉德漫游者', 1, 3, { str: 10, int: 10, vit: 10, spr: 10 }, { mspd: 0.02 }, '成就「阿拉德漫游者」：通关全部隐藏地下城。');
+  T('title_ach_fate', '命运之主', 1, 3, { str: 10, int: 10, vit: 10, spr: 10 }, { crit: 0.01, mcrit: 0.01 }, '成就「命运之主」：命运抉择走完 20 层。');
   T('title_ach_tower', '登顶者', 1, 3, { str: 10, int: 10, vit: 10, spr: 10 }, { crit: 0.01, mcrit: 0.01 }, '成就「登顶者」：闯塔打到第 15 层。');
   T('title_ach_duel', '决斗王', 1, 4, { str: 12, int: 12, vit: 12, spr: 12 }, { crit: 0.01, mcrit: 0.01 }, '成就「决斗王」：好友决斗胜利 30 次。');
   T('title_ach_star', '人气王', 1, 3, { str: 10, int: 10, vit: 10, spr: 10 }, { mpRegen: 0.05 }, '成就「人气王」：拥有 10 位好友。');
@@ -145,6 +146,9 @@ defineAch('coop4', { cat: 'social', tier: 2, name: '四人成行', desc: '4 人�
 defineAch('tower5', { cat: 'fight', tier: 1, name: '守层人', desc: '闯塔打过第 5 层', val: X => X.c.tower || 0, n: 5 });
 defineAch('tower15', { cat: 'fight', tier: 3, name: '登顶者', desc: '闯塔打过第 15 层', val: X => X.c.tower || 0, n: 15, reward: { title: 'title_ach_tower' } });
 defineAch('towerStar', { cat: 'fight', tier: 3, name: '满天星', desc: '闯塔拿到 40 颗星', val: X => X.c.towerStar || 0, n: 40 });
+defineAch('fate5', { cat: 'fight', tier: 1, name: '第一道门', desc: '命运抉择打过第 5 层', val: X => X.c.fate || 0, n: 5 });
+defineAch('fate20', { cat: 'fight', tier: 3, name: '命运之主', desc: '命运抉择走完 20 层', val: X => X.c.fateWin || 0, reward: { title: 'title_ach_fate' } });
+defineAch('fateHeat3', { cat: 'fight', tier: 3, name: '逆命而行', desc: '在命运刻度 3 走完 20 层', val: X => X.c.fateHeat || 0, n: 3 });
 defineAch('lab1', { cat: 'fight', tier: 1, name: '接上了', desc: '在连招练习里连上一套连招', val: X => X.c.lab || 0 });
 defineAch('lab3', { cat: 'fight', tier: 2, name: '行云流水', desc: '在连招练习里连上 3 套不同的连招', val: X => X.c.lab || 0, n: 3 });
 defineAch('duel1', { cat: 'social', tier: 1, name: '切磋', desc: '和好友决斗一次', val: X => X.c.duel || 0, reward: R(50), online: true });

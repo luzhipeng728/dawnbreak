@@ -196,7 +196,7 @@ const ui = {
     c.strokeStyle = '#5a4630'; c.lineWidth = 1.5; c.strokeRect(x0 + 18, ey, ew, 9);
     for (let i = 1; i < 10; i++) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(x0 + 18 + ew / 10 * i, ey, 2, 9); }
     uiText(`Lv.${game.lvl}`, x0 + 22, y0 - 12, { size: 26, color: '#ffe8a8' });
-    uiText(`EXP ${(ef * 100).toFixed(1)}%`, x1 - 20, y0 - 12, { size: 18, align: 'right', color: '#ffe8a8', sw: 4 });
+    if (!game.fate) uiText(`EXP ${(ef * 100).toFixed(1)}%`, x1 - 20, y0 - 12, { size: 18, align: 'right', color: '#ffe8a8', sw: 4 });
     }
     // HP / MP 球
     this.drawOrb(c, L.hp.x, L.hp.y, L.hp.r, p.hp / p.hpMax, '#ff5a5a', '#8a0a14', 'HP', `${fmtNum(Math.max(0, p.hp))}`);
@@ -224,7 +224,7 @@ const ui = {
       c.strokeStyle = has && cd <= 0 ? '#ffe070' : '#6a5436'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r + 1, 0, TAU); c.stroke();
       uiText(cd > 0 ? Math.ceil(cd) + '' : '后跳', x, y + 7, { size: 18, align: 'center', color: '#fff', sw: 4 }); uiText(`↓+${keyName('jump')}`, x, y - r - 6, { size: 13, align: 'center', color: '#d8d0c0', sw: 3 });
       c.globalAlpha = 1; }
-    if (!lite) {
+    if (!lite && !game.fate) {   // 命运抉择里这些都用不上（右上角有命运金）
       // 疲劳条 + 金币 / 复活币 / SP
       const F = save.data.fatigue, FM = typeof fatigueMax === 'function' ? fatigueMax() : FATIGUE_MAX, fx = HUD.quick.x, fy = 1030, fw = HUD.quick.gap * 5 + HUD.quick.s;
       c.fillStyle = '#1a1210'; c.fillRect(fx, fy, fw, 10); c.fillStyle = '#6ad06a'; c.fillRect(fx, fy, fw * clamp(F / FM, 0, 1), 10);
@@ -240,14 +240,14 @@ const ui = {
   /* ---- 一格技能（DNF：一眼看出能不能放）：
      冷却 = 转圈 + 秒数，最后 3 秒数字变黄放大；刚转好 = 白闪 0.12 秒 + 金边往外扩；缺蓝 = 图标变灰 + 红字 MP（按实际消耗算，枪炮师的减耗也算进去）；放不出来的原因直接写在格子里 ---- */
   skillCell(c, p, i, id, x, y, s) {
-    const S0 = SKILLS[id], k = s / 52, lv = game.skillLv[id] || 0, jobOk = !S0.job || S0.job === game.job, cx = x + s / 2, cy = y + s / 2, on = skillNow(p, id), S = SKILLS[on];
+    const S0 = SKILLS[id], k = s / 52, lv = game.skillLv[id] || 0, jobOk = skillFits(p, S0), cx = x + s / 2, cy = y + s / 2, on = skillNow(p, id), S = SKILLS[on];
     const cd = p.cool[on] || 0, top = this.cdTop[on] || skillCdMax(p, S), re = S.recast && lv > 0 && S.recast.ok(p), noMp = lv > 0 && jobOk && cd <= 0 && !re && p.mp < skillMpOf(p, on);
     c.globalAlpha = lv > 0 && jobOk ? 1 : 0.3; c.drawImage(noMp ? skillIconGrey(id) : skillIcon(id), x, y, s, s); c.globalAlpha = 1;
     if (cd > 0 && !(re && cd > 999)) {   // 开着的变身类用超大的数占住冷却：能再按一次就只画绿框
       c.save(); c.beginPath(); c.rect(x, y, s, s); c.clip(); c.fillStyle = 'rgba(0,0,0,.62)'; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, s, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(cd / top, 0, 1)); c.closePath(); c.fill(); c.restore();
       const soon = cd <= 3, sz = (soon ? 26 : 20) * k; if (!cdBusy(p, S, cd)) uiText(cd >= 1 ? Math.ceil(cd) + '' : cd.toFixed(1), cx, cy + sz * 0.37, { size: sz, align: 'center', color: soon ? '#ffe14a' : '#fff', sw: 4 * k, weight: 900 });
     } else if (noMp) uiText('MP', cx, cy + 8 * k, { size: 20 * k, align: 'center', color: '#ff6a5a', sw: 4 * k, weight: 900 });
-    const F = lv > 0 && evoFormOf(p, on); if (F) { c.fillStyle = F.col; c.beginPath(); c.moveTo(x, y + s); c.lineTo(x, y + s - 15 * k); c.lineTo(x + 15 * k, y + s); c.closePath(); c.fill(); }   // 技能进化：左下角的颜色 = 现在用的形态
+    const F = lv > 0 && evoFormOf(p, on); if (F && F.col) { c.fillStyle = F.col; c.beginPath(); c.moveTo(x, y + s); c.lineTo(x, y + s - 15 * k); c.lineTo(x + 15 * k, y + s); c.closePath(); c.fill(); }   // 技能进化：左下角的颜色 = 现在用的形态
     const qm = chargeMax(p, on); if (qm) { const q = p.charges && p.charges[on], n = q ? q.n : qm; uiText('×' + n, x + s - 3, y + s - 4, { size: 14 * k, align: 'right', color: n > 0 ? '#ffe070' : '#ff8a7a', sw: 3 }); }   // 装填次数（G-14 手雷等）
     if (re) { c.strokeStyle = '#6aff6a'; c.lineWidth = 3; c.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3); }   // 召唤物在场，可以再按
     const r = game.t - (this.rdy[on] ?? -9);
@@ -371,7 +371,7 @@ const ui = {
     const p = game.player; if (!p || !this.panelOn()) return null;
     const inOrb = O => Math.hypot(x - O.x, y - O.y) < O.r + 6;
     const L = hudL();
-    if (inOrb(L.hp)) return `<b style="color:#ff8a8a">HP</b> ${fmtNum(p.hp)} / ${fmtNum(p.hpMax)}<br><span class="small dim">4 秒没受伤会自动回复</span>`;
+    if (inOrb(L.hp)) return `<b style="color:#ff8a8a">HP</b> ${fmtNum(p.hp)} / ${fmtNum(p.hpMax)}<br><span class="small dim">${game.fate ? '命运抉择里不会自动回复，打完一层回一点' : '4 秒没受伤会自动回复'}</span>`;
     if (inOrb(L.mp)) return `<b style="color:#8ac8ff">MP</b> ${fmtNum(p.mp)} / ${fmtNum(p.mpMax)}<br><span class="small dim">释放技能消耗 MP，会随时间回复</span>`;
     const { y0, x0, x1 } = L, by = L === HUD ? y0 - 84 : y0 - 62, lite = uiPref('hudMode') === 'lite', ey = lite ? 1070 : y0 + 6;
     if (!game.duel && x > x0 + 18 && x < x1 - 18 && y > ey - 6 && y < ey + 15) { const need = expNeed(game.lvl); return `<b>Lv.${game.lvl}</b> 经验 ${fmtNum(game.exp)} / ${fmtNum(need)}（${(game.exp / need * 100).toFixed(2)}%）`; }

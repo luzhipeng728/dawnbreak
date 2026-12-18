@@ -14,7 +14,7 @@ function nbNew() {
 }
 
 /* ---- 菜单按等级出现 ---- */
-const NB_MENU = { achieve: 3, cash: 3, codex: 5, guild: 10, auction: 10, rank: 10, pvp: 10, abyss: NB_LV, raid: NB_LV };
+const NB_MENU = { achieve: 3, cash: 3, codex: 5, guild: 10, auction: 10, rank: 10, pvp: 10, abyss: NB_LV, raid: NB_LV, fate: FATE.minLv };
 const nbGuild = () => { const g = typeof GD !== 'undefined' && GD.data; return !!g && !!(g.guild || (g.invites || []).length); };   // 已经进了公会 / 有人邀请：不管几级都要看得到
 const nbShow = id => !NB_MENU[id] || id === 'guild' && nbGuild() || game.lvl >= NB_MENU[id] || uiPref('menuAll') || !nbNew();
 bus.on('levelUp', e => {

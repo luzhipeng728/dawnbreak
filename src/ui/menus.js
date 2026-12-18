@@ -58,7 +58,7 @@ const menus = {
   pauses() { return game.scene === 'dungeon' || (!!game.duel && (tower.on() || lab.on())); },
   open(name, arg) {
     if (this.isOpen(name)) { this.close(name); return null; }
-    if (game.pvpNet && !this.DUEL_OK.has(name) && !name.startsWith('nd_')) { toastMsg('决斗中不能打开，先回城镇', '#ffd0a0'); return null; }
+    if (game.pvpNet && !this.DUEL_OK.has(name) && !name.startsWith('nd_')) { toastMsg(game.fate ? '命运抉择里用不上，先回城镇' : '决斗中不能打开，先回城镇', '#ffd0a0'); return null; }
     const fn = this['w_' + name];
     if (typeof fn !== 'function') { toastMsg('该功能暂未开放', '#ffd0a0'); return null; }
     const el = fn.call(this, arg); if (!el) return null;
@@ -405,7 +405,7 @@ const menus = {
       row(K('tipDetail'), '技能 / 装备说明 详细 ↔ 简略'), row(K('shot'), '截图（保存为图片）'),
       row('鼠标', '城镇里点击 NPC 对话；窗口按标题栏拖动，点击置顶；技能图标、消耗品可以拖到屏幕下方的快捷栏，拖出或右键清空'),
       sec('技巧'),
-      row('躲避', '领主头顶出现红色“!”是霸体重招，赶紧后跳或拉开距离；地上的黄圈 / 红色六芒星 / 冲撞路线是预警；地震、陨石、爆炸这类地面攻击可以跳起来躲；4 秒没挨打会自动回血。'),
+      row('躲避', '领主头顶出现红色“!”是霸体重招，赶紧后跳或拉开距离；地上的黄圈 / 红色六芒星 / 冲撞路线是预警；地震、陨石、爆炸这类地面攻击可以跳起来躲' + (game.fate ? '。' : '；4 秒没挨打会自动回血。')),
       row('连招', '攻击类技能可以随时取消普攻（Buff 类不行），技能之间只有特定的衔接能互相取消；打断正在出招的敌人触发 COUNTER（伤害 ×1.25）；从背后攻击触发 BACK ATTACK；把敌人挑到空中连击可以提高评价。'));
     return this.win('操作说明', helpWrap(body), { w: 56 });
   },
@@ -429,7 +429,7 @@ menus.touchHelp = function () {
     row('技能', '点技能 → 右边「升级」；再点下方技能栏的格子放进去，点同一格 = 取下。按钮位置、大小在 菜单 → 设置 → 手机按钮 里改'),
     row('地图', '点右上角小地图也能打开；左上角「自动前往」角色会自己走过去'),
     sec('技巧'),
-    row('躲避', '领主头顶出现红色“!”是霸体重招，赶紧后跳或拉开距离；地上的黄圈 / 红色六芒星 / 冲撞路线是预警；地震、陨石、爆炸这类地面攻击可以跳起来躲；4 秒没挨打会自动回血'),
+    row('躲避', '领主头顶出现红色“!”是霸体重招，赶紧后跳或拉开距离；地上的黄圈 / 红色六芒星 / 冲撞路线是预警；地震、陨石、爆炸这类地面攻击可以跳起来躲' + (game.fate ? '' : '；4 秒没挨打会自动回血')),
     row('连招', '攻击类技能可以随时取消普攻，技能之间只有特定的衔接能互相取消；打断正在出招的敌人触发 COUNTER（伤害 ×1.25）；从背后攻击触发 BACK ATTACK；把敌人挑到空中连击可以提高评价'));
   return this.win('操作说明', helpWrap(body), { w: 56 });
 };

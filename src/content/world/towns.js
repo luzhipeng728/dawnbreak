@@ -39,7 +39,7 @@ defineNpc('grandis', { name: '歌兰蒂斯', title: '圣职者导师 · 大圣�
 defineNpc('albert', { name: '阿尔伯特', title: '技能研究家', art: 'world/npc_albert', h: 120, services: ['quest'],
   greet: ['哦？你的动作里有些有意思的东西。'],
   lines: ['我毕生都在研究各个流派的战斗技巧，哪怕只看一眼，也能看出门道。', '技能不在多，在于用得对不对。连招的衔接，才是真正的学问。', '听说剑魂能把一把普通的太刀用出十种花样……真想亲眼看看。', '攒够了技能点，别忘了按 K 好好规划一下。'] });
-defineNpc('boken', { name: '博肯', title: '冒险家公会', art: 'world/npc_boken', h: 118, services: ['quest'],
+defineNpc('boken', { name: '博肯', title: '冒险家公会', art: 'world/npc_boken', h: 118, services: ['quest', 'fate'],
   greet: ['欢迎来到赫顿玛尔冒险家公会！'],
   lines: ['公会负责登记和管理各地的冒险家，最近来申请的人可真不少。', '一个人刷图固然自在，但有伙伴在身边，深渊里也不会觉得冷。', '公会的名册上又多了一个名字——就是你！'] });
 defineNpc('vier', { name: '维尔·克鲁', title: '竞技大赛', art: 'world/npc_vier', h: 118, services: ['quest', 'arena'],

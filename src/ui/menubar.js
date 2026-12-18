@@ -44,7 +44,7 @@ const menubar = {
     const now = performance.now(); if (now - this.t < 500) return; this.t = now;
     this.labels();
     for (const [a] of MENUBAR) { const hide = !nbShow(a); if (this.btns[a].hidden !== hide) this.btns[a].hidden = hide; }   // 新手：菜单随等级逐步出现（ui/coach.js）
-    this.btns.skills.classList.toggle('dot', evoDot());   // 有进化点没用
+    this.btns.skills.classList.toggle('dot', !game.fate && evoDot());   // 有进化点没用
     for (const [a] of MENUBAR) this.btns[a].classList.toggle('on', !!MB_WIN[a] && menus.isOpen(MB_WIN[a]));
   },
 };

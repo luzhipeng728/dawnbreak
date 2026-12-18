@@ -30,8 +30,9 @@ const EVO_MODS = {
 const EVO_ST = { burn: ['点燃', 4], shock: ['感电', 5], freeze: ['冰冻', 1.2], slow: ['减速', 5], stun: ['眩晕', 1], bleed: ['出血', 5], curse: ['诅咒', 6], poison: ['中毒', 5], blind: ['失明', 4] };
 for (const s in EVO_ST) EVO_MODS[s] = { k: EVO_ST[s][0], st: s, txt: () => `打中的敌人${EVO_ST[s][0]} ${EVO_ST[s][1]} 秒` };
 const EVO_MINOR = 1.06;   // 没有改伤害的形态统一多给一点，两种形态都不比原来弱
-function evoBuild(id, k, spec) {
-  const [n, m] = spec.split('|'), mods = m.split('+'), f = { id, k, n, mods, col: EVO_COL[k], cd: 1, dmg: 1, size: 1, mp: 1, spd: 1, rec: 1, stack: 0, reload: 1, st: [] };
+function evoBuild(id, k, spec) { const [n, m] = spec.split('|'); return evoFold(id, k, n, m.split('+')); }
+function evoFold(id, k, n, mods) {
+  const f = { id, k, n, mods, col: EVO_COL[k], cd: 1, dmg: 1, size: 1, mp: 1, spd: 1, rec: 1, stack: 0, reload: 1, st: [] };
   for (const x of mods) { const M = EVO_MODS[x]; if (!M) throw new Error(`技能进化 ${id}：没有效果 ${x}`); f[x] = f[x] || 1;
     for (const q in M.set || {}) f[q] = q === 'stack' ? M.set[q] : f[q] * M.set[q]; if (M.st) f.st.push(M.st); }
   f.stackN = mods.includes('stack') ? 1 : 0; if (!mods.includes('big') && !mods.includes('stack')) f.dmg *= EVO_MINOR;
@@ -75,6 +76,7 @@ function evoCdSet(p, id, k) {
 }
 // 这个人放这一招时用哪种形态（决斗不生效；影子 / 别的格斗者看自己身上的 evo 表）
 function evoFormOf(p, id) {
+  if (game.fate) return p && isHuman(p) ? fate.form(id) : null;   // 命运抉择：用这一局拼出来的（game/fate.js）
   const R = EVO_BY_ID[id]; if (!R || game.pvp || !p) return null;
   const k = p.ghost ? (p.evo && p.evo[id]) : isHuman(p) && !p.kit ? evoPick(id) : 0;
   return k ? R[k] : null;
@@ -91,7 +93,7 @@ function evoCast(p, ev) {
   if (f.stackN && !S.charges) { const Q = p.charges[id]; if (Q) { if (p.cool[id] > 0) Q.er = p.cool[id] * f.reload; p.cool[id] = Q.n > 0 ? Math.min(0.8, p.cool[id] || 0) : Math.max(0.1, chargeReload(p, id) - Q.t); } }
   else if (f.cd !== 1 && p.cool[id] > 0) p.cool[id] *= f.cd;
   const q = evoCur; evoCur = ev;
-  fxEvoRing(p, f.col); if (f.gather) evoGather(p, ev);
+  if (f.col) fxEvoRing(p, f.col); if (f.gather) evoGather(p, ev);
   if (f.haste && p.buffs) p.buffs.evo_haste = { t: 6, mspd: 0.15, aspd: 0.12, name: f.n, col: f.col };
   ev.tailT = -9; evoTail(p, ev); evoCur = q;
 }
@@ -123,7 +125,7 @@ function evoTail(p, ev, again) {
     if (f.echo) evoEcho(p, ev); if (f.zone && ev.sum.size) evoZone(p, ev);
     ev.sum.clear(); ev.tailT = -9; this.t = this.dur; }, draw() {} });
 }
-const evoHitOf = (ev, dmg, o) => ({ evoX: 1, dmg, type: ev.type || 'phys', elem: ev.elem || undefined, sure: true, noCounterBonus: true, col: ev.f.col, knock: 0, stun: 0.2, ...o });
+const evoHitOf = (ev, dmg, o) => ({ evoX: 1, evoId: ev.id, dmg, type: ev.type || 'phys', elem: ev.elem || undefined, sure: true, noCounterBonus: true, col: ev.f.col, knock: 0, stun: 0.2, ...o });
 const evoSrc = (t, p) => ({ src: { x: t.x - p.face * 10, y: t.y, z: t.z, face: p.face }, mul: 1, proj: true, srcProj: { srcAct: null } });   // srcProj：不算当前动作打中的（不然余爆会让正在放的下一招提前能取消）
 function evoSplash(p, ev) {
   const W = ev.win; if (!W.size) return; const out = new Map();

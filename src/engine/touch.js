@@ -298,7 +298,7 @@ const touch = {
     const lv = S ? game.skillLv[id] || 0 : 0, q = S && chargeMax(p, on) ? (p.charges && p.charges[on] ? p.charges[on].n : chargeMax(p, on)) : null, ch = q == null ? '' : '×' + q;
     if (b._q !== ch) { b._q = ch; b._ch.textContent = ch; }
     const F = S && lv > 0 && evoFormOf(p, on), ec = F ? F.col : ''; if (b._ec !== ec) { b._ec = ec; b.style.boxShadow = ec ? `inset 0 -.28em 0 -.06em ${ec}` : ''; }   // 技能进化：底边颜色 = 现在用的形态
-    const st = !S ? '' : lv <= 0 || (S.job && S.job !== game.job) ? 'lock' : re ? 'recast' : cd <= 0 && p.mp < skillMpOf(p, on) ? 'nomp' : '';
+    const st = !S ? '' : lv <= 0 || !skillFits(p, S) ? 'lock' : re ? 'recast' : cd <= 0 && p.mp < skillMpOf(p, on) ? 'nomp' : '';
     if (b._st !== st) { if (b._st) b.classList.remove(b._st); if (st) b.classList.add(st); b._st = st; }
   },
 };
@@ -327,7 +327,7 @@ function touchBuffSkills(p, bar) {
   const cand = [...(C.cmds || []).filter(c => c[2] === 'buff').map(c => c[1]), ...Object.keys(SKILLS).filter(id => SKILLS[id].cls === p.cls && (SKILLS[id].buff || SKILLS[id].whenHit))];
   for (const id of cand) {
     const S = SKILLS[id]; if (!S || seen.has(id)) continue; seen.add(id);
-    if (S.passive || S.awaken || on.has(id) || (S.job && S.job !== game.job) || !(skillLvOf(p, id) > 0) || !(S.act || S.instant)) continue;
+    if (S.passive || S.awaken || on.has(id) || !skillFits(p, S) || !(skillLvOf(p, id) > 0) || !(S.act || S.instant)) continue;
     out.push(id);
   }
   const rank = id => SKILLS[id].buff || SKILLS[id].whenHit ? 0 : 1;

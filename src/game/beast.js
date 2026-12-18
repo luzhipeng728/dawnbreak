@@ -68,7 +68,7 @@ const beast = {
   died() {
     const L = this.log.filter(x => game.t - x.t < 10), last = L[L.length - 1], sum = new Map(), B = this.data(); if (!last) { this.recap = {}; return; }
     for (const x of L) { const n = x.name || x.mv; sum.set(n, (sum.get(n) || 0) + x.dmg); } const all = [...sum.values()].reduce((a, b) => a + b, 0) || 1;
-    const k = last.kind && BEAST_GUIDE[last.kind] ? last.kind : null; if (k) { B.m[k] = 1; B.d[k] = (B.d[k] || 0) + 1; }
+    const k = last.kind && BEAST_GUIDE[last.kind] ? last.kind : null; if (k && !this.story()) { B.m[k] = 1; B.d[k] = (B.d[k] || 0) + 1; }
     this.recap = { kind: k, name: last.name, mv: last.mv, tip: k ? BEAST_GUIDE[k].c : '', parts: [...sum].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, d]) => [n, Math.round(d / all * 100)]) };
   },
 };

@@ -260,8 +260,7 @@ function airOk(p, S) {
 function skillUsable(p, id) {
   const S = SKILLS[id]; if (!S || skillLvOf(p, id) <= 0) return false;
   if (isHuman(p) && !tierUnlocked(tierOf(S))) return false;
-  if (S.job && S.job !== jobOf(p)) return false;
-  if (typeof skillAllowed === 'function' && !skillAllowed(id, jobOf(p))) return false;
+  if (!skillFits(p, S)) return false;
   if (S.req && S.req(p) !== true) return false;
   if (S.whenHit && !whenHitOk(p, S)) return false;
   return true;
@@ -281,8 +280,7 @@ function castSkill(p, id, viaCmd, key) {
   const lv = skillLvOf(p, id) || skillLvOf(p, id0);
   if (lv <= 0) return flash('未学习');
   if (p.status && p.status.silence) return flash('被沉默');   // 站在沉默光环里（小怪特性 aura，game/mon_traits.js）
-  if (S.job && S.job !== jobOf(p)) return flash('未转职');
-  if (typeof skillAllowed === 'function' && !skillAllowed(id, jobOf(p))) return flash('无法使用');
+  if (!skillFits(p, S)) return flash(S.job && S.job !== jobOf(p) ? '未转职' : '无法使用');
   if (S.req) { const r = S.req(p); if (r !== true) return flash(typeof r === 'string' ? r : '条件不足'); }
   if (S.whenHit && !whenHitOk(p, S)) return flash('受击时才能用');
   if (S.noWtype && S.noWtype.includes(wtypeOf(p))) return flash('武器不符');

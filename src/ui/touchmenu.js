@@ -14,6 +14,7 @@ const TM_ICON = {   // 24×24 线条图标
   rank: 'M4 20.5v-8h5v8M9.5 20.5V5h5v15.5M15 20.5v-11h5v11M3 20.5h18', settings: 'M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2', help: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM9.5 9.5c0-1.6 1.1-2.5 2.5-2.5s2.5.9 2.5 2.3c0 1.9-2.5 2-2.5 4M12 16.5v.3',
   beast: 'M5 10.5 3.5 3.5 9 7.2h6l5.5-3.7L19 10.5c.8 1.5.8 3.4 0 5l-4 5H9l-4-5c-.8-1.6-.8-3.5 0-5zM9 12.3l1.8 1M15 12.3l-1.8 1M9.5 16.8h5',
   full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', shot: 'M4 7.5h4L9.5 5h5L16 7.5h4v11.5H4zM12 16a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z', account: 'M3.5 5.5h17v13h-17zM8.5 11.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM5.8 15.8c.3-1.8 1.3-2.5 2.7-2.5s2.4.7 2.7 2.5M14 9.5h4M14 13h4',
+  quit: 'M6 6l12 12M18 6 6 18',
   chars: 'M4 8.5h13M13.5 5l3.5 3.5-3.5 3.5M20 15.5H7M10.5 12 7 15.5l3.5 3.5', exit: 'M13.5 4H5v16h8.5M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5', gm: 'M12 3l2.6 5.6 6 .7-4.4 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.4 9.3l6-.7z',
 };
 // 没处理的东西
@@ -26,19 +27,19 @@ const tmDot = { t: 0, v: false };
 // 左上角「菜单」键要不要亮红点（engine/touch.js 每 0.1 秒问一次，这里 1.5 秒算一次）
 function touchMenuDot() {
   const now = performance.now(); if (now - tmDot.t < 1500) return tmDot.v; tmDot.t = now;
-  return tmDot.v = !!save.data && !game.duel && Object.entries(TM_DOT).some(([id, f]) => nbShow(id) && f());
+  return tmDot.v = !!save.data && !game.duel && !game.fate && Object.entries(TM_DOT).some(([id, f]) => nbShow(id) && f());
 }
 function touchMenu() {
   const town = game.scene === 'town', dg = game.scene === 'dungeon', on = socialOn(), duel = !!game.duel;
   const win = n => () => { menus.close('system'); menus.show(n); };
-  const play = duel ? [] : [['inv', '物品', win('inv')], ['status', '个人', win('status')], ['skills', '技能', win('skills')], ['quests', '任务', win('quests')], ['map', '地图', win(dg ? 'dgmap' : 'worldmap')],
-    town && ['pvp', '决斗场', win('duel')], town && ['raid', '团本', () => { menus.close('system'); uiKey('raid'); }], town && ['abyss', '深渊', win('abyss')], ['cash', '商城', win('cash')], ['achieve', '成就', win('achieve')], ['codex', '图鉴', win('codex')], ['beast', '怪物', win('beast')]];
-  const soc = duel || !on ? [] : [['signin', '签到', win('signin')], ['mail', '邮件', win('mail')], ['friends', '好友', win('friends')], ['party', '队伍', win('party')], ['guild', '公会', win('guild')], ['auction', '拍卖行', win('auction')], ['rank', '排行榜', win('rank')], sxAdmin() && ['gm', '管理', win('gm')]];
+  const play = duel ? [] : game.fate ? [['fate', '我的牌', win('fatebag')]] : [['inv', '物品', win('inv')], ['status', '个人', win('status')], ['skills', '技能', win('skills')], ['quests', '任务', win('quests')], ['map', '地图', win(dg ? 'dgmap' : 'worldmap')],
+    town && ['pvp', '决斗场', win('duel')], town && ['raid', '团本', () => { menus.close('system'); uiKey('raid'); }], town && ['abyss', '深渊', win('abyss')], town && ['fate', '命运抉择', win('fate')], ['cash', '商城', win('cash')], ['achieve', '成就', win('achieve')], ['codex', '图鉴', win('codex')], ['beast', '怪物', win('beast')]];
+  const soc = duel || !on || game.fate ? [] : [['signin', '签到', win('signin')], ['mail', '邮件', win('mail')], ['friends', '好友', win('friends')], ['party', '队伍', win('party')], ['guild', '公会', win('guild')], ['auction', '拍卖行', win('auction')], ['rank', '排行榜', win('rank')], sxAdmin() && ['gm', '管理', win('gm')]];
   const sys = [['settings', '设置', win('settings')], ['help', '说明', win('help')], document.documentElement.requestFullscreen && ['full', '全屏', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }],
-    ['shot', '截图', () => { menus.close('system'); setTimeout(takeScreenshot, 60); }], netOn() && !duel && ['account', '账号', win('account')],
-    town && !duel && ['chars', '换角色', () => backToCharSelect()],
+    ['shot', '截图', () => { menus.close('system'); setTimeout(takeScreenshot, 60); }], netOn() && !duel && !game.fate && ['account', '账号', win('account')],
+    town && !duel && ['chars', '换角色', () => backToCharSelect()], game.fate && ['quit', '放弃这局', () => fate.askQuit()],
     duel ? ['exit', '离开决斗', () => { menus.close('system'); if (tower.on()) { tower.back(); return; } if (lab.on()) { lab.back(); return; } location.href = location.pathname + '?resume' + (PARAMS.has('mute') ? '&mute' : ''); }]
-      : dg ? ['exit', '回城', () => menus.ask({ title: '返回城镇', text: '放弃这次地下城，返回城镇？', okText: '返回城镇', danger: true, ok: () => { menus.close('system'); game.paused = false; if (game.dungeon && game.dungeon.state === 'dead') { game.dungeon.fail(); return; } lootAll(); goTown(); } })]
+      : game.fate ? ['exit', '先回城', () => { menus.close('system'); fate.leave(); }] : dg ? ['exit', '回城', () => menus.ask({ title: '返回城镇', text: '放弃这次地下城，返回城镇？', okText: '返回城镇', danger: true, ok: () => { menus.close('system'); game.paused = false; if (game.dungeon && game.dungeon.state === 'dead') { game.dungeon.fail(); return; } lootAll(); goTown(); } })]
         : ['exit', '回标题', () => { save.write(); menus.close('system'); location.href = location.pathname + (PARAMS.has('mute') ? '?mute' : ''); }]];
   const tile = ([id, name, fn]) => {
     const svg = h('span', { class: 'ic', html: `<svg viewBox="0 0 24 24"><path d="${TM_ICON[id]}"/></svg>` });

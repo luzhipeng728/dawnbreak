@@ -628,4 +628,4 @@ function validateWorld() {
   return P;
 }
 // 由其他模块稍后注册的 NPC 功能（校验时不算错）：arena 决斗场（战斗组）；auction 拍卖行、mail 邮箱（社交组，在线功能，单机不显示）
-const WORLD_LATE_SERVICES = ['arena', 'auction', 'mail'];
+const WORLD_LATE_SERVICES = ['arena', 'auction', 'mail', 'fate'];

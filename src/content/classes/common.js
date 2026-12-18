@@ -69,7 +69,9 @@ const commonFree = lvl => COMMON_SKILLS.filter(id => lvl >= SKILLS[id].lvReq);  
 function learnCommon() { for (const id of commonFree(game.lvl)) { if (!(game.skillLv[id] > 0)) game.skillLv[id] = 1; if (id === 'c_bsup' && save.data) save.data.bsupFree = 1; } }   // bsupFree：这一级是白送的（save.js migrate 按它算要不要退 / 扣 SP）
 function addCommonSkills() { for (const c in CLASSES) { const L = CLASSES[c].skills; if (L) for (const id of [...COMMON_SKILLS].reverse()) if (!L.includes(id)) L.unshift(id); } }
 // 是否学会（被动 / 转职技能要求转职一致）
-const hasSkill = (p, id) => { const S = SKILLS[id]; return !!S && skillLvOf(p, id) > 0 && (!S.job || S.job === jobOf(p)) && skillAllowed(id, jobOf(p)); };
+// 这个人能不能用这一招（转职、转职限制）。命运抉择里同一大职业的招都能用（game/fate.js）
+const skillFits = (p, S) => (!!game.fate && isHuman(p) && S.cls === p.cls) || ((!S.job || S.job === jobOf(p)) && skillAllowed(S.id, jobOf(p)));
+const hasSkill = (p, id) => { const S = SKILLS[id]; return !!S && skillLvOf(p, id) > 0 && skillFits(p, S); };
 const skLv = (p, id) => hasSkill(p, id) ? skillLvOf(p, id) : 0;
 // 转职完成后调用（任务组的转职流程）：重算属性、刷新指令文字、被动
 function onJobChange(p, job) {

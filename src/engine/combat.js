@@ -287,6 +287,7 @@ function applyHitBody(a, t, h, opt = {}, ev) {
   dmg *= 1 + buffVal(a, 'dmg');                                      // 技能 BUFF / 被动的伤害加成
   if (a.dmgUp) dmg *= 1 + a.dmgUp;                                   // 额外伤害（装备词条）
   if (ev) dmg *= evoMul(ev, t);
+  if (game.fate && a.team === 'p') dmg *= fateMul(a, t, act, ev, h);   // 命运抉择的属性 / 命格（game/fate.js）
   if (t.evoCrushT > game.t && a.team === 'p') dmg *= 1.1;
   if (t.evoGuardT > game.t) dmg *= 0.65;   // 护身单独相乘：和别的减伤直接相加会超过 100%
   dmg *= (t.dmgTaken ?? 1) * (t.dmgTakenMul || 1) * (1 + buffVal(t, 'taken'));

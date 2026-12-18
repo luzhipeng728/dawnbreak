@@ -191,7 +191,7 @@ function backToCharSelect() {
   if (game.scene === 'dungeon') { toastMsg('地下城里不能切换角色，请先返回城镇', '#ffd0a0'); sfx.error(); return false; }
   if (save.data) save.write();
   bus.emit('charLeave', { cls: game.player && game.player.cls });
-  menus.closeAll(); if (game.duel) { tower.drop(); lab.drop(); game.pvp = game.pvpNet = false; game.duel = null; duel.state = 'none'; }   // 闯塔 / 练习打到一半被带回选角（云存档冲突）
+  menus.closeAll(); if (game.duel) { tower.drop(); lab.drop(); game.pvp = game.pvpNet = false; game.duel = null; duel.state = 'none'; } if (game.fate) fate.drop();   // 闯塔 / 练习打到一半被带回选角（云存档冲突）
   ents.length = 0; projs.length = 0; drops.length = 0; fxList.length = 0; numList.length = 0; groundFx.length = 0;
   game.player = null; game.dungeon = null; game.paused = false; game.cutin = null; game.slowmo = false; game.timeStop = 0; game.timers.length = 0;
   game.combo = 0; game.comboT = 0; game.maxCombo = 0; game.lastTarget = null; game.job = null;

@@ -293,6 +293,9 @@ game/fighter_combo.js
 game/achieve.js
 # 闯塔：15 层单挑，每层对手打法不同（game/fighter_style.js）；窗口页接在决斗场窗口上，进度和成就依赖上面几个
 game/duel_tower.js
+# 命运抉择：20 层随机爬塔（docs/FATE.md）；包住 recalcStats / goTown / tierUnlocked，要放在所有改面板的文件后面
+content/fate.js
+game/fate.js
 # 连招练习：对着木桩练，告诉你断在哪一步、早了还是晚了；窗口页登记在 duel_tower.js 的 DUEL_TABS
 game/combo_lab.js
 # 打完告诉你这一局输在哪（旁听 applyHit / duel.update，要放在闯塔、连招练习后面）
@@ -315,6 +318,7 @@ ui/touchmenu.js
 # 新手引导（docs/NEWBIE.md）：情境提示 / 好装备卡片 / 菜单按等级出现；开场小剧情（用到地图规则框架和能源中心的笼子）
 ui/coach.js
 ui/beast.js
+ui/fate.js
 content/prologue.js
 # 在线更新：发现新版本提示、存档后刷新、刷新后回到原来的位置（依赖存档 / 云存档 / 队伍 / 聊天 / 决斗 / 组队；启动流程 game/flow.js 的 boot 调用）
 net/liveupdate.js

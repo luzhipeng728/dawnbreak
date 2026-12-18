@@ -65,7 +65,7 @@ function gearAct(p, P, ctx) {
     if (!alive) return false;
     const R = P.aoe || 0, list = R ? ents.filter(e => e.team === 'e' && !e.dead && e.hp > 0 && Math.abs(e.x - t.x) < R && Math.abs(e.y - t.y) < R * 0.6).slice(0, 8) : [t];
     gearRt.busy = true;
-    try { for (const e of list) applyHit(p, e, { dmg: P.mul || 1, sure: true, type: P.type || gearMainType(p), elem: P.elem, stun: 0.15, knock: 40, hs: 0.02, snd: P.snd || 'crit', col: P.col, noCounterBonus: true }, { mul: 1, proj: true }); }
+    try { for (const e of list) applyHit(p, e, { dmg: P.mul || 1, sure: true, type: P.type || gearMainType(p), elem: P.elem, stun: 0.15, knock: 40, hs: 0.02, snd: P.snd || 'crit', col: P.col, noCounterBonus: true, gear: true }, { mul: 1, proj: true }); }
     finally { gearRt.busy = false; }
     (GEAR_PROC_VIS[P.vis] || GEAR_PROC_VIS.slash)(t, P.col);
   } else if (act === 'cut') {

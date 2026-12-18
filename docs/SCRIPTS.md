@@ -299,7 +299,7 @@
 | [`test/ui.mjs`](../test/ui.mjs) | 界面与操作测试：角色创建 / 选择 / 删除 / 切换（各自存档）、快捷键 → 窗口、改键生效并持久化、技能拖到技能栏、 |
 | [`test/walk.mjs`](../test/walk.mjs) | 以玩家视角把联机和新玩法走一遍（本机临时服务端，不连线上；1 个浏览器里 2 个玩家）： |
 
-### 其他（24）
+### 其他（25）
 
 | 脚本 | 作用 |
 |---|---|
@@ -311,6 +311,7 @@
 | [`test/beast.mjs`](../test/beast.mjs) | 怪物图鉴（docs/BESTIARY.md）：说明齐不齐、打倒计数和星星、新怪卡片、倒下说明、奖励、老存档补记、窗口；以及"说明怎么写、怪就怎么打"的几条规则。node test/beast.mjs [data,play,ui,rules] |
 | [`test/champ.mjs`](../test/champ.mjs) | 强化怪（亮招）+ 怪物等级跟着人走 + 染色画布上限（docs/MID_CURVE.md）：只数、每种怪的招牌招亮不亮得出来、不会被秒也不会打不死、经验掉落不变、联机两边一致 |
 | [`test/combo_lab.mjs`](../test/combo_lab.mjs) | 连招练习（docs/COMBO_LAB.md）：每一套示范都能打完、手动按键能连上、断了说得出早 / 晚 / 打空 / 按错、格子亮起来按一次就接得上、重来清干净、手机上按钮点得到、进度落盘、回城恢复技能栏 |
+| [`test/fate.mjs`](../test/fate.mjs) | 命运抉择（docs/FATE.md）：五个大职业的每一招、每一种效果都真放一次；机器人从第 1 层走到第 20 层；存档不动、中途回城接着打、倒下、每周奖励、键盘和手机选牌。用法：node test/fate.mjs [--table 每招的实测伤害] [--runs N 机器人每个转职打 N … |
 | [`test/hit_feel.mjs`](../test/hit_feel.mjs) | 打击感的单测（docs/HIT_FEEL.md）：砍中当帧就是受击姿势、重击额外停顿双方一样长且不连加、霸体不摆姿势、伤害数字不叠、镜头会回正、K.O. 定格、打击特效再多也不挤掉挂在场景里的机制 |
 | [`test/hitstun.mjs`](../test/hitstun.mjs) | 决斗平 A 体检：逐职业、逐武器量普攻每一下给对手的僵直、双方停顿、击倒 / 浮空，用来和官方排序、倍率对照（docs/PVP_HITSTUN.md）。 |
 | [`test/issue4.mjs`](../test/issue4.mjs) | Issue #4：尼尔巴斯护送对象卡深渊、第二波权重与房间池、复活上限显示、图鉴跨分类搜索回归。 |

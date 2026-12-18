@@ -327,7 +327,7 @@ for (const ev of ['levelUp', 'equip', 'enhance', 'jobChange', 'pickup']) bus.on(
 // 技能：监听 skillUse；战斗模块还没发这个事件时，用 game.onSkill 兜底（同一帧同一技能只算一次）
 const questSkillSeen = { id: null, t: -1 };
 function questSkillUsed(id) {
-  if (questSkillSeen.id === id && questSkillSeen.t === game.t) return;
+  if (game.fate || (questSkillSeen.id === id && questSkillSeen.t === game.t)) return;   // 命运抉择里放的不算
   questSkillSeen.id = id; questSkillSeen.t = game.t;
   forGoals('skill', (q, g, i) => { const want = goalSkillId(g); if (!want || want === id) questProgress(q.id, i, 1); });
 }

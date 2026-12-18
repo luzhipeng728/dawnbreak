@@ -133,13 +133,13 @@ defineRegion({
       mechs: [{ use: 'groggy', max: 100, dur: 6 }],
       phases: [
         { at: 1, skills: [
-          { use: 'buff', id: 'mercy', kind: 'heal', target: 'allies', r: 560, amt: 0.05, cd: [9, 12], w: 1.3, say: '慈悲——同伴恢复了体力！' },
+          { use: 'buff', id: 'mercy', kind: 'heal', target: 'allies', r: 560, amt: 0.02, cd: [12, 15], w: 1.3, say: '慈悲——同伴恢复了体力！' },
           { use: 'pool', id: 'whiteMist', zone: 'slow', at: 'target', n: 2, r: 80, windup: 1.0, linger: 6, dmg: 0.4, col: '#f4f4ff', cd: [8, 11], w: 1.3, say: '白雾沉下来了——别站进去！' },
           { use: 'rain', clip: 'sigB', kind: 'hex', n: 4, r: 42, windup: 1.2, dmg: 1.0, col: '#f4f4ff', cd: [7, 10], w: 1.7, say: '头顶的白球落下了——散开！' }] },
       ] },
-    painNex: { name: '公义之奈克斯', lvl: 62, size: [16, 14, 122], elem: 'dark', art: 'nex', scale: 1.32, pref: 150,
+    painNex: { name: '公义之奈克斯', lvl: 62, size: [16, 14, 122], elem: 'dark', art: 'nex', scale: 1.32, pref: 150, power: 0.7,   // 双领主：奈克斯 0.7 + 维塔 0.5，合计约 1.2 个领主（以前 1 + 0.75 再加每 10 秒回 5%，机器人 10 分钟打不完）
       mechs: [{ use: 'groggy', max: 100, dur: 6 },
-        { use: 'duo', with: ['painVita'], hp: 0.75, window: 0, onPartnerDown: 'enrage', say: '公义与慈悲一起现身了！' },
+        { use: 'duo', with: ['painVita'], hp: 0.5, window: 0, onPartnerDown: 'enrage', say: '公义与慈悲一起现身了！' },
         { use: 'arena', kind: 'tiles', cols: 6, hot: 0.45, every: 6, warn: 1.2, frac: 0.05, tick: 0.55, col: '#ff4a3a', say: '断层地板——闪烁的地砖马上塌，站到暗的格子上！' }],
       phases: [
         { at: 1, skills: [{ use: 'swipe', id: 'chain', clip: 'slam', n: 2, reach: 120, width: 28, windup: 0.55, gap: 0.28, dmg: 1.05, cd: [2.2, 3.2], w: 1.6, say: '锁链抽打！' },

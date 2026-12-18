@@ -74,6 +74,8 @@ for (const id of ids) {
   const ELITES = ['devour', 'egale', 'ioliOrb', 'freinesClone', 'agnesEye', 'worm', 'meltha', 'atol', 'wraith'];
   const TYPE = { devour: 'elemBall', egale: 'elemBall', ioliOrb: 'intercept', freinesClone: 'killClone', agnesEye: 'eyeGuard', worm: 'breakShell', meltha: 'intercept', atol: 'counterBreak', wraith: 'killClone' };
   const r = await page.evaluate(({ ELITES, TYPE }) => {
+    const D0 = game.dungeon, mode = S => { raidNet.S = S; game.dungeon = S ? { raid: { scale: { guide: S.graph === 'guide' } } } : D0; };   // 引导判定读 game.dungeon.raid.scale（rmRaidMode），和实际进团本图一致
+    try {
     const out = {}, X = RAID_ELITE, run = (E, sec, dt = 0.25) => { const o = []; for (let t = 0; t < sec - 1e-9; t += dt) o.push(...X.tick(E, dt)); return o; };
     const kinds = (o, k, w) => o.filter(x => x.k === k && (!w || x.what === w));
     // 通用解法：看当前类型需要什么，按条件做，直到 break（上限 120 秒）
@@ -94,18 +96,19 @@ for (const id of ids) {
       const sp = RAID_ELITES[id]; if (!sp) { out[id] = { err: '没登记' }; continue; }
       const R = { type: sp.type, mon: !!MON[sp.mon], eliteMon: MON[sp.mon] && MON[sp.mon].name };
       for (const g of [false, true]) {
-        raidNet.S = g ? { graph: 'guide', members: [{ uid: 1 }] } : { graph: 'normal', members: [{ uid: 1 }, { uid: 2 }, { uid: 3 }, { uid: 4 }] };
+        mode(g ? { graph: 'guide', members: [{ uid: 1 }] } : { graph: 'normal', members: [{ uid: 1 }, { uid: 2 }, { uid: 3 }, { uid: 4 }] });
         const E = X.create(RAID_ELITES[id]); R[g ? 'g' : 'n'] = { p: JSON.stringify(E.p), t: solve(E), mul: X.mul(E) };
       }
-      raidNet.S = null; out[id] = R;
+      mode(null); out[id] = R;
     }
     // 不处理 = 惩罚 / 回血（以 killClone 为例）
     const E = X.create(RAID_ELITES.freinesClone); const o = run(E, 40); out.__pun = { punish: kinds(o, 'punish').length };
     // 数量随人数 / 模式
-    raidNet.S = { graph: 'normal', members: Array.from({ length: 8 }, (_, i) => ({ uid: i })) }; out.__n8 = anOrbN(); raidNet.S = { graph: 'normal', members: [{ uid: 1 }, { uid: 2 }] }; out.__n2 = anOrbN();
-    raidNet.S = { graph: 'guide', members: [{ uid: 1 }] }; out.__ng = anOrbN(); out.__ballG = anBallN(); raidNet.S = { graph: 'normal', members: [{ uid: 1 }, { uid: 2 }] }; out.__ballN = anBallN(); raidNet.S = null;
-    const pz = ANTON_RAID_SCRIPTS.anBoss_nelbe.atk[0].puzzle; raidNet.S = { graph: 'guide', members: [{ uid: 1 }] }; out.__pzG = { ...pz }.n; raidNet.S = { graph: 'normal', members: Array.from({ length: 6 }, (_, i) => ({ uid: i })) }; out.__pzN = { ...pz }.n; raidNet.S = null;
+    mode({ graph: 'normal', members: Array.from({ length: 8 }, (_, i) => ({ uid: i })) }); out.__n8 = anOrbN(); mode({ graph: 'normal', members: [{ uid: 1 }, { uid: 2 }] }); out.__n2 = anOrbN();
+    mode({ graph: 'guide', members: [{ uid: 1 }] }); out.__ng = anOrbN(); out.__ballG = anBallN(); mode({ graph: 'normal', members: [{ uid: 1 }, { uid: 2 }] }); out.__ballN = anBallN(); mode(null);
+    const pz = ANTON_RAID_SCRIPTS.anBoss_nelbe.atk[0].puzzle; mode({ graph: 'guide', members: [{ uid: 1 }] }); out.__pzG = { ...pz }.n; mode({ graph: 'normal', members: Array.from({ length: 6 }, (_, i) => ({ uid: i })) }); out.__pzN = { ...pz }.n; mode(null);
     return out;
+    } finally { mode(null); }   // 中途报错也把 game.dungeon 还原，别让后面的检查读到假地下城
   }, { ELITES, TYPE });
   for (const id of ELITES) {
     const q = r[id]; if (q.err) { ok(false, `精英 ${id}：${q.err}`); continue; }

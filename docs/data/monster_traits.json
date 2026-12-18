@@ -4085,7 +4085,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 毁灭之路 · Path to Ruin",
+   "name": "奥兹玛 · 毁灭之路 · 毁灭小径",
    "group": "ozma"
   },
   "ozma_ruin_resting": {
@@ -4123,7 +4123,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 毁灭之路 · Resting Place",
+   "name": "奥兹玛 · 毁灭之路 · 安息之所",
    "group": "ozma"
   },
   "ozma_ruin_beyond": {
@@ -4160,7 +4160,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 毁灭之路 · Beyond Chaos Gate",
+   "name": "奥兹玛 · 毁灭之路 · 混沌之门彼端",
    "group": "ozma"
   },
   "ozma_ruin_gladden": {
@@ -4199,7 +4199,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 毁灭之路 · Gladden Plain of Ruin",
+   "name": "奥兹玛 · 毁灭之路 · 格拉登平原",
    "group": "ozma"
   },
   "ozma_ruin_corridor": {
@@ -4241,7 +4241,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 毁灭之路 · Corridor of Dead",
+   "name": "奥兹玛 · 毁灭之路 · 亡者回廊",
    "group": "ozma"
   },
   "ozma_despair_crossroads": {
@@ -4279,7 +4279,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 绝望之路 · Crossroads of Despair",
+   "name": "奥兹玛 · 绝望之路 · 绝望十字路",
    "group": "ozma"
   },
   "ozma_despair_aventus": {
@@ -4321,7 +4321,7 @@
    ],
    "official": true,
    "source": "https://www.17u1u.com/xiuxian/gsgjz/213599.html",
-   "name": "奥兹玛 · 绝望之路 · Aventus Cradle",
+   "name": "奥兹玛 · 绝望之路 · 阿文图斯摇篮",
    "group": "ozma"
   },
   "ozma_despair_phylis": {
@@ -4359,7 +4359,7 @@
    ],
    "official": true,
    "source": "https://namu.wiki/w/%EC%A0%88%EB%A7%9D%EC%9D%98%20%EA%B0%88%EB%A6%BC%EA%B8%B8",
-   "name": "奥兹玛 · 绝望之路 · Phylis Path",
+   "name": "奥兹玛 · 绝望之路 · 菲利斯小径",
    "group": "ozma"
   },
   "ozma_despair_lunen": {
@@ -4393,7 +4393,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 绝望之路 · Lunen Silent Forest",
+   "name": "奥兹玛 · 绝望之路 · 鲁恩寂静森林",
    "group": "ozma"
   },
   "ozma_despair_serha": {
@@ -4439,7 +4439,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 绝望之路 · Serha Grief Swamp",
+   "name": "奥兹玛 · 绝望之路 · 赛赫悲恸沼泽",
    "group": "ozma"
   },
   "ozma_terror_land": {
@@ -4476,7 +4476,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 恐怖之路 · Land of Terror",
+   "name": "奥兹玛 · 恐怖之路 · 恐怖之地",
    "group": "ozma"
   },
   "ozma_terror_grauben": {
@@ -4508,7 +4508,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 恐怖之路 · Grauben Sanctum",
+   "name": "奥兹玛 · 恐怖之路 · 格劳本圣所",
    "group": "ozma"
   },
   "ozma_terror_eldfell": {
@@ -4550,7 +4550,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 恐怖之路 · Eldfell Infernal Gorge",
+   "name": "奥兹玛 · 恐怖之路 · 艾德菲尔炼狱峡谷",
    "group": "ozma"
   },
   "ozma_terror_martyr": {
@@ -4594,7 +4594,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 恐怖之路 · Martyr’s Chapel",
+   "name": "奥兹玛 · 恐怖之路 · 殉道者礼拜堂",
    "group": "ozma"
   },
   "ozma_terror_red_altar": {
@@ -4632,7 +4632,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 恐怖之路 · Red Altar of Paradise",
+   "name": "奥兹玛 · 恐怖之路 · 赤红乐园祭坛",
    "group": "ozma"
   },
   "ozma_p2_elerinon": {
@@ -4674,7 +4674,7 @@
    ],
    "official": true,
    "source": "https://dnf.qq.com/cp/a20210618ozma/page2m.html",
-   "name": "奥兹玛 · 埃利诺 Elerinon",
+   "name": "奥兹玛 · 埃利诺斯",
    "group": "ozma"
   },
   "ozma_p2_armis": {
@@ -4711,7 +4711,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 阿尔米斯 Armis",
+   "name": "奥兹玛 · 阿尔米斯",
    "group": "ozma"
   },
   "ozma_p2_throne": {
@@ -4757,7 +4757,7 @@
    ],
    "official": false,
    "source": null,
-   "name": "奥兹玛 · 混沌王座 Throne",
+   "name": "奥兹玛 · 混沌王座",
    "group": "ozma"
   },
   "raid_an_fog": {

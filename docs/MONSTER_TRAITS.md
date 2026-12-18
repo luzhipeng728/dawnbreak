@@ -1470,7 +1470,7 @@
 
 ## 奥兹玛攻坚（毁灭 / 绝望 / 恐怖 / 二阶段）
 
-### 奥兹玛 · 毁灭之路 · Path to Ruin（ozma_ruin_path）
+### 奥兹玛 · 毁灭之路 · 毁灭小径（ozma_ruin_path）
 
 - 地图招牌：区域地下城：怪潮分三波定时涌入，不清完也会被推进（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"timer","waves":3,"interval":14,"escalate":"count","clearGate":false}`；配合：信徒与猎犬数量随波次增加，骑士带盾在前，催你速战速决
@@ -1484,7 +1484,7 @@
 | ozma_wisp | 黑雾残灵 | 无来源（原创设计） | 死亡时鼓胀0.4秒再裂成两个小雾，小体不再分裂 | shot+blink+splitDeath |
 | ozma_golem | 黑焰混沌魔像 | 无来源（原创设计） | 被打倒后留下残骸，4秒后以一半血量复活 | swipe+aoe+rebuild |
 
-### 奥兹玛 · 毁灭之路 · Resting Place（ozma_ruin_resting）
+### 奥兹玛 · 毁灭之路 · 安息之所（ozma_ruin_resting）
 
 - 地图招牌：安息之墓：踏进房间棺盖震开，亡者破棺而出（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"ambush","from":"coffin","n":5,"trigger":"step","tell":1}`；配合：棺中钻出堕落骑士，祭司在后面把倒下的亡者拉起来
@@ -1498,7 +1498,7 @@
 | ozma_golem | 黑焰混沌魔像 | 无来源（原创设计） | 被打倒后留下残骸，4秒后以一半血量复活 | swipe+aoe+rebuild |
 | ozma_hound | 混沌猎犬 | 无来源（原创设计） | 钻入地下留下土包，到你脚下停0.7秒后冲出击飞 | swipe+burrow |
 
-### 奥兹玛 · 毁灭之路 · Beyond Chaos Gate（ozma_ruin_beyond）
+### 奥兹玛 · 毁灭之路 · 混沌之门彼端（ozma_ruin_beyond）
 
 - 地图招牌：混沌之门内部：怪物头顶浮现彩色序号，乱序击杀会回血（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"order","n":4,"marks":"color","penalty":"heal"}`；配合：信徒、残灵和眼魔带彩色序号，按序号击杀；乱序时剩余怪物回复血量
@@ -1512,7 +1512,7 @@
 | ozma_eye | 混沌之眼 | 无来源（原创设计） | 身边常亮一圈暗红光环，圈内玩家被减速 | laser+rain+aura |
 | ozma_priest | 奥兹玛黑暗祭司 | 无来源（原创设计） | 举杖读条1秒，令附近尸体以40%血量爬起来 | aoe+raise |
 
-### 奥兹玛 · 毁灭之路 · Gladden Plain of Ruin（ozma_ruin_gladden）
+### 奥兹玛 · 毁灭之路 · 格拉登平原（ozma_ruin_gladden）
 
 - 地图招牌：格拉登平原：旷野强风持续推着所有人往一侧飘（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"flow","dir":"right","force":60,"period":8,"gust":2.5,"windup":1}`；配合：顺风时飞行怪与弓手的投射物更难躲，逆风追猎犬很吃力，贴墙是对策
@@ -1526,7 +1526,7 @@
 | ozma_hound | 混沌猎犬 | 无来源（原创设计） | 钻入地下留下土包，到你脚下停0.7秒后冲出击飞 | swipe+burrow |
 | ozma_cultist | 奥兹玛混沌信徒 | 无来源（原创设计） | 同伴在附近倒下时头顶感叹号，随后狂暴攻速加快 | shot+buff+bond |
 
-### 奥兹玛 · 毁灭之路 · Corridor of Dead（ozma_ruin_corridor）
+### 奥兹玛 · 毁灭之路 · 亡者回廊（ozma_ruin_corridor）
 
 - 地图招牌：亡者回廊：倒塌的石柱残骸遮住视线，可挡远程（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"cover","count":5,"hp":5,"blocks":"both","rebuild":false}`；配合：弓手和眼魔躲在柱后输出，玩家需借柱挡弹或打碎柱子逼出远程怪
@@ -1541,7 +1541,7 @@
 | ozma_priest | 奥兹玛黑暗祭司 | 无来源（原创设计） | 举杖读条1秒，令附近尸体以40%血量爬起来 | aoe+raise |
 | ozma_wisp | 黑雾残灵 | 无来源（原创设计） | 死亡时鼓胀0.4秒再裂成两个小雾，小体不再分裂 | shot+blink+splitDeath |
 
-### 奥兹玛 · 绝望之路 · Crossroads of Despair（ozma_despair_crossroads）
+### 奥兹玛 · 绝望之路 · 绝望十字路（ozma_despair_crossroads）
 
 - 地图招牌：绝望分岔路：清完一波后，岔路门后又涌出一批（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"ambush","from":"door","n":3,"trigger":"clear","tell":0.8}`；配合：猎犬与骑士冲在最前，信徒藏门后，清场后门板一齐震开
@@ -1555,7 +1555,7 @@
 | ozma_golem | 黑焰混沌魔像 | 无来源（原创设计） | 被打倒后留下残骸，4秒后以一半血量复活 | swipe+aoe+rebuild |
 | ozma_archer | 黑焰弓手 | 无来源（原创设计） | 射出一轮抛射箭后立刻向后撤，并给你头顶打黑焰标记，停下就被烧 | retreatShot+mark |
 
-### 奥兹玛 · 绝望之路 · Aventus Cradle（ozma_despair_aventus）
+### 奥兹玛 · 绝望之路 · 阿文图斯摇篮（ozma_despair_aventus）
 
 - 地图招牌：阿文图斯摇篮：绿色石板毒区周期性落下（有来源参照）
 - 规则：`{"use":"roomRule","kind":"hazard","zone":"poison","every":6,"n":3,"r":60,"windup":1,"linger":4,"dmg":0.5,"track":false}`；配合：猎犬冲刺会逼玩家跳进毒区，魔像与祭司站在毒外守阵
@@ -1569,7 +1569,7 @@
 | ozma_priest | 奥兹玛黑暗祭司 | 无来源（原创设计） | 举杖读条1秒，令附近尸体以40%血量爬起来 | aoe+raise |
 | ozma_eye | 混沌之眼 | 无来源（原创设计） | 身边常亮一圈暗红光环，圈内玩家被减速 | laser+rain+aura |
 
-### 奥兹玛 · 绝望之路 · Phylis Path（ozma_despair_phylis）
+### 奥兹玛 · 绝望之路 · 菲利斯小径（ozma_despair_phylis）
 
 - 地图招牌：费利斯之路：地面地刺追着玩家脚下破土（有来源参照）
 - 规则：`{"use":"roomRule","kind":"hazard","zone":"thorn","every":7,"n":4,"r":50,"windup":1,"linger":5,"dmg":0.5,"track":true}`；配合：骑士与魔像近身缠斗时玩家被地刺逼出走位，弓手趁机放箭
@@ -1582,7 +1582,7 @@
 | ozma_hound | 混沌猎犬 | 无来源（原创设计） | 钻入地下留下土包，到你脚下停0.7秒后冲出击飞 | swipe+burrow |
 | ozma_archer | 黑焰弓手 | 无来源（原创设计） | 射出一轮抛射箭后立刻向后撤，并给你头顶打黑焰标记，停下就被烧 | retreatShot+mark |
 
-### 奥兹玛 · 绝望之路 · Lunen Silent Forest（ozma_despair_lunen）
+### 奥兹玛 · 绝望之路 · 鲁恩寂静森林（ozma_despair_lunen）
 
 - 地图招牌：沉默之森卢伦：漆黑的森林，只有玩家身边和灯笼有光（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"dark","radius":120,"lamps":5,"lampHp":2,"relight":false}`；配合：残灵与眼魔在暗处看不见，信徒在黑暗里放追踪弹，打灭灯笼视野更小
@@ -1595,7 +1595,7 @@
 | ozma_cultist | 奥兹玛混沌信徒 | 无来源（原创设计） | 同伴在附近倒下时头顶感叹号，随后狂暴攻速加快 | shot+buff+bond |
 | ozma_priest | 奥兹玛黑暗祭司 | 无来源（原创设计） | 举杖读条1秒，令附近尸体以40%血量爬起来 | aoe+raise |
 
-### 奥兹玛 · 绝望之路 · Serha Grief Swamp（ozma_despair_serha）
+### 奥兹玛 · 绝望之路 · 赛赫悲恸沼泽（ozma_despair_serha）
 
 - 地图招牌：悲叹之沼赛赫：沼泽地面生出减速泥潭（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"hazard","zone":"slow","every":8,"n":4,"r":75,"linger":6,"dmg":0.2,"windup":1,"track":false}`；配合：魔像与弓手逼玩家陷泥后再打，祭司在泥潭外读条诅咒
@@ -1610,7 +1610,7 @@
 | ozma_wisp | 黑雾残灵 | 无来源（原创设计） | 死亡时鼓胀0.4秒再裂成两个小雾，小体不再分裂 | shot+blink+splitDeath |
 | ozma_hound | 混沌猎犬 | 无来源（原创设计） | 钻入地下留下土包，到你脚下停0.7秒后冲出击飞 | swipe+burrow |
 
-### 奥兹玛 · 恐怖之路 · Land of Terror（ozma_terror_land）
+### 奥兹玛 · 恐怖之路 · 恐怖之地（ozma_terror_land）
 
 - 地图招牌：恐怖之地：全体怪物周期性披上护盾，只在窗口期可伤（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"shell","layers":4,"vulnerableEvery":12,"window":2.5}`；配合：盾期里骑士与魔像继续逼近，等窗口期集火；眼魔趁盾期开光环
@@ -1624,7 +1624,7 @@
 | ozma_priest | 奥兹玛黑暗祭司 | 无来源（原创设计） | 举杖读条1秒，令附近尸体以40%血量爬起来 | aoe+raise |
 | ozma_eye | 混沌之眼 | 无来源（原创设计） | 身边常亮一圈暗红光环，圈内玩家被减速 | laser+rain+aura |
 
-### 奥兹玛 · 恐怖之路 · Grauben Sanctum（ozma_terror_grauben）
+### 奥兹玛 · 恐怖之路 · 格劳本圣所（ozma_terror_grauben）
 
 - 地图招牌：恐怖圣地格罗贝尼：全图怪物之间连着锁链，杀一只会电击相邻者（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"chain","linkDist":220,"tick":0.5}`；配合：信徒与残灵、眼魔彼此连线，绕开线或先杀一端断链
@@ -1637,7 +1637,7 @@
 | ozma_eye | 混沌之眼 | 无来源（原创设计） | 身边常亮一圈暗红光环，圈内玩家被减速 | laser+rain+aura |
 | ozma_knight | 堕落混沌骑士 | 无来源（原创设计） | 正面举盾格挡弹反，绕背、抓取、击倒或重击破盾 | swipe+dash+frontShield |
 
-### 奥兹玛 · 恐怖之路 · Eldfell Infernal Gorge（ozma_terror_eldfell）
+### 奥兹玛 · 恐怖之路 · 艾德菲尔炼狱峡谷（ozma_terror_eldfell）
 
 - 地图招牌：永燃溪谷：火焰从天空坠落烧灼地面（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"hazard","zone":"fire","every":9,"n":5,"r":60,"windup":1,"linger":4,"dmg":0.5,"track":false}`；配合：魔像与弓手本身带火，玩家被火区逼进猎犬扑击范围
@@ -1651,7 +1651,7 @@
 | ozma_knight | 堕落混沌骑士 | 无来源（原创设计） | 正面举盾格挡弹反，绕背、抓取、击倒或重击破盾 | swipe+dash+frontShield |
 | ozma_wisp | 黑雾残灵 | 无来源（原创设计） | 死亡时鼓胀0.4秒再裂成两个小雾，小体不再分裂 | shot+blink+splitDeath |
 
-### 奥兹玛 · 恐怖之路 · Martyr’s Chapel（ozma_terror_martyr）
+### 奥兹玛 · 恐怖之路 · 殉道者礼拜堂（ozma_terror_martyr）
 
 - 地图招牌：殉教者礼拜堂：两拨怪互相敌对，玩家可坐收渔利（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"faction","a":["ozma_knight","ozma_golem"],"b":["ozma_cultist","ozma_priest","ozma_archer"],"infight":true}`；配合：骑士和魔像与信徒祭司弓手互殴，玩家引仇恨后补刀
@@ -1665,7 +1665,7 @@
 | ozma_archer | 黑焰弓手 | 无来源（原创设计） | 射出一轮抛射箭后立刻向后撤，并给你头顶打黑焰标记，停下就被烧 | retreatShot+mark |
 | ozma_golem | 黑焰混沌魔像 | 无来源（原创设计） | 被打倒后留下残骸，4秒后以一半血量复活 | swipe+aoe+rebuild |
 
-### 奥兹玛 · 恐怖之路 · Red Altar of Paradise（ozma_terror_red_altar）
+### 奥兹玛 · 恐怖之路 · 赤红乐园祭坛（ozma_terror_red_altar）
 
 - 地图招牌：赤红乐园祭坛：红色诅咒层层叠加，只能靠祭坛洗掉（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"curse","stack":1,"every":9,"max":3,"cleanse":"altar"}`；配合：祭司与信徒让诅咒叠得更快，猎犬逼玩家无法站在祭坛上
@@ -1679,7 +1679,7 @@
 | ozma_eye | 混沌之眼 | 无来源（原创设计） | 身边常亮一圈暗红光环，圈内玩家被减速 | laser+rain+aura |
 | ozma_wisp | 黑雾残灵 | 无来源（原创设计） | 死亡时鼓胀0.4秒再裂成两个小雾，小体不再分裂 | shot+blink+splitDeath |
 
-### 奥兹玛 · 埃利诺 Elerinon（ozma_p2_elerinon）
+### 奥兹玛 · 埃利诺斯（ozma_p2_elerinon）
 
 - 地图招牌：埃利诺斯启示之塔：警告标志从天空坠下魔法雷，留下地面雷区（有来源参照）
 - 规则：`{"use":"roomRule","kind":"hazard","zone":"lightning","every":5,"n":4,"r":55,"windup":1,"linger":3,"dmg":0.6,"track":false}`；配合：眼魔与弓手配合雷落点压制走位，残灵牵制
@@ -1693,7 +1693,7 @@
 | ozma_cultist | 奥兹玛混沌信徒 | 无来源（原创设计） | 同伴在附近倒下时头顶感叹号，随后狂暴攻速加快 | shot+buff+bond |
 | ozma_knight | 堕落混沌骑士 | 无来源（原创设计） | 正面举盾格挡弹反，绕背、抓取、击倒或重击破盾 | swipe+dash+frontShield |
 
-### 奥兹玛 · 阿尔米斯 Armis（ozma_p2_armis）
+### 奥兹玛 · 阿尔米斯（ozma_p2_armis）
 
 - 地图招牌：阿尔米斯镜之庭园：镜中分出玩家的影子来攻击自己（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"shadow","count":2,"tell":1,"kill":"light"}`；配合：信徒与残灵在镜面间游走，影子出现时必须用光处理，祭司诅咒加深影子
@@ -1707,7 +1707,7 @@
 | ozma_knight | 堕落混沌骑士 | 无来源（原创设计） | 正面举盾格挡弹反，绕背、抓取、击倒或重击破盾 | swipe+dash+frontShield |
 | ozma_archer | 黑焰弓手 | 无来源（原创设计） | 射出一轮抛射箭后立刻向后撤，并给你头顶打黑焰标记，停下就被烧 | retreatShot+mark |
 
-### 奥兹玛 · 混沌王座 Throne（ozma_p2_throne）
+### 奥兹玛 · 混沌王座（ozma_p2_throne）
 
 - 地图招牌：混沌王座：整个大厅周期性往中心塌陷牵引（无来源（原创设计））
 - 规则：`{"use":"roomRule","kind":"gravity","pull":0.8,"period":18,"hold":1.5,"target":"center"}`；配合：猎犬与骑士被拉到中心群聚，魔像守中心，范围技能收割

@@ -135,7 +135,7 @@ for (const A of OZMA_AREA_DEFS) {
       name: `奥兹玛 · ${M.name}`, lvl: [OZMA_LEVEL, OZMA_LEVEL], theme: A.theme, layout: 'raid', rooms: 4, branches: 0, rows: 1, cols: 4,
       mobs: OZMA_MOB_LIST, elite: gate, eliteSpec: OZMA_ELITE_OF[A.id], boss: boss, bossAdds: 0, bossLvl: OZMA_LEVEL, bgm: 'dungeon', bossBgm: 'boss', raid: true, hidden: false,
       gate: { scene: 'ozma_field', x: OZMA_GATE[A.id] + i * 145, col: '170,120,255' }, preBoss: { kind: gate, say: `${M.gatekeeper}挡住了通往领主房的路！` },
-      desc: `${M.name}：清理小怪波次，击败门将与${OZMA_BOSSES[boss].name}。Boss 攻击、阶段和失败机制按奥兹玛攻坚清单执行。`,
+      desc: `${M.name}：清理小怪波次，击败门将与${OZMA_BOSSES[boss].name}。领主的攻击、阶段和失败机制按奥兹玛攻坚清单执行。`,
       drops: { boss: [['crystal', .04]], mats: [['crystal', .09, 6], ['m_soul', .004, 1]] },
       ozma: { coreMap: M.id, area: A.id, role: i === 0 ? 'area' : i === 1 ? 'major' : i === 2 ? 'liberation' : i === 3 ? 'chaos' : 'side', gatekeeper: gate, boss, waves: M.waves, phases: M.phases, mechanics: M.mechanics, fail: M.fail },
     };

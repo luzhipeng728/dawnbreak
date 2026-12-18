@@ -41,5 +41,10 @@ for (let i = 0; i < 3; i++) { O.event(F, { t: 'mapFail', id: 'ruin_path', reason
 ok(F.maps.ruin_path.wipes === 3 && F.regions.ruin.chaos === 1, '地图连续团灭提高区域 Chaos 并重置地图');
 const L = O.init(members.slice(0, 2), 0, { difficulty: 'legend' });
 ok(L.scale.hp === 1.75 && L.scale.sanity === 1.5, '高难度提高血量和理智惩罚');
+// 玩家看得到的名字和提示只用中文（第四批第 10 轮：以前 18 张图都带英文副标题）
+const shown = [...Object.values(O.CONTENT.areas).flatMap(A => [A.name, A.camp.name, A.oracle.name, ...A.maps.flatMap(m => [m.name, m.gatekeeper, m.boss, ...m.mobs, ...m.phases.map(p => p.name), ...m.mechanics.map(x => x.prompt)])]),
+  ...O.CONTENT.final.flatMap(m => [m.name, m.gatekeeper, m.boss, ...m.mobs, ...m.phases.map(p => p.name), ...m.mechanics.map(x => x.prompt)])];
+const eng = shown.filter(s => /[A-Za-z]{3,}/.test(s));
+ok(shown.length > 150 && !eng.length, `地图 / 区域 / 怪 / 机制提示 ${shown.length} 条没有英文${eng.length ? '：' + eng.slice(0, 5).join('、') : ''}`);
 console.log(failed ? `✗ ${failed} 项失败` : '全部通过');
 process.exit(failed ? 1 : 0);

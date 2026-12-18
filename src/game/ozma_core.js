@@ -11,35 +11,35 @@ const OZMA_CORE = (() => {
   });
   const map = (id, name, mobs, gatekeeper, boss, phases, mechanics, opt = {}) => ({ id, name, mobs, gatekeeper, boss,
     waves: opt.waves || [mobs.slice(0, 2), mobs.slice(2)], phases, mechanics, fail: { wipeLimit: 3, timeout: opt.timeout || 300, ...opt.fail } });
-  // 官方地图名保留英文副标题，便于和当前版本攻略 / 服务器日志一一对应。
+  // 地图名按官方英文原名意译，游戏里只显示中文；和攻略 / 服务器日志对照用 id（ruin_path 等）。
   const CONTENT = Object.freeze({
     areas: {
-      ruin: { name: '毁灭区域 Ruin', camp: { id: 'ruin_camp', name: '毁灭营地' }, oracle: { id: 'oracle_ruin', name: 'Oracle Tower' }, maps: [
-        map('ruin_path', '毁灭之路 · Path to Ruin', ['混沌骑士', '堕落祭司', '黑焰弓手'], '毁灭门将', '毁灭之王卡赞', [{ at: 1, name: '黑焰横扫', attacks: ['sweep', 'chain'] }, { at: .55, name: '地狱裂隙', attacks: ['rift', 'meteor'] }], [{ id: 'cross', prompt: '交叉站位躲避黑焰', punish: 'wipe' }, { id: 'chain', prompt: '切断锁链后进入破防', punish: 'groggy' }]),
-        map('ruin_resting', '毁灭之路 · Resting Place', ['休眠尸骸', '深渊凝视者', '黑暗咏唱者'], '休眠门将', '沉睡的卡赞残影', [{ at: 1, name: '沉眠脉冲', attacks: ['pulse', 'orb'] }, { at: .5, name: '梦魇反转', attacks: ['reverse', 'fear'] }], [{ id: 'silence', prompt: '打断咏唱者，否则全队沉默', punish: 'sanity' }]),
-        map('ruin_beyond', '毁灭之路 · Beyond Chaos Gate', ['超越者', '血刃卫士', '裂界幼体'], '超越门将', '超越者卡赞', [{ at: 1, name: '血刃三连', attacks: ['dash', 'slash'] }, { at: .4, name: '裂界爆发', attacks: ['portal', 'burst'] }], [{ id: 'portal', prompt: '两队同时关闭裂界', punish: 'revive' }]),
-        map('ruin_gladden', '毁灭之路 · Gladden Plain of Ruin', ['狂欢恶魔', '黑羽猎犬', '混沌舞者'], '狂欢门将', '欢愉之阿斯特罗斯', [{ at: 1, name: '狂欢追击', attacks: ['chase', 'trap'] }, { at: .6, name: '黑羽雨', attacks: ['feather', 'floor'] }], [{ id: 'dance', prompt: '按顺序踩亮四个符文', punish: 'damage' }]),
-        map('ruin_corridor', '毁灭之路 · Corridor of Dead', ['走廊守卫', '裂隙魔像', '暗影祭司'], '走廊门将', '毁灭终点守卫', [{ at: 1, name: '长廊炮击', attacks: ['laser', 'charge'] }, { at: .35, name: '终末封锁', attacks: ['seal', 'nova'] }], [{ id: 'seal', prompt: '分队同时站住两侧封印', punish: 'wipe' }]),
+      ruin: { name: '毁灭区域', camp: { id: 'ruin_camp', name: '毁灭营地' }, oracle: { id: 'oracle_ruin', name: '神谕之塔' }, maps: [
+        map('ruin_path', '毁灭之路 · 毁灭小径', ['混沌骑士', '堕落祭司', '黑焰弓手'], '毁灭门将', '毁灭之王卡赞', [{ at: 1, name: '黑焰横扫', attacks: ['sweep', 'chain'] }, { at: .55, name: '地狱裂隙', attacks: ['rift', 'meteor'] }], [{ id: 'cross', prompt: '交叉站位躲避黑焰', punish: 'wipe' }, { id: 'chain', prompt: '切断锁链后进入破防', punish: 'groggy' }]),
+        map('ruin_resting', '毁灭之路 · 安息之所', ['休眠尸骸', '深渊凝视者', '黑暗咏唱者'], '休眠门将', '沉睡的卡赞残影', [{ at: 1, name: '沉眠脉冲', attacks: ['pulse', 'orb'] }, { at: .5, name: '梦魇反转', attacks: ['reverse', 'fear'] }], [{ id: 'silence', prompt: '打断咏唱者，否则全队沉默', punish: 'sanity' }]),
+        map('ruin_beyond', '毁灭之路 · 混沌之门彼端', ['超越者', '血刃卫士', '裂界幼体'], '超越门将', '超越者卡赞', [{ at: 1, name: '血刃三连', attacks: ['dash', 'slash'] }, { at: .4, name: '裂界爆发', attacks: ['portal', 'burst'] }], [{ id: 'portal', prompt: '两队同时关闭裂界', punish: 'revive' }]),
+        map('ruin_gladden', '毁灭之路 · 格拉登平原', ['狂欢恶魔', '黑羽猎犬', '混沌舞者'], '狂欢门将', '欢愉之阿斯特罗斯', [{ at: 1, name: '狂欢追击', attacks: ['chase', 'trap'] }, { at: .6, name: '黑羽雨', attacks: ['feather', 'floor'] }], [{ id: 'dance', prompt: '按顺序踩亮四个符文', punish: 'damage' }]),
+        map('ruin_corridor', '毁灭之路 · 亡者回廊', ['走廊守卫', '裂隙魔像', '暗影祭司'], '走廊门将', '毁灭终点守卫', [{ at: 1, name: '长廊炮击', attacks: ['laser', 'charge'] }, { at: .35, name: '终末封锁', attacks: ['seal', 'nova'] }], [{ id: 'seal', prompt: '分队同时站住两侧封印', punish: 'wipe' }]),
       ] },
-      despair: { name: '绝望区域 Despair', camp: { id: 'despair_camp', name: '绝望营地' }, oracle: { id: 'oracle_despair', name: 'Oracle Tower' }, maps: [
-        map('despair_crossroads', '绝望之路 · Crossroads of Despair', ['绝望行刑者', '迷途骑士', '腐化法师'], '十字门将', '绝望之阿斯特罗斯', [{ at: 1, name: '十字斩', attacks: ['cross', 'dash'] }, { at: .5, name: '绝望标记', attacks: ['mark', 'orb'] }], [{ id: 'mark', prompt: '被标记队员远离队伍', punish: 'damage' }]),
-        map('despair_aventus', '绝望之路 · Aventus Cradle', ['阿文图斯卫兵', '炽焰术士', '绝望幼兽'], '阿文图斯门将', '阿文图斯', [{ at: 1, name: '炽焰轰击', attacks: ['flame', 'rain'] }, { at: .45, name: '焚城', attacks: ['wall', 'burn'] }], [{ id: 'flame', prompt: '把火种引到门将身上', punish: 'enrage' }]),
-        map('despair_phylis', '绝望之路 · Phylis Path', ['菲利斯亡魂', '腐朽骑士', '悲鸣蝙蝠'], '菲利斯门将', '悲鸣之菲利斯', [{ at: 1, name: '亡魂召来', attacks: ['summon', 'scream'] }, { at: .5, name: '悲鸣锁链', attacks: ['chain', 'fear'] }], [{ id: 'scream', prompt: '躲入安全区再打断悲鸣', punish: 'sanity' }]),
-        map('despair_lunen', '绝望之路 · Lunen Silent Forest', ['月蚀猎手', '黑月法师', '月影兽'], '月蚀门将', '月蚀之鲁恩', [{ at: 1, name: '月影切割', attacks: ['moon', 'slash'] }, { at: .35, name: '月蚀循环', attacks: ['dark', 'light'] }], [{ id: 'eclipse', prompt: '按光暗相反属性击破护罩', punish: 'heal' }]),
-        map('despair_serha', '绝望之路 · Serha Grief Swamp', ['塞赫拉教徒', '破戒骑士', '混沌使徒'], '塞赫拉门将', '塞赫拉', [{ at: 1, name: '教团审判', attacks: ['judgement', 'orb'] }, { at: .25, name: '混沌宣言', attacks: ['nova', 'seal'] }], [{ id: 'judgement', prompt: '队伍分担审判光柱', punish: 'wipe' }]),
+      despair: { name: '绝望区域', camp: { id: 'despair_camp', name: '绝望营地' }, oracle: { id: 'oracle_despair', name: '神谕之塔' }, maps: [
+        map('despair_crossroads', '绝望之路 · 绝望十字路', ['绝望行刑者', '迷途骑士', '腐化法师'], '十字门将', '绝望之阿斯特罗斯', [{ at: 1, name: '十字斩', attacks: ['cross', 'dash'] }, { at: .5, name: '绝望标记', attacks: ['mark', 'orb'] }], [{ id: 'mark', prompt: '被标记队员远离队伍', punish: 'damage' }]),
+        map('despair_aventus', '绝望之路 · 阿文图斯摇篮', ['阿文图斯卫兵', '炽焰术士', '绝望幼兽'], '阿文图斯门将', '阿文图斯', [{ at: 1, name: '炽焰轰击', attacks: ['flame', 'rain'] }, { at: .45, name: '焚城', attacks: ['wall', 'burn'] }], [{ id: 'flame', prompt: '把火种引到门将身上', punish: 'enrage' }]),
+        map('despair_phylis', '绝望之路 · 菲利斯小径', ['菲利斯亡魂', '腐朽骑士', '悲鸣蝙蝠'], '菲利斯门将', '悲鸣之菲利斯', [{ at: 1, name: '亡魂召来', attacks: ['summon', 'scream'] }, { at: .5, name: '悲鸣锁链', attacks: ['chain', 'fear'] }], [{ id: 'scream', prompt: '躲入安全区再打断悲鸣', punish: 'sanity' }]),
+        map('despair_lunen', '绝望之路 · 鲁恩寂静森林', ['月蚀猎手', '黑月法师', '月影兽'], '月蚀门将', '月蚀之鲁恩', [{ at: 1, name: '月影切割', attacks: ['moon', 'slash'] }, { at: .35, name: '月蚀循环', attacks: ['dark', 'light'] }], [{ id: 'eclipse', prompt: '按光暗相反属性击破护罩', punish: 'heal' }]),
+        map('despair_serha', '绝望之路 · 赛赫悲恸沼泽', ['赛赫教徒', '破戒骑士', '混沌使徒'], '赛赫门将', '赛赫', [{ at: 1, name: '教团审判', attacks: ['judgement', 'orb'] }, { at: .25, name: '混沌宣言', attacks: ['nova', 'seal'] }], [{ id: 'judgement', prompt: '队伍分担审判光柱', punish: 'wipe' }]),
       ] },
-      terror: { name: '恐怖区域 Terror', camp: { id: 'terror_camp', name: '恐怖营地' }, oracle: { id: 'oracle_terror', name: 'Oracle Tower' }, maps: [
-        map('terror_land', '恐怖之路 · Land of Terror', ['恐怖掠夺者', '黑土魔像', '地狱花'], '大地门将', '恐怖之地', [{ at: 1, name: '大地震裂', attacks: ['quake', 'rock'] }, { at: .5, name: '地刺牢笼', attacks: ['spike', 'cage'] }], [{ id: 'quake', prompt: '跳跃躲开连续震波', punish: 'damage' }]),
-        map('terror_grauben', '恐怖之路 · Grauben Sanctum', ['格劳本卫兵', '爆裂傀儡', '黑火炮台'], '格劳本门将', '格劳本', [{ at: 1, name: '炮台齐射', attacks: ['cannon', 'laser'] }, { at: .4, name: '傀儡自爆', attacks: ['summon', 'explode'] }], [{ id: 'cannon', prompt: '优先拆除炮台再输出 Boss', punish: 'damage' }]),
-        map('terror_eldfell', '恐怖之路 · Eldfell Infernal Gorge', ['艾德菲尔火灵', '熔岩兽', '灰烬祭司'], '熔火门将', '艾德菲尔', [{ at: 1, name: '熔火洪流', attacks: ['lava', 'wave'] }, { at: .45, name: '灰烬陨落', attacks: ['meteor', 'burn'] }], [{ id: 'lava', prompt: '按队伍编号顺序踩灭熔岩点', punish: 'enrage' }]),
-        map('terror_martyr', '恐怖之路 · Martyr’s Chapel', ['殉道者', '罪火骑士', '哭泣灵魂'], '殉道门将', '殉道者', [{ at: 1, name: '殉道誓言', attacks: ['sacrifice', 'chain'] }, { at: .3, name: '罪火审判', attacks: ['cross', 'fire'] }], [{ id: 'sacrifice', prompt: '由指定队员承受誓言伤害', punish: 'sanity' }]),
-        map('terror_red_altar', '恐怖之路 · Red Altar of Paradise', ['红祭司', '血色魔像', '祭坛守卫'], '红色祭坛门将', '红色祭坛之主', [{ at: 1, name: '祭坛献祭', attacks: ['altar', 'drain'] }, { at: .2, name: '血色终焉', attacks: ['blood', 'nova'] }], [{ id: 'altar', prompt: '三队同时占领祭坛', punish: 'wipe' }]),
+      terror: { name: '恐怖区域', camp: { id: 'terror_camp', name: '恐怖营地' }, oracle: { id: 'oracle_terror', name: '神谕之塔' }, maps: [
+        map('terror_land', '恐怖之路 · 恐怖之地', ['恐怖掠夺者', '黑土魔像', '地狱花'], '大地门将', '恐怖之地', [{ at: 1, name: '大地震裂', attacks: ['quake', 'rock'] }, { at: .5, name: '地刺牢笼', attacks: ['spike', 'cage'] }], [{ id: 'quake', prompt: '跳跃躲开连续震波', punish: 'damage' }]),
+        map('terror_grauben', '恐怖之路 · 格劳本圣所', ['格劳本卫兵', '爆裂傀儡', '黑火炮台'], '格劳本门将', '格劳本', [{ at: 1, name: '炮台齐射', attacks: ['cannon', 'laser'] }, { at: .4, name: '傀儡自爆', attacks: ['summon', 'explode'] }], [{ id: 'cannon', prompt: '优先拆除炮台再打领主', punish: 'damage' }]),
+        map('terror_eldfell', '恐怖之路 · 艾德菲尔炼狱峡谷', ['艾德菲尔火灵', '熔岩兽', '灰烬祭司'], '熔火门将', '艾德菲尔', [{ at: 1, name: '熔火洪流', attacks: ['lava', 'wave'] }, { at: .45, name: '灰烬陨落', attacks: ['meteor', 'burn'] }], [{ id: 'lava', prompt: '按队伍编号顺序踩灭熔岩点', punish: 'enrage' }]),
+        map('terror_martyr', '恐怖之路 · 殉道者礼拜堂', ['殉道者', '罪火骑士', '哭泣灵魂'], '殉道门将', '殉道者', [{ at: 1, name: '殉道誓言', attacks: ['sacrifice', 'chain'] }, { at: .3, name: '罪火审判', attacks: ['cross', 'fire'] }], [{ id: 'sacrifice', prompt: '由指定队员承受誓言伤害', punish: 'sanity' }]),
+        map('terror_red_altar', '恐怖之路 · 赤红乐园祭坛', ['红祭司', '血色魔像', '祭坛守卫'], '红色祭坛门将', '红色祭坛之主', [{ at: 1, name: '祭坛献祭', attacks: ['altar', 'drain'] }, { at: .2, name: '血色终焉', attacks: ['blood', 'nova'] }], [{ id: 'altar', prompt: '三队同时占领祭坛', punish: 'wipe' }]),
       ] },
     },
     final: [
-      map('p2_elerinon', '埃利诺 Elerinon', ['埃利诺侍从', '混沌骑士', '黑雾祭司'], '埃利诺门将', '埃利诺', [{ at: 1, name: '黑雾连斩', attacks: ['slash', 'mist'] }, { at: .5, name: '内心世界', attacks: ['inner', 'fear'] }], [{ id: 'inner', prompt: '至少两队进入 Inner World 救援', punish: 'sanity' }]),
-      map('p2_armis', '阿尔米斯 Armis', ['阿尔米斯卫兵', '毁灭炮手', '灵魂缚者'], '阿尔米斯门将', '阿尔米斯', [{ at: 1, name: '王座炮火', attacks: ['cannon', 'orb'] }, { at: .45, name: '灵魂锁定', attacks: ['lock', 'laser'] }], [{ id: 'lock', prompt: '队员互相打断锁定', punish: 'wipe' }]),
-      map('p2_throne', '混沌王座 Throne', ['王座守卫', '混沌使徒', '奥兹玛残响'], '王座门将', '混沌之奥兹玛', [{ at: 1, name: '王座审判', attacks: ['judgement', 'nova'] }, { at: .6, name: '混沌领域', attacks: ['field', 'clone'] }, { at: .2, name: '终焉爆发', attacks: ['enrage', 'wipe'] }], [{ id: 'field', prompt: '三队分摊领域并轮换', punish: 'damage' }, { id: 'wipe', prompt: '同时打断终焉读条', punish: 'wipe' }], { timeout: 600 }),
+      map('p2_elerinon', '埃利诺斯', ['埃利诺斯侍从', '混沌骑士', '黑雾祭司'], '埃利诺斯门将', '埃利诺斯', [{ at: 1, name: '黑雾连斩', attacks: ['slash', 'mist'] }, { at: .5, name: '内心世界', attacks: ['inner', 'fear'] }], [{ id: 'inner', prompt: '至少两队进入内心世界救援', punish: 'sanity' }]),
+      map('p2_armis', '阿尔米斯', ['阿尔米斯卫兵', '毁灭炮手', '灵魂缚者'], '阿尔米斯门将', '阿尔米斯', [{ at: 1, name: '王座炮火', attacks: ['cannon', 'orb'] }, { at: .45, name: '灵魂锁定', attacks: ['lock', 'laser'] }], [{ id: 'lock', prompt: '队员互相打断锁定', punish: 'wipe' }]),
+      map('p2_throne', '混沌王座', ['王座守卫', '混沌使徒', '奥兹玛残响'], '王座门将', '混沌之奥兹玛', [{ at: 1, name: '王座审判', attacks: ['judgement', 'nova'] }, { at: .6, name: '混沌领域', attacks: ['field', 'clone'] }, { at: .2, name: '终焉爆发', attacks: ['enrage', 'wipe'] }], [{ id: 'field', prompt: '三队分摊领域并轮换', punish: 'damage' }, { id: 'wipe', prompt: '同时打断终焉读条', punish: 'wipe' }], { timeout: 600 }),
     ],
   });
   const MAPS = Object.freeze([...REGIONS.flatMap(r => CONTENT.areas[r].maps), ...CONTENT.final]);
@@ -132,13 +132,13 @@ const OZMA_CORE = (() => {
     }
     if (ev.t === 'mapFail') { const M = MAP_BY_ID[ev.id], Q = M && mapState(S, ev.id); if (!M || !Q || Q.st !== 'busy') return fail('地图不在战斗中'); failMap(S, M, Q, out, ev.reason || 'wipe'); return { out }; }
     if (ev.t === 'oracle') {
-      if (S.oracle.uses >= 3) return fail('Oracle Tower 已使用 3 次');
+      if (S.oracle.uses >= 3) return fail('神谕之塔已使用 3 次');
       S.oracle.uses++; S.oracle.last = now; out.push({ kind: 'oracle', uses: S.oracle.uses });
       if (S.oracle.uses === 3) { for (const id of REGIONS) if (S.regions[id].st === 'cleared') S.regions[id].st = 'open'; S.sanity = Math.max(S.sanity, 50); out.push({ kind: 'oracleReset' }); }
       return { out };
     }
     if (ev.t === 'bossDamage') {
-      if (!S.phase2) return fail('最终 Boss 尚未解锁');
+      if (!S.phase2) return fail('最终领主尚未解锁');
       const d = Math.max(0, Number(ev.amount) || 0) * (S.throne.groggy > now ? 1.6 : 1) / S.scale.hp;
       S.throne.hp = Math.max(0, S.throne.hp - d); out.push({ kind: 'bossHp', hp: S.throne.hp });
       if (!S.throne.hp) { S.st = 'cleared'; out.push({ kind: 'clear' }); } return { out };

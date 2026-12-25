@@ -9,8 +9,8 @@
      一觉 念兽：审判之金雷虎（骑乘，方向键控制，跳 3 次）/ 二觉 月华万象（吸怪 + 连按加段，之后 10 秒能量全满）/ 三觉 禅意·归一（打坐升空，光轮爆炸）
    基础技能的改造：蓄念炮（按住念气波蓄力）和幻影爆碎（分身改成碰到就炸、再按收回合体爆炸）做成本转职自己的技能（指令同原技能、冷却 / 学习等级更高，
      按千海天规则抢占同一指令），B3 的 f_nenshot / f_clone 存在时再用 morph 把技能栏上的原技能换过去
-   美术：人物帧由 B1 出（没出之前 J.anims 兜底到通用帧、矢量占位模型用下面的 fn* 骨骼片段）；特效复用 fx（chaser / orb / thunderbolt / pm_bubble / rune / hexagram / vortex / laser …）
-     运行时染金色，念兽 / 光轮先程序画（fnBeast / fnRing，有 fx/fn_beast_* 素材时自动换成素材）
+   美术：人物帧由 B1 出（没出之前 J.anims 兜底到通用帧、矢量占位模型用下面的 fn* 骨骼片段）；特效复用 fx（chaser / orb / thunderbolt / dome / rune / hexagram / windswirl / beam …）
+     运行时染金色；念兽 = 雪虎逐帧图染金（fnBeast），虎头 fn_beast_head、光轮 lightwheel 是单独的素材
    ===================================================================== */
 const NEN = 'nenmaster';
 CLASSES.fighter.jobs.nenmaster = { art: 'job/nenmaster', name: '气功师', role: '中距离 · 念气（光属性魔法）', armor: 'cloth', dmgType: 'mag', growth: { int: 1.1, spr: 1.05 },
@@ -27,23 +27,20 @@ const fnRk = () => { const R = game.dungeon && game.dungeon.room; return R && R.
 const fnClampX = (x, pad = 40) => { const R = game.room; return R ? clamp(x, R.x0 + pad, R.x1 - pad) : x; };
 // 素材换成念气的金色：色相旋转矩阵（tintImg，同 CSS hue-rotate）转大角度时会偏绿，fx.js 的 FX_BASE_HUE 又是粗略底色 → 按素材实测的角度转（离线算过：
 // 旋转后饱和像素的平均色相落在 43~49°）。白色系（NEN_WHITE / NEN_BOLT）= 同一角度再降饱和；表里没有的素材照常走 fxTint（不改共享表）
-const FN_GOLD_DEG = { laser: -174, hexagram: -174, rune: -168, pm_bubble: -162, thunderbolt: 177, thrust: -147, slash: -144, orb: 126, vortex: 147, pillar: 21, aura: 3, shock: 21, burst: 6, chaser: 0 };
+const FN_GOLD_DEG = { hexagram: -174, rune: -168, thunderbolt: 177, thrust: -147, slash: -144, orb: 126, pillar: 21, aura: 3, shock: 21, burst: 6, chaser: 0 };
 function fnTint(name, col) {
   const deg = FN_GOLD_DEG[name]; if (deg === undefined || !IMG['fx/' + name]) return fxTint(name, col);
   const pale = hueOf(col).s < 0.45; return tintImg('fx/' + name, deg, pale ? 1.12 : 1, pale ? 0.4 : 1);
 }
-// 横向念气光束（金色激光素材，宽度随时间收缩）
-function fnBeam(x, y, z, len, face, w, dur) { const img = fnTint('laser', NEN_COL); return addFx({ x, y: y + 1, z, dur, face, draw(c) { const k = this.t / this.dur, h = w * (k < 0.1 ? k / 0.1 : 1 - easeIn(Math.max(0, (k - 0.5) / 0.5)) * 0.9);
-  drawSpr(c, img, sx(this.x), sy(this.y, this.z), len, h, { ax: 0, ay: 0.5, flip: this.face < 0, alpha: k > 0.8 ? (1 - k) / 0.2 : 1 }); drawSpr(c, 'spark', sx(this.x), sy(this.y, this.z), w * 1.6, 0, { alpha: 1 - k }); } }); }
+// 横向念气光束（宽度随时间收缩）：起点一团光、终点炸开
+function fnBeam(x, y, z, len, face, w, dur) { return addFx({ x, y: y + 1, z, dur, face, draw(c) { const k = this.t / this.dur, h = w * (k < 0.1 ? k / 0.1 : 1 - easeIn(Math.max(0, (k - 0.5) / 0.5)) * 0.9);
+  const X = sx(this.x), Y = sy(this.y, this.z), a = k > 0.8 ? (1 - k) / 0.2 : 1, o = { ax: 0.02, flip: this.face < 0, col: NEN_COL };
+  drawSpr(c, 'beam', X, Y, len * 1.03, h * 2.6, { ...o, alpha: a }); drawSpr(c, 'beam', X, Y, len, h * 1.3, { ...o, col: NEN_WHITE, alpha: a * 0.7 }); drawSpr(c, 'spikesburst', X + this.face * len * 0.98, Y, h * 1.9, 0, { col: NEN_COL, rot: Math.floor(this.t * 20), alpha: a * 0.7 }); drawSpr(c, 'spark', X, Y, w * 1.6, 0, { alpha: 1 - k }); } }); }
 
-/* ---- 程序画的特效构件 ---- */
-function fnBoltPath(c, x0, y0, x1, y1, seg, amp) { c.beginPath(); c.moveTo(x0, y0); for (let i = 1; i < seg; i++) { const k = i / seg; c.lineTo(lerp(x0, x1, k) + rnd(-amp, amp), lerp(y0, y1, k) + rnd(-amp, amp)); } c.lineTo(x1, y1); }
-// 锯齿电弧（屏幕坐标）：金色外芯 + 白色内芯
-function fnBolt(c, x0, y0, x1, y1, o = {}) {
-  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= (o.alpha ?? 1) * FX_DIM; c.lineCap = 'round'; c.lineJoin = 'round';
-  fnBoltPath(c, x0, y0, x1, y1, o.seg || 7, o.amp ?? 9); c.strokeStyle = o.col || NEN_COL; c.lineWidth = o.w || 4; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = (o.w || 4) * 0.35; c.stroke();
-  c.restore();
-}
+/* ---- 特效构件 ---- */
+// 念气电弧（屏幕坐标）：闪电素材染成念气的金色，w = 整张图多粗；fnJit 给端点一个 1/22 秒换一次的抖动，和素材换帧同拍，不会每帧乱跳
+const fnBolt = (c, x0, y0, x1, y1, w = 34, alpha = 1, seed = 0) => drawBolt(c, x0, y0, x1, y1, w, NEN_BOLT, seed, alpha);
+const fnJit = (i, a) => { const v = Math.sin((Math.floor(game.t * 22) * 12.9898 + i) * 78.233) * 43758.5453; return ((v - Math.floor(v)) * 2 - 1) * a; };
 // 念气团（金色光球）
 function fnBall(c, X, Y, s, alpha = 1) { drawSpr(c, fnTint('orb', NEN_COL), X, Y, s * 1.5, s * 1.5, { alpha: alpha * 0.55, rot: game.t * 3 }); drawSpr(c, 'chaser', X, Y, s, s, { alpha }); }
 // 天降金雷（落雷素材染金 + 落点爆闪）
@@ -61,76 +58,37 @@ function fnClaw(e, o = {}) {
   const { ox = 55, oz = 66, r = 58, a0 = -1.1, a1 = 0.9, rot = 0, big = 1, dur = 0.2 } = o;
   return addFx({ x: e.x + e.face * ox, y: e.y + 0.6, z: e.z + oz, face: e.face, dur, draw(c) {
     const k = this.t / this.dur, sw = easeOut(Math.min(1, k * 3)), X = sx(this.x), Y = sy(this.y, this.z);
-    c.save(); c.translate(X, Y); c.scale(this.face * big, big); c.rotate(rot); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k * k) * FX_DIM; c.lineCap = 'round';
-    for (let i = -1; i <= 1; i++) { const rr = r + i * 11; c.beginPath(); c.arc(-rr * 0.4, 0, rr, a0, a0 + (a1 - a0) * sw); c.strokeStyle = NEN_COL; c.lineWidth = 8 - Math.abs(i) * 2.5; c.stroke(); c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.stroke(); }
+    c.save(); c.translate(X, Y); c.scale(this.face * big, big); c.rotate(rot);
+    for (let i = -1; i <= 1; i++) { const rr = r + i * 12, w = 25 - Math.abs(i) * 5, a = 1 - k * k; c.save(); c.translate(-rr * 0.4, 0); drawArcBand(c, 'slashband', rr + 6, w, a0, a0 + (a1 - a0) * sw, { col: NEN_COL, alpha: a }); drawArcBand(c, 'slashband', rr + 5, w * 0.5, a0, a0 + (a1 - a0) * sw, { col: '#ffffff', alpha: a * 0.8 }); c.restore(); }
     c.restore();
     if (k < 0.5) drawSpr(c, 'spark', X + this.face * r * 0.5 * big, Y, 36 * big, 0, { alpha: 1 - k * 2 });
   } });
 }
-/* 念兽剪影（金雷虎 / 獬豸 / 狂虎 / 狮头）：有素材 fx/fn_beast_<kind> 时画素材，没有时程序画一个发光的兽形（身体、四条腿、头、鬃毛、尾巴，腿按 t 摆动）
-   (X, Y) = 脚底屏幕坐标，S = 高度像素，face = 朝向 */
-// 念兽的身体借用万年雪山雪虎（spr/snTiger）的逐帧图：蓝白换成金色，先正常混合画半透明的身体，再叠加一层发光（没加载好时画下面的程序剪影）
+/* 念兽（金雷虎 / 獬豸 / 狂虎）和虎头（kind = 'head'）：(X, Y) = 脚底屏幕坐标，S = 高度像素，face = 朝向 */
+// 念兽的身体借用万年雪山雪虎（spr/snTiger）的逐帧图：蓝白换成金色，先正常混合画半透明的身体，再叠加一层发光；虎头是单独的素材 fn_beast_head
 const FN_BEAST = 'snTiger';
 function fnBeastLoad() { if (fnBeastLoad.on || typeof loadBundles !== 'function') return; fnBeastLoad.on = true; loadBundles(['spr:' + FN_BEAST]).catch(() => { }); }
-// 金色版（缓存）：蓝色条纹转成金色 → 整体罩一层金色；头像版（狮子吼 / 龙虎啸的虎头）用径向渐变只留下头部
-const FN_GOLD = {}, FN_HEAD_AT = [0.74, 0.3];
-function fnGold(key, head) {
-  const ck = key + (head ? '|h' : ''); if (FN_GOLD[ck]) return FN_GOLD[ck];
-  const im = IMG[key]; if (!im) return null;
+// 金色版（缓存）：蓝色条纹转成金色，再整体乘一层金——毛色的明暗和线条都还在
+const FN_GOLD = {};
+function fnGold(key) {
+  if (FN_GOLD[key]) return FN_GOLD[key]; const im = IMG[key]; if (!im) return null;
   const [cv, x] = offCanvas(im.width, im.height); x.drawImage(tintImg(key, -168, 1.06, 1.15) || im, 0, 0);
-  x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(255,178,30,.52)'; x.fillRect(0, 0, im.width, im.height);
-  if (head) { const cx = im.width * FN_HEAD_AT[0], cy = im.height * FN_HEAD_AT[1], g = x.createRadialGradient(cx, cy, 0, cx, cy, im.width * 0.3); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.65, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, im.width, im.height); }
-  return (FN_GOLD[ck] = cv);
-}
-function fnBeastSpr(c, X, Y, S, face, kind, t, alpha) {
-  const head = kind === 'head', f = head ? 'taunt' : kind === 'idle' ? 'idle' : 'run' + (1 + Math.floor(t * 12) % 8), key = `spr/${FN_BEAST}/${f}`;
-  const SD = typeof SPR_DATA !== 'undefined' && SPR_DATA[FN_BEAST], D = SD && SD.frames[f], im = IMG[key];
-  if (!im || !D) return false;
-  const img = fnGold(key, head), H0 = (SD.frames.idle && SD.frames.idle.h) || im.height, k = S / H0 * (head ? 1.7 : 1);
-  const ax = head ? im.width * FN_HEAD_AT[0] : D.ax * im.width / (D.w || im.width), ay = head ? im.height * FN_HEAD_AT[1] : D.ay * im.height / (D.h || im.height);
-  c.save(); c.translate(X, head ? Y - S * 0.6 : Y); c.scale(face * k, k); c.globalAlpha *= alpha * 0.72; c.drawImage(img, -ax, -ay);   // 头像：和程序画的一样，头的中心在 Y 上方 0.6S
-  c.globalCompositeOperation = 'lighter'; c.globalAlpha = alpha * 0.4 * FX_DIM; c.drawImage(img, -ax, -ay);
-  c.restore();
-  return true;
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ffc23c'; x.fillRect(0, 0, im.width, im.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0); return (FN_GOLD[key] = cv);
 }
 function fnBeast(c, X, Y, S, face, kind, t, alpha = 1) {
-  const img = IMG['fx/fn_beast_' + kind];
-  if (img) { drawSpr(c, img, X, Y, 0, S, { ay: 0.95, flip: face < 0, alpha }); return; }
-  fnBeastLoad(); if (fnBeastSpr(c, X, Y, S, face, kind, t, alpha)) return;
-  const head = kind === 'head', hs = head ? 1.8 : 1, hx = head ? 0 : 70, hy = head ? -60 : -80;
-  const legs = [[-44, 0], [-26, Math.PI], [28, Math.PI * 0.5], [46, Math.PI * 1.5]];
-  // 剪影路径：身体 + 四条腿 + 尾巴（线）+ 头 + 耳朵；鬃毛（狮 / 獬豸）是一圈尖刺
-  const body = () => { c.beginPath(); if (!head) c.ellipse(0, -56, 70, 32, -0.06, 0, TAU); c.moveTo(hx + 34 * hs, hy); c.arc(hx, hy, 34 * hs, 0, TAU); };
-  const limbs = w => { if (head) return; c.lineWidth = w; for (const [lx, ph] of legs) { const sw = Math.sin(t * 11 + ph) * 12; c.beginPath(); c.moveTo(lx, -46); c.lineTo(lx + sw * 0.5, -22); c.lineTo(lx + sw, 0); c.stroke(); }
-    c.lineWidth = w * 0.6; c.beginPath(); c.moveTo(-66, -62); c.quadraticCurveTo(-96, -86 + Math.sin(t * 6) * 8, -88, -110); c.stroke(); };
-  const mane = () => { if (kind === 'tiger') return; c.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + Math.sin(t * 5 + i) * 0.08; c.moveTo(hx + Math.cos(a - 0.22) * 28 * hs, hy + Math.sin(a - 0.22) * 28 * hs); c.lineTo(hx + Math.cos(a) * 54 * hs, hy + Math.sin(a) * 54 * hs); c.lineTo(hx + Math.cos(a + 0.22) * 28 * hs, hy + Math.sin(a + 0.22) * 28 * hs); } };
-  c.save(); c.translate(X, Y); c.scale(face * S / 100, S / 100); c.globalAlpha *= alpha * FX_DIM; c.lineCap = 'round'; c.lineJoin = 'round';
-  // 1) 半透明的金色实体（正常混合，亮背景上也看得见）
-  c.fillStyle = 'rgba(236,160,30,.5)'; c.strokeStyle = 'rgba(236,160,30,.5)'; mane(); c.fill(); body(); c.fill(); limbs(12);
-  // 2) 发光：内芯渐变 + 描边
-  c.globalCompositeOperation = 'lighter';
-  const g = c.createRadialGradient(head ? 0 : 10, head ? -60 : -60, 6, head ? 0 : 10, head ? -60 : -60, head ? 110 : 100); g.addColorStop(0, 'rgba(255,248,200,.7)'); g.addColorStop(0.6, 'rgba(255,200,60,.28)'); g.addColorStop(1, 'rgba(255,160,20,0)');
-  c.fillStyle = g; body(); c.fill();
-  c.strokeStyle = 'rgba(255,236,150,.95)'; c.lineWidth = 3; body(); c.stroke(); mane(); c.stroke(); limbs(3);
-  // 3) 五官：眼睛、獠牙 / 嘴、耳朵、虎纹、獬豸的独角（白色细线）
-  c.strokeStyle = '#ffffff'; c.lineWidth = 2.6 * hs; c.fillStyle = '#ffffff';
-  c.beginPath(); c.moveTo(hx - 14 * hs, hy - 26 * hs); c.lineTo(hx - 6 * hs, hy - 44 * hs); c.lineTo(hx + 2 * hs, hy - 28 * hs); c.moveTo(hx + 8 * hs, hy - 28 * hs); c.lineTo(hx + 18 * hs, hy - 42 * hs); c.lineTo(hx + 22 * hs, hy - 22 * hs); c.stroke();
-  if (kind === 'haitai') { c.beginPath(); c.moveTo(hx + 6 * hs, hy - 30 * hs); c.lineTo(hx + 22 * hs, hy - 68 * hs); c.stroke(); }
-  if (kind === 'tiger' || head) { c.lineWidth = 2.2 * hs; for (const yy of [-12, 0, 12]) { c.beginPath(); c.moveTo(hx - 30 * hs, hy + yy * hs); c.lineTo(hx - 16 * hs, hy + (yy + 4) * hs); c.stroke(); } if (!head) for (const bx of [-30, -8, 14]) { c.beginPath(); c.moveTo(bx, -86); c.lineTo(bx + 8, -64); c.stroke(); } }
-  c.beginPath(); c.ellipse(hx + 14 * hs, hy - 8 * hs, 5 * hs, 3 * hs, 0.3, 0, TAU); c.fill();
-  c.beginPath(); c.moveTo(hx + 18 * hs, hy + 10 * hs); c.lineTo(hx + 40 * hs, hy + (6 + Math.sin(t * 9) * 4) * hs); c.lineTo(hx + 20 * hs, hy + 22 * hs); c.stroke();
-  c.restore();
+  if (kind === 'head') { const o = { flip: face < 0, rot: Math.sin(t * 14) * 0.03 }, h = S * 1.3; drawSpr(c, 'fn_beast_head', X, Y - S * 0.6, 0, h, { ...o, add: false, alpha: alpha * 0.9 }); drawSpr(c, 'fn_beast_head', X, Y - S * 0.6, 0, h, { ...o, alpha: alpha * 0.6 }); return; }
+  fnBeastLoad(); const f = kind === 'idle' ? 'idle' : 'run' + (1 + Math.floor(t * 12) % 8), key = `spr/${FN_BEAST}/${f}`, SD = typeof SPR_DATA !== 'undefined' && SPR_DATA[FN_BEAST], D = SD && SD.frames[f], im = IMG[key];
+  if (!im || !D) { drawSpr(c, 'softglow', X, Y - S * 0.45, S * 1.5, S, { col: NEN_COL, alpha: alpha * 0.8 }); return; }
+  const img = fnGold(key), k = S / ((SD.frames.idle && SD.frames.idle.h) || im.height), ax = D.ax * im.width / (D.w || im.width), ay = D.ay * im.height / (D.h || im.height);
+  drawSpr(c, 'softglow', X, Y - S * 0.45, S * 2.1, S * 1.5, { col: NEN_DEEP, alpha: alpha * 0.4 });
+  c.save(); c.translate(X, Y); c.scale(face * k, k); c.globalAlpha *= alpha * 0.92; c.drawImage(img, -ax, -ay);
+  c.globalCompositeOperation = 'lighter'; c.globalAlpha = alpha * (0.16 + 0.08 * Math.sin(t * 9)) * FX_DIM; c.drawImage(img, -ax, -ay); c.restore();
 }
-// 光轮（禅意·归一）：法阵素材染金 + 几圈发光环
+// 光轮（禅意·归一）：外圈大光轮慢慢转、里面一圈反着转，中间一团光
 function fnRing(c, X, Y, R, a, t) {
   if (R < 2) return;
-  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= a * FX_DIM;
-  const g = c.createRadialGradient(X, Y, R * 0.2, X, Y, R * 1.15); g.addColorStop(0, 'rgba(255,250,215,.55)'); g.addColorStop(0.7, 'rgba(255,205,70,.28)'); g.addColorStop(1, 'rgba(255,160,20,0)');
-  c.fillStyle = g; c.beginPath(); c.arc(X, Y, R * 1.15, 0, TAU); c.fill();
-  for (let i = 0; i < 3; i++) { c.strokeStyle = i === 1 ? '#ffffff' : NEN_COL; c.lineWidth = i === 1 ? 2 : 5; c.beginPath(); c.arc(X, Y, R * (0.72 + i * 0.14), 0, TAU); c.stroke(); }
-  c.restore();
-  drawSpr(c, fnTint('rune', NEN_COL), X, Y, R * 1.9, R * 1.9, { rot: t * 0.8, alpha: a * 0.9 });
+  drawSpr(c, 'softglow', X, Y, R * 3, R * 3, { col: NEN_DEEP, alpha: a * 0.5 }); drawSpr(c, 'lightwheel', X, Y, R * 2.16, R * 2.16, { rot: t * 0.5, add: false, alpha: a * 0.85 }); drawSpr(c, 'lightwheel', X, Y, R * 2.16, R * 2.16, { rot: t * 0.5, alpha: a * 0.35 });
+  drawSpr(c, 'lightwheel', X, Y, R * 1.14, R * 1.14, { rot: -t * 0.9, alpha: a * 0.3 }); drawSpr(c, 'hitring', X, Y, R * 2.4, R * 2.4, { rot: -t * 1.6, col: NEN_COL, alpha: a * (0.4 + 0.2 * Math.sin(t * 9)) });
 }
 
 /* ---- 矢量占位模型的骨骼片段（B1 出帧之前）+ 精灵动画表（出帧之后；帧名 fn_ 前缀，没有时兜底到格斗家通用帧） ---- */
@@ -185,7 +143,7 @@ function fnSpend(p, v) {
 defSummon('fn_wsball', { kind: 'field', life: 0.62, tick: 0.12, hits: 5, max: 12, over: 'oldest', keepRoom: false, type: 'mag', elem: 'light',
   onTick(s) { summonArea(s, s.x, s.y, s.r || 80, fnHit(s.sk || 'fn_windstorm', { dmg: s.dmg / 5, stun: 0.2, knock: 10, hs: 0.02, downHit: true, snd: 'crit' }), { zMax: 180 }); },
   drawUpright(c, s) { const k = s.lifeT / s.life, X = sx(s.x), Y = sy(s.y, 60), a = k < 0.1 ? k / 0.1 : k > 0.8 ? (1 - k) / 0.2 : 1, r = (s.r || 80);
-    drawSpr(c, fnTint('vortex', NEN_COL), X, Y, r * 1.5, r * 1.5, { rot: -game.t * 9, alpha: a * 0.8 }); fnBall(c, X, Y, r * 0.55, a); } });
+    drawSpr(c, fnTint('windswirl', NEN_COL), X, Y, r * 1.5, r * 1.5, { rot: -game.t * 9, alpha: a * 0.8 }); fnBall(c, X, Y, r * 0.55, a); } });
 function fnWSBall(p, x, y, pow, sk, r = 80) { const s = summon(p, 'fn_wsball', { x, y }); if (s) { s.dmg = pow * 0.7; s.sk = sk; s.r = r; } return s; }
 
 /* ---- 念气环绕（fn_spiral）/ 念气环绕：御（fn_stone）：念气珠状态和每帧逻辑（碰撞 / 补珠 / 耗 MP 在 updateGroundFx 里，只在地下城 / 测试场景跑）---- */
@@ -268,7 +226,7 @@ FIGHTER_ACT_PICK.push(p => fnIs(p) && p.buffs && p.buffs.fn_tiger ? FN_TIGER_ACT
 function fnTigerFx(p) {
   if (p._fnTgFx && fxList.indexOf(p._fnTgFx) >= 0) return;
   p._fnTgFx = addFx({ ent: p, y: p.y, dur: 1e9, update() { const e = this.ent; this.y = e.y + 0.8; if (e.dead || (ents.indexOf(e) < 0 && e !== game.player) || !e.buffs.fn_tiger) this.t = this.dur; },
-    draw(c) { const e = this.ent; if (Math.floor(game.t * 20) % 3) return; const X = sx(e.x + e.face * 22), Y = sy(e.y, e.z + 62); fnBolt(c, X + rnd(-8, 8), Y + rnd(-10, 10), X + rnd(-16, 16), Y + rnd(-22, 22), { w: 2.2, seg: 4, amp: 5, alpha: 0.8 }); } });
+    draw(c) { const e = this.ent; if (Math.floor(game.t * 11) % 3) return; const X = sx(e.x + e.face * 22), Y = sy(e.y, e.z + 62); fnBolt(c, X - 16 + fnJit(1, 8), Y + 12 + fnJit(2, 8), X + 16 + fnJit(3, 8), Y - 14 + fnJit(4, 10), 24, 0.85); } });
 }
 
 /* ---- 被动（每 0.25 秒）：进地下城自动开龙虎啸 / 念气环绕、能量重置、光属性 / 抗性、风雷引自动学会、禅意·万象回能 ---- */
@@ -403,7 +361,7 @@ function fnShot(e, lv, k) {
     update(q) { if (Math.random() < 0.5) addFx({ x: q.x - q.face * 8, y: q.y + 0.3, z: q.z, dur: 0.18, draw(c) { const kk = this.t / this.dur; drawSpr(c, 'spark', sx(this.x), sy(this.y, this.z), 18 * s * (1 - kk), 0, { alpha: 0.6 * (1 - kk) }); } }); },
     onEnd(q) { fxBurst(q.x, q.y, q.z, 70 * s, '#cfeeff'); if (big) fxShock(q.x, q.y, 90 * s, '#9fd8ff'); },
     draw(c, q) { drawSpr(c, 'quantum', sx(q.x), sy(q.y, q.z), 30 * s, 30 * s, { rot: q.t * 9 }); drawSpr(c, 'spark', sx(q.x), sy(q.y, q.z), 22 * s, 0, { alpha: 0.8 });   // 官方念气波 / 蓄念炮是蓝白色的念气团（视频 CDdyS8vhuAc）
-      if (cannon && Math.floor(game.t * 30) % 2) fnBolt(c, sx(q.x) - q.face * 14 * s, sy(q.y, q.z) + rnd(-8, 8), sx(q.x) + q.face * 14 * s, sy(q.y, q.z) + rnd(-8, 8), { w: 2, seg: 4, amp: 6 }); } });
+      if (cannon && Math.floor(game.t * 30) % 2) fnBolt(c, sx(q.x) - q.face * 20 * s, sy(q.y, q.z) + fnJit(1, 9), sx(q.x) + q.face * 20 * s, sy(q.y, q.z) + fnJit(2, 9), 20 * s); } });
 }
 fnDef('fn_cannon', { name: '蓄念炮', lvReq: 16, mp: 20, cd: 6.5, col: '#ffe070', cmdNote: '↓→+Z 按住（念气波蓄力）',
   ...(SKILLS.f_nenshot ? { pre: { f_nenshot: 1 } } : {}),
@@ -421,14 +379,14 @@ fnDef('fn_legstrike', { name: '雷霆踏', lvReq: 16, mp: 25, cd: 7, col: '#ffe0
     hits: [HB(0.15, 0.21, [0, 110, 32, 0, 130], skillDmg(2.2, 0.22, lv), fnHit('fn_legstrike', { stun: 0.45, knock: 60, hs: 0.07, downHit: true, snd: 'blunt' }))],
     events: [evAt(0.02, e => { sfx.charge(); fnLegFx(e, 0.2); }), evAt(0.2, e => { const x = e.x + e.face * 72; fnStrike(x, e.y, { w: 62, h: 280, ring: 80 }); sfx.zap(); cam.shake = Math.max(cam.shake, 2);
       blast(e, x, e.y, 72, fnHit('fn_legstrike', { dmg: skillDmg(2.0, 0.2, lv), stun: 0.4, knock: 30, hs: 0.04, downHit: true, sure: true }), { zMax: 160, status: 'shock', sdur: 8 }); })] }) });
-function fnLegFx(e, dur) { addFx({ ent: e, y: e.y + 0.8, dur, draw(c) { const E = this.ent, X = sx(E.x + E.face * 30), Y = sy(E.y, E.z + 30); fnBolt(c, X - 16, Y + rnd(-6, 6), X + 16, Y - 40 + rnd(-6, 6), { w: 3, seg: 5, amp: 6 }); drawSpr(c, 'spark', X, Y - 20, 40, 0, { alpha: 0.7 }); } }); }
+function fnLegFx(e, dur) { addFx({ ent: e, y: e.y + 0.8, dur, draw(c) { const E = this.ent, X = sx(E.x + E.face * 30), Y = sy(E.y, E.z + 30); fnBolt(c, X - 22, Y + 8 + fnJit(1, 6), X + 22, Y - 46 + fnJit(2, 6), 34); fnBolt(c, X + 18, Y + 4 + fnJit(3, 8), X - 12, Y - 40 + fnJit(4, 8), 26, 0.7, 1); drawSpr(c, 'spark', X, Y - 20, 40, 0, { alpha: 0.7 }); } }); }
 // ---- 念气罩：原地半球罩，罩里的自己和队友全部无敌（联机同步：partyCast 'fn_guard'）----
 const FN_GUARD_R = lv => 178 + 8 * (lv - 1);   // 官方 165.5+7.5n px（×1.05）
 defSummon('fn_guardzone', { kind: 'field', life: 1.9, max: 4, over: 'oldest', keepRoom: false,
   update(s) { const me = s.owner; if (!me.dead && inGround(me, s.x, s.y, s.r) && me.z < 300) me.invul = Math.max(me.invul, 0.06); },
   draw(c, s) { const k = s.lifeT / s.life, a = k < 0.08 ? k / 0.08 : k > 0.85 ? (1 - k) / 0.15 : 1; drawSpr(c, fnTint('hexagram', NEN_COL), sx(s.x), sy(s.y, 0), s.r * 2, s.r * 2 * GR, { ground: true, rot: game.t * 0.5, alpha: a * 0.55 }); },
   drawUpright(c, s) { const k = s.lifeT / s.life, a = k < 0.08 ? k / 0.08 : k > 0.85 ? (1 - k) / 0.15 : 1, pul = 1 + Math.sin(game.t * 6) * 0.02;
-    drawSpr(c, fnTint('pm_bubble', NEN_COL), sx(s.x), sy(s.y, 0) + s.r * GR * 0.2, s.r * 2 * pul, s.r * 1.45 * pul, { ay: 0.9, alpha: a * 0.55 }); } });
+    drawSpr(c, fnTint('dome', NEN_COL), sx(s.x), sy(s.y, 0) + s.r * GR * 0.2, s.r * 2.4 * pul, s.r * 1.7 * pul, { ay: 0.9, alpha: a * 0.75 }); } });
 partyOn('fn_guard', (me, d) => {
   const x = +d.x, y = +d.y, r = clamp(+d.r || 180, 40, 400), t = clamp(+d.t || 1.9, 0.1, 5);
   if (!isFinite(x) || !isFinite(y) || String(d.rk || '') !== fnRk() || me.dead) return;
@@ -456,7 +414,7 @@ function fnPressOrb(e, t, lv, i, big) {
       else { const dx = e.x - q.x, dy = e.y - q.y, dz = e.z + 70 - q.z, l = Math.hypot(dx, dy * 2, dz) || 1; q.vx = dx / l * 700; q.vy = dy / l * 700; q.vz = dz / l * 700; if (l < 24 || e.dead) q.t = q.life; }
     },
     draw(c, q) { const X = sx(q.x), Y = sy(q.y, q.z); fnBall(c, X, Y, 20 * sz);
-      if (q.ph === 'orbit' && t && Math.floor(game.t * 24 + i) % 2 === 0) fnBolt(c, X, Y, sx(t.x), sy(t.y, t.z + t.hurtH() * 0.55), { w: 2, seg: 4, amp: 6, alpha: 0.8 }); } });
+      if (q.ph === 'orbit' && t && Math.floor(game.t * 24 + i) % 2 === 0) fnBolt(c, X, Y, sx(t.x), sy(t.y, t.z + t.hurtH() * 0.55), 22, 0.85, i); } });
 }
 fnDef('fn_press', { name: '念气环绕：袭', lvReq: 17, mp: 35, cd: 4.5, col: '#ffcf40',
   desc: '把强化的念气珠射向前方 600px 内的敌人（最多 3 个目标），念气珠绕着敌人旋转 2 秒持续打击，然后飞回身边。前方没有敌人时不能施放。风雷啸开启时念气珠变大 50%；学会禅意·万象后改为追到敌人身边直接爆炸。',
@@ -476,7 +434,7 @@ fnDef('fn_nencannon2', { name: '雷霆念炮', lvReq: 17, mp: 35, cd: 7, col: '#
         fnBeam(e.x + e.face * 30, e.y + 1, e.z + 58, 340, e.face, 56, 0.4); fnBeamBolts(e, 340, 0.36); }),
       ...[0.26, 0.34, 0.42, 0.5].map(t => evAt(t, e => instantHit(e, fnHit('fn_nencannon2', { box: [20, 360, 28, 20, 110], dmg: skillDmg(1.05, 0.105, lv), stun: 0.3, knock: 20, hs: 0.04, snd: 'crit',
         onHit: (a, tt) => addStatus(tt, 'shock', 3, { src: a }) }))))] }) });
-function fnBeamBolts(e, len, dur) { addFx({ x: e.x, y: e.y + 1.2, z: e.z + 58, face: e.face, dur, draw(c) { const k = this.t / this.dur, X = sx(this.x + this.face * 30), Y = sy(this.y, this.z); for (let i = 0; i < 3; i++) fnBolt(c, X, Y + rnd(-10, 10), X + this.face * len * (0.6 + 0.4 * Math.random()), Y + rnd(-14, 14), { w: 3, seg: 9, amp: 10, alpha: 1 - k }); } }); }
+function fnBeamBolts(e, len, dur) { addFx({ x: e.x, y: e.y + 1.2, z: e.z + 58, face: e.face, dur, draw(c) { const k = this.t / this.dur, X = sx(this.x + this.face * 30), Y = sy(this.y, this.z); for (let i = 0; i < 3; i++) fnBolt(c, X, Y + fnJit(i, 10), X + this.face * len * (0.85 + fnJit(i + 3, 0.15)), Y + fnJit(i + 6, 14), 58 - i * 10, 1 - k, i); } }); }
 // ---- 幻影爆碎（改变分身）：分身碰到敌人就光属性爆炸；600px 内再按：分身化成念气球飞回身边合体爆炸（按分身数加伤 / 加范围）----
 const fnCloneN = p => clamp(skLv(p, 'f_clone') || 1, 1, 3);
 const fnClones = p => (p._fnClones || []).filter(q => projs.indexOf(q) >= 0 && q.active && !q.culled && !q.boomed);
@@ -522,10 +480,9 @@ fnDef('fn_blast', { name: '幻影爆碎', lvReq: 16, mp: 40, cd: 12, col: '#ffcf
 // ---- 狮子吼：向前方狮吼，X 轴很长、Y 轴窄，伤害 + 眩晕；风雷啸开启时霸体 ----
 function fnRoarFx(e, len) {
   addFx({ x: e.x, y: e.y + 1, z: e.z + 70, face: e.face, dur: 0.55, draw(c) { const k = this.t / this.dur, X = sx(this.x + this.face * 40), Y = sy(this.y, this.z);
-    c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-    for (let i = 0; i < 4; i++) { const u = clamp(k * 1.6 - i * 0.18, 0, 1); if (u <= 0 || u >= 1) continue; const d = u * len, rr = 26 + u * 70;
-      c.globalAlpha = (1 - u) * FX_DIM; c.strokeStyle = i % 2 ? NEN_WHITE : NEN_COL; c.lineWidth = 9 - u * 5; c.beginPath(); c.ellipse(X + this.face * d, Y, rr * 0.32, rr, 0, -Math.PI / 2, Math.PI / 2, this.face < 0); c.stroke(); }
-    c.restore();
+    for (let i = 0; i < 4; i++) { const u = clamp(k * 1.6 - i * 0.18, 0, 1); if (u <= 0 || u >= 1) continue; const rr = 26 + u * 70;   // 一道道往外推的月牙声浪
+      drawSpr(c, 'arc', X + this.face * (u * len + rr * 0.32), Y, rr * 0.95, rr * 2.1, { ax: 0.95, flip: this.face < 0, col: i % 2 ? NEN_WHITE : NEN_COL, alpha: Math.min(1, (1 - u) * 1.5) }); }
+    drawSpr(c, 'roar', X + this.face * (30 + k * len * 0.7), Y, 150 + k * 120, 120 + k * 60, { flip: this.face < 0, col: NEN_COL, alpha: (1 - k) * 0.7 });
     fnBeast(c, X + this.face * 20, Y + 50, 110, this.face, 'head', game.t, (1 - k) * 0.9); } });
 }
 fnDef('fn_roar', { name: '狮子吼', lvReq: 19, mp: 60, cd: 17, col: '#ffb030',
@@ -541,7 +498,7 @@ fnDef('fn_roar', { name: '狮子吼', lvReq: 19, mp: 60, cd: 17, col: '#ffb030',
 defSummon('fn_tdfield', { kind: 'field', life: 1.35, tick: 0.16, hits: 8, max: 3, over: 'oldest', keepRoom: false, type: 'mag', elem: 'light',
   onTick(s) { summonArea(s, s.x, s.y, 120, fnHit('fn_thunderdrop', { dmg: s.dmg, stun: 0.25, knock: 10, hs: 0.02, downHit: true, snd: 'crit' }), { zMax: 160, status: 'shock', sdur: 4 }); if (s.hits % 2 === 0) fnStrike(s.x + rnd(-50, 50), s.y + rnd(-14, 14), { w: 40, h: 200, ring: 40, dur: 0.22 }); },
   draw(c, s) { const k = s.lifeT / s.life, X = sx(s.x), Y = sy(s.y, 0); drawSpr(c, fnTint('shock', NEN_COL), X, Y, 280, 0, { alpha: 0.5 * (1 - k) });
-    if (Math.floor(game.t * 24) % 2) fnBolt(c, X + rnd(-80, 80), Y + rnd(-20, 20), X + rnd(-80, 80), Y + rnd(-20, 20), { w: 2.5, seg: 5, amp: 8, alpha: 1 - k }); },
+    if (Math.floor(game.t * 24) % 2) fnBolt(c, X - 70 + fnJit(1, 40), Y + fnJit(2, 20), X + 70 + fnJit(3, 40), Y + fnJit(4, 20), 40, 1 - k); },
   drawUpright(c, s) { const k = s.lifeT / s.life; drawSpr(c, fnTint('pillar', NEN_COL), sx(s.x), sy(s.y, 0) + 6, 110, 200 * (0.7 + 0.3 * Math.sin(game.t * 30)), { ay: 1, alpha: 0.6 * (1 - k) }); } });
 fnDef('fn_thunderdrop', { name: '雷虎天降', lvReq: 19, mp: 60, cd: 17, col: '#ffd040', pre: { fn_legstrike: 1 },
   desc: '腿上的念气聚成猛虎的形状，跃起下劈（雷霆踏的动作），落点发生大爆炸把敌人挑起；原地留下的念气再打 8 段并 100% 感电 4 秒。风雷啸开启时附加螺旋球。',
@@ -557,9 +514,9 @@ defSummon('fn_nenfield', { kind: 'field', life: 1.5, tick: 0.1, hits: 14, max: 2
   onTick(s) { summonArea(s, s.x, s.y, s.r || 150, fnHit('fn_field', { dmg: s.dmg, stun: 0.2, knock: 6, hs: 0.015, downHit: true, snd: 'crit' }), { zMax: 200, status: 'shock', sdur: 3 }); },
   draw(c, s) { const k = s.lifeT / s.life, a = k < 0.1 ? k / 0.1 : k > 0.85 ? (1 - k) / 0.15 : 1; drawSpr(c, fnTint('rune', NEN_COL), sx(s.x), sy(s.y, 0), (s.r || 150) * 2, (s.r || 150) * 2 * GR, { ground: true, rot: -game.t * 1.5, alpha: a * 0.6 }); },
   drawUpright(c, s) { const k = s.lifeT / s.life, a = k < 0.1 ? k / 0.1 : k > 0.85 ? (1 - k) / 0.15 : 1, R = s.r || 150, X = sx(s.x), Y = sy(s.y, 0);
-    drawSpr(c, fnTint('pm_bubble', NEN_COL), X, Y + R * GR * 0.2, R * 2, R * 1.3, { ay: 0.9, alpha: a * 0.42 });
-    drawSpr(c, fnTint('vortex', NEN_COL), X, Y - R * 0.45, R * 1.4, R * 1.4, { rot: game.t * 6, alpha: a * 0.5 });
-    if (Math.floor(game.t * 24) % 2) for (let i = 0; i < 2; i++) { const a0 = rnd(0, TAU); fnBolt(c, X + Math.cos(a0) * R * 0.3, Y - R * 0.45 + Math.sin(a0) * R * 0.2, X + Math.cos(a0) * R * 0.95, Y - R * 0.45 + Math.sin(a0) * R * 0.6, { w: 2.5, seg: 6, amp: 8, alpha: a }); } } });
+    drawSpr(c, fnTint('dome', NEN_COL), X, Y + R * GR * 0.2, R * 2.4, R * 1.56, { ay: 0.9, alpha: a * 0.55 });
+    drawSpr(c, fnTint('windswirl', NEN_COL), X, Y - R * 0.45, R * 1.4, R * 1.4, { rot: game.t * 6, alpha: a * 0.5 });
+    if (Math.floor(game.t * 24) % 2) for (let i = 0; i < 2; i++) { const a0 = fnJit(i, Math.PI); fnBolt(c, X + Math.cos(a0) * R * 0.2, Y - R * 0.45 + Math.sin(a0) * R * 0.14, X + Math.cos(a0) * R, Y - R * 0.45 + Math.sin(a0) * R * 0.63, 44, a, i); } } });
 fnDef('fn_field', { name: '螺旋念气场', lvReq: 19, mp: 55, cd: 20, col: '#ffe070',
   desc: '施放 0.3 秒后在身边形成一个圆形的螺旋念气场（半径约 150px，身后也打得到），1.5 秒内造成 14 段光属性魔法伤害并 100% 感电 3 秒。风雷啸开启时施放霸体，并附加螺旋球。',
   pow: lv => skillDmg(8.1, 0.81, lv), ai: { kind: 'aoe', r: [0, 140], dy: 60 },
@@ -584,7 +541,7 @@ function fnHaitai(e, lv, ws) {
       blast(e, q.x, q.y, 160, fnHit('fn_haitai', { dmg: skillDmg(7.2, 0.72, lv), launch: 320, knock: 120, hs: 0.11, big: 1.7, downHit: true, sure: true }), { zMax: 200 });
       if (ws) for (let i = 0; i < 3; i++) fnWSBall(e, q.x + rnd(-70, 70), clamp(q.y + rnd(-30, 30), 6, DEPTH - 6), skillDmg(14.4, 1.44, lv) / 3, 'fn_haitai', 70); },
     draw(c, q) { const k = q.t / q.life, X = sx(q.x), Y = sy(q.y, Math.sin(k * Math.PI) * 40); fnBeast(c, X, Y, 150, q.face, 'haitai', game.t * 1.6, k < 0.1 ? k / 0.1 : 1);
-      if (Math.floor(game.t * 24) % 2) fnBolt(c, X - q.face * 40, Y - 40 + rnd(-20, 20), X + q.face * 40, Y - 50 + rnd(-20, 20), { w: 2.5, seg: 5, amp: 8 }); } });
+      if (Math.floor(game.t * 24) % 2) fnBolt(c, X - q.face * 60, Y - 50 + fnJit(1, 24), X + q.face * 60, Y - 60 + fnJit(2, 24), 46); } });
 }
 // ---- 一觉：念兽：审判之金雷虎（骑乘，方向键控制，跳 3 次踩出冲击波，最后爆炸）----
 const FN_RIDE_Z = 96;
@@ -616,16 +573,16 @@ function fnLionFx(e) {
   const a0 = e.act;
   addFx({ ent: e, y: e.y - 0.5, dur: 3.6, update() { const E = this.ent; this.y = E.y - 0.5; if (E.act !== a0) this.t = Math.max(this.t, this.dur - 0.25); },
     draw(c) { const E = this.ent, k = this.t / this.dur, a = this.t < 0.4 ? this.t / 0.4 : k > 0.93 ? (1 - k) / 0.07 : 1, lz = a0.lz || 0;
-      for (let i = 0; i < 3; i++) drawSpr(c, 'jv_flame', sx(E.x - E.face * (40 - i * 40)), sy(E.y, lz + 120 + Math.sin(game.t * 9 + i) * 6), 120, 0, { alpha: a * 0.55, flip: E.face < 0 });   // 官方金雷虎全身带橙金色火焰（视频 zUPYvmz18Bw）
+      for (let i = 0; i < 3; i++) fxFlame(c, sx(E.x - E.face * (62 - i * 44)), sy(E.y, lz + 86 + Math.sin(game.t * 9 + i) * 6), 84, i, a * 0.75, NEN_DEEP);   // 官方金雷虎全身带橙金色火焰（视频 zUPYvmz18Bw）
       fnBeast(c, sx(E.x - E.face * 6), sy(E.y, lz), 170, E.face, a0.jump >= 0 && lz > 4 ? 'lion' : 'idle', game.t * 1.4, a);
-      if (Math.floor(game.t * 20) % 2) fnBolt(c, sx(E.x) + rnd(-60, 60), sy(E.y, lz + 60) + rnd(-30, 30), sx(E.x) + rnd(-80, 80), sy(E.y, lz + 40) + rnd(-40, 40), { w: 2.5, seg: 5, amp: 8, alpha: a }); } });
+      if (Math.floor(game.t * 20) % 2) fnBolt(c, sx(E.x) - 70 + fnJit(1, 30), sy(E.y, lz + 70) + fnJit(2, 40), sx(E.x) + 70 + fnJit(3, 30), sy(E.y, lz + 60) + fnJit(4, 40), 52, a); } });
 }
 // ---- 念之战矛：念气长矛刺前方，被刺的敌人钉住约 2 秒（超级抓取，霸体也有效）+ 感电，最后爆炸；能打倒地的敌人 ----
 defSummon('fn_spearA', { kind: 'attach', host: 'target', life: 2, max: 8, over: 'oldest',
   onEnd(s, why) { const h = s.host; if (why !== 'life' || !h || h.dead) return; sfx.boom(0.8); fxBurst(h.x, h.y, h.z + 50, 180, NEN_COL); fxShock(h.x, h.y, 110, NEN_COL);
     summonArea(s, h.x, h.y, 90, fnHit('fn_spear', { dmg: s.dmg, launch: 300, knock: 60, hs: 0.1, big: 1.6, downHit: true, sure: true }), { zMax: 220 }); if (s.ws) fnWSBall(s.owner, h.x, h.y, s.pow, 'fn_spear'); },
   draw(c, s) { const h = s.host; if (!h) return; const X = sx(h.x), Y = sy(h.y, h.z + h.hurtH() * 0.55); drawSpr(c, fnTint('thrust', NEN_COL), X - s.face * 30, Y, 170, 34, { flip: s.face < 0, alpha: 0.9 });
-    if (Math.floor(game.t * 20) % 2) fnBolt(c, X + rnd(-20, 20), Y + rnd(-20, 20), X + rnd(-30, 30), Y + rnd(-40, 40), { w: 2, seg: 4, amp: 6 }); } });
+    if (Math.floor(game.t * 20) % 2) fnBolt(c, X - 34, Y + fnJit(1, 30), X + 34, Y + fnJit(2, 34), 32); } });
 fnDef('fn_spear', { name: '念之战矛', tier: 1, lvReq: 23, mp: 80, cd: 30, col: '#ffe070',
   desc: '把念气凝成长矛向前刺出：被刺中的敌人被钉住约 2 秒（强制硬直，霸体也有效，领主缩短）并感电，之后长矛爆炸。施放时霸体，能打倒地的敌人。风雷啸开启时爆炸附加螺旋球。',
   pow: lv => skillDmg(12, 1.2, lv), ai: { kind: 'launch', r: [0, 220], dy: 30 },
@@ -650,7 +607,7 @@ fnDef('fn_pillar', { name: '冲云念气场', tier: 1, lvReq: 25, mp: 100, cd: 5
 function fnPillarMark(e) { const a0 = e.act; addFx({ ent: e, y: e.y - 1, dur: 0.66, update() { if (this.ent.act !== a0) this.t = this.dur; }, draw(c) { const E = this.ent, x = E.x + E.face * a0.px, k = this.t / this.dur; drawSpr(c, fnTint('hexagram', NEN_COL), sx(x), sy(a0.py, 0), 190, 190 * GR, { ground: true, rot: game.t * 2, alpha: 0.35 + 0.4 * k }); } }); }
 function fnPillarFx(x, y) { addFx({ x, y: y + 1, z: 0, dur: 0.75, draw(c) { const k = this.t / this.dur, g = easeOut(Math.min(1, k * 5)), a = k > 0.7 ? (1 - k) / 0.3 : 1, X = sx(this.x), Y = sy(this.y, 0);
   drawSpr(c, fnTint('aura', NEN_COL), X, Y + 6, 150, 460 * g, { ay: 1, alpha: a }); drawSpr(c, fnTint('pillar', NEN_WHITE), X, Y + 6, 80, 420 * g, { ay: 1, alpha: a * 0.8 });
-  if (Math.floor(game.t * 24) % 2) fnBolt(c, X + rnd(-30, 30), Y - rnd(40, 120), X + rnd(-50, 50), Y - rnd(200, 380), { w: 3, seg: 7, amp: 12, alpha: a }); } }); }
+  if (Math.floor(game.t * 24) % 2) fnBolt(c, X + fnJit(1, 34), Y - 60 + fnJit(2, 40), X + fnJit(3, 50), Y - 300 + fnJit(4, 80), 70, a); } }); }
 // ---- 风雷啸（二觉）：能量 ≥500 开启，再按关闭；能量归零自动关闭 ----
 fnDef('fn_windstorm', { name: '风雷啸', tier: 2, lvReq: 26, mp: 0, cd: 1, buff: true, col: '#fff6b0', pre: { fn_absorb: 1 }, cmdNote: '←↓→+Space（和念气环绕同指令，念气环绕优先；放进技能栏使用）',
   desc: '【开关 · 无动作施放】风雷能量 500 以上时开启，再按关闭，能量归零自动关闭。开启期间：狮子吼、螺旋念气场、奔雷螺旋击施放霸体；狮子吼、雷虎天降、螺旋念气场、猛虎震地、金雷虎、念之战矛、冲云念气场、奔雷螺旋击、禅语·形灭附加螺旋球（原技能 70% 伤害），冲云念气场吸怪、奔雷螺旋击可以按住延长；念气珠变大。这些技能每次施放消耗风雷能量（狮子吼 200、念之战矛 240、金雷虎 / 形灭 280 等）。另外学会后技能攻击力永久提高（不用开启）。',
@@ -678,7 +635,7 @@ fnDef('fn_blade', { name: '奔雷螺旋击', tier: 2, lvReq: 26, mp: 100, cd: 42
 function fnBladeFx(e) { const a0 = e.act; addFx({ ent: e, y: e.y + 1, dur: 5, update() { if (this.ent.act !== a0 || a0.boom || !a0.tgt) this.t = this.dur; },
   draw(c) { const E = this.ent, t = a0.tgt; if (!t) return; const X0 = sx(E.x + E.face * 30), Y0 = sy(E.y, E.z + 64), X1 = sx(t.x), Y1 = sy(t.y, t.z + t.hurtH() * 0.55);
     drawSpr(c, fnTint('thrust', NEN_BOLT), (X0 + X1) / 2, (Y0 + Y1) / 2, Math.abs(X1 - X0) + 50, 30, { flip: E.face < 0 });
-    for (let i = 0; i < 3; i++) fnBolt(c, X1, Y1, X1 + rnd(-50, 50), Y1 + rnd(-60, 40), { w: 2.5, seg: 5, amp: 8 });
+    for (let i = 0; i < 3; i++) { const an = i * 2.1 + fnJit(i, 0.9); fnBolt(c, X1, Y1, X1 + Math.cos(an) * 62, Y1 + Math.sin(an) * 54, 34, 1, i); }
     drawSpr(c, 'spark', X1, Y1, 60 + Math.sin(game.t * 30) * 12, 0, { alpha: 0.8 }); } }); }
 function fnBladeBoom(e, t, lv, ext) {
   const m = 1 + ext * 0.4; cam.shake = Math.max(cam.shake, 9); sfx.boom(1.2); sfx.zap(); fxBurst(t.x, t.y, t.z + 50, 260 * Math.sqrt(m), NEN_COL); fxShock(t.x, t.y, 150, NEN_COL); fxShock(t.x, t.y, 100, '#ffffff'); fnStrike(t.x, t.y, { w: 90, h: 360, ring: 120 });
@@ -709,15 +666,15 @@ fnDef('fn_awaken2', { name: '月华万象', tier: 2, lvReq: 27, awaken: true, ma
     update: (e, dt) => { const a = e.act; if (e.actT < 0.3 || e.actT > 1.95) return;
       for (const t of ents) if (foe(e, t) && !t.dead && t.weight < 5 && inGround(t, a.cx, a.cy, 400)) { const s = t.boss ? 1.2 : 4; t.x = damp(t.x, a.cx, s, dt); t.y = damp(t.y, a.cy, s, dt); } },
     events: [...Array.from({ length: 11 }, (_, i) => evAt(0.45 + i * 0.13, e => { const a = e.act; if (i >= 5 + a.mash) return; sfx.zap();
-        for (let j = 0; j < 3; j++) addFx({ x: a.cx, y: a.cy + 1, z: 120, dur: 0.18, draw(c) { const X = sx(this.x), Y = sy(this.y, this.z); fnBolt(c, X + rnd(-150, 150), Y + rnd(-120, 60), X + rnd(-40, 40), Y + rnd(-30, 30), { w: 3, seg: 7, amp: 12, alpha: 1 - this.t / this.dur }); } });
+        for (let j = 0; j < 3; j++) addFx({ x: a.cx, y: a.cy + 1, z: 120, dur: 0.18, draw(c) { const X = sx(this.x), Y = sy(this.y, this.z); fnBolt(c, X + Math.cos(j * 2.1 + i) * 150, Y - 30 + Math.sin(j * 2.1 + i) * 90 + fnJit(j, 14), X + fnJit(j + 3, 40), Y + fnJit(j + 6, 30), 54, 1 - this.t / this.dur, j); } });
         blast(e, a.cx, a.cy, 260, fnHit('fn_awaken2', { dmg: skillDmg(1.0, 0.26, lv), stun: 0.3, knock: 0, hs: 0.03, downHit: true, sure: true, snd: 'crit' }), { zMax: 400 }); })),
       evAt(2.05, e => { const a = e.act; cam.shake = 14; cam.flash = 0.3; cam.flashCol = '#fffbe0'; sfx.boom(1.5); fxBurst(a.cx, a.cy, 120, 560, NEN_COL); fxShock(a.cx, a.cy, 420, NEN_COL); fxShock(a.cx, a.cy, 300, '#ffffff');
         for (let i = 0; i < 4; i++) fnStrike(a.cx + [-160, -60, 60, 160][i], a.cy, { w: 80, h: 380, ring: 90 });
         blast(e, a.cx, a.cy, 420, fnHit('fn_awaken2', { dmg: skillDmg(23, 6, lv), launch: 460, knock: 140, hs: 0.16, big: 2.2, downHit: true, sure: true }), { zMax: 420 }); }),
       evAt(2.3, e => fnRadiant(e))] }) });
 function fnSphereFx(e) { const a0 = e.act; addFx({ ent: e, y: a0.cy + 2, dur: 2.2, draw(c) { const k = this.t / this.dur, X = sx(a0.cx), Y = sy(a0.cy, 130), sh = this.t < 0.3 ? easeOut(this.t / 0.3) : 1 - easeIn(clamp((this.t - 0.3) / 1.75, 0, 1)) * 0.55, a = this.t > 2.05 ? 0 : 1, R = 300 * sh;
-  drawSpr(c, fnTint('pm_bubble', NEN_WHITE), X, Y, R * 1.6, R * 1.9, { alpha: a * 0.5 });
-  drawSpr(c, fnTint('vortex', NEN_COL), X, Y, R * 1.2, R * 1.2, { rot: -game.t * 4, alpha: a * 0.45 });
+  drawSpr(c, fnTint('dome', NEN_COL), X, Y, R * 1.9, R * 1.9, { alpha: a * 0.5 });
+  drawSpr(c, fnTint('windswirl', NEN_COL), X, Y, R * 1.45, R * 1.45, { rot: game.t * 4, alpha: a * 0.7 }); drawSpr(c, fnTint('windswirl', NEN_WHITE), X, Y, R * 0.85, R * 0.85, { rot: game.t * 7, alpha: a * 0.6 });
   fnBall(c, X, Y, 70 + Math.sin(game.t * 16) * 8, a); } }); }
 function fnRadiant(p) { p.buffs.fn_radiant = { t: 10, name: '月华', col: NEN_WHITE, hl: '#ffffff' }; if (fnHasGauge(p)) { p._fnE = FN_EMAX; if (!fnWS(p)) fnWSOn(p); } fxAura(p, NEN_WHITE, 1.2); }
 // ---- 禅语·形灭：螺旋念气珠大范围旋转一段时间，最后化成狂虎形状爆炸（霸体）----
@@ -735,7 +692,7 @@ fnDef('fn_tigerblast', { name: '禅语·形灭', tier: 3, lvReq: 29, mp: 150, cd
           if (a.ws) fnWSBall(e, a.cx, a.cy, skillDmg(26, 2.6, lv), 'fn_tigerblast', 150); })] }; } });
 function fnSpiralFx(e, R) { const a0 = e.act; addFx({ ent: e, y: e.y + 2, dur: 1.45, draw(c) { const k = this.t / this.dur, X = sx(a0.cx), Y = sy(a0.cy, 70);
   for (let i = 0; i < 10; i++) { const ang = game.t * 7 + i * TAU / 10, rr = R * clamp(k * 1.3, 0.1, 1) * (0.4 + 0.6 * ((i % 2) ? 1 : 0.7)); fnBall(c, X + Math.cos(ang) * rr, Y + Math.sin(ang) * rr * GR, 24, k > 0.95 ? (1 - k) / 0.05 : 1); }
-  drawSpr(c, fnTint('vortex', NEN_COL), X, Y, R * 1.6, R * 1.6 * GR, { rot: game.t * 5, alpha: 0.4 }); } }); }
+  drawSpr(c, fnTint('windswirl', NEN_COL), X, Y, R * 2.2, R * 2.2 * GR, { ground: true, rot: game.t * 5, alpha: 0.8 }); drawFlat(c, fnTint('windswirl', NEN_WHITE), X, Y, R * 0.7, { rot: game.t * 8, alpha: 0.6 }); } }); }
 // ---- 三觉：禅意·归一（身边生成念气后缓缓升空，盘腿打坐结印，把周围的念气珠合成巨大光轮，慢慢合掌，光轮爆炸）----
 fnDef('fn_awaken3', { name: '禅意·归一', tier: 3, lvReq: 30, awaken: true, maxLv: 3, mp: 300, cd: 270, pvp: 0.45, col: '#fffbe0',
   desc: '【三次觉醒】身边生成 10 颗念气珠后缓缓升空，盘腿打坐结印：念气珠一边打击周围（6 段）一边汇聚成巨大的光轮，慢慢合掌，光轮爆炸。施放全程无敌。',

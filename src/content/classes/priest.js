@@ -258,7 +258,7 @@ defSkill('p_phoenix', { name: '落凤锤', cls: 'priest', lvReq: 15, sp: 20, mp:
         fxShock(x, e.y, R + 24, '#ffd890'); fxShock(x, e.y, R * 0.65, '#fff4c8'); fxDust(x, e.y, 12, R * 0.55);
         fxSpr('burst', x, e.y, 24, { w: R * 1.4, dur: 0.35, col: '#ffe390', grow: [0.5, 1.1] });
         for (let i = 0; i < 6; i++) { const ang = i / 6 * TAU; fxSpr('rock', x + Math.cos(ang) * R * 0.45, e.y + Math.sin(ang) * R * 0.15, 10 + rnd(0, 20), { w: rnd(16, 26), dur: 0.5, add: false, spin: rnd(-6, 6), grow: [1, 0.6] }); }
-        fxSpr('pillar', x, e.y, 0, { w: 76, h: 165, dur: 0.38, col: P_COL.holy, ay: 1, grow: [0.6, 1.05] });
+        fxSpr('aura', x, e.y, 0, { w: 76, h: 165, dur: 0.38, col: P_COL.holy, ay: 1, grow: [0.6, 1.05] });
         instantHit(e, { box: [-10, 70, 32, 0, 80], dmg: skillDmg(0.65, 0.065, lv) * M.dmg, type: M.type, launch: 420, knock: 40, hs: 0.08, downHit: true, snd: 'blunt' });
         blast(e, x, e.y, R, { dmg: skillDmg(2.6, 0.26, lv) * M.dmg, type: M.type, launch: 460, knock: 90, hs: 0.09, shake: 4, downHit: true, snd: 'blunt', big: 1.3 }, { zMax: 70 }); } }; } });
 // 化魔（痛苦的喜悦）：8 秒内每 2 秒消耗最大 HP 的 3%，回复最大 MP 的 6%；HP 太低不能施放；圣骑士不能学（复仇者版本由复仇者块改写：恶魔能量 / 自动施放）

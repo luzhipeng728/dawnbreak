@@ -19,7 +19,7 @@ function fgBlink(e, t, gap = 44) {
 }
 // 岩块投射物（一字传承的踢岩块、殒灭的碎片）
 function fgRockProj(e, o) {
-  const img = fxTint('rock', o.col || '#8a7a66');
+  const img = (o.size ?? 30) < 44 ? fxTint('rock', o.col || '#8a7a66') : IMG['fx/bigrock'];
   return spawnProj({ owner: e, x: e.x + e.face * (o.dx ?? 30), y: e.y + (o.dy || 0), z: o.z ?? 40, vx: e.face * (o.speed ?? 700), vy: o.vy || 0, vz: o.vz || 0, grav: o.grav || 0, face: e.face, life: o.life ?? 0.6,
     w: o.bw ?? 18, d: o.bd ?? 22, h: o.bh ?? 40, pierce: true, hit: { knock: 60, stun: 0.3, hs: 0.03, snd: 'blunt', col: '#e0c8a0', ...o.hit }, onHitT: o.onHitT, mul: o.mul,
     draw(c, pr) { drawSpr(c, img, sx(pr.x), sy(pr.y, pr.z + 10), o.size ?? 30, 0, { rot: pr.t * 14 * pr.face, add: false });
@@ -30,9 +30,7 @@ function fgLavaField(x, y, r, dur) {
   const img = IMG['fx/lava'];
   addFx({ x, y: y - 30, z: 0, dur, draw(c) {
     const k = this.t / this.dur, a = (k < 0.1 ? k / 0.1 : k > 0.85 ? (1 - k) / 0.15 : 1), X = sx(this.x), Y = sy(y, 0);
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 * a * FX_DIM;
-    const g = c.createRadialGradient(X, Y, 4, X, Y, r); g.addColorStop(0, '#ffb040'); g.addColorStop(0.6, '#ff5a1a'); g.addColorStop(1, 'rgba(120,20,0,0)');
-    c.fillStyle = g; c.beginPath(); c.ellipse(X, Y, r, r * 0.3, 0, 0, TAU); c.fill(); c.restore();
+    c.save(); c.translate(X, Y); c.scale(1, 0.3 / GR); drawFlat(c, 'pool_lava', 0, 0, r * (0.6 + 0.4 * Math.min(1, k * 8)), { add: false, alpha: a }); drawFlat(c, 'pool_lava', 0, 0, r, { alpha: a * (0.12 + 0.1 * Math.sin(game.t * 7)) }); drawFlat(c, 'softglow', 0, 0, r * 1.25, { col: '#ff6a1a', alpha: a * 0.7 }); c.restore();
     if (img && Math.random() < 0.35) fxSpr('lava', x + rnd(-r, r) * 0.8, y + rnd(-18, 18), 0, { w: rnd(40, 70), dur: 0.5, ay: 1, grow: [0.3, 1], alpha: a });
   } });
 }
@@ -326,7 +324,7 @@ defSkill('fg_awaken3', { name: '黑震流·山岳崩颓', cls: 'fighter', job: G
         if (k >= 2.55 && !a.s6) { a.s6 = true; e.play('fgKick', true); sfx.swing(true);   // 全力一脚：踢出巨石
           const B = atkBox(e, { box: [-10, 220, 60, 0, 160] }); for (const t of ents) if (canHit(e, t, { downHit: true }) && overlaps(B, t)) fgHitT(e, t, { dmg: P * 0.15, launch: 360, knock: 220, hs: 0.1, big: 2, shake: 6, col: FG_COL.fire }, m);
           const bx = e.x + e.face * 40; a.bx = e.x + e.face * 240;
-          addFx({ x: bx, y: e.y + 1, z: 40, dur: 0.4, img: fxTint('rock', '#5a3a2a'), face: e.face, draw(c) { const kk = this.t / this.dur, X = sx(bx + (a.bx - bx) * kk); drawSpr(c, this.img, X, sy(this.y, 40 + Math.sin(kk * Math.PI) * 40), 120, 0, { rot: kk * 8 * this.face, add: false }); drawSpr(c, 'flame', X - this.face * 40, sy(this.y, 50), 110, 0, { flip: this.face < 0, alpha: 0.7 }); } }); }
+          addFx({ x: bx, y: e.y + 1, z: 40, dur: 0.4, img: IMG['fx/bigrock'], face: e.face, draw(c) { const kk = this.t / this.dur, X = sx(bx + (a.bx - bx) * kk); drawSpr(c, this.img, X, sy(this.y, 40 + Math.sin(kk * Math.PI) * 40), 120, 0, { rot: kk * 8 * this.face, add: false }); drawSpr(c, 'flame', X - this.face * 40, sy(this.y, 50), 110, 0, { flip: this.face < 0, alpha: 0.7 }); } }); }
         if (k >= 2.95 && !a.s7) { a.s7 = true; fgBoom(a.bx, e.y, 360, '#ff6a2a', 20); fxSpr('meteor', a.bx, e.y, 60, { w: 200, dur: 0.5, grow: [0.5, 1.3] });   // 巨石爆炸
           fgWave(e, a.bx, e.y, 300, { dmg: P * 0.35, launch: 520, knock: 280 }, { mul: m, col: '#ff7a2a', bcol: '#ffb060', shake: 16, boom: 1, zMax: 220 }); } } };
   } });

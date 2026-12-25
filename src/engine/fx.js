@@ -26,9 +26,19 @@ const FX_BASE_HUE = { orb: 300, slash: 195, thrust: 195, slashx: 200, rune: 220,
   ghost: 275, crossx: 355, swordrain: 190, bloodwave: 355, bloodhand: 355, bloodpillar: 355, lava: 25, dragonfang: 45, chaser: 50, laser: 190, flame: 25, quantum: 205, darkorb: 285, eel: 55, petal: 330, thunderbolt: 240,
   bolt1: 32, bolt2: 32, bolt3: 32, hitring: 33, groundring: 33, reticle: 200, dome: 205, orbit: 222, eclipse: 268, cutline: 208, arc: 203, slashband: 203, beam: 203, roar: 30, spikesburst: 33, embers: 20, soulfire: 275, portalring: 268, scythelight: 283, telering: 3, telearrow: 6, barrier: 205, starring: 40 };
 function hueOf(hex) { const [r, g, b] = hexRgb(hex), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return { h: 0, s: 0 }; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; return { h, s: d / mx }; }
+const FX_WHITE = new Set(['softglow', 'speedlines', 'windswirl']);   // 白色素材：转色相没有用，直接乘上颜色
+function tintWhite(key, col) {
+  const im = IMG[key]; if (im !== artOk(key)) return im;   // 还没下完：先原样给回去，别存
+  const ck = key + '|x' + col, had = tintCache.get(ck); if (had) { tintCache.delete(ck); tintCache.set(ck, had); return had; }
+  const [cv, x] = offCanvas(im.width, im.height); x.drawImage(im, 0, 0);
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = col; x.fillRect(0, 0, cv.width, cv.height);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+  return tintKeep(ck, cv);
+}
 // 按目标颜色给发光素材换色（近白色 → 去饱和）
 function fxTint(name, col) {
   if (!col || !IMG['fx/' + name]) return IMG['fx/' + name];
+  if (FX_WHITE.has(name)) return tintWhite('fx/' + name, col);
   const { h, s } = hueOf(col), base = FX_BASE_HUE[name] ?? h;
   return s < 0.22 ? tintImg('fx/' + name, 0, 1.1, 0.25) : tintImg('fx/' + name, Math.round(h - base), 1, 1);
 }
@@ -71,8 +81,8 @@ function drawFlat(c, name, X, Y, r, o = {}) { const img = fxImg(name, o.col); if
 function drawArcBand(c, img, R, w, a0, a1, o = {}) {
   img = fxImg(img, o.col); const span = a1 - a0; if (!img || Math.abs(span) < 0.04) return;
   const N = Math.max(4, Math.ceil(Math.abs(span) / 0.075)), d = Math.abs(span) / N, seg = 2 * R * Math.tan(d / 2), sw = img.width / N;
-  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= FX_DIM * clamp(o.alpha ?? 1, 0, 1);
-  for (let i = 0; i < N; i++) { c.save(); c.rotate(a0 + span * (i + 0.5) / N + Math.PI / 2); if (span < 0) c.scale(-1, 1); c.drawImage(img, i * sw, 0, sw, img.height, -seg / 2, -R, seg, w); c.restore(); }
+  c.save(); c.globalCompositeOperation = o.add === false ? 'source-over' : 'lighter'; c.globalAlpha *= FX_DIM * clamp(o.alpha ?? 1, 0, 1);
+  for (let i = 0; i < N; i++) { c.save(); c.rotate(a0 + span * (i + 0.5) / N + Math.PI / 2); if (span < 0) c.scale(-1, 1); c.beginPath(); c.moveTo(0, 0); c.lineTo(-seg * 0.505, -R * 1.01); c.lineTo(seg * 0.505, -R * 1.01); c.clip(); c.drawImage(img, i * sw, 0, sw, img.height, -seg * 0.52, -R, seg * 1.04, w); c.restore(); }   // 每段裁成扇形：不裁的话内圈相邻两段重叠发亮，像一排鱼骨
   c.restore();
 }
 // 普攻的刀光（thin）：外缘白刃、往里带笔触渐隐，两头收成尖；盖不住打中的人
@@ -91,8 +101,7 @@ function fxSlash(o) {
       const cx = sx(this.x + (this.off ? this.off[0] * this.face : 0)), cy = sy(this.y, this.z + (this.off ? this.off[1] : 0)), sw = this.a1 - this.a0;
       const head = this.a0 + sw * easeOut(Math.min(1, k * 3.2)), tail = this.a0 + sw * clamp((k - 0.3) / 0.7, 0, 1) * 0.8, R = this.r * (1.06 + k * 0.12), W = Math.min(R * 0.7, this.r * 0.42 + this.w * 1.1), al = 1 - easeIn(k);
       c.save(); c.translate(cx, cy); c.scale(this.face, this.squash || 1);
-      drawArcBand(c, img, R, W, tail, head, { alpha: al }); drawArcBand(c, img, R * 0.9, W * 0.8, tail, head, { alpha: al * 0.3 });
-      if (k < 0.35) drawArcBand(c, 'slashband', R, W * 0.35, tail, head, { col: '#ffffff', alpha: (0.35 - k) * 1.6 });   // 刚挥出时更亮
+      drawArcBand(c, img, R, W, tail, head, { alpha: al, add: false }); drawArcBand(c, img, R, W, tail, head, { alpha: al * 0.3 });   // 主体盖上去保住颜色，再薄薄加一层光；全用叠加的话几层一重就糊成一片白
       c.restore();
     } });
 }
@@ -280,8 +289,8 @@ function fxAura(e, col, dur = 0.8) {
 }
 function fxBurst(x, y, z, size = 160, col) {
   const img = col ? fxTint('burst', col) : IMG['fx/burst'];
-  addFx({ x, y: y + 2, z, dur: 0.45, add: true, img, rot: rnd(0, TAU), draw(c) {
-    const k = this.t / this.dur; drawSpr(c, this.img, sx(this.x), sy(this.y, this.z), size * (0.5 + easeOut(k) * 0.7), 0, { rot: this.rot + k * 0.3, alpha: 1 - k * k });
+  addFx({ x, y: y + 2, z, dur: 0.4, add: true, img, rot: rnd(0, TAU), draw(c) {
+    const k = this.t / this.dur; drawSpr(c, this.img, sx(this.x), sy(this.y, this.z), size * (0.5 + easeOut(k) * 0.7), 0, { rot: this.rot + k * 0.3, alpha: Math.pow(1 - k, 1.4) });
   } });
 }
 function fxSlashX(x, y, z, size = 150, col) {

@@ -19,10 +19,9 @@ const piScene = () => game.scene === 'dungeon' || game.scene === 'test';
 const piWillOn = p => !!(p && p.piWill && p.piWill.room === game.room);
 function piPlant(p, x, y, quiet) {
   const R = game.room; p.piWill = { x: R ? clamp(x, R.x0 + 20, R.x1 - 20) : x, y: clamp(y, 4, DEPTH - 4), room: game.room, t: game.t }; p.piWillOff = null;
-  piWillFx(p);
-  if (!quiet) { const wx = p.piWill.x, wy = p.piWill.y; fxShock(wx, wy, 165, PI_COL.fist); fxShock(wx, wy, 100, PI_COL.hot); fxSpr('pillar', wx, wy, 0, { w: 56, h: 160, dur: 0.35, col: PI_COL.fist, ay: 1, grow: [0.5, 1] }); fxDust(wx, wy, 8, 24); sfx.thud(0.85); }
+  piWillFx(p); if (!quiet) piPlantFx(p.piWill.x, p.piWill.y);
 }
-function piRetrieve(p) { if (!p.piWill) return; fxSpr('burst', p.piWill.x, p.piWill.y, 60, { w: 90, dur: 0.3, col: PI_COL.fist }); p.piWill = null; p.piWillOff = game.room; delete p.buffs.pi_shadow; fxText('收回巨兵', p.x, p.y, p.z + 30, { col: PI_COL.hot, size: 11 }); sfx.swing(false); }
+function piRetrieve(p) { if (!p.piWill) return; piPullFx(p.piWill.x, p.piWill.y); p.piWill = null; p.piWillOff = game.room; delete p.buffs.pi_shadow; fxText('收回巨兵', p.x, p.y, p.z + 30, { col: PI_COL.hot, size: 11 }); sfx.swing(false); }
 // 转职技能的前提：巨兵插着。地下城 / 测试房 / 决斗场没插、且这个房间没手动收回过 → 自动插在脚下。
 // 决斗每一局开始重新插（上一局收回的不算到下一局）。
 function piEnsureWill(p) {
@@ -32,126 +31,37 @@ function piEnsureWill(p) {
   return false;
 }
 const piNeedWill = p => piEnsureWill(p) || '需要意念驱动（先把巨兵插在地上）';
-// 插在地上的巨兵。纯笔画的锻银十字架：顶面、右侧厚度、凹槽、金箍和穹顶蓝宝石，下端榫头埋进砸开的石块。不贴图。脚下淡光环只标 750px 范围。
-function piWillDraw(c, t) {
-  const pulse = 0.5 + 0.5 * Math.sin(t * 2.2);
-  const poly = pts => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); };
-  const fillp = (pts, style) => { poly(pts); c.fillStyle = style; c.fill(); };
-  const steelX = (x0, x1) => {
-    const g = c.createLinearGradient(x0, 0, x1, 0);
-    g.addColorStop(0, '#9aa3b0'); g.addColorStop(0.08, '#f7f9fc'); g.addColorStop(0.16, '#c5ced8');
-    g.addColorStop(0.48, '#6e7886'); g.addColorStop(0.75, '#3a424c'); g.addColorStop(1, '#1e242c');
-    return g;
-  };
-  const steelY = (y0, y1) => {
-    const g = c.createLinearGradient(0, y0, 0, y1);
-    g.addColorStop(0, '#e7edf3'); g.addColorStop(0.18, '#c3ccd6'); g.addColorStop(0.55, '#7e8896'); g.addColorStop(1, '#3a424c');
-    return g;
-  };
-  const crease = (x0, y0, x1, y1) => { c.strokeStyle = 'rgba(10,12,16,.55)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
-  c.save(); c.filter = 'blur(2.4px)'; c.fillStyle = 'rgba(16,10,8,.55)'; c.beginPath(); c.ellipse(10, 16, 36, 8, 0.05, 0, TAU); c.fill(); c.restore();
-  c.fillStyle = 'rgba(36,24,16,.55)'; c.beginPath(); c.ellipse(2, 10, 32, 9, 0, 0, TAU); c.fill();
-  fillp([[11, -156], [23, -151], [23, -14], [11, -18]], (() => { const g = c.createLinearGradient(11, 0, 23, 0); g.addColorStop(0, '#6a7382'); g.addColorStop(0.35, '#2a313a'); g.addColorStop(1, '#101318'); return g; })());
-  fillp([[-14, -156], [-10, -156], [-10, -18], [-14, -18]], (() => { const g = c.createLinearGradient(-14, 0, -10, 0); g.addColorStop(0, '#b7c2ce'); g.addColorStop(1, '#f4f7fb'); return g; })());
-  fillp([[-11, -154], [11, -154], [11, -18], [-11, -18]], steelX(-11, 11));
-  crease(11, -154, 11, -18);
-  c.save();
-  poly([[-11, -154], [11, -154], [11, -18], [-11, -18]]); c.clip();
-  const bounce = c.createLinearGradient(0, -70, 0, -16);
-  bounce.addColorStop(0, 'rgba(90,56,30,0)'); bounce.addColorStop(1, 'rgba(92,58,32,.32)');
-  c.fillStyle = bounce; c.fillRect(-11, -70, 22, 54);
-  const recess = (x, y, w, h) => {
-    c.save(); c.beginPath(); c.roundRect(x, y, w, h, 1.4); c.clip();
-    const g = c.createLinearGradient(x, y, x + w, y + h);
-    g.addColorStop(0, 'rgba(8,10,14,.32)'); g.addColorStop(0.25, 'rgba(8,10,14,.08)'); g.addColorStop(1, 'rgba(255,255,255,.07)');
-    c.fillStyle = g; c.fillRect(x, y, w, h);
-    c.strokeStyle = 'rgba(255,255,255,.32)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(x + 1.2, y + 0.8); c.lineTo(x + w - 1.2, y + 0.8); c.stroke();
-    c.restore();
-  };
-  recess(-6.2, -148, 12.4, 24); recess(-6.2, -104, 12.4, 80);
-  c.strokeStyle = 'rgba(30,22,16,.32)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(-2, -62); c.lineTo(3, -46); c.moveTo(5, -38); c.lineTo(1, -26); c.stroke();
-  c.restore();
-  const arm = dir => {
-    const Q = [[0, -126], [46, -126], [54, -120], [54, -104], [46, -98], [0, -98]].map(([x, y]) => [dir * x, y]);
-    const top = [Q[0], Q[1], Q[2]], topUp = top.map(([x, y], i) => [x + dir * 0.8, y - 7 + (i === 2 ? 2 : 0)]);
-    fillp([Q[2], Q[3], [Q[3][0] + dir * 9, Q[3][1] + 2.4], [Q[2][0] + dir * 9, Q[2][1] + 1.6]], (() => { const g = c.createLinearGradient(Q[2][0], 0, Q[2][0] + dir * 9, 0); g.addColorStop(0, '#66707e'); g.addColorStop(1, '#12161c'); return g; })());
-    fillp([top[0], top[1], top[2], topUp[2], topUp[1], topUp[0]], (() => { const g = c.createLinearGradient(0, -134, 0, -122); g.addColorStop(0, '#fbfcfe'); g.addColorStop(1, '#a8b2be'); return g; })());
-    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(top[0][0], top[0][1]); c.lineTo(top[1][0], top[1][1]); c.lineTo(top[2][0], top[2][1]); c.stroke();
-    fillp(Q, steelY(-126, -98));
-    c.save(); poly(Q); c.clip();
-    const ao = c.createLinearGradient(0, 0, dir * 16, 0);
-    ao.addColorStop(0, 'rgba(0,0,0,.16)'); ao.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = ao; c.fillRect(Math.min(0, dir * 16), -128, 16, 32);
-    c.beginPath(); c.roundRect(dir > 0 ? 18 : -50, -120, 30, 14, 1.2); c.clip();
-    c.fillStyle = 'rgba(8,10,14,.22)'; c.fillRect(dir > 0 ? 18 : -50, -120, 30, 14);
-    c.restore();
-    c.strokeStyle = '#c6a25a'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(dir * 20, -119); c.lineTo(dir * 46, -119); c.stroke();
-    c.strokeStyle = 'rgba(40,28,10,.45)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(dir * 20, -118); c.lineTo(dir * 46, -118); c.stroke();
-    crease(Q[2][0], Q[2][1], Q[3][0], Q[3][1]);
-  };
-  arm(1); arm(-1);
-  const fillet = (x, y, dx, dy) => {
-    c.beginPath(); c.moveTo(x, y + dy); c.lineTo(x, y); c.lineTo(x + dx, y); c.quadraticCurveTo(x, y, x, y + dy); c.closePath();
-    c.fillStyle = steelY(Math.min(y, y + dy), Math.max(y, y + dy)); c.fill();
-  };
-  fillet(11, -126, 14, -14); fillet(-11, -126, -14, -14); fillet(11, -98, 14, 14); fillet(-11, -98, -14, 14);
-  fillp([[0, -184], [8, -156], [14.2, -153], [3.6, -180]], (() => { const g = c.createLinearGradient(2, 0, 14, 0); g.addColorStop(0, '#4e5560'); g.addColorStop(1, '#16191e'); return g; })());
-  fillp([[0, -184], [-8, -156], [8, -156]], (() => { const g = c.createLinearGradient(-8, -184, 8, -156); g.addColorStop(0, '#fbfcfe'); g.addColorStop(0.35, '#d5dce4'); g.addColorStop(1, '#6a7380'); return g; })());
-  c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(-0.6, -178); c.lineTo(-2.2, -160); c.stroke();
-  fillp([[-13, -158], [11, -158], [16.4, -155], [16.4, -150], [11, -150], [-13, -150]], '#4a3814');
-  fillp([[-12, -157], [10, -157], [10, -151], [-12, -151]], (() => { const g = c.createLinearGradient(-12, 0, 10, 0); g.addColorStop(0, '#7a5c28'); g.addColorStop(0.28, '#fff0c4'); g.addColorStop(0.62, '#c49840'); g.addColorStop(1, '#5a4016'); return g; })());
-  fillp([[-12, -157], [10, -157], [11.2, -160.2], [-11, -160.2]], '#f8e7bc');
-  const band = (x, y, w, h, stops, side) => {
-    c.fillStyle = side; c.beginPath(); c.moveTo(x + w, y); c.lineTo(x + w + 5.2, y + 1.4); c.lineTo(x + w + 5.2, y + h + 1.4); c.lineTo(x + w, y + h); c.closePath(); c.fill();
-    const top = c.createLinearGradient(0, y - 3, 0, y); top.addColorStop(0, '#f4f7fb'); top.addColorStop(1, '#9aa6b4'); c.fillStyle = top;
-    c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w + 1.2, y - 3.2); c.lineTo(x + 1.2, y - 3.2); c.closePath(); c.fill();
-    const g = c.createLinearGradient(x, 0, x + w, 0); stops.forEach(([s, col]) => g.addColorStop(s, col)); c.fillStyle = g; c.fillRect(x, y, w, h);
-    crease(x + w, y, x + w, y + h);
-  };
-  band(-15, -18, 30, 6, [[0, '#59616e'], [0.12, '#f2f5f8'], [0.4, '#8c97a4'], [1, '#2a3038']], '#14181e');
-  band(-17, -12, 34, 7, [[0, '#343a44'], [0.22, '#6e7886'], [0.7, '#3a424c'], [1, '#1a1e24']], '#10141a');
-  c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-16, -8.6); c.lineTo(16, -8.6); c.stroke();
-  c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(-16, -11.4); c.lineTo(16, -11.4); c.stroke();
-  band(-13, -5, 26, 5, [[0, '#6a4e1a'], [0.22, '#ffe7b4'], [0.6, '#b18434'], [1, '#46320e']], '#2e220c');
-  fillp([[-4.5, 0], [4.5, 0], [5.6, 2], [5.6, 11], [4.5, 11], [-4.5, 11]], steelX(-4.5, 5.6));
-  const stone = (pts, lit, body) => { fillp(pts.map(([x, y]) => [x - 1.6, y - 1.5]), lit); fillp(pts, body); };
-  stone([[-36, 6], [-20, 1], [-8, 9], [-16, 18], [-34, 16]], '#a08068', '#6a5342');
-  stone([[-14, 3], [4, -1], [12, 8], [2, 16], [-12, 14]], '#c4a488', '#5c4636');
-  stone([[8, 2], [26, -1], [36, 9], [22, 18], [4, 12]], '#8d6e56', '#3f3126');
-  stone([[-8, 12], [10, 14], [18, 22], [-4, 24], [-14, 18]], '#4a3a2c', '#241910');
-  c.fillStyle = 'rgba(255,232,204,.4)'; c.beginPath(); c.ellipse(-22, 4, 3.2, 1.2, -0.5, 0, TAU); c.fill(); c.beginPath(); c.ellipse(2, 2, 3.6, 1.2, 0.3, 0, TAU); c.fill();
-  c.strokeStyle = 'rgba(20,12,8,.8)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-16, 6); c.lineTo(-8, 12); c.lineTo(-1, 8); c.moveTo(10, 5); c.lineTo(18, 11); c.stroke();
-  c.fillStyle = 'rgba(62,42,26,.5)'; c.beginPath(); c.ellipse(-9, -2, 2.4, 1.2, 0.4, 0, TAU); c.fill(); c.beginPath(); c.ellipse(7, 0, 1.8, 1, -0.3, 0, TAU); c.fill();
-  const rivet = (x, y) => {
-    c.beginPath(); c.arc(x + 0.55, y + 0.6, 1.9, 0, TAU); c.fillStyle = '#1c160e'; c.fill();
-    const g = c.createRadialGradient(x - 0.5, y - 0.6, 0.15, x + 0.2, y + 0.2, 1.7);
-    g.addColorStop(0, '#fff8dc'); g.addColorStop(0.35, '#e6c068'); g.addColorStop(1, '#5e4414');
-    c.beginPath(); c.arc(x, y, 1.45, 0, TAU); c.fillStyle = g; c.fill();
-  };
-  rivet(-42, -112); rivet(42, -112); rivet(0, -140); rivet(0, -70);
-  c.beginPath(); c.arc(1.6, -110.2, 17, 0, TAU); c.fillStyle = '#1a1e24'; c.fill();
-  const md = c.createRadialGradient(-6, -122, 2, 1, -110, 17);
-  md.addColorStop(0, '#f7f9fc'); md.addColorStop(0.45, '#8b95a3'); md.addColorStop(1, '#2c333c');
-  c.beginPath(); c.arc(0, -112, 16, 0, TAU); c.fillStyle = md; c.fill();
-  const gx = 0, gy = -112, R = 8;
-  c.beginPath(); c.ellipse(gx + 1.2, gy + 2.2, R + 3.6, R + 3.2, 0, 0, TAU); c.fillStyle = '#2a200e'; c.fill();
-  const bz = c.createRadialGradient(gx - 2.2, gy - 2.4, 0.8, gx + 0.6, gy + 0.8, R + 3.3);
-  bz.addColorStop(0, '#fff6d8'); bz.addColorStop(0.42, '#e2b65c'); bz.addColorStop(1, '#5c4214');
-  c.beginPath(); c.arc(gx, gy, R + 2.5, 0, TAU); c.fillStyle = bz; c.fill();
-  c.beginPath(); c.arc(gx, gy, R + 0.4, 0, TAU); c.strokeStyle = 'rgba(40,28,8,.7)'; c.lineWidth = 0.9; c.stroke();
-  const gg = c.createRadialGradient(gx - R * 0.32, gy - R * 0.38, R * 0.05, gx + R * 0.2, gy + R * 0.25, R * 1.05);
-  gg.addColorStop(0, '#ffffff'); gg.addColorStop(0.16, '#b7e4ff'); gg.addColorStop(0.42, '#1c6ed2'); gg.addColorStop(0.78, '#0a2a6e'); gg.addColorStop(1, '#071433');
-  c.beginPath(); c.arc(gx, gy, R, 0, TAU); c.fillStyle = gg; c.fill();
-  c.beginPath(); c.ellipse(gx - 1.5, gy - 2.3, 2.1, 1.05, -0.6, 0, TAU); c.fillStyle = 'rgba(255,255,255,.92)'; c.fill();
-  c.beginPath(); c.ellipse(gx + 1.8, gy + 1.6, 1.6, 0.7, 0.8, 0, TAU); c.fillStyle = 'rgba(180,220,255,.35)'; c.fill();
-  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.10 + pulse * 0.06; c.fillStyle = '#7eb6ff'; c.beginPath(); c.arc(gx, gy, R + 5, 0, TAU); c.fill(); c.restore();
+// 插在地上的巨兵：pi_cross 整张图（带脚下那堆碎石），底下压着裂开的地面；刚插下去往地里一顿、晃几下、剑身泛光，之后只有蓝宝石一呼一吸
+const PI_CROSS = { h: 172, foot: 13, gem: 0.664 };   // 高（含碎石）、碎石前沿比落点低多少、宝石离图底的比例
+function piCross(c, X, Y, { rot = 0, up = 0, alpha = 1, lit = 0, gem = 0.5, pull = 0 } = {}) {   // pull：剑身从石堆里拔出来多高（石堆留在原地）
+  const im = IMG['fx/pi_cross'], H = PI_CROSS.h, gy = -H * PI_CROSS.gem - pull; if (!im) return; const W = H * im.width / im.height, S = 0.81;
+  const part = (a, b, dy) => c.drawImage(im, 0, im.height * a, im.width, im.height * (b - a), -W / 2, -H * (1 - a) - dy, W, H * (b - a));
+  c.save(); c.translate(X, Y + PI_CROSS.foot - up); c.rotate(rot); c.globalAlpha *= alpha; if (pull) { part(0, S, pull); part(S, 1, 0); } else part(0, 1, 0);
+  if (lit > 0.02) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= lit * FX_DIM; part(0, S, pull); } c.restore();
+  c.save(); c.translate(X, Y + PI_CROSS.foot - up); c.rotate(rot);
+  drawSpr(c, 'softglow', 0, gy, 58 + 22 * gem, 0, { col: '#3aa0ff', alpha: (0.35 + 0.5 * gem) * alpha }); drawSpr(c, 'spark', 0, gy, 16 + 12 * gem, 0, { col: '#bfe4ff', rot: gem * 0.5, alpha: (0.25 + 0.6 * gem) * alpha }); c.restore();
+}
+function piWillDraw(c, X, Y, age) {
+  const w = Math.exp(-age * 8), k = Math.min(1, age / 0.07);
+  drawFlat(c, 'crack1', X, Y + 3, 58, { add: false, alpha: 0.9 }); if (age < 1.2) drawFlat(c, 'crackglow', X, Y + 3, 62, { col: PI_COL.fist, alpha: 1 - age / 1.2 });
+  piCross(c, X, Y, { rot: -0.025 + Math.sin(age * 46) * 0.05 * w, up: 14 * (1 - k) - 7 * Math.sin(Math.min(1, age / 0.22) * Math.PI), lit: Math.max(0, 1 - age / 0.35), gem: Math.max(0.5 + 0.5 * Math.sin(age * 2.2), 1 - age / 0.8) });
+}
+// 插下去的冲击：大一圈的地裂、光柱、石块往外崩
+function piPlantFx(x, y) {
+  fxCracks(x, y, 105, PI_COL.fist, 1.1); fxShock(x, y, 165, PI_COL.fist); fxShock(x, y, 100, PI_COL.hot); fxSpr('aura', x, y, 0, { w: 70, h: 235, dur: 0.32, col: PI_COL.fist, ay: 1, alpha: 0.6, grow: [0.6, 1] }); fxDust(x, y, 8, 24); sfx.thud(0.85);
+  for (let i = 0; i < 9; i++) { const d = i % 2 ? 1 : -1; addFx({ x: x + d * 12, y: y + rnd(-6, 10), z: 6, vx: d * rnd(50, 190), vz: rnd(170, 380), s: rnd(8, 17), rot: rnd(0, TAU), dur: 0.6, update(dt) { this.x += this.vx * dt; this.vz -= 1100 * dt; this.z = Math.max(0, this.z + this.vz * dt); }, draw(c) { const k = this.t / this.dur; drawSpr(c, 'rock', sx(this.x), sy(this.y, this.z), this.s, 0, { add: false, rot: this.rot + this.t * d * 9, alpha: k > 0.75 ? (1 - k) / 0.25 : 1 }); } }); }
+}
+// 拔起来的收尾：剑身往上一提化成光散掉，地上的裂口慢慢合上
+function piPullFx(x, y) {
+  fxDust(x, y, 7, 22); spark(x, y, 90, PI_COL.hot, 12, 200, 0.5); fxSpr('aura', x, y, 0, { w: 64, h: 200, dur: 0.45, col: PI_COL.fist, ay: 1, alpha: 0.6, grow: [0.5, 1.05] });
+  addFx({ x, y: y + 0.2, z: 0, dur: 0.5, draw(c) { const k = this.t / this.dur, X = sx(x), Y = sy(y, 0); drawFlat(c, 'crack1', X, Y + 3, 58, { add: false, alpha: 0.9 * (1 - k) });
+    piCross(c, X, Y, { pull: 1 + 84 * easeOut(k), alpha: 1 - easeIn(k), lit: Math.min(1, k * 2.5), gem: 1 }); } });
 }
 function piWillFx(p) {
   if (p._piWillFx && fxList.includes(p._piWillFx)) return;
   p._piWillFx = addFx({ ent: p, x: 0, y: 0, z: 0, dur: 1e9, update() { const W = this.ent.piWill; if (!W || W.room !== game.room || this.ent.remove) { this.dur = this.t; return; } this.x = W.x; this.y = W.y + 0.2; },
     draw(c) { const W = this.ent.piWill; if (!W) return; const X = sx(W.x), Y = sy(W.y, 0), t = this.t;
-      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.09; c.strokeStyle = '#9fd8ff'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y, 750, 750 * GR, 0, 0, TAU); c.stroke(); c.restore();
-      c.save(); c.translate(X, Y); c.rotate(-0.025); piWillDraw(c, t); c.restore(); } });
+      fxRangeRing(c, X, Y, 750, t * 0.06, PI_COL.fist, 0.16); piWillDraw(c, X, Y, game.t - W.t); } });
 }
 // 巨兵插在地上时手里的十字架不画：矢量模型藏掉手上的部件，精灵模型包一层外观层（models/avatar.js）的 weapon
 function piHideHandCross(p) {
@@ -463,7 +373,7 @@ defSkill('pi_hurricane', { name: '极速飓风拳', cls: 'priest', job: PIJ, lvR
       update: e => { const a = e.act;
         if (!a.fin && Math.floor(e.actT / 0.14) !== a.tw) { a.tw = Math.floor(e.actT / 0.14);
           fxSpr('wave', e.x + rnd(-90, 90), e.y + rnd(-12, 12), 60, { h: 145, dur: 0.36, col: '#9fd8ff', rot: rnd(-0.6, 0.6), flip: Math.random() < 0.5, alpha: 0.68 });
-          fxSpr('tornado', e.x + e.face * 30, e.y, 0, { w: 130, h: 170, ay: 1, dur: 0.24, col: PI_COL.fist, alpha: 0.52 }); }
+          fgSpr('tornado', e.x + e.face * 30, e.y, 0, { w: 130, h: 170, ay: 1, dur: 0.24, col: '#e4f4ff', alpha: 0.6 }); }
         for (const t of ents) if (foe(e, t) && !t.dead && t.invul <= 0 && piMovable(t) && Math.abs(t.x - e.x) < 936 && Math.abs(t.y - e.y) < 250) { t.x = lerp(t.x, e.x + e.face * 60, 0.07); t.y = lerp(t.y, e.y, 0.07); }
         if (!a.fin && a.n < 10 && e.actT >= a.next) { a.n++; a.next = e.actT + (e.actT - a.mash < 0.3 ? 0.1 : 0.16); e.play(a.n % 2 ? 'piHook' : 'piJab', true); sfx.swing(a.n % 2 === 0);
           if (a.n % 2 === 1) fxShock(e.x + e.face * 36, e.y, 195, PI_COL.fist);

@@ -121,7 +121,7 @@ defSkill('pc_awaken2', { name: '神圣洗礼：信仰之翼', cls: 'priest', job
   act: () => ({ name: 'pc_awaken2', clip: 'pcRaise', dur: 0.9, noCounter: true, invul: true, superArmor: true,
     onStart: e => { game.cutin = { t: 0, dur: 1.0, name: '神圣洗礼：信仰之翼', who: cutinWho(e, 2) }; game.timeStop = 0.6; sfx.awaken(); pcShareCd(e, 'pc_awaken2'); },
     events: [evAt(0.3, e => { e.buffs.pc_holy = { t: 50, n: 1, lab: '×1', name: '圣力', col: '#fffaf0' }; pcPillar(e.x, e.y, { w: 130, h: 360, dur: 0.9, col: '#fffaf0' });
-      fxSpr('slash', e.x - e.face * 30, e.y, e.z + 90, { w: 170, dur: 0.9, col: '#fffaf0', rot: -0.5, flip: e.face > 0 }); fxSpr('slash', e.x - e.face * 30, e.y, e.z + 90, { w: 170, dur: 0.9, col: '#fffaf0', rot: 0.5, flip: e.face < 0 });
+      pcWings(e.x, e.y, 72, 230, 0.9, e);
       for (let i = 0; i < 5; i++) fxSpr('chaser', e.x + Math.cos(i / 5 * TAU) * 70, e.y, e.z + 80 + Math.sin(i / 5 * TAU) * 40, { w: 40, dur: 0.9 }); sfx.buff(); })] }) });
 // 二觉两招共用冷却
 function pcShareCd(e, id) { const o = id === 'pc_awaken2' ? 'pc_punish' : 'pc_awaken2'; if (SKILLS[o]) e.cool[o] = Math.max(e.cool[o] || 0, e.cool[id] || 0); }
@@ -168,7 +168,7 @@ defSkill('pc_astrape', { name: '神罚之锤：天怒', cls: 'priest', job: PCJ,
   act: (lv, p) => { const far = pcPad(p).is(p.face > 0 ? 'right' : 'left'), D = pcAstraDmg(lv);
     return { name: 'pc_astrape', clip: 'pcRaise', dur: 2.4, noCounter: true, superArmor: true,
       onStart: e => { pcCrossFx(e.x, e.y, e.z + 80, 90, '#fff38a', 0.5); fxText('Astrape!', e.x, e.y, e.z + 60, { col: '#fff38a', size: 13 }); sfx.charge(); },
-      events: [evAt(0.25, e => { fxSpr('slash', e.x - e.face * 30, e.y, e.z + 90, { w: 190, dur: 0.8, col: '#fff6c0', rot: -0.5, flip: e.face > 0 }); fxSpr('slash', e.x - e.face * 30, e.y, e.z + 90, { w: 190, dur: 0.8, col: '#fff6c0', rot: 0.5, flip: e.face < 0 });
+      events: [evAt(0.25, e => { pcWings(e.x, e.y, 72, 240, 0.8, e);
         pcBoltFx(e.x, e.y, 330); if (e.buffs.pc_holy) { e.buffs.pc_holy.t += 12 + 0.5 * lv; fxText('信仰延长', e.x, e.y, e.z + 30, { col: '#fff6c0', size: 11 }); } }),
         evAt(0.38, e => { e.vz = 760; e.z = Math.max(e.z, 1); e.vx = e.face * (far ? 560 : 260); e.play('pcLeap', true); sfx.jump(); }),
         evAt(0.78, e => { e.vz = -1500; e.play('pcSlam', true); sfx.swing(true); })],

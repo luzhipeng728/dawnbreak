@@ -76,18 +76,13 @@ function fsStrongest(e, r, ry = r * 0.5) {
   for (const t of ents) if (hittable(e, t) && Math.abs(t.x - e.x) < r && Math.abs(t.y - e.y) < ry && t.z < 220) { const v = (t.boss ? 3 : t.elite ? 2 : 1) * 1e9 + (t.hpMax || t.hp || 0); if (v > bv) { bv = v; best = t; } }
   return best;
 }
-// 闪电一样的折线（肘击 / 闪电之舞的瞬移轨迹）
-function fsBolt(x0, y0, z0, x1, y1, z1, col = '255,220,90', dur = 0.2) {
-  const pts = []; for (let i = 0; i <= 7; i++) { const q = i / 7, m = i && i < 7; pts.push([lerp(x0, x1, q) + (m ? rnd(-12, 12) : 0), lerp(y0, y1, q), lerp(z0, z1, q) + (m ? rnd(-16, 16) : 0)]); }
-  addFx({ x: (x0 + x1) / 2, y: Math.max(y0, y1) + 1, z: 0, dur, draw(c) { const a = 1 - this.t / this.dur; c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.lineJoin = 'round';
-    for (const [w, al] of [[8, 0.3], [2.6, 1]]) { c.strokeStyle = `rgba(${al < 1 ? col : '255,255,230'},${al * a})`; c.lineWidth = w; c.beginPath(); pts.forEach(([x, y, z], i) => i ? c.lineTo(sx(x), sy(y, z)) : c.moveTo(sx(x), sy(y, z))); c.stroke(); }
-    c.restore(); } });
+// 闪电（肘击 / 闪电之舞的瞬移轨迹）
+function fsBolt(x0, y0, z0, x1, y1, z1, col = '#ffdc5a', dur = 0.2) {
+  addFx({ x: (x0 + x1) / 2, y: Math.max(y0, y1) + 1, z: 0, dur, draw(c) { const a = 1 - this.t / this.dur, p = [sx(x0), sy(y0, z0), sx(x1), sy(y1, z1)]; drawBolt(c, ...p, 62, col, 0, a); drawBolt(c, ...p, 40, '#ffffff', 1, a * 0.7); } });
 }
-// 骨裂：冲击点上的白色裂纹
+// 骨裂：冲击点上炸开的白色裂纹
 function fsCrack(x, y, z, s = 1) {
-  const L = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + rnd(-0.3, 0.3); L.push([a, rnd(14, 26) * s]); }
-  addFx({ x, y: y + 2, z, dur: 0.3, draw(c) { const k = this.t / this.dur, X = sx(this.x), Y = sy(this.y, this.z); c.save(); c.strokeStyle = `rgba(255,255,255,${1 - k})`; c.lineWidth = 2.2;
-    for (const [a, r] of L) { c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(a) * r * 0.55 + 3, Y + Math.sin(a) * r * 0.55); c.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r); c.stroke(); } c.restore(); } });
+  const rot = rnd(0, TAU); addFx({ x, y: y + 2, z, dur: 0.3, draw(c) { const k = this.t / this.dur, w = 66 * s * (0.6 + 0.4 * easeOut(Math.min(1, k * 5))), X = sx(this.x), Y = sy(this.y, this.z); drawSpr(c, 'fracture', X, Y, w, 0, { rot, add: false, alpha: 1 - k * k }); drawSpr(c, 'fracture', X, Y, w, 0, { rot, alpha: 1 - k }); } });
 }
 // 火焰旋风（炽焰旋风腿 / 飞燕旋风）：身体周围一圈转动的火舌
 function fsFlameRing(e, dur, col = FS_FIRE, r = 46) {
@@ -120,8 +115,7 @@ function fsFeetFx(p) {
       for (const [dx, ph] of [[-9, 0], [10, 2]]) { const X = sx(E.x + dx * E.face), Y = sy(E.y, E.z) + 3; c.globalAlpha = 0.9; jlCell(c, 'jv_flame', FS_FIRE, Math.floor(t * 16) + ph, X, Y, 44 + Math.sin(t * 20 + ph) * 6, 1.15);
         c.globalAlpha = 0.6; jlCell(c, 'jv_flame', '#ffd23a', Math.floor(t * 16) + ph + 1, X, Y, 26, 0.95); }
       for (const [dx, dz, ph] of [[18, 62, 1], [-3, 58, 3]]) { const X = sx(E.x + dx * E.face), Y = sy(E.y, E.z + dz); c.globalAlpha = 0.7; jlCell(c, 'jv_flame', FS_FIRE, Math.floor(t * 18) + ph, X, Y + 8, 22 + Math.sin(t * 17 + ph) * 3, 1); }   // 双拳冒火
-      c.fillStyle = '#ffb040'; for (const m of this.emb) { c.globalAlpha = 0.9 * (1 - m.t / m.life); c.fillRect(sx(m.x) - 1.5, sy(E.y, m.z) - 1.5, 3, 3); }
-      c.restore(); } });
+      c.restore(); for (const m of this.emb) drawSpr(c, 'embers', sx(m.x), sy(E.y, m.z), 18, 0, { rot: -Math.PI / 2, alpha: 1 - m.t / m.life }); } });
 }
 // 怒吼的声音：一声真的咆哮 + 轰鸣
 function fsRoarSfx(k = 1) { sfx.roar(k); }
@@ -279,7 +273,7 @@ defSkill('fs_elbow', { name: '肘击', cls: 'fighter', job: FS, lvReq: 16, mp: 1
   act: (lv, p) => { const I = fsPad(p), fwd = I.dx() === p.face || fsFwd(p), dy = I.dy();
     return { name: 'fs_elbow', clip: 'fsElbow', dur: 0.42, noCounter: true, body: true, move: [[0, 0.2, fwd ? 1000 : 320, undefined, dy * 300]],
       onStart: e => { sfx.swing(false); fxStreak({ x: e.x - e.face * 20, y: e.y, z: e.z + 62, face: e.face, len: fwd ? 260 : 120, w: 10, col: '#ffe86a', dur: 0.2 }); },
-      update: e => { if (e.actT < 0.2 && Math.floor(e.actT / 0.04) !== e.act.ai) { e.act.ai = Math.floor(e.actT / 0.04); fxAfterimage(e, '#ffe070'); if (e.act.ai % 2) fsBolt(e.x - e.face * 50, e.y, e.z + 60, e.x + e.face * 20, e.y, e.z + 64, '255,220,90', 0.12); } },
+      update: e => { if (e.actT < 0.2 && Math.floor(e.actT / 0.04) !== e.act.ai) { e.act.ai = Math.floor(e.actT / 0.04); fxAfterimage(e, '#ffe070'); if (e.act.ai % 2) fsBolt(e.x - e.face * 50, e.y, e.z + 60, e.x + e.face * 20, e.y, e.z + 64, '#ffdc5a', 0.12); } },
       hits: [HB(0, 0.24, [-10, 84, 38, 10, 115], skillDmg(2.4, 0.24, lv), { max: 1, stun: 0.55, knock: 70, hs: 0.07, snd: 'blunt', col: '#ffe070' })] }; } });
 defSkill('fs_pusher', { name: '铁山靠', cls: 'fighter', job: FS, lvReq: 17, mp: 25, cd: 7, type: 'phys', col: '#b87a3a', icon: 'rise', pre: { fs_sa: 1 },
   desc: '以霸体向前冲，用肩膀把敌人狠狠撞飞；按住 → 冲得更远。纵深判定宽，能打倒地的敌人。学了千锤百炼后，烈焰焚步中撞到敌人会向前方扩散一道冲击波。需要霸体护甲 Lv1。',
@@ -374,7 +368,7 @@ defSkill('fs_dance', { name: '闪电之舞', cls: 'fighter', job: FS, lvReq: 19,
       if (a.gx === undefined || a.fin) return;
       if (a.stop || a.n >= 8 || e.actT >= a.next) {
         const L = a.stop || a.n >= 8 ? [] : ents.filter(t => hittable(e, t) && Math.abs(t.x - a.gx) < 440 && Math.abs(t.y - a.gy) < 170 && t.z < 150);
-        if (!L.length) { a.fin = e.actT; e.x = a.gx - e.face * 90; e.y = a.gy; fsBolt(e.x, e.y, 60, a.gx, a.gy, 60, '120,190,255'); fxAfterimage(e, '#9ad0ff'); e.play('fsUp', true); sfx.swing(true); cam.shake = 9; sfx.boom(0.85);
+        if (!L.length) { a.fin = e.actT; e.x = a.gx - e.face * 90; e.y = a.gy; fsBolt(e.x, e.y, 60, a.gx, a.gy, 60, '#78beff'); fxAfterimage(e, '#9ad0ff'); e.play('fsUp', true); sfx.swing(true); cam.shake = 9; sfx.boom(0.85);
           a.dur = e.actT + 0.5; fxBurst(a.gx, a.gy, 60, 230, '#8ac8ff'); fxShock(a.gx, a.gy, 260, '#8ac8ff'); fxShock(a.gx, a.gy, 170, '#ffffff');
           for (const o of ents) if (hittable(e, o) && Math.abs(o.x - a.gx) < 190 && Math.abs(o.y - a.gy) < 80 && o.z < 170) { if (o.status) delete o.status.hold;
             applyHit(e, o, { dmg: skillDmg(3.4, 0.34, lv), launch: 480, knock: 260, hs: 0.14, big: 2, shake: 6, downHit: true, snd: 'blunt', col: '#cfe8ff', box: null }, { src: { x: e.x, y: e.y, z: 0, face: e.face } }); }
@@ -382,7 +376,7 @@ defSkill('fs_dance', { name: '闪电之舞', cls: 'fighter', job: FS, lvReq: 19,
         const t = L[a.n % L.length]; a.n++; a.next = e.actT + 0.12;
         const side = Math.sign(t.x - a.gx) || (a.n % 2 ? 1 : -1), x0 = e.x, y0 = e.y;
         fxAfterimage(e, '#9ad0ff'); e.x = clamp(t.x + side * 58, game.room ? game.room.x0 + 20 : -1e9, game.room ? game.room.x1 - 20 : 1e9); e.y = t.y; e.face = -side; e.invul = Math.max(e.invul, 0.06);
-        fsBolt(x0, y0, 60, e.x, e.y, 60, '120,190,255'); fxSpr('spark', t.x, t.y + 1, t.z + 55, { w: 42, dur: 0.15, col: '#cfe8ff' });
+        fsBolt(x0, y0, 60, e.x, e.y, 60, '#78beff'); fxSpr('spark', t.x, t.y + 1, t.z + 55, { w: 42, dur: 0.15, col: '#cfe8ff' });
         e.play(a.n % 2 ? 'fsMid' : 'fsUp', true); e.animT = 0.18; sfx.swing(a.n % 2 === 0);
         fxText(['Quick!', 'Cut!', '上段!', '中段!', '下段!'][a.n % 5], t.x, t.y, t.z + 36, { col: '#cfe8ff', size: 10, dur: 0.3 });
         applyHit(e, t, { dmg: skillDmg(0.65, 0.065, lv), stun: 0.5, knock: 0, hs: 0.035, sure: true, downHit: true, snd: 'blunt', col: '#cfe8ff' }, { src: e });
@@ -521,7 +515,7 @@ defSkill('fs_awaken2', { name: '极武霸皇踢', cls: 'fighter', job: FS, tier:
     onStart: e => { game.cutin = { t: 0, dur: 1.0, name: '极武霸皇踢', who: cutinWho(e, 2) }; game.timeStop = 0.9; sfx.awaken(); const a = e.act, R = game.room;
       a.gx = R ? clamp(e.x + e.face * 210, R.x0 + 260, R.x1 - 260) : e.x + e.face * 210; a.gy = e.y; a.f0 = e.face; },
     update: e => { const a = e.act, t = e.actT, T = skillDmg(30, 8, lv);
-      const punch = (i) => { const side = i ? a.f0 : -a.f0, x0 = e.x; fxAfterimage(e, '#ffe070'); e.x = a.gx + side * 80; e.y = a.gy; e.face = -side; fsBolt(x0, e.y, 60, e.x, e.y, 60, '255,210,80', 0.2);
+      const punch = (i) => { const side = i ? a.f0 : -a.f0, x0 = e.x; fxAfterimage(e, '#ffe070'); e.x = a.gx + side * 80; e.y = a.gy; e.face = -side; fsBolt(x0, e.y, 60, e.x, e.y, 60, '#ffd250', 0.2);
         e.play('fsPunch', true); sfx.swing(true); cam.shake = 7; fxBurst(a.gx, a.gy, 70, 200, '#ffe070'); fxShock(a.gx, a.gy, 300, '#ffe070');
         for (const o of ents) if (hittable(e, o) && Math.abs(o.x - a.gx) < 460 && Math.abs(o.y - a.gy) < 150 && o.z < 200) { fsPull(o, a.gx, a.gy, 0.85); if (!o.boss) addStatus(o, 'hold', 1.6, { src: e });
           applyHit(e, o, { dmg: T * 0.1, stun: 0.6, knock: 0, airLift: 80, hs: 0.06, sure: true, downHit: true, snd: 'blunt', col: '#fff0a0', box: null }, { src: e }); } };
@@ -567,7 +561,7 @@ defSkill('fs_awaken3', { name: '焚火逐日拳', cls: 'fighter', job: FS, tier:
   pow: lv => skillDmg(44, 12, lv), ai: { kind: 'awaken', r: [0, 520], dy: 150 },
   act: lv => ({ name: 'fs_awaken3', clip: 'fsPunch', dur: 3.4, superArmor: true, noCounter: true, invul: true,
     onStart: e => { game.cutin = { t: 0, dur: 1.2, name: '焚火逐日拳', who: cutinWho(e, 3) }; game.timeStop = 1.0; sfx.awaken(); fxText('去吧……!', e.x, e.y, e.z + 36, { col: '#ffb040', size: 12 });
-      const a = e.act, t = fsStrongest(e, 620, 260); if (t) { fxAfterimage(e, '#ff6a3a'); const x0 = e.x; e.face = Math.sign(t.x - e.x) || e.face; e.x = clamp(t.x - e.face * 70, game.room ? game.room.x0 + 20 : -1e9, game.room ? game.room.x1 - 20 : 1e9); e.y = t.y; fsBolt(x0, e.y, 60, e.x, e.y, 60, '255,120,60', 0.3); }
+      const a = e.act, t = fsStrongest(e, 620, 260); if (t) { fxAfterimage(e, '#ff6a3a'); const x0 = e.x; e.face = Math.sign(t.x - e.x) || e.face; e.x = clamp(t.x - e.face * 70, game.room ? game.room.x0 + 20 : -1e9, game.room ? game.room.x1 - 20 : 1e9); e.y = t.y; fsBolt(x0, e.y, 60, e.x, e.y, 60, '#ff783c', 0.3); }
       a.cx = e.x + e.face * 90; a.cy = e.y; a.feet = fsFlameRing(e, 2.4, FS_FIRE, 40); },
     update: e => { const a = e.act, t = e.actT, T = skillDmg(44, 12, lv), P = 0.06, hit = (d, o) => areaHit(e, a.cx, a.cy, 330, 0, { dmg: T * d, stun: 0.6, knock: 0, airLift: 60, hs: 0.05, sure: true, downHit: true, snd: 'fire', col: '#ffb070', ...o }, { zMax: 220 });
       const k = Math.floor((t - 0.35) / 0.2);
@@ -635,7 +629,7 @@ FIGHTER_ACT_PICK.push(p => {
       const t0 = a.hits[0].t0, big = k === 'atk4' || k === 'dash';
       A[k] = { ...a, fsFire: true, events: (a.events || []).concat(evAt(t0, e => {
         fxStreak({ x: e.x + e.face * 20, y: e.y, z: e.z + (k === 'atk2' ? 45 : 60), face: e.face, len: big ? 130 : 90, w: big ? 18 : 12, col: FS_FIRE, dur: 0.22 });
-        fxSpr('jv_flame', e.x + e.face * 60, e.y + 1, e.z + 50, { w: big ? 70 : 46, dur: 0.25, col: FS_FIRE }); })) };
+        fxSpr('flame', e.x + e.face * 30, e.y + 1, e.z + 56, { w: big ? 120 : 84, dur: 0.25, flip: e.face < 0, ax: 0.1, col: FS_FIRE, grow: [0.6, 1.1] }); })) };
     }
     FS_FIRE_ACTS.set(w, A); }
   return A;

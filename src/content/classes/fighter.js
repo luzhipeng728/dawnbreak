@@ -107,14 +107,25 @@ function fRing(e, x, y, r, hf, o = {}) {
   }
   return n;
 }
+/* ---- 转职们共用的贴图特效（圣职者的砸地 / 爪痕也用） ---- */
+Object.assign(FX_BASE_HUE, { crackglow: 25, clawrip: 285, gasjet: 295 });   // 新素材自己的底色，fxTint 按它换色
+// 地面裂开：裂纹贴地撑开 + 裂缝里透出来的光（col），后半段淡掉
+function fxCracks(x, y, r, col, dur = 0.9) {
+  const rot = rnd(0, TAU);
+  addFx({ x, y: y - 40, z: 0, dur, draw(c) { const k = this.t / this.dur, a = 1 - Math.max(0, k - 0.5) / 0.5, X = sx(x), Y = sy(y, 0), R = r * (0.5 + 0.55 * easeOut(Math.min(1, this.t / 0.1)));
+    drawFlat(c, 'crack1', X, Y, R, { rot, add: false, alpha: a }); drawFlat(c, 'crackglow', X, Y, R * 1.08, { rot: rot + 0.4, col, alpha: a * (1 - k * 0.5) }); } });
+}
+// 一团火（jv_flame 是四格条图，逐格播），底边中点在 (x, y)；i 让同时几团不一样
+function fxFlame(c, x, y, h, i = 0, alpha = 1, col = '#ff8a2a') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= alpha * FX_DIM; jlCell(c, 'jv_flame', col, i + Math.floor(game.t * 14), x, y, h, 1.2); c.restore(); }
+// 贴地的范围边线：hitring 的环在图的 0.83 处，放大到环正好在半径 R 上；只画在地面上、不爬到背景墙上（光环、挑衅范围这类长期挂着的提示，不抢眼）
+function fxRangeRing(c, X, Y, R, rot, col, alpha) { c.save(); c.beginPath(); c.rect(0, sy(-10, 0), WW, WH); c.clip(); drawFlat(c, 'hitring', X, Y, R / 0.83, { rot, col, alpha }); c.restore(); }
 // 沙粒：从手上扇形撒出的小颗粒（纯表现）
 function fSandSpray(e) {
-  const cols = ['#e8d098', '#c8a868', '#a88850', '#f0e0b0'];
   for (let i = 0; i < 30; i++) {
     const sp = rnd(320, 680), ang = rnd(-0.25, 0.55);
-    addFx({ x: e.x + e.face * 20, y: e.y + rnd(-8, 8), z: e.z + rnd(24, 40), vx: e.face * sp * Math.cos(ang), vy: rnd(-90, 90), vz: sp * Math.sin(ang) * 0.5, dur: rnd(0.28, 0.46), col: cols[i % 4], s: rnd(2, 4),
+    addFx({ x: e.x + e.face * 20, y: e.y + rnd(-8, 8), z: e.z + rnd(24, 40), vx: e.face * sp * Math.cos(ang), vy: rnd(-90, 90), vz: sp * Math.sin(ang) * 0.5, dur: rnd(0.28, 0.46), s: rnd(3, 7), rot: rnd(0, TAU),
       update(dt) { this.x += this.vx * dt; this.y += this.vy * dt * 0.3; this.z = Math.max(0, this.z + this.vz * dt); this.vz -= 700 * dt; this.vx *= 0.97; },
-      draw(c) { const k = this.t / this.dur; c.globalAlpha = 1 - k * k; c.fillStyle = this.col; c.fillRect(sx(this.x) - this.s / 2, sy(this.y, this.z) - this.s / 2, this.s, this.s); c.globalAlpha = 1; } });
+      draw(c) { const k = this.t / this.dur; drawSpr(c, 'dust', sx(this.x), sy(this.y, this.z), this.s, 0, { add: false, rot: this.rot + k * 6, alpha: 1 - k * k }); } });
   }
   for (let i = 0; i < 4; i++) fxDust(e.x + e.face * (50 + i * 34), e.y, 2, 16, '#c8aa78');
   // 扇形沙雾：几团沙色烟往前飘、变大、变淡
@@ -344,7 +355,7 @@ function fNenShot(e, lv, o = {}) {
       onHit: (a, t) => { addStatus(t, 'shock', 3, { src: a, hitDmg: atkOf(a, 'mag') * dmg * 0.11 }); fRing(a, t.x, t.y, r, x => x === t ? null : { dmg: dmg * 0.3, type: 'mag', elem: 'light', stun: 0.2, knock: 30, hs: 0.02 }, { zMax: 80 }); },
       ...(o.hit || {}) },
     onHitT: pr => boom(pr), onEnd: pr => boom(pr),
-    update(pr) { if (Math.random() < 0.6) addFx({ x: pr.x - pr.face * 10, y: pr.y + 0.3, z: pr.z + 14 * sc + rnd(-6, 6), dur: 0.18, draw(c) { const k = this.t / this.dur; c.fillStyle = '#fff6c0'; c.globalAlpha = 0.8 * (1 - k); c.fillRect(sx(this.x) - 2, sy(this.y, this.z) - 2, 4, 4); c.globalAlpha = 1; } }); },
+    update(pr) { if (Math.random() < 0.6) addFx({ x: pr.x - pr.face * 10, y: pr.y + 0.3, z: pr.z + 14 * sc + rnd(-6, 6), dur: 0.18, draw(c) { const k = this.t / this.dur; drawSpr(c, 'spark', sx(this.x), sy(this.y, this.z), 12, 0, { rot: k * 2, alpha: 0.9 * (1 - k) }); } }); },
     draw(c, pr) { const X = sx(pr.x), Y = sy(pr.y, pr.z + 14 * sc); drawSpr(c, img, X, Y, 46 * sc, 46 * sc, { rot: pr.t * 9 }); drawSpr(c, 'spark', X, Y, 34 * sc, 34 * sc, { rot: -pr.t * 14, alpha: 0.6 }); } });
 }
 defSkill('f_nenshot', { name: '念气波', cls: 'fighter', lvReq: 15, mp: 15, cd: 2.5, type: 'mag', elem: 'light', cast: true, col: '#e8c83a', noForce: p => jobOf(p) !== 'nenmaster',

@@ -172,7 +172,7 @@ defSkill('pe_awaken2', { name: '真龙焚天', cls: 'priest', job: PE, tier: 2, 
       if (a.axe && !a.swing && k < 2.55 && Math.random() < 0.6) fxCharge(e, '#ffe070', 3);
       if (!a.swing && k >= 2.6) { a.swing = true; e.play('peSweep', true); cam.shake = 20; cam.flash = 0.2; cam.flashCol = '#ffe8a0'; sfx.boom(1.6); sfx.iai();
         fxSlashOn(e, { a0: -2.8, a1: 1.6, r: 300, w: 60, off: [40, 70], col: '#ffe070', heavy: true, dur: 0.3 }); fxSlashOn(e, { a0: -2.6, a1: 1.4, r: 240, w: 40, off: [40, 70], col: '#fff8d0', heavy: true, dur: 0.25 });
-        fxSpr('dragonfang', e.x + e.face * 300, e.y, 80, { w: 700, h: 150, dur: 0.5, col: '#ffcf3a', flip: e.face < 0, grow: [0.6, 1.1] }); fxShock(e.x + e.face * 220, e.y, 520, PE_COL.dragon); peCracks(e.x + e.face * 220, e.y, 320, '#ffcf3a', 1);
+        fxSpr('dragonfang', e.x + e.face * 300, e.y, 80, { w: 700, h: 150, dur: 0.5, col: '#ffcf3a', flip: e.face < 0, grow: [0.6, 1.1] }); fxShock(e.x + e.face * 220, e.y, 520, PE_COL.dragon); fxCracks(e.x + e.face * 220, e.y, 320, '#ffcf3a', 1);
         const T = skillDmg(32, 9, lv);
         for (const t of ents) if (hittable(e, t) && (t.x - e.x) * e.face > -140 && Math.abs(t.x - e.x) < 620 && Math.abs(t.y - e.y) < 190 && t.z < 360)
           applyHit(e, t, { dmg: T, launch: 560, knock: 420, hs: 0.22, big: 2.8, sure: true, downHit: true, critBonus: 0.1, snd: 'blunt', col: '#fff0a0', box: null }, { src: e }); } } }) });
@@ -188,11 +188,11 @@ defSkill('pe_blitz', { name: '式神灭却·合', cls: 'priest', job: PE, tier: 
           peBeast(c, 'pe_suzaku', sx(this.fx0 - this.fc * 90), sy(this.y, 140 + Math.sin(this.t * 6) * 8), 110, { flip: this.fc < 0, ay: 0.5 }); peBeast(c, 'pe_genbu', sx(this.fx0 - this.fc * 150), sy(this.y - 20, 0), 100, { flip: this.fc < 0 }); c.restore(); } }); },
       events: [evAt(0.3, e => { const x = e.x + e.face * 80; peSlamFx(x, e.y, 200, PE_COL.fire, 1.2); blast(e, x, e.y, 180, { dmg: R[0], stun: 0.6, knock: 0, hs: 0.08, downHit: true, snd: 'blunt', col: '#ffc080' }, { zMax: 120 }); }),
         evAt(0.7, e => { e.play('peSweep', true); const x = e.x + e.face * 130; sfx.swing(true); cam.shake = Math.max(cam.shake, 8);
-          fxSpr('rock', x, e.y, 60, { w: 190, dur: 0.55, add: false, spin: e.face * 3, grow: [0.8, 1.1] }); peArc(e, { a0: 1.6, a1: -1.6, r: 170, off: [30, 60] });
+          fxSpr('bigrock', x, e.y, 60, { w: 190, dur: 0.55, add: false, spin: e.face * 3, grow: [0.8, 1.1] }); peArc(e, { a0: 1.6, a1: -1.6, r: 170, off: [30, 60] });
           instantHit(e, { box: [0, 250, 80, 0, 200], dmg: R[1], launch: 300, knock: 20, hs: 0.06, downHit: true, snd: 'blunt', col: '#e8c080' });
           blast(e, x, e.y, 210, { dmg: R[2], launch: 560, knock: 60, hs: 0.12, big: 1.8, downHit: true, snd: 'blunt', col: '#ffc080' }, { zMax: 260 }); fxShock(x, e.y, 320, PE_COL.fire); }),
         evAt(1.15, e => { e.play('peSwing', true); const x = e.x + e.face * 220; cam.shake = Math.max(cam.shake, 12); cam.flash = 0.12; cam.flashCol = '#ffc080';
-          peSlamFx(x, e.y, 280, PE_COL.earth, 2); peCracks(x, e.y, 240, '#ff8a3a', 0.9); fxSpr('explosion', x, e.y, 30, { w: 280, dur: 0.5, grow: [0.5, 1.2] });
+          peSlamFx(x, e.y, 280, PE_COL.earth, 2); fxCracks(x, e.y, 240, '#ff8a3a', 0.9); fxSpr('explosion', x, e.y, 30, { w: 280, dur: 0.5, grow: [0.5, 1.2] });
           for (let i = 0; i < 4; i++) game.after(0.06 * i, () => { if (e.dead) return; const xx = x + e.face * rnd(-60, 140), yy = e.y + rnd(-60, 60);
             fxSpr('rock', xx, yy, rnd(20, 80), { w: rnd(40, 70), dur: 0.5, add: false, spin: rnd(-8, 8), grow: [1, 0.7] }); fxDust(xx, yy, 4, 20);
             blast(e, x, e.y, 200, { dmg: R[3] / 4, launch: 220, knock: 90, hs: 0.04, downHit: true, snd: 'blunt', col: '#e8c080' }, { zMax: 220 }); }); })] }; } });
@@ -218,7 +218,7 @@ defSkill('pe_awaken3', { name: '雷鸣怒海·火啸山崩', cls: 'priest', job:
         if (!a.axe && k >= 3.0) { a.axe = true; e.play('peSwing', true); e.vz = -2200; sfx.swing(true); fxSlashOn(e, { a0: -2.9, a1: 1.5, r: 280, w: 64, off: [40, 80], col: '#ffe070', heavy: true, dur: 0.3 }); }
         if (a.axe && !a.smash && (e.z <= 0 || k >= 3.25)) { a.smash = true; e.z = 0; e.vz = 0; const x = e.x + e.face * 200; cam.shake = 22; cam.flash = 0.2; cam.flashCol = '#fff0c0'; sfx.boom(1.8);
           fxText('火啸山崩!', x, e.y, 200, { col: '#ffb040', size: 24, dur: 1.1 }); fxSpr('dragonfang', x, e.y, 120, { w: 420, h: 240, dur: 0.5, col: '#ffcf3a', rot: Math.PI / 2 * e.face, grow: [0.6, 1.2] });
-          peSlamFx(x, e.y, 460, PE_COL.dragon, 2.5); peCracks(x, e.y, 380, '#ffb040', 1.4); area(e, { dmg: W.axe, launch: 600, knock: 200, hs: 0.24, big: 3, critBonus: 0.1, snd: 'blunt', col: '#fff0a0' }); a.bt = k; }
+          peSlamFx(x, e.y, 460, PE_COL.dragon, 2.5); fxCracks(x, e.y, 380, '#ffb040', 1.4); area(e, { dmg: W.axe, launch: 600, knock: 200, hs: 0.24, big: 3, critBonus: 0.1, snd: 'blunt', col: '#fff0a0' }); a.bt = k; }
         while (a.smash && (a.nx || 0) < 10 && k >= a.bt + 0.12 + (a.nx || 0) * 0.07) { a.nx = (a.nx || 0) + 1; const x = e.x + e.face * rnd(40, 600), y = e.y + rnd(-150, 150);
           fxSpr('explosion', x, y, rnd(10, 60), { w: rnd(170, 260), dur: 0.45, grow: [0.4, 1.2] }); fxShock(x, y, 160, PE_COL.fire); cam.shake = Math.max(cam.shake, 6); sfx.hit('fire', false);
           area(e, { dmg: W.boom, launch: 260, knock: 60, hs: 0.03, snd: 'fire', col: '#ffc080' }); } },

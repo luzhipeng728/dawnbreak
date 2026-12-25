@@ -1,0 +1,92 @@
+{
+ "bigrock": [
+  "solid",
+  320,
+  "one huge jagged grey-brown boulder freshly torn out of the ground, faceted chiselled planes, deep cracks, clods of dirt and dangling roots at the bottom, roughly round silhouette"
+ ],
+ "bottle_fire": [
+  "solid",
+  80,
+  "a small round glass alchemist flask filled with glowing orange fire elixir, swirling embers inside, cork stopper with a tiny lively flame on top, glass highlights, standing upright"
+ ],
+ "bottle_mix": [
+  "solid",
+  80,
+  "a small round glass flask half filled with purple poison and half with glowing magenta-orange burning liquid swirling together, cork stopper with a small burning fuse, standing upright"
+ ],
+ "bottle_poison": [
+  "solid",
+  80,
+  "a small round glass alchemist flask filled with glowing bubbling purple poison, cork stopper, tiny skull-shaped wax seal, glass highlights, standing upright"
+ ],
+ "brick": [
+  "solid",
+  72,
+  "one single rough red clay brick lying horizontally, long side horizontal, chipped corners, bits of old mortar, pits and cracks"
+ ],
+ "clawrip": [
+  "glow",
+  420,
+  "three parallel curved monster claw slash marks tearing from the upper left to the lower right, thick in the middle with needle-sharp ends, white-hot core with violet and magenta energy edges, torn wisps"
+ ],
+ "crackglow": [
+  "glow",
+  640,
+  "a radial pattern of glowing magma cracks in the ground seen straight from above, jagged fissures branching outward from the center in all directions like shattered earth, white-hot in the center fading to deep orange at the thin tips, sparks"
+ ],
+ "darkthorn": [
+  "solid",
+  420,
+  "one single long slightly curved demonic thorn spike lying horizontally with its sharp tip pointing right and its thick broken base at the left, obsidian black chitin with ridges, glowing violet veins and violet rim light"
+ ],
+ "fn_beast_head": [
+  "glow",
+  520,
+  "the roaring head of a golden spirit lion tiger beast made of flowing golden flame energy, seen in side profile facing right, mouth wide open with fangs, blazing mane streaming to the left, glowing white eye"
+ ],
+ "fracture": [
+  "glow",
+  200,
+  "a white radial bone fracture impact, sharp jagged white cracks like shattered glass radiating from one point with tiny flying shards"
+ ],
+ "fueldrum": [
+  "solid",
+  120,
+  "an industrial steel fuel drum painted dark blue-grey with an orange flame hazard symbol plate, ribs, rust, glowing hot leaking seams, standing upright"
+ ],
+ "gasjet": [
+  "glow",
+  560,
+  "a horizontal cone-shaped blast of toxic gas shooting from the left to the right, narrow and white-hot at the left origin, widening into rolling purple and magenta poisonous clouds with green flecks at the right"
+ ],
+ "irondrum": [
+  "solid",
+  120,
+  "a heavy riveted dark iron keg barrel with thick steel hoops, dents, scratches and a short burning fuse, standing upright"
+ ],
+ "lightwheel": [
+  "glow",
+  720,
+  "a giant sacred golden mandala wheel of light seen exactly from the front, perfectly circular and symmetrical, ornate lotus petal and flame patterns, several concentric engraved rings, radiant thin rays on the outer rim, buddhist halo"
+ ],
+ "minepipe": [
+  "solid",
+  360,
+  "one long heavy rusty iron pipe lying perfectly horizontally, leather-wrapped grip at the left end, the right half strapped with five round spiked purple poison land mines tied on by wires and belts, small red lamps, menacing improvised weapon"
+ ],
+ "needle": [
+  "solid",
+  110,
+  "one thin long steel throwing needle lying perfectly horizontally with its sharp tip pointing right, wrapped red thread grip and a small red tassel at the left end, polished highlight"
+ ],
+ "pool_lava": [
+  "decal",
+  640,
+  "a wide pool of boiling molten lava, dark cooled crust plates floating on bright orange-yellow magma, bubbles, charred cracked rocky rim"
+ ],
+ "sludgebarrel": [
+  "solid",
+  120,
+  "an old wooden barrel with iron hoops overflowing with sticky glowing toxic green sludge dripping down its sides, skull warning mark painted on the staves, standing upright"
+ ]
+}

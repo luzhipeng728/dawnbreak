@@ -10,11 +10,10 @@
      按敌人身上的异常个数加伤（最多 3 个）：擒月炎 +20%、狂·霸王拳 +20%（冲击波范围 +10%）、燃火轰天炮 +25%（按压制时的个数）。
      诡诈之道（二觉被动）：毒雷 / 极恶飞锁 / 千锁乱舞 / 爆破污桶 / 飞沙走石 施放中可以取消接抛沙和投掷（霸体、不耗投掷物）。
    帧：人物帧由 B1 出（帧名 fb_ 前缀，见 J.anims），没出之前用格斗家通用帧 / 矢量占位（CLIPS.fighter 的 fb* 片段）。
-   道具（瓶 / 砖 / 针 / 网 / 雷 / 桶 / 锁链 / 链钩）全部运行时程序绘制，特效复用 fx 素材（poison / explosion / rock / dust / shock / burst / lava / jv_flame）。
+   道具（瓶 / 砖 / 针 / 网 / 雷 / 桶 / 锁链 / 链钩）是 fx 素材，下面的 fbDraw* 负责摆位置；特效复用 poison / explosion / rock / dust / shock / burst / lava / jv_flame。
    ===================================================================== */
 const FB_JOB = 'brawler';
 const FB_COL = { poison: '#a45ae0', fire: '#ff7a2a', bleed: '#e0303a', net: '#e0cf98', brick: '#c0603a', chain: '#aab0bc', gas: '#9ad05a', pink: '#ff5ad0', iron: '#8a93a3' };
-const FB_OUT = '#2a1a14';
 // 算“异常”的状态（按个数加伤）：不含挑衅、强制硬直
 const FB_ABN = ['poison', 'bleed', 'burn', 'blind', 'stun', 'slow', 'bind', 'shock', 'freeze', 'root', 'curse', 'sleep', 'confuse'];
 const FB_THROWS = ['fb_poison', 'fb_needle', 'fb_brick', 'fb_net'];
@@ -89,76 +88,34 @@ function fbThrowStart(e, id) {
 // 投掷速度（千手奥义 ×1.1）
 const fbSpd = p => hasSkill(p, 'fb_thousand') ? 1.1 : 1;
 
-/* ---- 程序绘制的道具（屏幕坐标） ---- */
-function fbDrawBottle(c, X, Y, rot, col, s = 1) {
-  c.save(); c.translate(X, Y); c.rotate(rot); c.scale(s, s); c.lineWidth = 1.4; c.strokeStyle = FB_OUT;
-  c.fillStyle = col; c.beginPath(); c.arc(0, 3, 5.5, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = '#d8e8e0'; c.fillRect(-2, -6, 4, 5); c.strokeRect(-2, -6, 4, 5);
-  c.fillStyle = '#8a5a3a'; c.fillRect(-2.6, -8.5, 5.2, 2.8); c.strokeRect(-2.6, -8.5, 5.2, 2.8);
-  c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(-2, 1.4, 1.5, 0, TAU); c.fill(); c.restore();
-}
-function fbDrawBrick(c, X, Y, rot, s = 1) {
-  c.save(); c.translate(X, Y); c.rotate(rot); c.scale(s, s); c.lineWidth = 1.4; c.strokeStyle = FB_OUT;
-  c.fillStyle = '#b8503a'; c.fillRect(-7.5, -4.5, 15, 9); c.strokeRect(-7.5, -4.5, 15, 9);
-  c.fillStyle = '#d87a5a'; c.fillRect(-6.5, -3.5, 13, 2.2); c.strokeStyle = '#e8c098'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-1, -4); c.lineTo(-1, 4); c.stroke(); c.restore();
-}
-function fbDrawNeedle(c, X, Y, face, col) {
-  c.save(); c.lineCap = 'round'; c.strokeStyle = FB_OUT; c.lineWidth = 3; c.beginPath(); c.moveTo(X - 10 * face, Y); c.lineTo(X + 8 * face, Y); c.stroke();
-  c.strokeStyle = '#eef4ff'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(X - 10 * face, Y); c.lineTo(X + 9 * face, Y); c.stroke();
-  c.fillStyle = col || '#ff6a7a'; c.fillRect(X - 11 * face - 1.5, Y - 1.5, 3, 3); c.restore();
-}
-function fbDrawNet(c, X, Y, r, alpha = 1, spin = 0) {
-  c.save(); c.globalAlpha *= alpha; c.translate(X, Y); c.rotate(spin); c.strokeStyle = FB_OUT; c.lineWidth = 2.6;
-  const ring = k => { c.beginPath(); c.ellipse(0, 0, r * k, r * k * 0.8, 0, 0, TAU); c.stroke(); };
-  const spokes = () => { for (let i = 0; i < 8; i++) { const a = i * TAU / 8; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.8); c.stroke(); } };
-  ring(1); ring(0.62); ring(0.3); spokes();
-  c.strokeStyle = FB_COL.net; c.lineWidth = 1.2; ring(1); ring(0.62); ring(0.3); spokes();
-  c.fillStyle = '#6a5a3a'; for (let i = 0; i < 8; i++) { const a = i * TAU / 8; c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r * 0.8, 2, 0, TAU); c.fill(); }
-  c.restore();
-}
-function fbDrawMine(c, X, Y, s = 1) {
-  c.save(); c.translate(X, Y); c.scale(s, s); c.strokeStyle = FB_OUT; c.lineWidth = 2;
-  for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2; c.beginPath(); c.moveTo(Math.cos(a) * 6, Math.sin(a) * 6); c.lineTo(Math.cos(a) * 10, Math.sin(a) * 10); c.stroke(); }
-  c.fillStyle = '#3e4a34'; c.beginPath(); c.arc(0, 0, 7, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = FB_COL.poison; c.fillRect(-7, -1.5, 14, 3);
-  c.fillStyle = Math.floor(game.t * 10) % 2 ? '#ff3a3a' : '#7a1a1a'; c.beginPath(); c.arc(0, -3.5, 1.8, 0, TAU); c.fill(); c.restore();
-}
+/* ---- 道具（屏幕坐标，s = 1 时和人手里拿的差不多大） ---- */
+const fbSpin = (c, img, X, Y, w, h, rot, o) => drawSpr(c, img, X, Y, w, h, { add: false, rot, ...o });
+// kind：'fire' 火焰瓶 / 'both' 逆道·皆允的特制瓶 / 其余 = 毒瓶
+function fbDrawBottle(c, X, Y, rot, kind, s = 1) { fbSpin(c, kind === 'fire' ? 'bottle_fire' : kind === 'both' ? 'bottle_mix' : 'bottle_poison', X, Y, 0, 21 * s, rot); }
+function fbDrawBrick(c, X, Y, rot, s = 1) { fbSpin(c, 'brick', X, Y, 20 * s, 0, rot); }
+function fbDrawNeedle(c, X, Y, face, col) { drawSpr(c, 'cutline', X - face * 16, Y, 54, 11, { flip: face < 0, col: col || '#ff6a7a', alpha: 0.8 }); fbSpin(c, 'needle', X, Y, 30, 0, 0, { flip: face < 0 }); }
+function fbDrawNet(c, X, Y, r, alpha = 1, spin = 0) { c.save(); c.translate(X, Y); c.scale(1, 0.8); fbSpin(c, 'ropenet', 0, 0, r * 2.2, 0, spin, { alpha }); c.restore(); }
+function fbDrawMine(c, X, Y, s = 1) { fbSpin(c, 'poisonmine', X, Y, 24 * s, 0, Math.sin(game.t * 9) * 0.12); if (Math.floor(game.t * 10) % 2) drawSpr(c, 'softglow', X, Y - 6 * s, 20 * s, 0, { col: '#ff2a2a' }); }
 // kind: 'wood' 木桶（污物）/ 'iron' 铁桶 / 'bomb' 炸药桶 / 'metal' 金属燃料桶
-function fbDrawBarrel(c, X, Y, rot, kind = 'wood', s = 1) {
-  const P = { wood: ['#8a5a32', '#5a3a1e', '#9ad05a'], iron: ['#8a93a3', '#4a505a', '#ffd23a'], bomb: ['#c83a2a', '#3a1e1a', '#ffd23a'], metal: ['#6a7a8a', '#3a4450', '#ff7a2a'] }[kind];
-  c.save(); c.translate(X, Y); c.rotate(rot); c.scale(s, s); c.lineWidth = 1.6; c.strokeStyle = FB_OUT;
-  c.fillStyle = P[0]; c.beginPath(); c.ellipse(0, 0, 10, 13, 0, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = P[1]; c.fillRect(-10, -7, 20, 2.5); c.fillRect(-10, 4.5, 20, 2.5);
-  if (kind === 'wood') { c.fillStyle = P[2]; c.beginPath(); c.ellipse(-2, -11, 6, 2.5, 0, 0, TAU); c.fill(); }
-  else { c.fillStyle = P[2]; c.fillRect(-4, -2.5, 8, 5); c.strokeRect(-4, -2.5, 8, 5); }
-  c.restore();
-}
-// 锁链：两点之间的链节（sag 下垂量），end = 'hook' 在末端画链钩
+const FB_BARREL = { wood: 'sludgebarrel', iron: 'irondrum', bomb: 'tntbarrel', metal: 'fueldrum' };
+function fbDrawBarrel(c, X, Y, rot, kind = 'wood', s = 1) { fbSpin(c, FB_BARREL[kind], X, Y, 0, 30 * s, rot); }
+// 锁链：两点之间铺链节（sag 下垂量），end = 'hook' 在末端挂链钩
 function fbDrawChain(c, x0, y0, x1, y1, o = {}) {
-  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 3) return;
-  const n = Math.max(2, Math.floor(L / 7)), a = Math.atan2(dy, dx), s = o.s || 1;
-  c.save(); c.lineWidth = 2 * s;
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n, X = x0 + dx * t, Y = y0 + dy * t + (o.sag ? Math.sin(t * Math.PI) * o.sag : 0);
-    c.strokeStyle = FB_OUT; c.beginPath(); c.ellipse(X, Y, 4.4 * s, (i % 2 ? 1.5 : 2.7) * s, a, 0, TAU); c.stroke();
-    c.strokeStyle = i % 2 ? '#6a6e7a' : o.col || '#c8ccd6'; c.lineWidth = 1.1 * s; c.beginPath(); c.ellipse(X, Y, 4.4 * s, (i % 2 ? 1.5 : 2.7) * s, a, 0, TAU); c.stroke(); c.lineWidth = 2 * s;
-  }
-  if (o.end === 'hook') fbDrawHook(c, x1, y1, a, s * (o.hs || 1));
-  c.restore();
+  const s = o.s || 1, n = o.sag ? 10 : 1, P = Array.from({ length: n + 1 }, (_, i) => [lerp(x0, x1, i / n), lerp(y0, y1, i / n) + (o.sag ? Math.sin(i / n * Math.PI) * o.sag : 0)]);
+  drawChain(c, 'chainlink', P, 8.5 * s); if (o.end === 'hook') fbSpin(c, 'hook', x1, y1, 25 * s * (o.hs || 1), 0, Math.atan2(y1 - P[n - 1][1], x1 - P[n - 1][0]), { ax: 0.09 });
 }
-function fbDrawHook(c, X, Y, ang, s = 1) {
-  c.save(); c.translate(X, Y); c.rotate(ang); c.scale(s, s); c.lineCap = 'round';
-  c.strokeStyle = FB_OUT; c.lineWidth = 5; c.beginPath(); c.moveTo(-2, 0); c.lineTo(6, 0); c.arc(6, 7, 7, -Math.PI / 2, Math.PI * 0.75); c.stroke();
-  c.strokeStyle = '#dfe4ee'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-2, 0); c.lineTo(6, 0); c.arc(6, 7, 7, -Math.PI / 2, Math.PI * 0.75); c.stroke(); c.restore();
+function fbDrawRock(c, X, Y, w, rot, alpha = 1) { drawSpr(c, w < 44 ? 'rock' : 'bigrock', X, Y, w, 0, { rot, add: false, alpha }); }   // 大块的用整块岩石，小的是碎石
+// 链钩甩过留下的弧光：在 (hx, hy) 为圆心的扁圆上，从 b0 扫到 a
+function fbChainTrail(c, hx, hy, face, fl, r, b0, a, col, alpha) {
+  c.save(); c.translate(hx, hy); c.scale(face, fl); drawArcBand(c, 'slashband', r * 1.06, r * 0.26, b0, a + Math.sign(a - b0) * 0.12, { col, alpha: alpha * 0.5 }); c.restore();
 }
-function fbDrawRock(c, X, Y, w, rot, alpha = 1) { drawSpr(c, 'rock', X, Y, w, 0, { rot, add: false, alpha }); }
-// 挥舞的锁链：绕人物转的链子 + 链钩（dur 秒；ang(k) 给出角度；r 半径）
+// 挥舞的锁链：绕人物转的链子 + 链钩（dur 秒；spin 角速度；r 半径）
 function fbChainSwingFx(e, dur, o = {}) {
   return addFx({ ent: e, x: e.x, y: e.y + 0.6, z: 0, dur, draw(c) {
-    const p = this.ent, k = this.t / this.dur, R = (o.r || 150) * (o.grow ? Math.min(1, k * 4) : 1), a = (o.a0 ?? 0) + (o.spin ?? 14) * this.t;
-    const hx = sx(p.x + p.face * 10), hy = sy(p.y, p.z + (o.hz ?? 62)), tx = hx + Math.cos(a) * R * p.face, ty = hy + Math.sin(a) * R * (o.flat ?? 0.32);
-    c.save(); c.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1; fbDrawChain(c, hx, hy, tx, ty, { end: 'hook', s: o.s || 1 });
-    c.globalCompositeOperation = 'lighter'; c.strokeStyle = shade(o.col || '#c8d0e0', 0, 0.35); c.lineWidth = 6; c.beginPath(); c.ellipse(hx, hy, R, R * (o.flat ?? 0.32), 0, a - 0.9 * p.face, a, p.face < 0); c.stroke(); c.restore();
+    const p = this.ent, k = this.t / this.dur, R = (o.r || 150) * (o.grow ? Math.min(1, k * 4) : 1), sp = o.spin ?? 14, a = (o.a0 ?? 0) + sp * this.t, fl = o.flat ?? 0.32, al = k > 0.85 ? (1 - k) / 0.15 : 1;
+    const hx = sx(p.x + p.face * 10), hy = sy(p.y, p.z + (o.hz ?? 62)), tx = hx + Math.cos(a) * R * p.face, ty = hy + Math.sin(a) * R * fl;
+    fbChainTrail(c, hx, hy, p.face, fl, R, a - Math.sign(sp) * Math.min(1.5, Math.abs(sp) * this.t), a, o.col || '#8fb4e8', al);
+    c.save(); c.globalAlpha = al; fbDrawChain(c, hx, hy, tx, ty, { end: 'hook', s: o.s || 1 }); c.restore();
   } });
 }
 
@@ -166,17 +123,14 @@ function fbChainSwingFx(e, dur, o = {}) {
 function fbChainSweep(e, dur, o = {}) {
   const r = o.r || 300, a0 = o.a0 ?? Math.PI, a1 = o.a1 ?? 0, fl = o.flat ?? 0.3;
   return addFx({ ent: e, x: e.x, y: e.y + 0.6, z: 0, dur, draw(c) {
-    const p = this.ent, k = easeOut(Math.min(1, this.t / (this.dur * 0.75))), a = lerp(a0, a1, k), hx = sx(p.x + p.face * 8), hy = sy(p.y, p.z + 64);
-    const px = ang => hx + Math.cos(ang) * r * p.face, py = ang => hy + Math.sin(ang) * r * fl, fade = this.t > this.dur * 0.75 ? 1 - (this.t / this.dur - 0.75) / 0.25 : 1;
-    c.save(); c.globalAlpha = fade;
-    c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-    for (let i = 0; i < 3; i++) { c.strokeStyle = shade(o.col || '#c8ccd6', 0, 0.28 - i * 0.08); c.lineWidth = 14 - i * 4; c.beginPath(); const b0 = lerp(a0, a, Math.max(0, 1 - 0.55 - i * 0.1)); for (let j = 0; j <= 12; j++) { const q = lerp(b0, a, j / 12); j ? c.lineTo(px(q), py(q)) : c.moveTo(px(q), py(q)); } c.stroke(); }
-    c.globalCompositeOperation = 'source-over'; fbDrawChain(c, hx, hy, px(a), py(a), { end: 'hook', s: o.s || 1.3 }); c.restore();
+    const p = this.ent, k = easeOut(Math.min(1, this.t / (this.dur * 0.75))), a = lerp(a0, a1, k), hx = sx(p.x + p.face * 8), hy = sy(p.y, p.z + 64), fade = this.t > this.dur * 0.75 ? 1 - (this.t / this.dur - 0.75) / 0.25 : 1;
+    fbChainTrail(c, hx, hy, p.face, fl, r, lerp(a0, a, 0.35), a, o.col || '#8fb4e8', fade);
+    c.save(); c.globalAlpha = fade; fbDrawChain(c, hx, hy, hx + Math.cos(a) * r * p.face, hy + Math.sin(a) * r * fl, { end: 'hook', s: o.s || 1.3 }); c.restore();
   } });
 }
 
 /* ---- 投掷物 ---- */
-// 抛物线投掷物（程序绘制）：碰到敌人或落地时 onLand(pr, t)
+// 抛物线投掷物：碰到敌人或落地时 onLand(pr, t)
 function fbLob(e, o) {
   const x0 = e.x + e.face * 20, z0 = e.z + (o.z0 ?? 72), T = o.T || 0.45, vz0 = o.vz ?? 220;
   const pr = spawnProj({ owner: e, x: x0, y: e.y, z: z0, vx: (o.tx - x0) / T, vy: ((o.ty ?? e.y) - e.y) / T, vz: vz0, grav: (z0 + vz0 * T) * 2 / (T * T), life: T + 0.05,
@@ -191,11 +145,11 @@ function fbLob(e, o) {
 function fbBottle(e, lv, o = {}) {
   const kind = o.kind || 'poison', A = fbAim(e, 230, 330), tx = (o.tx ?? A.x) + (o.dx || 0) * e.face, col = kind === 'fire' ? '#ff8a3a' : kind === 'both' ? '#d05ab0' : FB_COL.poison;
   sfx.swing(false);
-  return fbLob(e, { tx, ty: A.t ? A.y : e.y, T: 0.42 / fbSpd(e), vz: 200, draw: (c, X, Y, q) => fbDrawBottle(c, X, Y, q.spin, col),
+  return fbLob(e, { tx, ty: A.t ? A.y : e.y, T: 0.42 / fbSpd(e), vz: 200, draw: (c, X, Y, q) => fbDrawBottle(c, X, Y, q.spin, kind, 1.1),
     onLand: q => {
       const x = q.x, y = q.y; sfx.hit('crit', false); sfx.boom(0.25); fxShock(x, y, 110, col);
       if (kind !== 'fire') fxSpr('poison', x, y, 22, { w: 120, dur: 0.5, grow: [0.5, 1.1] });
-      if (kind !== 'poison') { fxSpr('explosion', x, y, 30, { w: 100, dur: 0.4 }); fxSpr('jv_flame', x, y, 0, { w: 110, dur: 0.5, ay: 1 }); }
+      if (kind !== 'poison') { fxSpr('explosion', x, y, 30, { w: 100, dur: 0.4 }); for (let i = -1; i <= 1; i++) fsGroundFire(x + i * 32, y + Math.abs(i) * -4, rnd(0.45, 0.65), 78 - Math.abs(i) * 18); }
       fbArea(e, x, y, 100, { dmg: skillDmg(1.2, 0.12, lv) * (o.mul || 1), stun: 0.3, knock: 30, airLift: 60, hs: 0.04, col, snd: 'blunt',
         onHit: (a, t) => { if (kind !== 'fire') fbAbn(a, t, 'poison', 3, 0.3 * lvMul(lv)); if (kind !== 'poison') fbAbn(a, t, 'burn', 3, 0.25 * lvMul(lv)); } }, { zMax: 110 });
     } });
@@ -204,16 +158,16 @@ function fbBottle(e, lv, o = {}) {
 defSummon('fb_poisonfield', { kind: 'field', life: 3, r: 150, tick: 0.5, max: 4, over: 'oldest', keepRoom: false,
   onTick(s, list) { for (const t of list) { summonHit(s, t, { dmg: s.dmg, stun: 0.12, knock: 0, hs: 0.02, type: 'mag', col: FB_COL.poison, snd: 'blunt' }); fbAbn(s.owner, t, 'poison', 3, s.dps); if (s.burn) fbAbn(s.owner, t, 'burn', 3, s.dps * 0.8); } },
   draw(c, s) { const k = s.lifeT / s.life, a = k > 0.85 ? (1 - k) / 0.15 : Math.min(1, s.lifeT * 5), X = sx(s.x), Y = sy(s.y, 0);
-    c.save(); c.globalAlpha = 0.5 * a; c.fillStyle = shade(FB_COL.poison, -0.2, 0.55); c.beginPath(); c.ellipse(X, Y, 150, 150 * GR, 0, 0, TAU); c.fill(); c.restore();
+    drawFlat(c, 'pool_dark', X, Y, 158 * Math.min(1, 0.4 + s.lifeT * 6), { rot: s.sid, add: false, alpha: 0.9 * a }); drawFlat(c, 'softglow', X, Y, 175, { col: FB_COL.poison, alpha: a * (0.4 + 0.12 * Math.sin(game.t * 5)) });
     for (let i = 0; i < 5; i++) { const q = (game.t * 0.7 + i / 5) % 1, ang = i * 1.3 + s.sid; drawSpr(c, 'poison', X + Math.cos(ang) * 90 * (0.3 + 0.7 * ((i * 37) % 10) / 10), Y + Math.sin(ang) * 30 - q * 30, 56, 0, { alpha: a * 0.7 * (1 - q) }); } } });
 function fbBottleStrong(e, lv) {
   const down = !!(e.pad && e.pad.is && e.pad.is('down') && !game.pvp), A = fbAim(e, 190, 300), tx = down ? e.x + e.face * 12 : A.x, ty = down ? e.y : A.y, pic = hasSkill(e, 'fb_picaresque');
   sfx.swing(true);
   const T = 0.5 / fbSpd(e), x0 = e.x + e.face * 20, burstZ = 120;
-  addFx({ x: x0, y: e.y + 0.5, z: 0, dur: T, x0, x1: tx, y0: e.y, y1: ty, draw(c) { const k = this.t / this.dur, x = lerp(this.x0, this.x1, k), y = lerp(this.y0, this.y1, k), z = 80 + (burstZ + 90 - 80) * Math.sin(k * Math.PI * 0.62); this.x = x; this.y = y; fbDrawBottle(c, sx(x), sy(y, z), game.t * 18, FB_COL.poison, 1.3); } });
+  addFx({ x: x0, y: e.y + 0.5, z: 0, dur: T, x0, x1: tx, y0: e.y, y1: ty, draw(c) { const k = this.t / this.dur, x = lerp(this.x0, this.x1, k), y = lerp(this.y0, this.y1, k), z = 80 + (burstZ + 90 - 80) * Math.sin(k * Math.PI * 0.62); this.x = x; this.y = y; fbDrawBottle(c, sx(x), sy(y, z), game.t * 18, 'poison', 1.3); } });
   game.after(T, () => {
     if (e.dead) return; sfx.boom(0.5); fxBurst(tx, ty, burstZ, 150, FB_COL.poison); fxSpr('poison', tx, ty, burstZ - 20, { w: 170, dur: 0.6, grow: [0.4, 1.2] });
-    for (let i = 0; i < 10; i++) { const ox = rnd(-120, 120), oy = rnd(-40, 40); addFx({ x: tx + ox, y: ty + oy, z: burstZ, vz: rnd(-60, 20), dur: 0.35, update(dt) { this.vz -= 900 * dt; this.z = Math.max(0, this.z + this.vz * dt); }, draw(c) { c.fillStyle = FB_COL.poison; c.beginPath(); c.arc(sx(this.x), sy(this.y, this.z), 3, 0, TAU); c.fill(); } }); }
+    for (let i = 0; i < 10; i++) { const ox = rnd(-120, 120), oy = rnd(-40, 40); addFx({ x: tx + ox, y: ty + oy, z: burstZ, vz: rnd(-60, 20), dur: 0.35, update(dt) { this.vz -= 900 * dt; this.z = Math.max(0, this.z + this.vz * dt); }, draw(c) { drawSpr(c, 'poison', sx(this.x), sy(this.y, this.z), 15, 0, { add: false, rot: this.t * 9 + ox }); } }); }
     fbArea(e, tx, ty, 150, { dmg: skillDmg(1.8, 0.18, lv), stun: 0.3, knock: 20, hs: 0.04, col: FB_COL.poison, downHit: true, onHit: (a, t) => { fbAbn(a, t, 'poison', 3, 0.35 * lvMul(lv)); fbAbn(a, t, 'burn', 3, 0.25 * lvMul(lv)); } }, { zMax: 200 });
     const s = summon(e, 'fb_poisonfield', { x: tx, y: ty, life: 3 + (pic ? 2 : 0), lv }); if (s) { s.dmg = skillDmg(0.35, 0.035, lv); s.dps = 0.3 * lvMul(lv); s.burn = true; }
   });
@@ -225,7 +179,7 @@ function fbNeedleShot(e, lv, o = {}) {
     hit: { dmg: skillDmg(0.95, 0.095, lv) * (o.mul || 1), stun: 0.34, knock: 16, airLift: 50, hs: 0.035, type: 'mag', col: '#ffd0d8', snd: 'stab',
       onHit: (a, t) => { fbAbn(a, t, 'bleed', 3, 0.22 * lvMul(lv)); if (pic) fbAbn(a, t, 'shock', 6); } },
     onHitT: (q, t) => { if (o.aoe) { fxBurst(q.x, q.y, q.z, 60, '#fff38a'); fbArea(e, q.x, q.y, 50, { dmg: skillDmg(0.4, 0.04, lv), stun: 0.2, knock: 10, hs: 0.02, col: '#fff38a' }, { zMax: 140 }); } },
-    update(q) { if (Math.random() < 0.5) addFx({ x: q.x - q.face * 12, y: q.y + 0.2, z: q.z, dur: 0.12, draw(c) { c.fillStyle = 'rgba(230,240,255,.6)'; c.fillRect(sx(this.x) - 4, sy(this.y, this.z) - 0.5, 8, 1); } }); },
+    update(q) { if (Math.random() < 0.5) addFx({ x: q.x - q.face * 12, y: q.y + 0.2, z: q.z, dur: 0.12, draw(c) { drawSpr(c, 'cutline', sx(this.x), sy(this.y, this.z), 28, 6, { col: '#e6f0ff', alpha: 0.7 * (1 - this.t / this.dur) }); } }); },
     draw(c, q) { fbDrawNeedle(c, sx(q.x), sy(q.y, q.z), q.face, col); } });
 }
 // 砖块：飞出去撞到敌人碎开，碎片打周围的敌人（眩晕 50%）
@@ -253,7 +207,7 @@ function fbNetShot(e, lv, o = {}) {
 function fbNetWrap(t) {
   if (t._fbNetFx && fxList.indexOf(t._fbNetFx) >= 0) return;
   t._fbNetFx = addFx({ ent: t, y: t.y + 0.7, dur: 12, update() { this.y = this.ent.y + 0.7; if (this.ent.dead || !(hasStatus(this.ent, 'bind') || hasStatus(this.ent, 'hold'))) this.t = this.dur; },
-    draw(c) { const t = this.ent; fbDrawNet(c, sx(t.x), sy(t.y, t.z + t.h * 0.45), Math.max(18, t.w * 1.6), 0.8, 0); } });
+    draw(c) { const t = this.ent; fbDrawNet(c, sx(t.x), sy(t.y, t.z + t.h * 0.45), Math.max(30, t.h * 0.44), 0.95, 0); } });
 }
 
 /* ---- 人物动作片段：矢量占位（CLIPS.fighter）+ 精灵帧名（J.anims，B1 出 fb_ 帧前用格斗家通用帧） ---- */
@@ -354,7 +308,7 @@ function fbBrickStrongAct(lv) {
       fbLob(e, { tx, ty: e.y, T: 0.38 / fbSpd(e), vz: 120, z0: e.z + 120, bw: 26, bd: 22, bh: 40, shadow: 20, stopOnHit: false, spinV: 5,
         draw: (c, X, Y, q) => { fbDrawRock(c, X, Y, 64, q.spin); if (pic) fbDrawChain(c, sx(e.x + e.face * 10), sy(e.y, e.z + 70), X, Y, { s: 0.9 }); },
         onLand: q => {
-          const x = q.x, y = q.y; cam.shake = Math.max(cam.shake, 6); sfx.boom(0.8); fxShock(x, y, 190, '#c8a070'); fxDust(x, y, 10, 40, '#a08a6a'); fxSpr('rock', x, y, 10, { w: 70, dur: 0.5, add: false });
+          const x = q.x, y = q.y; cam.shake = Math.max(cam.shake, 6); sfx.boom(0.8); fxShock(x, y, 190, '#c8a070'); fxDust(x, y, 10, 40, '#a08a6a'); fxSpr('bigrock', x, y, 22, { w: 70, dur: 0.5, add: false });
           for (let i = 0; i < 8; i++) { const vx = rnd(-220, 220), vz = rnd(120, 300); addFx({ x, y: y + rnd(-20, 20), z: 12, vx, vz, dur: 0.55, update(dt) { this.x += this.vx * dt; this.vz -= 900 * dt; this.z = Math.max(0, this.z + this.vz * dt); }, draw(c) { fbDrawRock(c, sx(this.x), sy(this.y, this.z), 16, this.t * 9); } }); }
           const near = t => Math.abs(t.x - e.x) < 60;   // 官方：离自己太近的敌人打不到
           fbArea(e, x, y, 125, { dmg: skillDmg(2.6, 0.26, lv), launch: 320, knock: 90, hs: 0.1, big: 1.5, col: '#ffc090', snd: 'blunt', downHit: true }, { mul: t => near(t) ? 0 : 1 });
@@ -489,7 +443,7 @@ defSkill('fb_mine', { name: '毒雷引爆', cls: 'fighter', job: FB_JOB, lvReq: 
         fxBurst(x, y, 60, 125 * big, FB_COL.pink); fxShock(x, y, 160 * big, FB_COL.pink); fxShock(x, y, 120 * big, FB_COL.poison);
         fbArea(e, x, y, 80, { dmg: skillDmg(2.4, 0.24, lv), stun: 0.4, knock: 60, hs: 0.05, col: FB_COL.pink }, { zMax: 160 });
         for (let i = 0; i < 6; i++) game.after(i * 0.04, () => fxSpr('poison', x + e.face * (40 + i * (L - 40) / 5), y + rnd(-6, 6), 30 + rnd(0, 40), { w: 110 * big, dur: 0.55, grow: [0.5, 1.2] }));
-        addFx({ x: x + e.face * L / 2, y: y + 1, z: 0, dur: 0.5, draw(c) { const k = this.t / this.dur, X0 = sx(x), X1 = sx(x + e.face * L), Y = sy(y, 70); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6 * (1 - k); const g = c.createLinearGradient(X0, 0, X1, 0); g.addColorStop(0, '#ff9ae8'); g.addColorStop(1, 'rgba(160,80,220,0)'); c.fillStyle = g; c.beginPath(); c.ellipse((X0 + X1) / 2, Y, Math.abs(X1 - X0) / 2, 36 * big * (1 - k * 0.4), 0, 0, TAU); c.fill(); c.restore(); } });
+        addFx({ x: x + e.face * L / 2, y: y + 1, z: 0, dur: 0.5, draw(c) { const k = this.t / this.dur, X0 = sx(x), X1 = sx(x + e.face * L), Y = sy(y, 70); const g = 0.45 + 0.55 * easeOut(Math.min(1, k * 4)), o = { ax: 0.02, flip: e.face < 0 }, a = 1 - easeIn(k), w = Math.abs(X1 - X0) * g; drawSpr(c, 'gasjet', X0, Y, w, 118 * big * g, { ...o, add: false, alpha: a * 0.85 }); drawSpr(c, 'gasjet', X0, Y, w, 118 * big * g, { ...o, alpha: a * 0.7 }); } });
         fbBox(e, [0, (x - e.x) * e.face + L, 46 * big, 0, 150], { dmg: skillDmg(6.6, 0.66, lv), down: true, downLift: 200, knock: 150, hs: 0.09, big: 1.6, col: FB_COL.gas, snd: 'crit', onHit: (a, t) => fbAbn(a, t, 'poison', 3, 0.3 * lvMul(lv)) }); })] }) });
 function fbRbLinks(p) { return p && hasSkill(p, 'fb_rulebreak') ? FB_RB_TO : undefined; }
 
@@ -571,8 +525,7 @@ CLASSES.fighter.passives.push(p => {
 function fbTauntAuraFx(p, R) {
   if (p._fbAuraFx && fxList.indexOf(p._fbAuraFx) >= 0) { p._fbAuraFx.R = R; return; }
   p._fbAuraFx = addFx({ ent: p, y: p.y - 0.8, z: 0, dur: 1e9, R, update() { const e = this.ent; this.y = e.y - 0.8; if (e.dead || ents.indexOf(e) < 0 || !e.buffs.fb_taunt) this.t = this.dur; },
-    draw(c) { const e = this.ent, X = sx(e.x), Y = sy(e.y, 0); c.save(); c.strokeStyle = 'rgba(255,90,58,.45)'; c.lineWidth = 2; c.setLineDash([8, 6]); c.lineDashOffset = -game.t * 20;
-      c.beginPath(); c.ellipse(X, Y, this.R, this.R * GR, 0, 0, TAU); c.stroke(); c.restore(); } });
+    draw(c) { const e = this.ent; fxRangeRing(c, sx(e.x), sy(e.y, 0), this.R, game.t * 0.3, '#ff5a3a', Math.min(1, this.t * 4) * (0.45 + 0.1 * Math.sin(game.t * 4))); } });
 }
 // 诡诈之道：进地下城自动装满投掷物
 bus.on('dungeonEnter', () => { const p = game.player; if (!isFb(p) || !hasSkill(p, 'fb_rulebreak')) return; for (const id of FB_THROWS) if (hasSkill(p, id)) fbFill(p, id); });

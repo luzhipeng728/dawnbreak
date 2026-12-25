@@ -3,16 +3,15 @@
    一觉 千手罗汉：千手奥义、天崩地裂（觉醒）、爆破污桶、千锁乱舞
    二觉 暗街之王：诡诈之道、暗街夺命锁、飞沙走石、燃火轰天炮（觉醒）
    三觉 归元·街霸：逆道·皆允、逆道·爆狱、逆道·幽链之界（觉醒）
-   锁链 / 链钩 / 木桶 / 炸药桶 / 铁管毒雷 / 暗街的楼房全部运行时绘制（fighter_brawler.js 的 fbDraw*）；碎石 / 火焰 / 爆炸复用 fx 素材。
+   锁链 / 链钩 / 各种桶 / 铁管毒雷见 fighter_brawler.js 的 fbDraw*；暗街的夜景是 cutin/scn_city；碎石 / 火焰 / 爆炸复用 fx 素材。
    ===================================================================== */
 // 天崩地裂留下的火焰地带（6 秒，灼伤 + 中毒）
 defSummon('fb_firezone', { kind: 'field', life: 6, r: 200, tick: 0.5, max: 2, over: 'oldest', keepRoom: false,
   onTick(s, list) { for (const t of list) { summonHit(s, t, { dmg: s.dmg, stun: 0.1, knock: 0, hs: 0.02, type: 'mag', col: FB_COL.fire, snd: 'blunt' }); fbAbn(s.owner, t, 'burn', 3, s.dps); fbAbn(s.owner, t, 'poison', 3, s.dps * 0.8); } },
   draw(c, s) { const k = s.lifeT / s.life, a = k > 0.88 ? (1 - k) / 0.12 : Math.min(1, s.lifeT * 4), X = sx(s.x), Y = sy(s.y, 0), R = 200;
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 * a; const g = c.createRadialGradient(X, Y, 10, X, Y, R); g.addColorStop(0, '#ff9a3a'); g.addColorStop(1, 'rgba(255,60,20,0)'); c.fillStyle = g;
-    c.beginPath(); c.ellipse(X, Y, R, R * GR, 0, 0, TAU); c.fill(); c.restore();
+    drawFlat(c, 'crack2', X, Y, R * 0.98, { rot: s.sid, add: false, alpha: a * 0.9 }); drawFlat(c, 'crackglow', X, Y, R * 1.04, { rot: s.sid, alpha: a * (0.75 + 0.2 * Math.sin(game.t * 6)) }); drawFlat(c, 'softglow', X, Y, R * 1.15, { col: '#ff5a1a', alpha: a * 0.6 });
     for (let i = 0; i < 7; i++) { const ang = i * 0.9 + s.sid, rr = R * (0.25 + 0.7 * ((i * 53) % 10) / 10), fl = 0.7 + 0.3 * Math.sin(game.t * 9 + i);
-      drawSpr(c, 'jv_flame', X + Math.cos(ang) * rr, Y + Math.sin(ang) * rr * GR + 4, 0, 46 * fl, { ay: 1, alpha: a * 0.85 }); } } });
+      fxFlame(c, X + Math.cos(ang) * rr, Y + Math.sin(ang) * rr * GR + 4, 66 * fl, i, a * 0.9); } } });
 
 /* ---- 千手奥义（一觉被动）：投掷物装填数 +、再投间隔 / 装填冷却缩短、飞行速度 ×1.1；基本 / 技能攻击、暴击提高 ---- */
 defSkill('fb_thousand', { name: '千手奥义', cls: 'fighter', job: FB_JOB, tier: 1, lvReq: 21, passive: true, type: 'mag', col: '#d8a030',
@@ -42,9 +41,9 @@ defSkill('fb_awaken', { name: '天崩地裂', cls: 'fighter', job: FB_JOB, tier:
         evAt(1.55, e => { const a = e.act; e.play('fbSlam', true); sfx.swing(true);
           addFx({ x: a.cx, y: a.cy + 0.5, z: 0, dur: 0.16, x0: e.x, draw(c) { const k = easeIn(this.t / this.dur); fbDrawRock(c, sx(lerp(this.x0, this.x, k)), sy(this.y, 170 * (1 - k) + 30), 140, k * 2); } }); }),
         evAt(1.7, e => { const a = e.act; cam.shake = 12; cam.flash = 0.08; cam.flashCol = '#ffd090'; sfx.boom(1.4);
-          fxShock(a.cx, a.cy, 420, '#ff8a3a'); fxShock(a.cx, a.cy, 300, '#ffe0a0'); fxBurst(a.cx, a.cy, 60, 380, '#ffb050'); fxSpr('lava', a.cx, a.cy, 0, { w: 300, dur: 0.9, ay: 1 }); fxSpr('rock', a.cx, a.cy, 30, { w: 120, dur: 0.6, add: false });
+          fxShock(a.cx, a.cy, 420, '#ff8a3a'); fxShock(a.cx, a.cy, 300, '#ffe0a0'); fxBurst(a.cx, a.cy, 60, 380, '#ffb050'); fxSpr('lava', a.cx, a.cy, 0, { w: 300, dur: 0.9, ay: 1 }); fxSpr('bigrock', a.cx, a.cy, 40, { w: 120, dur: 0.6, add: false });
           for (let i = 0; i < 12; i++) { const vx = rnd(-320, 320), vz = rnd(200, 460); addFx({ x: a.cx, y: a.cy + rnd(-30, 30), z: 20, vx, vz, dur: 0.8, r: rnd(0, 6), update(dt) { this.x += this.vx * dt; this.vz -= 1000 * dt; this.z = Math.max(0, this.z + this.vz * dt); }, draw(c) { fbDrawRock(c, sx(this.x), sy(this.y, this.z), 22, this.r + this.t * 8); } }); }
-          for (let i = 0; i < 5; i++) game.after(i * 0.05, () => fxSpr('jv_flame', a.cx + rnd(-180, 180), a.cy + rnd(-40, 40), 0, { w: 70, h: 110, dur: 0.6, ay: 1 }));
+          for (let i = 0; i < 5; i++) game.after(i * 0.05, () => fsGroundFire(a.cx + rnd(-180, 180), a.cy + rnd(-40, 40), 0.6, 110));
           fbArea(e, a.cx, a.cy, 320, { dmg: D * 0.58, launch: 520, knock: 200, hs: 0.14, big: 2.2, sure: true, downHit: true, col: '#ffb050', snd: 'crit',
             onHit: (q, t) => { fbAbn(q, t, 'burn', 6, 0.02 * D); fbAbn(q, t, 'poison', 6, 0.015 * D); fbAbn(q, t, 'bleed', 6, 0.015 * D); } }, { zMax: 260 });
           const s = summon(e, 'fb_firezone', { x: a.cx, y: a.cy, life: 6 }); if (s) { s.dmg = D * 0.012; s.dps = 0.01 * D; }
@@ -110,7 +109,7 @@ defSkill('fb_chaindrive', { name: '暗街夺命锁', cls: 'fighter', job: FB_JOB
       onStart: e => { const R = game.room, cx = e.x + e.face * 200; e.act.cx = R ? clamp(cx, R.x0 + 40, R.x1 - 40) : cx; e.act.cy = e.y; e.act.dirK = 0; },
       hold: (e, t, i) => { const a = e.act, k = clamp((e.actT - 1.0) / 0.25, 0, 1); t.x = lerp(t.x, a.cx + ((i % 3) - 1) * 26, 0.3); t.y = clamp(a.cy + ((i % 2) ? 10 : -10), 4, DEPTH - 4); t.z = 60 + 70 * k + (i % 3) * 8; t.face = -e.face; },
       onInput: (e, I) => { const a = e.act; if (e.actT >= 0.9 && e.actT < 1.35) { if (I.is('up')) a.dirK = 2; else if (I.dx() === e.face) a.dirK = 1; else if (I.dx() || I.is('down')) a.dirK = 0; } return false; },
-      update: e => { const a = e.act; if (e.actT > 0.12 && e.actT < 1.4) addFx({ x: a.cx, y: a.cy + 0.6, z: 0, dur: 0.02, draw(c) { const X = sx(a.cx), Y = sy(a.cy, 0);
+      update: e => { const a = e.act; if (e.actT > 0.12 && e.actT < 1.4) addFx({ x: a.cx, y: a.cy + 0.6, z: 0, dur: 0.02, draw(c) { const X = sx(a.cx), Y = sy(a.cy, 0); drawFlat(c, 'crack1', X, Y, 62, { add: false, alpha: 0.9 });
           fbDrawChain(c, sx(e.x + e.face * 10), sy(e.y, e.z + 58), X, Y + 2, { s: 1.2, sag: 6 });
           for (let j = 0; j < 3; j++) { const ang = game.t * 14 + j * TAU / 3, r = 110; fbDrawChain(c, X, Y - 4, X + Math.cos(ang) * r, Y - 4 + Math.sin(ang) * r * GR, { s: 1.1 }); } } }); },
       events: [evAt(0.12, e => { sfx.swing(true); sfx.hit('stab', false); fxDust(e.act.cx, e.act.cy, 8, 30); cam.shake = Math.max(cam.shake, 3); }),
@@ -144,7 +143,7 @@ defSkill('fb_cavein', { name: '飞沙走石', cls: 'fighter', job: FB_JOB, tier:
               fbArea(e, x, y, 55, { dmg: D * 0.03, stun: 0.4, knock: 10, hs: 0.03, sure: true, col: '#d8c8a8', downHit: true, onHit: (q, t) => fbAbn(q, t, 'stun', 1.5) }, { zMax: 200 }); }); });
           game.after(1.55, () => { if (e.dead) return; const x = x0 + f * 260;
             addFx({ x, y: y0 + 0.5, z: 0, dur: 0.25, draw(c) { const k = easeIn(this.t / this.dur); fbDrawRock(c, sx(this.x), sy(this.y, 420 * (1 - k)), 130, k * 3); } });
-            game.after(0.25, () => { cam.shake = Math.max(cam.shake, 9); sfx.boom(1.2); fxShock(x, y0, 300, '#ffd070'); fxShock(x, y0, 200, '#fff0c0'); fxBurst(x, y0, 40, 260, '#ffd070'); fxSpr('rock', x, y0, 30, { w: 110, dur: 0.6, add: false });
+            game.after(0.25, () => { cam.shake = Math.max(cam.shake, 9); sfx.boom(1.2); fxShock(x, y0, 300, '#ffd070'); fxShock(x, y0, 200, '#fff0c0'); fxBurst(x, y0, 40, 260, '#ffd070'); fxSpr('bigrock', x, y0, 40, { w: 110, dur: 0.6, add: false });
               fbArea(e, x, y0, 110, { dmg: D * 0.35, stun: 0.6, knock: 40, hs: 0.1, big: 1.8, sure: true, col: '#ffd070', snd: 'crit', downHit: true, onHit: (q, t) => fbAbn(q, t, 'bleed', 5, 0.02 * D) }, { zMax: 200 });
               fbArea(e, x, y0, 230, { dmg: D * 0.23, launch: 380, knock: 120, hs: 0.08, sure: true, col: '#ffd070', downHit: true }, { zMax: 200 }); }); }); }); })] }; } });
 
@@ -155,9 +154,8 @@ defSkill('fb_awaken2', { name: '燃火轰天炮', cls: 'fighter', job: FB_JOB, t
   act: lv => { const D = skillDmg(36, 9, lv);
     return { name: 'fb_awaken2', clip: 'fbTaunt', dur: 2.35, superArmor: true, invul: true, noCounter: true,
       onStart: e => { game.cutin = { t: 0, dur: 1.0, name: '燃火轰天炮', who: cutinWho(e, 2) }; game.timeStop = 0.9; sfx.awaken(); e.invul = Math.max(e.invul, 1.2); e.act.nmap = new Map();
-        addFx({ ent: e, x: e.x, y: e.y - 0.5, z: 0, dur: 1.2, draw(c) { const p = this.ent, k = this.t / this.dur, X = sx(p.x), Y = sy(p.y, 0), R = 380 * easeOut(Math.min(1, k * 3));
-          c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 * (1 - k); c.strokeStyle = FB_COL.pink; c.lineWidth = 10; c.beginPath(); c.ellipse(X, Y, R, R * GR, 0, 0, TAU); c.stroke();
-          c.lineWidth = 3; c.strokeStyle = '#ffd0f0'; c.beginPath(); c.ellipse(X, Y, R * 0.8, R * 0.8 * GR, 0, 0, TAU); c.stroke(); c.restore(); } }); },
+        addFx({ ent: e, x: e.x, y: e.y - 0.5, z: 0, dur: 1.2, draw(c) { const p = this.ent, k = this.t / this.dur, X = sx(p.x), Y = sy(p.y, 0), R = 380 * easeOut(Math.min(1, k * 3));   // groundring 的环在图的 0.59 处
+          drawFlat(c, 'groundring', X, Y, R / 0.59, { rot: k, col: FB_COL.pink, alpha: 1 - k }); drawFlat(c, 'groundring', X, Y, R * 0.8 / 0.59, { rot: -k * 1.5, col: '#ffd0f0', alpha: 0.6 * (1 - k) }); drawFlat(c, 'softglow', X, Y, R, { col: FB_COL.pink, alpha: 0.5 * (1 - k) }); } }); },
       update: e => { const a = e.act; if (e.actT > 0.35 && e.actT < 1.0) addFx({ x: e.x, y: e.y + 0.7, z: 0, dur: 0.02, draw(c) { fbAwk2Pipe(c, e, clamp((e.actT - 0.35) / 0.4, 0, 1)); } }); },
       events: [evAt(0.08, e => { const a = e.act; sfx.boom(0.6); cam.shake = Math.max(cam.shake, 4);
           for (const t of ents) if (foe(e, t) && !t.dead && inGround(t, e.x, e.y, 380)) { a.nmap.set(t, fbN(t)); addStatus(t, 'hold', 2.4); } }),
@@ -172,19 +170,16 @@ defSkill('fb_awaken2', { name: '燃火轰天炮', cls: 'fighter', job: FB_JOB, t
           fbArea(e, x, y, r, { dmg: D * k, launch: i === 4 ? 460 : 200, knock: 80, hs: 0.1, big: 1.8, sure: true, col: '#ffb050', snd: 'crit', downHit: true,
             onHit: (q, t) => { fbAbn(q, t, 'poison', 5, 0.015 * D); fbAbn(q, t, 'burn', 5, 0.015 * D); } }, { mul, zMax: 280 });
           if (i === 4) e.invul = Math.max(e.invul, 0.6); }))] }; } });
-// 燃火轰天炮的铁管：从身后抡到身前，管子上绑着一串毒雷
+// 燃火轰天炮的铁管：从身后抡到身前，管子上绑着一串毒雷，红灯一起闪
 function fbAwk2Pipe(c, e, k) {
-  const ang = lerp(-2.4, 0.25, easeOut(k)), X = sx(e.x + e.face * 8), Y = sy(e.y, e.z + 70), L = 150, ex = X + Math.cos(ang) * L * e.face, ey = Y + Math.sin(ang) * L;
-  c.save(); c.lineCap = 'round'; c.strokeStyle = FB_OUT; c.lineWidth = 11; c.beginPath(); c.moveTo(X, Y); c.lineTo(ex, ey); c.stroke();
-  c.strokeStyle = '#6a707c'; c.lineWidth = 6; c.beginPath(); c.moveTo(X, Y); c.lineTo(ex, ey); c.stroke(); c.restore();
-  for (let i = 1; i <= 5; i++) { const t = 0.35 + i * 0.13; fbDrawMine(c, lerp(X, ex, t), lerp(Y, ey, t), 1.25); }
+  const ang = lerp(-2.4, 0.25, easeOut(k)), L = 150;
+  c.save(); c.translate(sx(e.x + e.face * 8), sy(e.y, e.z + 70)); c.scale(e.face, 1); if (k > 0.05) drawArcBand(c, 'slashband', L + 14, 90, Math.max(-2.4, ang - 1.4), ang, { col: FB_COL.pink, alpha: 0.9 * (1 - k * 0.5) });
+  c.rotate(ang); drawSpr(c, 'minepipe', 0, 0, L * 1.12, 0, { add: false, ax: 0.08 });
+  if (Math.floor(game.t * 10) % 2) for (let i = 1; i <= 5; i++) drawSpr(c, 'softglow', L * (0.35 + i * 0.13), -7, 26, 0, { col: '#ff2a3a' }); c.restore();
 }
-// 黑白速度线（燃火轰天炮 / 幽链之界的重击瞬间）
+// 速度线（燃火轰天炮 / 幽链之界的重击瞬间）：往外撑开一点
 function fbSpeedLines(e, dur) {
-  addFx({ x: e.x, y: e.y + 60, z: 0, dur, draw(c) { const k = this.t / this.dur, X = sx(e.x + e.face * 120), Y = sy(e.y, 70);
-    c.save(); c.globalAlpha = 0.55 * (1 - k); c.strokeStyle = '#ffffff'; c.lineWidth = 2;
-    for (let i = 0; i < 26; i++) { const a = i * TAU / 26 + (i % 3) * 0.05, r0 = 90 + (i * 37 % 40), r1 = 520; c.beginPath(); c.moveTo(X + Math.cos(a) * r0, Y + Math.sin(a) * r0 * 0.6); c.lineTo(X + Math.cos(a) * r1, Y + Math.sin(a) * r1 * 0.6); c.stroke(); }
-    c.restore(); } });
+  addFx({ x: e.x, y: e.y + 60, z: 0, dur, draw(c) { const k = this.t / this.dur, w = 1040 * (1 + k * 0.25); drawSpr(c, 'speedlines', sx(e.x + e.face * 120), sy(e.y, 70), w, w * 0.6, { flip: Math.floor(this.t * 24) % 2 === 1, alpha: 0.8 * (1 - k) }); } });
 }
 
 /* ---- 逆道·皆允（三觉被动）：基本 / 转职技能攻击提高；改造投掷（毒瓶特制瓶 / 毒雾、毒针感电 / 范围、砖块挂锁链）---- */
@@ -204,7 +199,7 @@ defSkill('fb_roadtohell', { name: '逆道·爆狱', cls: 'fighter', job: FB_JOB,
             hit: { dmg: D * 0.06, rep: 0.12, max: 5, stun: 0.45, knock: 20, hs: 0.03, type: 'mag', col: metal ? '#ffb050' : '#c8d8a0', snd: 'blunt' },
             update(q, dt) { q.spin += dt * 10 * q.face; if (Math.random() < 0.5) fxDust(q.x - q.face * 14, q.y, 1, 5); if (metal && Math.floor(q.t / 0.15) !== q.k) { q.k = Math.floor(q.t / 0.15); path.push(q.x); } },
             onEnd(q) { if (!metal) return; path.push(q.x);   // 金属燃料桶：沿路连环爆炸
-              path.slice(-5).forEach((x, i) => game.after(i * 0.08, () => { sfx.boom(0.6); fxSpr('explosion', x, q.y, 30, { w: 120, dur: 0.4 }); fxSpr('jv_flame', x, q.y, 0, { w: 90, dur: 0.5, ay: 1 });
+              path.slice(-5).forEach((x, i) => game.after(i * 0.08, () => { sfx.boom(0.6); fxSpr('explosion', x, q.y, 30, { w: 120, dur: 0.4 }); fsGroundFire(x - 18, q.y, 0.5, 70); fsGroundFire(x + 20, q.y + 4, 0.6, 56);
                 fbArea(e, x, q.y, 90, { dmg: D * 0.06, stun: 0.4, knock: 40, airLift: 100, hs: 0.04, sure: true, col: '#ffb050', downHit: true, onHit: (a, t) => fbAbn(a, t, 'burn', 5, 0.012 * D) }, { zMax: 200 }); })); },
             draw(c, q) { fbDrawBarrel(c, sx(q.x), sy(q.y, q.z + 18), q.spin, metal ? 'metal' : 'wood', 1.7); } }); }),
         evAt(0.55, e => { e.play('fbKick', true); addFx({ ent: e, x: e.x, y: e.y + 0.5, z: 0, dur: 0.12, draw(c) { const p = this.ent; fbDrawBarrel(c, sx(p.x + p.face * 30), sy(p.y, 16), 0, 'bomb', 1.5); } }); }),
@@ -245,18 +240,26 @@ defSkill('fb_awaken3', { name: '逆道·幽链之界', cls: 'fighter', job: FB_J
           fbArea(e, a.cx, a.cy, 540, { dmg: D * 0.45, launch: 560, knock: 240, hs: 0.16, big: 2.4, sure: true, col: '#e0c0ff', snd: 'crit', downHit: true,
             onHit: (q, t) => { fbAbn(q, t, 'bleed', 6, 0.01 * D); fbAbn(q, t, 'poison', 6, 0.01 * D); fbAbn(q, t, 'burn', 6, 0.01 * D); } }, { zMax: 320 });
           e.invul = Math.max(e.invul, 0.8); })] }; } });
-// “暗街”：背景压暗 + 两边的破楼剪影（亮着几扇窗），旋转乱打时楼房塌下来
+// “暗街”：夜里的破楼街（cutin/scn_city，施放时才去下，下来之前是一片紫黑的夜色）。旋转乱打时楼塌下来：楼顶一截截崩成断墙，楼体的碎块翻着跟头砸到街面，扬起尘土、堆成瓦砾
+const FB_CITY = 'cutin/scn_city', FB_RUBBLE = 'world/o_rubble', FB_CITY_Y = 0.79;   // 图里街面的上沿
 function fbAlleyFx(e, dur) {
-  const x0 = e.x, f = e.face, L = Array.from({ length: 8 }, (_, i) => ({ dx: (i - 3.5) * 150 + rnd(-20, 20), w: rnd(90, 130), h: rnd(170, 260), win: Array.from({ length: 6 }, () => [rnd(0.15, 0.85), rnd(0.1, 0.8)]) }));
-  const A = addFx({ x: x0, y: -40, z: 0, dur, crash: 0, draw(c) {
-    const k = this.t / this.dur, a = k < 0.08 ? k / 0.08 : k > 0.88 ? (1 - k) / 0.12 : 1;
-    c.save(); c.globalAlpha = 0.62 * a; c.fillStyle = '#0c0616'; c.fillRect(0, 0, WW, WH); c.globalAlpha = a;
-    const fall = this.crash ? clamp((game.t - this.crash) / 0.9, 0, 1) : 0, gy = sy(0, 0);
-    for (const b of L) { const X = sx(x0 + b.dx) - b.w / 2, H = b.h * (1 - 0.7 * fall), Y = gy - H + fall * 20;
-      c.fillStyle = '#231432'; c.fillRect(X, Y, b.w, H); c.strokeStyle = '#4a2a6a'; c.lineWidth = 2; c.strokeRect(X, Y, b.w, H);
-      c.fillStyle = 'rgba(255,200,90,.75)'; for (const [u, v] of b.win) if (v * b.h < H) c.fillRect(X + u * b.w - 5, Y + v * H - 6, 10, 12); }
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 * a; const g = c.createLinearGradient(0, gy - 200, 0, gy); g.addColorStop(0, 'rgba(120,60,200,0)'); g.addColorStop(1, 'rgba(160,80,255,.8)'); c.fillStyle = g; c.fillRect(0, gy - 200, WW, 200);
-    c.restore(); } });
+  loadArtKeys([FB_CITY, FB_RUBBLE].filter(k => !IMG[k]));
+  const wall = Array.from({ length: 41 }, () => [rnd(0, 0.5), rnd(0.34, 0.84), rnd(-9, 9)]);   // 断墙的锯齿：每一截什么时候开始塌、塌到多低
+  const bits = Array.from({ length: 18 }, (_, i) => { const r = rnd(34, 82); return { x: (i + rnd(0.1, 0.9)) / 18 * WW, v: rnd(0.12, 0.62), t0: rnd(0, 0.65), vx: rnd(-50, 50), w: rnd(-3.2, 3.2), r, p: Array.from({ length: 7 }, (_, j) => { const a = j / 7 * TAU + rnd(-0.3, 0.3), q = r * rnd(0.6, 1); return [Math.cos(a) * q, Math.sin(a) * q * 0.85]; }) }; });
+  const A = addFx({ x: e.x, y: -40, z: 0, dur, crash: 0, draw(c) {
+    const k = this.t / this.dur, a = k < 0.08 ? k / 0.08 : k > 0.88 ? (1 - k) / 0.12 : 1, im = IMG[FB_CITY], gy = sy(0, 0), ft = this.crash ? game.t - this.crash : 0;
+    c.save(); c.globalAlpha = a;
+    const sky = c.createLinearGradient(0, 0, 0, WH); sky.addColorStop(0, '#0a0418'); sky.addColorStop(0.55, '#3a1a5e'); sky.addColorStop(1, '#0c0616'); c.fillStyle = sky; c.fillRect(0, 0, WW, WH);
+    if (im && im.width) {
+      const iy = im.height * FB_CITY_Y, W = WW + 24, city = () => c.drawImage(im, 0, 0, im.width, iy, -12, -8, W, gy + 9);
+      c.save(); if (ft > 0) { c.beginPath(); c.moveTo(0, gy + 2); wall.forEach(([t0, v, j], i) => { const y = lerp(-20, gy * v, easeIn(clamp((ft - t0) / 0.6, 0, 1))); c.lineTo(i / 40 * WW, y); c.lineTo((i + 0.78) / 40 * WW, y + j); }); c.lineTo(WW, gy + 2); c.closePath(); c.clip(); c.translate(ft < 1.1 ? Math.sin(ft * 70) * 4 * (1.1 - ft) : 0, 0); } city(); c.restore();
+      c.drawImage(im, 0, iy, im.width, im.height - iy, -12, gy, W, WH - gy);
+      for (const b of bits) { const q = ft - b.t0, y0 = b.v * gy, y = y0 + 700 * q * q; if (q <= 0) continue;
+        if (y < gy + 8) { c.save(); c.translate(b.x + b.vx * q, y); c.rotate(b.w * q); c.beginPath(); b.p.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); c.clip(); c.translate(-b.x, -y0); city(); c.restore(); continue; }
+        const tl = q - Math.sqrt((gy + 8 - y0) / 700), X = b.x + b.vx * (q - tl); if (IMG[FB_RUBBLE]) drawSpr(c, tintWhite(FB_RUBBLE, '#a48fd0'), X, gy + 14, b.r * 2.3, 0, { add: false, ay: 0.92, flip: b.w > 0, alpha: Math.min(1, tl * 9) });
+        drawSpr(c, 'dust', X, gy - 6 - tl * 34, b.r * (1.4 + tl * 1.6), 0, { add: false, rot: b.w * 0.2, alpha: clamp(0.8 - tl * 0.75, 0, 0.8) }); }
+    }
+    drawSpr(c, 'softglow', WW / 2, gy, WW * 1.3, 240, { col: '#7a3ae0', alpha: 0.4 }); c.restore(); } });
   if (e.act) e.act.alley = A;
   return A;
 }

@@ -70,7 +70,7 @@ const PC_ANIMS = {
 
 /* ---- 特效构件（复用 art/final/fx，运行时染色） ---- */
 // 光柱
-function pcPillar(x, y, o = {}) { fxSpr('pillar', x, y, 0, { w: o.w || 70, h: o.h || 220, dur: o.dur || 0.45, col: o.col || PC_COL.holy, ay: 1, grow: [0.5, 1] }); }
+function pcPillar(x, y, o = {}) { fxSpr('aura', x, y, 0, { w: o.w || 70, h: o.h || 220, dur: o.dur || 0.45, col: o.col || PC_COL.holy, ay: 1, grow: [0.5, 1] }); }
 // 地面法阵（hexagram / rune）
 function pcCircle(x, y, r, col, dur = 0.6, o = {}) {
   return addFx({ x, y: y + 0.3, z: 0, dur, r, img: fxTint(o.img || 'hexagram', col), rot0: rnd(0, TAU), draw(c) {
@@ -91,17 +91,21 @@ const pcCrossFx = (x, y, z, w = 120, col = PC_COL.holy, dur = 0.4) => fxSpr('cro
 function pcSpearFx(x, y, z, len, ang, col = PC_COL.light, dur = 0.3) {
   addFx({ x, y: y + 1, z, dur, add: true, img: fxTint('thrust', col), draw(c) { const k = this.t / this.dur; drawSpr(c, this.img, sx(this.x), sy(this.y, this.z), len, len * 0.16, { rot: ang, alpha: 1 - k * k }); } });
 }
-// 巨大的光之锤（忏悔之锤 / 神罚之锤 / 圣灵之槌）：程序画的锤头 + 锤柄，从头顶挥下
+// 一对光之翼（信仰之翼 / 审判天使 / 神罚之锤）：从背后展开、扇一下，化成光；w = 翼展，ent = 长在谁背上（跟着走）
+function pcWings(x, y, z, w, dur, ent) {
+  addFx({ x, y: y - 0.4, z, dur, update() { if (ent) this.y = ent.y - 0.4; }, draw(c) { const k = this.t / this.dur, g = easeOutBack(Math.min(1, k * 4)), a = k > 0.7 ? (1 - k) / 0.3 : Math.min(1, k * 8), X = sx(ent ? ent.x - ent.face * 8 : x), Y = ent ? sy(ent.y, ent.z + z) : sy(y, z), h = w * 0.92 * g;
+    drawSpr(c, 'softglow', X, Y + 10, w * 1.3, w * 0.9, { col: '#ffb83a', alpha: a * 0.45 });
+    for (const d of [1, -1]) { const o = { ax: 0.1, ay: 0.36, flip: d < 0, rot: d * (-0.18 + 0.14 * Math.sin(this.t * 7)) }; drawSpr(c, 'pa_lightwing', X + d * 5, Y, 0, h, { ...o, add: false, alpha: a * 0.92 }); if (k < 0.25) drawSpr(c, 'pa_lightwing', X + d * 5, Y, 0, h, { ...o, alpha: 0.7 * (1 - k * 4) }); } } });
+}
+// 巨大的光之锤（忏悔之锤 / 神罚之锤 / 圣灵之槌）：从头顶抡下来，身后拖一道金光，砸到底时锤头一亮
 function pcHammerFx(e, x, o = {}) {
   const s = o.s || 1, face = o.face || e.face;
   return addFx({ x: x - face * 30 * s, y: e.y + 2, z: 0, dur: o.dur || 0.5, face, draw(c) {
-    const k = this.t / this.dur, ang = lerp(-2.1, 1.15, easeIn(Math.min(1, k / 0.45))), a = k > 0.7 ? (1 - k) / 0.3 : 1, X = sx(this.x), Y = sy(this.y, 70 * s), L = 150 * s;
-    c.save(); c.globalAlpha = 0.96 * a; c.translate(X, Y); c.scale(this.face, 1); c.rotate(ang);
-    c.fillStyle = '#c8a040'; c.strokeStyle = '#5a3a10'; c.lineWidth = 2; c.fillRect(0, -6 * s, L, 12 * s); c.strokeRect(0, -6 * s, L, 12 * s);
-    const g = c.createLinearGradient(L - 20 * s, 0, L + 44 * s, 0); g.addColorStop(0, '#fff8d4'); g.addColorStop(0.5, '#ffd24a'); g.addColorStop(1, '#c88a20');
-    c.fillStyle = g; c.beginPath(); if (c.roundRect) c.roundRect(L - 24 * s, -46 * s, 64 * s, 92 * s, 12 * s); else c.rect(L - 24 * s, -46 * s, 64 * s, 92 * s); c.fill(); c.stroke();
-    c.fillStyle = '#ffffff'; c.fillRect(L - 2 * s, -32 * s, 8 * s, 64 * s); c.fillRect(L - 15 * s, -6 * s, 34 * s, 12 * s);
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.58 * a * FX_DIM; c.fillStyle = '#fff4a8'; c.beginPath(); c.ellipse(L + 8 * s, 0, 62 * s, 76 * s, 0, 0, TAU); c.fill(); c.restore();
+    const k = this.t / this.dur, g = Math.min(1, k / 0.45), ang = lerp(-2.1, 1.15, easeIn(g)), a = k > 0.7 ? (1 - k) / 0.3 : 1, hit = clamp(1 - Math.abs(k - 0.47) / 0.12, 0, 1), L = 140 * s, H = 184 * s;
+    c.save(); c.translate(sx(this.x), sy(this.y, 112 * s)); c.scale(this.face, 1);
+    if (k < 0.62) drawArcBand(c, 'slashband', L + 46 * s, 78 * s, Math.max(-2.1, ang - 1.5), ang, { col: PC_COL.gold, alpha: g * clamp((0.62 - k) / 0.17, 0, 1) });
+    c.rotate(ang + Math.PI / 2); drawSpr(c, 'softglow', 0, -L, 230 * s, 0, { col: '#ffc23a', alpha: a * (0.6 + 0.4 * hit) });
+    drawSpr(c, 'holyhammer', 0, 8 * s, 0, H, { add: false, ay: 1, alpha: 0.98 * a }); drawSpr(c, 'holyhammer', 0, 8 * s, 0, H, { ay: 1, alpha: a * (0.22 + 0.6 * hit) }); c.restore();
   } });
 }
 
@@ -148,14 +152,14 @@ defSkill('pc_light', { name: '圣光守护', cls: 'priest', job: PCJ, lvReq: 17,
   act: lv => ({ name: 'pc_light', clip: 'pcHeal', dur: 0.7, noCounter: true,
     events: [evAt(0.02, e => fxCharge(e, PC_COL.light, 2)), evAt(0.55, e => { const t = pcPickMate(e, 1200) || e;
       pcGive(e, t, 'shield', { id: 'pc_light', v: Math.round(e.hpMax * (0.07 + 0.005 * lv)), t: 8, cap: 0.8 });
-      fxSpr('pm_hexshield', t.x, t.y, t.z + 60, { w: 90, h: 150, dur: 0.6, col: PC_COL.light, grow: [0.6, 1.1] }); pcCrossFx(t.x, t.y, t.z + 120, 60, PC_COL.light); sfx.buff(); pcHolyAdd(e, 1); })] }) });
+      fxSpr('dome', t.x, t.y, t.z + 56, { w: 150, h: 160, dur: 0.6, col: PC_COL.gold, grow: [0.6, 1.1] }); pcCrossFx(t.x, t.y, t.z + 120, 60, PC_COL.light); sfx.buff(); pcHolyAdd(e, 1); })] }) });
 defSkill('pc_sign', { name: '守护徽章', cls: 'priest', job: PCJ, lvReq: 17, maxLv: 10, sp: 25, mp: 40, cd: 10, type: 'indep', buff: true, cast: true, noHitCheck: true, col: '#7ab0ff', pre: { pc_guard: 1 },
   desc: '【守护路线 · 队伍 BUFF】900px 内的队员（含自己）300 秒内物理 / 魔法防御、体力 / 精神、HP / MP 上限提高（本作：受到的伤害降低、最大 HP / MP 提高）。先给自己放、再给队友放效果更好（官方）。',
   req: pcNeedGuard, ai: { kind: 'buff' }, infoExtra: lv => [['最大 HP / MP', '+' + pct(0.04 + 0.004 * lv)], ['受到的伤害', '−' + pct(0.03 + 0.003 * lv)], ['持续', '300 秒'], ['范围', '900px']],
   act: lv => ({ name: 'pc_sign', clip: 'pcRaise', dur: 0.5, noCounter: true,
     events: [evAt(0.3, e => { const b = { t: 300, hpPct: 0.04 + 0.004 * lv, mpPct: 0.04 + 0.004 * lv, taken: -(0.03 + 0.003 * lv), name: '守护徽章', col: '#7ab0ff' };
       for (const t of pcMembers(e, 900)) pcGive(e, t, 'buff', { id: 'pc_sign', b, aura: '#7ab0ff' });
-      fxSpr('pm_hexshield', e.x, e.y, e.z + 60, { w: 120, h: 170, dur: 0.6, col: '#9fc8ff', grow: [0.6, 1.1] }); fxShock(e.x, e.y, 200, '#9fc8ff'); sfx.buff(); pcHolyAdd(e, 1); })] }) });
+      fxSpr('dome', e.x, e.y, e.z + 56, { w: 170, h: 180, dur: 0.6, col: '#9fc8ff', grow: [0.6, 1.1] }); fxShock(e.x, e.y, 200, '#9fc8ff'); sfx.buff(); pcHolyAdd(e, 1); })] }) });
 defSkill('pc_fastheal', { name: '快速愈合', cls: 'priest', job: PCJ, lvReq: 17, maxLv: 1, sp: 50, mp: 0, cd: 0, type: 'indep', passive: true, col: '#6ae88a', pre: { p_slowheal: 1, pc_guard: 1 },
   desc: '【被动 · 守护路线】缓慢愈合的回复时间缩短到 1 秒、回复量提高到 135%，施放时间缩短到 0.5 秒。', req: pcNeedGuard, infoExtra: () => [['缓慢愈合回复时间', '1 秒'], ['回复量', '135%']] });
 // 荣誉祝福：队友（不含自己）攻击力提高；自己的技能攻击力提高（圣骑士的“自 BUFF”）；神圣洗礼的圣力层数提高效果
@@ -335,7 +339,7 @@ defSkill('pc_judge', { name: '正义审判', cls: 'priest', job: PCJ, lvReq: 20,
           pcSpearFx(x, y, 60, 96, Math.PI / 2, '#fff8e0', 0.22); if (a.n % 3 === 0) sfx.swing(false);
           blast(e, a.cx, a.cy, 170, { dmg: D.blade, type: 'indep', elem: 'light', stun: 0.3, knock: 0, hs: 0.01, downHit: true, col: '#fff8e0' }, { zMax: 150 }); }
         if (!a.angel && (a.skip || a.n >= 16)) { a.angel = e.actT; e.play('pcRaise', true); pcPillar(a.cx, a.cy, { w: 120, h: 320, dur: 0.85, col: '#fff6c0' });
-          fxSpr('slash', a.cx - 40, a.cy, 170, { w: 160, dur: 0.75, col: '#fffaf0', rot: -0.4, flip: true }); fxSpr('slash', a.cx + 40, a.cy, 170, { w: 160, dur: 0.75, col: '#fffaf0', rot: 0.4 }); sfx.charge(); a.dur = e.actT + 0.8; }
+          pcWings(a.cx, a.cy, 180, 230, 0.75); sfx.charge(); a.dur = e.actT + 0.8; }
         if (a.angel && !a.boom && e.actT >= a.angel + 0.35) { a.boom = true; pcSpearFx(a.cx, a.cy, 110, 280, Math.PI / 2, '#fff2a0', 0.32); cam.shake = Math.max(cam.shake, 11); cam.flash = 0.1; cam.flashCol = '#fff6d0'; sfx.boom(1.15);
           fxSpr('burst', a.cx, a.cy, 40, { w: 360, dur: 0.52, col: '#fff2a0', grow: [0.4, 1.2] }); fxShock(a.cx, a.cy, 310, '#fff2a0'); fxShock(a.cx, a.cy, 210, '#fffaf0'); pcCrossFx(a.cx, a.cy, 90, 250, '#fff2a0', 0.65);
           blast(e, a.cx, a.cy, 190, { dmg: D.spear, type: 'indep', elem: 'light', launch: 460, knock: 160, hs: 0.15, shake: 8, big: 2, downHit: true, col: '#fff2a0' }, { zMax: 220 }); } } }; } });

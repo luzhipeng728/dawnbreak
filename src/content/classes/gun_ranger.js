@@ -20,36 +20,21 @@ function preciseShot(e, dmg, o = {}) {
   fxStreak({ x: e.x + e.face * 30, y: e.y, z: e.z + 64, face: e.face, len: o.len || 800, w: 11, col: o.col || '#ffd070', dur: 0.22 });
   instantHit(e, { box: [20, o.len || 800, 20, 40, 92], dmg, stun: 0.5, knock: o.knock ?? 160, hs: 0.1, big: 1.5, col: '#ffe0a0', critBonus: o.crit ?? 0.3, snd: 'stab', ...(o.hit || {}) });
 }
-// 锁链（代码画，不用素材）：屏幕坐标 (X0,Y0) → (X1,Y1) 的一条二次曲线，链环平躺 / 侧立交替；
-// o: { sag 下垂（像素）, col 链环高光色, glow 发光色（叠加一层）, tip 末端画枪刃尖, alpha }
-function drawChain(c, X0, Y0, X1, Y1, o = {}) {
-  const L = Math.hypot(X1 - X0, Y1 - Y0); if (L < 4) return;
-  const CX = (X0 + X1) / 2, CY = (Y0 + Y1) / 2 + (o.sag || 0), n = Math.max(2, Math.floor(L / 7));
-  const P = t => [(1 - t) * (1 - t) * X0 + 2 * (1 - t) * t * CX + t * t * X1, (1 - t) * (1 - t) * Y0 + 2 * (1 - t) * t * CY + t * t * Y1];
-  const A = t => Math.atan2(2 * (1 - t) * (CY - Y0) + 2 * t * (Y1 - CY), 2 * (1 - t) * (CX - X0) + 2 * t * (X1 - CX));
-  c.save(); c.globalAlpha *= o.alpha ?? 1; c.lineCap = 'round';
-  if (o.glow) { c.globalCompositeOperation = 'lighter'; c.strokeStyle = o.glow; c.lineWidth = 8; c.beginPath(); c.moveTo(X0, Y0); c.quadraticCurveTo(CX, CY, X1, Y1); c.stroke(); c.globalCompositeOperation = 'source-over'; }
-  const flat = new Path2D(), edge = new Path2D();
-  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, [x, y] = P(t), a = A(t), ca = Math.cos(a), sa = Math.sin(a);
-    if (i % 2) { edge.moveTo(x - ca * 3.5, y - sa * 3.5); edge.lineTo(x + ca * 3.5, y + sa * 3.5); }
-    else { flat.moveTo(x + ca * 4.4, y + sa * 4.4); flat.ellipse(x, y, 4.4, 2.6, a, 0, TAU); } }
-  c.strokeStyle = '#2a1a20'; c.lineWidth = 3.2; c.stroke(flat); c.lineWidth = 3.6; c.stroke(edge);
-  c.strokeStyle = o.col || '#d8ccd0'; c.lineWidth = 1.4; c.stroke(flat); c.lineWidth = 1.6; c.stroke(edge);
-  if (o.tip) chainTip(c, X1, Y1, A(1), o.tip === true ? 1 : o.tip);
-  c.restore();
+// 枪刃锁链：屏幕坐标 (X0,Y0) → (X1,Y1) 的一条二次曲线，沿线铺锁链贴图；o: { sag 下垂（像素）, glow 发光色（叠加一层）, tip 末端的枪刃尖（true / 倍数）, alpha }
+function bladeChain(c, X0, Y0, X1, Y1, o = {}) {
+  const L = Math.hypot(X1 - X0, Y1 - Y0), al = o.alpha ?? 1; if (L < 4 || !IMG['fx/chainlink']) return;
+  const CX = (X0 + X1) / 2, CY = (Y0 + Y1) / 2 + (o.sag || 0), n = clamp(Math.ceil(L / 36), 2, 12), pts = [];
+  for (let i = 0; i <= n; i++) { const t = i / n; pts.push([(1 - t) * (1 - t) * X0 + 2 * (1 - t) * t * CX + t * t * X1, (1 - t) * (1 - t) * Y0 + 2 * (1 - t) * t * CY + t * t * Y1]); }
+  if (o.glow) drawChain(c, 'laser', pts, 15, { add: true, col: o.glow, alpha: al * 0.5 });
+  drawChain(c, tintImg('fx/chainlink', 0, 1.5, 0.8), pts, 8.5, { alpha: al }); if (o.glow) drawChain(c, tintWhite('fx/chainlink', o.glow), pts, 8.5, { add: true, alpha: al });   // 链环被血光映红
+  if (o.tip) chainTip(c, X1, Y1, Math.atan2(Y1 - CY, X1 - CX), o.tip === true ? 1 : o.tip, al);
 }
-// 锁链末端的枪刃尖（和觉醒插图里一样的菱形刃）
-function chainTip(c, x, y, a, s = 1) {
-  c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s);
-  c.beginPath(); c.moveTo(16, 0); c.lineTo(2, -5.5); c.lineTo(-3, -2); c.lineTo(-6, -4); c.lineTo(-6, 4); c.lineTo(-3, 2); c.lineTo(2, 5.5); c.closePath();
-  c.fillStyle = '#e8e2e6'; c.fill(); c.strokeStyle = '#2a1a20'; c.lineWidth = 1.6; c.stroke();
-  c.beginPath(); c.moveTo(14, 0); c.lineTo(2, -3.6); c.strokeStyle = '#d0203a'; c.lineWidth = 1.4; c.stroke();
-  c.restore();
-}
+// 锁链末端的枪刃尖
+const chainTip = (c, x, y, a, s = 1, alpha = 1) => { for (const add of [false, true]) drawSpr(c, 'chainblade', x, y, 36 * s, 0, { rot: a, ax: 0.3, add, alpha: add ? alpha * 0.7 : alpha }); };
 // 从角色手上甩出一条锁链到某个点：先飞出去（前 0.08 秒），再停住，最后淡出
-function chainLine(e, tx, tz, dur = 0.2, col = '#d8c0a0') {
+function chainLine(e, tx, tz, dur = 0.2, glow) {
   addFx({ x: e.x, y: e.y + 0.5, z: e.z + 62, tx, tz, face: e.face, dur, draw(c) { const k = this.t / this.dur, g = Math.min(1, this.t / 0.08), X0 = sx(this.x + this.face * 20), Y0 = sy(this.y, this.z);
-    drawChain(c, X0, Y0, lerp(X0, sx(this.tx), g), lerp(Y0, sy(this.y, this.tz), g), { col, tip: true, sag: 6 * g, alpha: k > 0.7 ? (1 - k) / 0.3 : 1 }); } });
+    bladeChain(c, X0, Y0, lerp(X0, sx(this.tx), g), lerp(Y0, sy(this.y, this.tz), g), { glow, tip: true, sag: 6 * g, alpha: k > 0.7 ? (1 - k) / 0.3 : 1 }); } });
 }
 // 绯红花园：锁链从背后扇形放出（像一朵花在身后盛开），地上一圈锁链围成花园；fin 之后锁链断开、碎链飞散
 function gardenFx(e, cx) {
@@ -59,12 +44,12 @@ function gardenFx(e, cx) {
     for (let i = 0; i < N; i++) { const t0 = 0.05 + i * 0.045, g = clamp((t - t0) / 0.12, 0, 1); if (!g) continue;
       const ang = -Math.PI / 2 + (i / (N - 1) - 0.5) * 2.5 + Math.sin(t * 2 + i) * 0.03, R = (200 + (i % 3) * 46) * easeOut(g);
       const X1 = X0 + Math.cos(ang) * R - face * R * 0.3, Y1 = Y0 + Math.sin(ang) * R * 0.9;
-      drawChain(c, X0, Y0, X1, Y1, { col: '#f0c8d0', glow: 'rgba(255,40,80,.22)', tip: 1.1, sag: -8, alpha: cut ? 1 - cut : 1 }); } } });
+      bladeChain(c, X0, Y0, X1, Y1, { glow: '#ff2850', tip: 1.1, sag: -14 + Math.sin(t * 3 + i * 1.3) * 9, alpha: cut ? 1 - cut : 1 }); } } });
   const ground = addFx({ x: cx, y: -1e4, z: 0, dur: 3.6, draw(c) {
     const t = this.t - 0.55; if (t <= 0) return; const g = Math.min(1, t / 0.35), cut = this.cutT ? clamp((this.t - this.cutT) / 0.3, 0, 1) : 0, pts = [];
     for (let i = 0; i < ring; i++) { const a = i / ring * TAU + 0.3; pts.push([sx(cx + Math.cos(a) * 420), sy(cy + Math.sin(a) * 130, 0)]); }
     for (let i = 0; i < ring; i++) { const [xa, ya] = pts[i], [xb, yb] = pts[(i + 1) % ring]; if (i / ring > g) break;
-      drawChain(c, xa, ya, xb, yb, { col: '#e8b8c4', glow: 'rgba(255,40,80,.18)', sag: 4, alpha: 1 - cut }); }
+      bladeChain(c, xa, ya, xb, yb, { glow: '#ff2850', sag: 4, alpha: 1 - cut }); }
     if (cut < 1) for (const [x, y] of pts) chainTip(c, x, y - 14, Math.PI / 2, 1.2 * g); } });   // 钉在地上的枪刃
   // 终结：锁链全部断开，碎链和枪刃向四周飞散
   return { cut() { fan.cutT = fan.t; ground.cutT = ground.t; fan.dur = Math.min(fan.dur, fan.t + 0.35); ground.dur = Math.min(ground.dur, ground.t + 0.35); bladeShards(cx, cy, 40, 14); bladeShards(e.x, e.y, 70, 8); } };
@@ -75,7 +60,7 @@ function bladeShards(x, y, z, n, col = '#ff5a7a') {
     addFx({ x, y: y + rnd(-30, 30), z: z + rnd(0, 60), vx: Math.cos(a) * v, vz: Math.sin(a) * v * 0.7 + 120, rot: rnd(0, TAU), spin: rnd(-14, 14), dur: rnd(0.35, 0.6),
       update(dt) { this.x += this.vx * dt; this.z = Math.max(0, this.z + this.vz * dt); this.vz -= 700 * dt; this.rot += this.spin * dt; },
       draw(c) { drawSpr(c, 'gunblade', sx(this.x), sy(this.y, this.z), 40, 0, { rot: this.rot, add: false, alpha: 1 - easeIn(this.t / this.dur) });
-        c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = col; c.globalAlpha = 0.5 * (1 - this.t / this.dur); c.fillRect(sx(this.x) - 2, sy(this.y, this.z) - 2, 4, 4); c.restore(); } }); }
+        drawSpr(c, 'spark', sx(this.x), sy(this.y, this.z), 20, 0, { col, rot: this.rot, alpha: 0.6 * (1 - this.t / this.dur) }); } }); }
 }
 /* ---- 花式枪术：次数制柔化 ---- */
 const STYLISH_FREE = { g_spin: ['g_flash'], g_flash: ['g_launch', 'g_head'] };   // 不消耗次数的衔接（来源 → 目标）：上旋踢 → 刺踢 → 浮空弹 / 致命射击
@@ -229,7 +214,7 @@ defSkill('g_multi', { name: '多重射击', cls: 'gun', job: 'ranger', lvReq: 19
         const L = ents.filter(t => hittable(e, t) && (t.x - e.x) * e.face > 0 && Math.abs(t.x - e.x) < 660 && t.y > ys[0] && t.y < ys[1]);
         const t = L.length ? L[n % L.length] : null, px = t ? t.x : e.x + e.face * rnd(120, 560), py = t ? t.y : clamp(rnd(ys[0], ys[1]), 8, DEPTH - 8), pz = t ? t.z + t.hurtH() * 0.75 : 60;
         muzzle(e); fxShell(e, 64); sfx.gun(1.15); cam.shake = Math.max(cam.shake, 2.5); e.play('headShot', true);
-        addFx({ x: e.x + e.face * 34, y: Math.max(e.y, py) + 1, z: e.z + 64, tx: px, ty: py, tz: pz, dur: 0.12, add: true, draw(c) { const k = 1 - this.t / this.dur, X0 = sx(this.x), Y0 = sy(this.y, this.z), X1 = sx(this.tx), Y1 = sy(this.ty, this.tz); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,90,110,${k * 0.7})`; c.lineWidth = 6; c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X1, Y1); c.stroke(); c.strokeStyle = `rgba(255,235,160,${k})`; c.lineWidth = 2.5; c.stroke(); c.beginPath(); c.arc(X1, Y1, 14 * k, 0, TAU); c.stroke(); c.restore(); } });
+        addFx({ x: e.x + e.face * 34, y: Math.max(e.y, py) + 1, z: e.z + 64, tx: px, ty: py, tz: pz, dur: 0.12, add: true, draw(c) { const k = 1 - this.t / this.dur, X1 = sx(this.tx), Y1 = sy(this.ty, this.tz); shotLine(c, sx(this.x), sy(this.y, this.z), X1, Y1, 18, '#ff8a6a', k); drawSpr(c, 'hitring', X1, Y1, 36 * k, 0, { col: '#ffeba0', alpha: k }); } });
         if (t && hittable(e, t)) { fxSpr('spark', px, py, pz, { w: 64, dur: 0.15, col: '#ffd080' }); applyHit(e, t, { dmg: skillDmg(1.8, 0.18, lv) * shotDmgOf(e), stun: 0.45, knock: 60, hs: 0.05, critBonus: 0.3, snd: 'stab', col: '#ffe0a0', sure: true }, { proj: true }); }
         else fxDust(px, py, 3, 8, '#a89878'); } } }) });
 defSkill('g_hawk', { name: '双鹰回旋', cls: 'gun', job: 'ranger', lvReq: 20, mp: 60, cd: 44.6, type: 'phys', icon: 'g_hawk', col: '#2aa0a0', pre: { g_multi: 1 },
@@ -251,7 +236,7 @@ function hawkGun2(e, i, dmg, n, dir = e.face, dy = 0) {
       if (pr.sndT <= 0) { pr.sndT = 0.15; sfx.swing(false); sfx.gun(0.25); fxBurst(pr.x, pr.y, pr.z, 26 + n * 5, '#9fe8ff'); }
       if (Math.random() < 0.35) addFx({ x: pr.x, y: pr.y + 1, z: pr.z, dur: 0.06, add: true, rot: rnd(0, TAU), draw(c) { drawSpr(c, 'muzzle', sx(this.x), sy(this.y, this.z), 28, 0, { ax: 0.2, rot: this.rot, alpha: 1 - this.t / this.dur }); } }); },   // 旋转中自动开火的枪口火光
     onEnd() { if (--e._hawkOut <= 0 && !e.dead && e.st !== 'held' && e.st !== 'down') { e._hawk = { n: n + 1, t: game.t }; if (n < 3) { e.superArmor = Math.max(e.superArmor, 0.3); fxText('接枪', e.x, e.y, e.z + 20, { col: '#bfefff', size: 10 }); } } },
-    draw(c, pr) { const X = sx(pr.x), Y = sy(pr.y, pr.z), r = 20 + n * 4; c.save(); c.translate(X, Y); c.rotate(pr.spin); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(160,230,255,.65)'; c.lineWidth = 3.5; c.beginPath(); c.arc(0, 0, r, 0, TAU * 0.78); c.stroke(); c.strokeStyle = 'rgba(255,110,140,.45)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r + 5, Math.PI, Math.PI + TAU * 0.6); c.stroke(); c.globalCompositeOperation = 'source-over'; c.rotate(Math.PI / 2); c.scale(1.4, 1.4); drawGun(c, PAL_GUN); c.restore(); } });
+    draw(c, pr) { const X = sx(pr.x), Y = sy(pr.y, pr.z), r = 20 + n * 4; c.save(); c.translate(X, Y); c.rotate(pr.spin); drawArcBand(c, 'slashband', r + 4, 16, -TAU * 0.78, 0, { col: '#a0e6ff', alpha: 0.8 }); drawArcBand(c, 'slashband', r + 9, 9, Math.PI - TAU * 0.6, Math.PI, { col: '#ff6e8c', alpha: 0.6 }); const av = e.model && e.model.av; drawSpr(c, av && av.wim || IMG['weapon/revolver'], 0, 0, 44, 0, { add: false }); c.restore(); } });
 }
 /* ---- 一次觉醒：沾血蔷薇（官方 48~70 级 → 本作 21~25 级）---- */
 defSkill('g_hidecut', { name: '隐匿切割', cls: 'gun', job: 'ranger', tier: 1, lvReq: 21, sp: 20, mp: 0, cd: 0, type: 'phys', passive: true, col: '#a0203a',
@@ -269,12 +254,12 @@ CLASSES.gun.onHit = (p, t, h, dmg, act, opt) => {
 function bladeThrowFx(e, ang, len = 260, z = 70, col = '#ff4a6a') {
   addFx({ x: e.x + e.face * 20, y: e.y + 0.5, z: e.z + z, ang, len, dur: 0.3, col, add: false, draw(c) { const k = this.t / this.dur, d = this.len * easeOut(k), X = sx(this.x + Math.cos(this.ang) * d), Y = sy(this.y + Math.sin(this.ang) * d * 0.35, this.z);
     drawSpr(c, 'gunblade', X, Y, 64, 0, { rot: this.t * 30, add: false, alpha: k > 0.8 ? (1 - k) / 0.2 : 1 });
-    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = this.col; c.globalAlpha = 0.45 * (1 - k); c.beginPath(); c.arc(X, Y, 10, 0, TAU); c.fill(); c.restore(); } });
+    drawSpr(c, 'spark', X, Y, 40, 0, { col: this.col, rot: -this.t * 12, alpha: 0.7 * (1 - k) }); } });
 }
 // 血色巨刃（绯红盛宴的终结）：在头顶聚起一把竖着的巨型枪刃，跟着角色，劈下时一闪
 function bigBladeFx(e, dur) {
   return addFx({ ent: e, y: e.y + 0.4, dur, add: false, update() { this.y = this.ent.y + 0.4; }, draw(c) { const E = this.ent, k = Math.min(1, this.t / 0.25), X = sx(E.x + E.face * 36), Y = sy(E.y, E.z + 150 * k), s = 0.4 + 0.6 * easeOut(k);
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; c.fillStyle = '#ff2a4a'; c.beginPath(); c.ellipse(X, Y, 26 * s, 150 * s, 0, 0, TAU); c.fill(); c.restore();
+    drawSpr(c, 'bloodpillar', X, Y + 160 * s, 0, 330 * s, { ay: 1, alpha: 0.7 });
     drawSpr(c, 'gunblade', X, Y, 320 * s, 0, { rot: Math.PI / 2, add: false });
     drawSpr(c, fxTint('gunblade', '#ff3a5a'), X, Y, 330 * s, 0, { rot: Math.PI / 2, add: true, alpha: 0.6 + 0.3 * Math.sin(game.t * 30) }); } });
 }
@@ -333,9 +318,9 @@ defSkill('g_deathchain', { name: '死亡锁链', cls: 'gun', job: 'ranger', tier
 function bindFx(e, t) {
   return addFx({ x: e.x, y: e.y + 0.5, z: 0, dur: 5, draw(c) { if (t.dead || t.remove) { this.dur = Math.min(this.dur, this.t + 0.2); }
     const k = this.t > this.dur - 0.25 ? Math.max(0, (this.dur - this.t) / 0.25) : 1, X0 = sx(e.x + e.face * 20), Y0 = sy(e.y, e.z + 62), X1 = sx(t.x), Y1 = sy(t.y, t.z + t.hurtH() * 0.5);
-    drawChain(c, X0, Y0, X1, Y1, { col: '#ff8a9a', glow: 'rgba(255,40,80,.22)', tip: true, sag: 8, alpha: k });
-    drawChain(c, X1 - 16, Y1 - 14, X1 + 16, Y1 + 14, { col: '#ff6a8a', glow: 'rgba(255,30,70,.3)', sag: 3, alpha: k });
-    drawChain(c, X1 - 16, Y1 + 14, X1 + 16, Y1 - 14, { col: '#ff6a8a', glow: 'rgba(255,30,70,.3)', sag: -3, alpha: k }); } });
+    bladeChain(c, X0, Y0, X1, Y1, { glow: '#ff2850', tip: true, sag: 8, alpha: k });
+    bladeChain(c, X1 - 20, Y1 - 16, X1 + 20, Y1 + 16, { glow: '#ff2850', sag: 3, alpha: k });
+    bladeChain(c, X1 - 20, Y1 + 16, X1 + 20, Y1 - 16, { glow: '#ff2850', sag: -3, alpha: k }); } });
 }
 function deathChainFire(lv, p) {
   const D = p._dchain || {}; let L = (D.list || []).filter(t => !t.dead && !t.remove); p._dchain = null;
@@ -349,7 +334,7 @@ function deathChainFire(lv, p) {
       if (e.actT > 0.05 && n !== a.n && n < 10) { a.n = n; muzzle(e); fxShell(e, 62); sfx.gun(n === 9 ? 1.8 : 1); cam.shake = Math.max(cam.shake, n === 9 ? 6 : 2); e.play('headShot', true);
         for (const t of L) if (hittable(e, t)) { if (n === 9 && t.status) { delete t.status.root; delete t.status.stun; }   // 终结射击前先解开定身（定身中的目标不会被击飞）
           const tz = t.z + t.hurtH() * 0.55;
-          addFx({ x: e.x + e.face * 34, y: Math.max(e.y, t.y) + 1, z: e.z + 62, tx: t.x, ty: t.y, tz, dur: 0.1, add: true, fin: n === 9, draw(c) { const k = 1 - this.t / this.dur; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = this.fin ? `rgba(255,70,100,${k})` : `rgba(255,220,130,${k})`; c.lineWidth = this.fin ? 6 : 2.8; c.beginPath(); c.moveTo(sx(this.x), sy(this.y, this.z)); c.lineTo(sx(this.tx), sy(this.ty, this.tz)); c.stroke(); c.restore(); } });
+          addFx({ x: e.x + e.face * 34, y: Math.max(e.y, t.y) + 1, z: e.z + 62, tx: t.x, ty: t.y, tz, dur: 0.1, add: true, fin: n === 9, draw(c) { shotLine(c, sx(this.x), sy(this.y, this.z), sx(this.tx), sy(this.ty, this.tz), this.fin ? 26 : 13, this.fin ? '#ff4664' : '#ffdc82', 1 - this.t / this.dur); } });
           if (n === 9) { fxShock(t.x, t.y, 130, '#ff4a6a'); bladeShards(t.x, t.y, 45, 5); }
           applyHit(e, t, { dmg: skillDmg(n === 9 ? 5 : 0.78, n === 9 ? 0.5 : 0.078, lv) * shotDmgOf(e), stun: 0.3, knock: n === 9 ? 240 : 0, down: n === 9, hs: 0.04, critBonus: 0.2, snd: 'stab', col: '#ffe0a0', sure: true }, { proj: true }); } } } };
 }
@@ -377,7 +362,7 @@ defSkill('g_awaken2', { name: '血舞祭', cls: 'gun', job: 'ranger', tier: 2, l
         a.held = ents.filter(o => hittable(e, o) && Math.abs(o.x - a.cx) < 640 && Math.abs(o.y - a.cy) < 200);
         // 撒出的锁链：从枪刃连到每个被锁住的敌人
         addFx({ x: a.cx, y: a.cy + 0.3, z: 0, dur: 1.9, a, draw(c) { const A = this.a, X0 = sx(A.cx), Y0 = sy(A.cy, 40), g = Math.min(1, this.t / 0.12), fade = this.t > 1.7 ? (1.9 - this.t) / 0.2 : 1;
-          for (const o of A.held) if (!o.dead && !o.remove) drawChain(c, X0, Y0, lerp(X0, sx(o.x), g), lerp(Y0, sy(o.y, o.z + o.hurtH() * 0.5), g), { col: '#f0c8d0', glow: 'rgba(255,40,80,.25)', tip: true, sag: 10, alpha: fade }); } });
+          for (const o of A.held) if (!o.dead && !o.remove) bladeChain(c, X0, Y0, lerp(X0, sx(o.x), g), lerp(Y0, sy(o.y, o.z + o.hurtH() * 0.5), g), { glow: '#ff2850', tip: true, sag: 10, alpha: fade }); } });
         for (let i = 0; i < 10; i++) bladeThrowFx(e, i / 10 * TAU, 440, 50); }
       // 2) 锁链拖拽：把敌人拖到枪刃处锁住（领主 / 霸体只受伤害）
       if (a.cx && t < 2.0 && Math.floor(t / 0.12) !== a.k) { a.k = Math.floor(t / 0.12);
@@ -418,7 +403,7 @@ defSkill('g_awaken3', { name: '盛放·绯红花园', cls: 'gun', job: 'ranger',
         const kk = Math.floor((t - 0.9) / 0.09);
         if (kk !== a.k && kk < 13) { a.k = kk; const shoot = kk % 2 === 0; e.play(shoot ? 'headShot' : kk % 4 === 1 ? 'carnival' : 'carnival2', true); pull();
           if (kk % 2 === 1) fxSpr('petal', cx + rnd(-260, 260), e.y + rnd(-80, 80), rnd(20, 140), { w: 42, dur: 0.55, col: '#ff4a6a', rot: rnd(0, TAU) });
-          if (shoot) { muzzle(e); fxShell(e, 40); sfx.gun(0.8); addFx({ x: e.x, y: e.y + 1, z: e.z + 40, tx: cx + rnd(-200, 200), dur: 0.08, add: true, draw(c) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,220,140,.9)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(sx(this.x), sy(this.y, this.z)); c.lineTo(sx(this.tx), sy(this.y, 0)); c.stroke(); c.restore(); } }); }
+          if (shoot) { muzzle(e); fxShell(e, 40); sfx.gun(0.8); addFx({ x: e.x, y: e.y + 1, z: e.z + 40, tx: cx + rnd(-200, 200), dur: 0.08, add: true, draw(c) { shotLine(c, sx(this.x), sy(this.y, this.z), sx(this.tx), sy(this.y, 0), 12, '#ffdc8c', 0.95); } }); }
           else bladeSlash(e, { a0: kk * 1.7, a1: kk * 1.7 + 2.2, r: 90, off: [40, 20], silent: kk % 4 === 3 });
           hit(pc(shoot ? 7653 : 4464)); } }
       else if (t >= 2.2 && a.hang) { a.hang = false; e.drawFlip = false; e.rot = 0; }

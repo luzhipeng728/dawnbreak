@@ -18,7 +18,6 @@ const isMech = p => !!p && jobOf(p) === MC;
 const MECH_CLIP_FB = { mSet: 'tech', mRemote: 'quantum', mPoint: 'gaim', mCall: 'gbuff', mAwk: 'quantum' };
 const mclip = n => (typeof SPR_ANIMS !== 'undefined' && SPR_ANIMS.gun && SPR_ANIMS.gun[n] && CLIPS.gun && CLIPS.gun[n]) ? n : MECH_CLIP_FB[n];
 const MECH_COL = { light: '#fff0a0', fire: '#ffb060', none: '#d8e4f0' };
-const OUTL = '#1b1e28';
 sfx.mech = function (v = 1) { this.smp('mech', v); };
 sfx.beep = function (v = 1) { this.smp('beep', v, { jit: 0.01 }); };
 
@@ -53,7 +52,7 @@ const mechHeld = s => !!(s.owner && s.owner.mechHold) && !s.sdef.noHold;
 const foeGrade = t => (t.boss ? 3 : t.elite ? 2 : 1) * 1e9 + t.hp;
 function foesNear(p, x, y, rx, ry = rx * 0.4) { const L = []; for (const t of ents) if (foe(p, t) && Math.abs(t.x - x) < rx && Math.abs(t.y - y) < ry) L.push(t); return L; }
 
-/* ---- 机器人外观：有美术（art/final/spr/mech_<名字>/，分包 spr:mech_<名字>）就画帧，没有就用矢量画的替身 ---- */
+/* ---- 机器人外观：有美术（art/final/spr/mech_<名字>/，分包 spr:mech_<名字>）就画帧，还没下好先画一团柔光 ---- */
 const MECH_ART = ['rx78', 'ez8', 'g1', 'g2', 'g3', 'viper', 'gale', 'sparrow', 'factory', 'g0', 'buster', 'hs12', 'frisbee', 'falcon', 'emgen', 'bolt'];
 let mechArtReq = false;
 function mechArtLoad() {
@@ -68,151 +67,31 @@ function mechFrame(c, kind, f) {
 }
 const MECH_NULL = { skel: { map: {} }, draw() { } };
 const cyc = (t, fps, L) => L[Math.floor(t * fps) % L.length];
-function mechModel(s) { return { skel: { map: {} }, draw(c, pose, t) { const L = MECH_LOOK[s.mkind]; if (!L) return; c.save(); c.translate(0, -(s.hz || 0)); L(c, s, t); c.restore(); } }; }
+function mechModel(s) { return { skel: { map: {} }, draw(c, pose, t) { const L = MECH_LOOK[s.mkind]; if (!L) return; c.save(); c.translate(0, -(s.hz || 0)); if (!L(c, s, t)) drawSpr(c, 'softglow', 0, -20, 44, 44, { alpha: 0.6 }); c.restore(); } }; }
 function mechSpawn(s, kind, o = {}) {
   s.mkind = kind; s.model = mechModel(s); s.hz = o.hz || 0; s.timers = {}; mechArtLoad();
   const own = s.owner; s.face = own.face;
   if (o.puff !== false) { fxBurst(s.x, s.y, 20 + (s.hz || 0), 60, '#d8e8ff'); fxDust(s.x, s.y, 3, 10); }
 }
-// ---- 矢量替身（粗描边 Q 版；正式美术见 art/tools/mech_art.py）----
-function mP(c, fill, fn, lw = 2.2) { c.beginPath(); fn(); c.fillStyle = fill; c.fill(); c.lineWidth = lw; c.strokeStyle = OUTL; c.stroke(); }
-function mGlow(c, x, y, r, col, a = 0.8) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= a; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); }
 const MECH_LOOK = {
-  rx78(c, s, t) { if (mechFrame(c, 'rx78', s.st === 'walk' || s.st === 'run' || s.rush ? cyc(t, s.rush ? 18 : 12, ['run1', 'run2', 'run3']) : 'idle')) return; drawRx78(c, 0, 0, 1, t + s.sid); },
-  buster(c, s, t) {
-    if (mechFrame(c, 'buster', cyc(t, 16, ['run1', 'run2', 'run3']))) return;
-    c.save(); c.scale(1.1, 1.1); drawRx78(c, 0, 0, 1, t * 1.6 + s.sid);
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35; c.fillStyle = '#e8eef8'; c.fillRect(-11, -26, 22, 20); c.restore();
-  },
-  ez8(c, s, t) {
-    const left = s.life - s.lifeT, on = Math.floor(t * (left < 1 ? 14 : left < 2 ? 7 : 3.5)) % 2 === 0;
-    if (mechFrame(c, 'ez8', s.leap ? 'hop2' : left < 0.5 ? 'swell' : left < 1.2 ? (on ? 'shake' : 'blink') : on ? 'idle' : 'blink')) return;
-    c.fillStyle = '#2a2f3c'; c.fillRect(-12, -6, 6, 6); c.fillRect(6, -6, 6, 6);
-    mP(c, '#7a8499', () => c.ellipse(0, -19, 15, 14, 0, 0, TAU));
-    mP(c, '#f2c230', () => c.rect(-15, -17, 30, 5), 1.6);
-    mP(c, '#232833', () => c.rect(-8, -29, 16, 9), 1.6);
-    c.fillStyle = on ? '#ff3a2a' : '#7a2018'; c.font = 'bold 8px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(Math.max(0, Math.ceil(left))), 0, -24.5);
-    c.strokeStyle = OUTL; c.lineWidth = 2; c.beginPath(); c.moveTo(5, -32); c.lineTo(9, -40); c.stroke();
-    c.fillStyle = on ? '#ff5a3a' : '#5a1a14'; c.beginPath(); c.arc(9, -41, 3, 0, TAU); c.fill(); if (on) mGlow(c, 9, -41, 10, '#ff5a3a');
-  },
-  g1(c, s, t) {
-    const b = Math.sin(t * 3 + s.sid) * 3; c.translate(0, b);
-    if (mechFrame(c, 'g1', s.fireFx > game.t ? 'fire' : s.fireFx > game.t - 0.15 ? 'recover' : cyc(t, 2.5, ['idle', 'bob1', 'idle', 'bob2']))) return;
-    c.translate(0, -12);
-    mP(c, '#58627a', () => { c.moveTo(-10, -4); c.lineTo(-24, -14); c.lineTo(-20, 4); c.closePath(); });
-    mP(c, '#58627a', () => { c.moveTo(-10, 4); c.lineTo(-22, 12); c.lineTo(-12, 10); c.closePath(); });
-    mP(c, '#3a4050', () => c.rect(6, -3.5, 16, 7));
-    mP(c, '#cfd6e2', () => c.arc(0, 0, 13, 0, TAU));
-    mP(c, '#f2c230', () => c.arc(0, 0, 13, Math.PI * 0.8, Math.PI * 1.2), 1.4);
-    c.fillStyle = '#fff4a8'; c.beginPath(); c.arc(1, 0, 5, 0, TAU); c.fill(); mGlow(c, 1, 0, 14, '#fff0a0', 0.6 + 0.3 * Math.sin(t * 8));
-    if (s.fireFx > game.t) mGlow(c, 24, 0, 16, '#fff6c0');
-  },
-  g2(c, s, t) {
-    const G = s.owner.gs, full = G && G.chg >= 1;
-    if (mechFrame(c, 'g2', full ? (Math.floor(t * 8) % 3 ? 'charged' : 'spin2') : cyc(t, 14, ['idle', 'spin1', 'spin2', 'spin3']))) return;
-    c.translate(0, -8); c.scale(1, 0.9);
-    mP(c, '#3a4050', () => c.ellipse(0, 4, 13, 5, 0, 0, TAU));
-    mP(c, '#9aa6bc', () => c.ellipse(0, 0, 12, 7, 0, 0, TAU));
-    const a = t * 14 + s.idx; c.strokeStyle = '#f2c230'; c.lineWidth = 2; c.beginPath(); c.moveTo(Math.cos(a) * 10, Math.sin(a) * 4); c.lineTo(-Math.cos(a) * 10, -Math.sin(a) * 4); c.stroke();
-    mP(c, '#5ab8ff', () => c.arc(0, -4, 4.5, 0, TAU), 1.6);
-    if (full) { mGlow(c, 0, -4, 18, '#9fd8ff'); c.strokeStyle = 'rgba(200,240,255,.9)'; c.lineWidth = 1.5; c.beginPath(); for (let i = 0; i < 4; i++) { const r = rnd(8, 16), q = rnd(0, TAU); c.moveTo(0, -4); c.lineTo(Math.cos(q) * r, -4 + Math.sin(q) * r * 0.6); } c.stroke(); }
-  },
-  g3(c, s, t) {
-    const flap = Math.sin(t * 22 + s.idx) > 0;
-    if (mechFrame(c, 'g3', s.stuck ? cyc(t, 6, ['bite', 'grab']) : s.tgt ? 'dive' : cyc(t, 10, ['flapU', 'idle', 'flapD', 'idle']))) return;
-    c.translate(0, -6);
-    mP(c, '#8a95ab', () => { c.moveTo(-4, -2); c.lineTo(-16, flap ? -12 : 2); c.lineTo(-2, 3); c.closePath(); }, 1.8);
-    mP(c, '#b9c3d4', () => c.ellipse(0, 0, 9, 6, 0, 0, TAU), 1.8);
-    mP(c, '#f2c230', () => { c.moveTo(8, -2); c.lineTo(15, 0); c.lineTo(8, 3); c.closePath(); }, 1.4);
-    c.fillStyle = '#ff5a3a'; c.beginPath(); c.arc(4, -2, 1.8, 0, TAU); c.fill();
-    c.strokeStyle = OUTL; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-1, 5); c.lineTo(-3, 10); c.moveTo(3, 5); c.lineTo(4, 10); c.stroke();
-  },
-  viper(c, s, t) {
-    const firing = s.fireFx > game.t;
-    if (mechFrame(c, 'viper', firing ? cyc(t, 20, ['fire1', 'fire2']) : s.life - s.lifeT < 0.6 ? 'heat' : 'idle')) return;
-    c.strokeStyle = OUTL; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -14); c.lineTo(-12, 0); c.moveTo(0, -14); c.lineTo(12, 0); c.moveTo(0, -14); c.lineTo(2, 0); c.stroke();
-    c.strokeStyle = '#5a6378'; c.lineWidth = 1.6; c.stroke();
-    mP(c, '#6b778f', () => c.rect(-10, -26, 18, 13));
-    mP(c, '#3a4050', () => c.rect(6, -24 + (firing ? Math.sin(t * 60) : 0), 20, 4), 1.6); mP(c, '#3a4050', () => c.rect(6, -18, 20, 4), 1.6);
-    mP(c, '#f2c230', () => c.rect(-10, -26, 5, 13), 1.4);
-    c.fillStyle = '#7fe8ff'; c.fillRect(-2, -23, 5, 3);
-    if (firing) mGlow(c, 28, -18, 12, '#fff0c0');
-  },
-  gale(c, s, t) {
-    const b = Math.sin(t * 2.4 + s.sid) * 4; c.translate(0, b);
-    if (mechFrame(c, 'gale', s.dive ? 'dive' : s.misFx > game.t ? 'missile' : s.fireFx > game.t ? 'fire' : cyc(t, 2.5, ['idle', 'bob1', 'idle', 'bob2']))) return;
-    c.translate(0, -14);
-    mP(c, '#3a4050', () => c.rect(-30, -3, 60, 5), 1.8);
-    for (const x of [-26, 26]) { c.save(); c.translate(x, -4); c.scale(1, 0.25); c.globalAlpha = 0.55; c.fillStyle = '#cfd6e2'; c.beginPath(); c.arc(0, 0, 13, 0, TAU); c.fill(); c.restore(); }
-    mP(c, '#7d8aa3', () => { c.moveTo(-18, -10); c.lineTo(20, -8); c.lineTo(26, 2); c.lineTo(14, 12); c.lineTo(-16, 10); c.closePath(); });
-    mP(c, '#a8e0ff', () => { c.moveTo(6, -8); c.lineTo(20, -7); c.lineTo(24, 1); c.lineTo(8, 1); c.closePath(); }, 1.6);
-    mP(c, '#f2c230', () => c.rect(-16, 2, 10, 5), 1.4);
-    mP(c, '#3a4050', () => c.rect(12, 8, 18, 4), 1.4);
-    mP(c, '#c83a2a', () => c.rect(-12, 10, 12, 4), 1.4);
-  },
-  sparrow(c, s, t) {
-    const flap = Math.sin(t * 30 + s.sid) > 0;
-    if (mechFrame(c, 'sparrow', s.kami ? 'dive' : cyc(t + s.sid, 14, ['up', 'idle', 'down', 'idle']))) return;
-    c.translate(0, -4); c.scale(0.8, 0.8);
-    mP(c, '#9aa6bc', () => { c.moveTo(-2, 0); c.lineTo(-12, flap ? -9 : 3); c.lineTo(2, 2); c.closePath(); }, 1.6);
-    mP(c, '#e8ecf2', () => c.ellipse(0, 0, 8, 5, 0, 0, TAU), 1.6);
-    mP(c, '#5ab8ff', () => c.arc(4, -1, 2.2, 0, TAU), 1.2);
-  },
-  factory(c, s, t) {
-    if (mechFrame(c, 'factory', s.life - s.lifeT < 0.5 ? 'brace' : s.mkT > game.t ? 'open2' : s.mkT > game.t - 0.15 ? 'open1' : 'idle')) return;
-    mP(c, '#5a6378', () => c.rect(-26, -44, 52, 44));
-    mP(c, '#7d8aa3', () => { c.moveTo(-30, -44); c.lineTo(0, -58); c.lineTo(30, -44); c.closePath(); });
-    for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? '#f2c230' : '#232833'; c.fillRect(-26 + i * 10.4, -8, 10.4, 8); }
-    mP(c, '#232833', () => c.rect(-12, -34, 24, 18), 1.6);
-    const k = (t * 1.5) % 1; c.fillStyle = `rgba(255,220,120,${0.3 + 0.5 * (1 - k)})`; c.fillRect(-10, -32, 20, 14);
-    c.strokeStyle = OUTL; c.lineWidth = 2; c.beginPath(); c.moveTo(14, -54); c.lineTo(14, -66); c.stroke(); c.fillStyle = Math.floor(t * 4) % 2 ? '#ff5a3a' : '#5a1a14'; c.beginPath(); c.arc(14, -68, 3, 0, TAU); c.fill();
-  },
-  hs12(c, s, t) {
-    if (mechFrame(c, 'hs12', s.lifeT < 0.7 ? cyc(t, 8, ['charge1', 'charge2']) : s.lifeT > 2.8 ? 'swell' : cyc(t, 10, ['fly1', 'fly2']))) return;
-    c.translate(0, -16); mGlow(c, 0, 0, 26, '#c08aff', 0.7 + 0.3 * Math.sin(t * 14));
-    mP(c, '#e8ecf2', () => c.arc(0, 0, 14, 0, TAU)); mP(c, '#b070ff', () => c.arc(0, 0, 8, 0, TAU), 1.6); c.fillStyle = '#5ab8ff'; c.beginPath(); c.arc(6, -4, 2.5, 0, TAU); c.fill();
-  },
-  frisbee(c, s, t) {
-    if (mechFrame(c, 'frisbee', cyc(t, 20, ['spin1', 'spin2', 'spin3', 'spin4']))) return;
-    c.translate(0, -14); c.rotate(t * 20); mP(c, '#5a6378', () => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.lineTo(Math.cos(a) * 15, Math.sin(a) * 15); c.lineTo(Math.cos(a + 0.26) * 12, Math.sin(a + 0.26) * 12); } c.closePath(); }, 2);
-    mP(c, '#e8ecf2', () => c.arc(0, 0, 7, 0, TAU), 1.6); c.fillStyle = '#f2c230'; c.fillRect(-7, -1, 14, 2);
-  },
-  falcon(c, s, t) {
-    const b = Math.sin(t * 3) * 3; c.translate(0, b);
-    if (mechFrame(c, 'falcon', s.job ? cyc(t, 8, ['cling', 'dive']) : s.fireFx > game.t ? (s.form === 'g2' ? 'laser' : 'charge') : cyc(t, 9, ['flapU', 'idle', 'flapD', 'idle']))) return;
-    c.save(); c.scale(1.6, 1.6); MECH_LOOK.g3(c, { ...s, stuck: false, tgt: null }, t); c.restore();
-  },
-  emgen(c, s, t) { mP(c, '#5a6378', () => c.rect(-8, -30, 16, 26)); mP(c, '#5ab8ff', () => c.arc(0, -34, 6, 0, TAU), 1.6); },
-  bolt(c, s, t) {
-    const ph = s.phase || 'drop', f = ph === 'drop' ? 'land' : ph === 'mx2' ? 'mx2' : ph === 'rifle' ? (s.fireFx > game.t ? 'rifle2' : 'rifle1') : ph === 'blade' ? cyc(t, 6, ['blade1', 'blade2']) : ph === 'charge' ? 'charge' : 'idle';
-    if (mechFrame(c, 'bolt', f)) return;
-    c.save(); c.scale(0.95, 0.95); MECH_LOOK.g0(c, { ...s, phase: ph === 'rifle' ? 'gat' : ph === 'blade' ? 'laser' : 'idle', lifeT: 2, life: 9 }, t); c.restore();
-  },
+  rx78(c, s, t) { return mechFrame(c, 'rx78', s.st === 'walk' || s.st === 'run' || s.rush ? cyc(t, s.rush ? 18 : 12, ['run1', 'run2', 'run3']) : 'idle') || (drawRx78(c, 0, 0, 1, t + s.sid), true); },
+  buster(c, s, t) { return mechFrame(c, 'buster', cyc(t, 16, ['run1', 'run2', 'run3'])) || (drawRx78(c, 0, 0, 1, t * 1.6 + s.sid), true); },
+  ez8(c, s, t) { const left = s.life - s.lifeT, on = Math.floor(t * (left < 1 ? 14 : left < 2 ? 7 : 3.5)) % 2 === 0; return mechFrame(c, 'ez8', s.leap ? 'hop2' : left < 0.5 ? 'swell' : left < 1.2 ? (on ? 'shake' : 'blink') : on ? 'idle' : 'blink'); },
+  g1(c, s, t) { c.translate(0, Math.sin(t * 3 + s.sid) * 3); return mechFrame(c, 'g1', s.fireFx > game.t ? 'fire' : s.fireFx > game.t - 0.15 ? 'recover' : cyc(t, 2.5, ['idle', 'bob1', 'idle', 'bob2'])); },
+  g2(c, s, t) { const G = s.owner.gs, full = G && G.chg >= 1; return mechFrame(c, 'g2', full ? (Math.floor(t * 8) % 3 ? 'charged' : 'spin2') : cyc(t, 14, ['idle', 'spin1', 'spin2', 'spin3'])); },
+  g3(c, s, t) { return mechFrame(c, 'g3', s.stuck ? cyc(t, 6, ['bite', 'grab']) : s.tgt ? 'dive' : cyc(t, 10, ['flapU', 'idle', 'flapD', 'idle'])); },
+  viper(c, s, t) { return mechFrame(c, 'viper', s.fireFx > game.t ? cyc(t, 20, ['fire1', 'fire2']) : s.life - s.lifeT < 0.6 ? 'heat' : 'idle'); },
+  gale(c, s, t) { c.translate(0, Math.sin(t * 2.4 + s.sid) * 4); return mechFrame(c, 'gale', s.dive ? 'dive' : s.misFx > game.t ? 'missile' : s.fireFx > game.t ? 'fire' : cyc(t, 2.5, ['idle', 'bob1', 'idle', 'bob2'])); },
+  sparrow(c, s, t) { return mechFrame(c, 'sparrow', s.kami ? 'dive' : cyc(t + s.sid, 14, ['up', 'idle', 'down', 'idle'])); },
+  factory(c, s, t) { return mechFrame(c, 'factory', s.life - s.lifeT < 0.5 ? 'brace' : s.mkT > game.t ? 'open2' : s.mkT > game.t - 0.15 ? 'open1' : 'idle'); },
+  hs12(c, s, t) { return mechFrame(c, 'hs12', s.lifeT < 0.7 ? cyc(t, 8, ['charge1', 'charge2']) : s.lifeT > 2.8 ? 'swell' : cyc(t, 10, ['fly1', 'fly2'])); },
+  frisbee(c, s, t) { return mechFrame(c, 'frisbee', cyc(t, 20, ['spin1', 'spin2', 'spin3', 'spin4'])); },
+  falcon(c, s, t) { c.translate(0, Math.sin(t * 3) * 3); return mechFrame(c, 'falcon', s.job ? cyc(t, 8, ['cling', 'dive']) : s.fireFx > game.t ? (s.form === 'g2' ? 'laser' : 'charge') : cyc(t, 9, ['flapU', 'idle', 'flapD', 'idle'])); },
+  bolt(c, s, t) { const ph = s.phase || 'drop'; return mechFrame(c, 'bolt', ph === 'drop' ? 'land' : ph === 'mx2' ? 'mx2' : ph === 'rifle' ? (s.fireFx > game.t ? 'rifle2' : 'rifle1') : ph === 'blade' ? cyc(t, 6, ['blade1', 'blade2']) : ph === 'charge' ? 'charge' : 'idle'); },
   g0(c, s, t) {
-    const k = clamp(s.lifeT / 0.6, 0, 1), sc = 0.4 + 0.6 * easeOutBack(k), fin = s.life - s.lifeT;
-    c.globalAlpha *= clamp(fin / 0.4, 0, 1) * Math.min(1, k * 2);
-    const ph = s.phase || 'build', f = ph === 'gat' ? cyc(t, 24, ['gat1', 'gat2']) : ph === 'mis' ? 'missile' : ph === 'laser' ? 'laser' : ph === 'end' ? 'kneel' : k < 1 ? 'recoil' : 'idle';
-    c.scale(sc, sc);
-    if (mechFrame(c, 'g0', f)) return;
-    const bob = Math.sin(t * 2) * 2; c.translate(0, bob);
-    // 腿
-    mP(c, '#4a5266', () => c.rect(-26, -46, 16, 46)); mP(c, '#4a5266', () => c.rect(8, -46, 16, 46));
-    mP(c, '#2a2f3c', () => c.rect(-30, -8, 22, 8)); mP(c, '#2a2f3c', () => c.rect(4, -8, 24, 8));
-    // 躯干
-    mP(c, '#8a96ae', () => { c.moveTo(-36, -120); c.lineTo(34, -120); c.lineTo(40, -60); c.lineTo(-38, -58); c.closePath(); });
-    mP(c, '#f2c230', () => c.rect(-30, -112, 12, 44), 1.8);
-    mP(c, '#232833', () => c.arc(8, -92, 14, 0, TAU));
-    const core = ph === 'laser' ? 1 : 0.5 + 0.3 * Math.sin(t * 6); c.fillStyle = '#ff6a5a'; c.beginPath(); c.arc(8, -92, 8, 0, TAU); c.fill(); mGlow(c, 8, -92, 24 + core * 20, '#ff8a6a', core);
-    // 头
-    mP(c, '#aeb8cc', () => c.rect(-10, -142, 26, 22)); mP(c, '#ff4a3a', () => c.rect(2, -136, 12, 5), 1.4);
-    // 肩上导弹舱
-    mP(c, '#6b778f', () => c.rect(-44, -138, 26, 22)); for (let i = 0; i < 3; i++) { c.fillStyle = '#c83a2a'; c.beginPath(); c.arc(-38 + i * 8, -127, 3, 0, TAU); c.fill(); }
-    // 右臂格林机枪
-    c.save(); c.translate(34, -104); c.rotate(ph === 'gat' ? Math.sin(t * 40) * 0.03 : 0.1);
-    mP(c, '#4a5266', () => c.rect(0, -8, 22, 18)); mP(c, '#232833', () => c.rect(20, -6, 34, 14));
-    for (let i = 0; i < 3; i++) { c.fillStyle = '#8a96ae'; c.fillRect(22, -5 + i * 4.5 + ((t * 60) % 4.5) * (ph === 'gat' ? 1 : 0), 32, 2); }
-    if (ph === 'gat' && Math.floor(t * 30) % 2) mGlow(c, 60, 1, 18, '#fff0c0');
-    c.restore();
+    const k = clamp(s.lifeT / 0.6, 0, 1), sc = 0.4 + 0.6 * easeOutBack(k), ph = s.phase || 'build';
+    c.globalAlpha *= clamp((s.life - s.lifeT) / 0.4, 0, 1) * Math.min(1, k * 2); c.scale(sc, sc);
+    return mechFrame(c, 'g0', ph === 'gat' ? cyc(t, 24, ['gat1', 'gat2']) : ph === 'mis' ? 'missile' : ph === 'laser' ? 'laser' : ph === 'end' ? 'kneel' : k < 1 ? 'recoil' : 'idle');
   },
 };
 
@@ -234,7 +113,7 @@ function mechShot(s, o) {
   return spawnProj({ owner: s, x: s.x + face * (o.dx ?? 16), y: s.y, z: o.z ?? 40, vx: dx / L * sp, vy: dy / L * sp / 1.6, face: Math.sign(dx) || face, life: o.life || 0.6, w: o.bw || 8, d: o.bd || 12, h: o.bh || 16, pierce: !!o.pierce, shadow: 0,
     hit: { type: 'mag', stun: 0.25, knock: 20, hs: 0.02, snd: 'blunt', col: o.col, ...o.hit }, mul: s.mul, onHitT: o.onHitT, onEnd: o.onEnd,
     update: o.update,
-    draw(c, pr) { const X = sx(pr.x), Y = sy(pr.y, pr.z); if (o.tracer) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = o.col || '#fff0a0'; c.lineWidth = o.tracer; c.globalAlpha = 0.9; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - pr.vx * 0.03, Y - pr.vy * 0.03 * GR); c.stroke(); c.restore(); } else drawSpr(c, img, X, Y, o.size || 18, o.size || 18, { rot: pr.t * 10 }); } });
+    draw(c, pr) { const X = sx(pr.x), Y = sy(pr.y, pr.z); if (o.tracer) shotLine(c, X - pr.vx * 0.03, Y - pr.vy * 0.03 * GR, X, Y, o.tracer * 5, o.col || '#fff0a0', 0.95); else drawSpr(c, img, X, Y, o.size || 18, o.size || 18, { rot: pr.t * 10 }); } });
 }
 // 一条直线上的敌人（电磁波 / 激光）
 function lineFoes(p, x, y, face, len, hw = 40) { const L = []; for (const t of ents) if (foe(p, t) && t.invul <= 0 && (t.x - x) * face > -20 && Math.abs(t.x - x) < len && Math.abs(t.y - y) < hw) L.push(t); return L; }
@@ -342,8 +221,7 @@ defSkill('gm_detonate', { name: '机械引爆', cls: 'gun', job: MC, lvReq: 15, 
       if (!a.aim && !a.fired && e.actT >= 0.14) {
         if (held && detTargets(e, lv).length) { a.aim = { x: e.x + e.face * 220, y: e.y }; a.dur = 3.4; sfx.beep();
           a.ret = addFx({ x: a.aim.x, y: a.aim.y, z: 0, dur: 4, a, draw(c) { const A = this.a.aim; if (!A || this.a.fired) { this.t = this.dur; return; } const X = sx(A.x), Y = sy(A.y, 0), r = 26 + Math.sin(game.t * 10) * 3;
-            c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ff5a3a'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(X, Y, r, r * GR, 0, 0, TAU); c.stroke();
-            c.beginPath(); for (const q of [0, 1, 2, 3]) { const an = q * Math.PI / 2 + game.t * 2; c.moveTo(X + Math.cos(an) * r * 0.5, Y + Math.sin(an) * r * 0.5 * GR); c.lineTo(X + Math.cos(an) * r * 1.3, Y + Math.sin(an) * r * 1.3 * GR); } c.stroke(); c.restore(); } }); }
+            drawReticle(c, X, Y, r, '#ff5a3a', { ground: true, rot: game.t * 2 }); } }); }
         else { a.fired = true; detonateNow(e, lv); sfx.beep(1.2); }
       }
       if (a.aim && !a.fired) {
@@ -403,8 +281,7 @@ function gsTransform(p, form, o = {}) {
     addFx({ x0: p.x, y0: p.y + 0.5, z0: p.z + 58, u, dur: 0.18, add: true, draw(c) {
       const U = this.u; if (!U || U.gone) return;
       const k = this.t / this.dur, X0 = sx(this.x0), Y0 = sy(this.y0, this.z0), X1 = sx(U.x), Y1 = sy(U.y, U.hz || 40);
-      c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = form === 'g2' ? '#9fd8ff' : '#ffe080'; c.lineWidth = 2.2 * (1 - k);
-      c.beginPath(); c.moveTo(X0, Y0); c.lineTo((X0 + X1) * 0.5 + rnd(-8, 8), (Y0 + Y1) * 0.5 - 12 + rnd(-6, 6)); c.lineTo(X1, Y1); c.stroke(); c.restore();
+      drawBolt(c, X0, Y0, X1, Y1, 34, form === 'g2' ? '#9fd8ff' : '#ffe080', U.idx, 1 - k);
     } });
   }
   if (isHuman(p)) fxText({ g1: 'G-1 科罗纳', g2: 'G-2 旋雷者', g3: 'G-3 捕食者' }[form], p.x, p.y, p.z + 26, { col: '#ffe080', size: 11, dur: 0.8 });
@@ -665,7 +542,7 @@ function galeMissile(s, t, i) {
   spawnProj({ owner: s, x: s.x, y: s.y, z: s.hz, vx: -s.face * 120 + rnd(-40, 40), vy: rnd(-30, 30), vz: 160 + i * 24, face: s.face, life: 1.6, w: 8, d: 10, h: 12, pierce: false, shadow: 4, mul: s.mul,
     hit: { dmg: MECH_DMG.galeMis(s.lv) * 0.67 * mechMul(o), type: 'mag', elem: mElem(o, 'fire'), stun: 0.3, knock: 30, hs: 0.02, snd: 'fire' },
     update(pr, dt) { if (pr.t > 0.25 && t && !t.dead) { const dx = t.x - pr.x, dy = t.y - pr.y, dz = t.z + 30 - pr.z, d = Math.hypot(dx, dy, dz) || 1, v = 520; pr.vx = damp(pr.vx, dx / d * v, 8, dt); pr.vy = damp(pr.vy, dy / d * v, 8, dt); pr.vz = damp(pr.vz, dz / d * v, 8, dt); }
-      else pr.vz -= 300 * dt; if (Math.random() < 0.6) addFx({ x: pr.x, y: pr.y + 0.2, z: pr.z, dur: 0.3, draw(c) { const k = this.t / this.dur; c.fillStyle = `rgba(220,220,230,${0.5 * (1 - k)})`; c.beginPath(); c.arc(sx(this.x), sy(this.y, this.z), 3 + k * 4, 0, TAU); c.fill(); } }); },
+      else pr.vz -= 300 * dt; if (Math.random() < 0.6) fxSmoke(pr.x, pr.y, pr.z, 4); },
     onEnd(pr) { fxBurst(pr.x, pr.y, pr.z, 90, '#ffb060'); summonArea(s, pr.x, pr.y, 60, { dmg: MECH_DMG.galeMis(s.lv) * 0.33 * mechMul(o), type: 'mag', elem: mElem(o, 'fire'), stun: 0.2, knock: 30, hs: 0.01 }, { zMax: 160 }); },
     draw(c, pr) { drawSpr(c, img, sx(pr.x), sy(pr.y, pr.z), 22, 12, { rot: Math.atan2(-pr.vz, Math.abs(pr.vx) + 1) * (pr.vx < 0 ? -1 : 1), flip: pr.vx < 0 }); } });
 }
@@ -693,15 +570,11 @@ function mechDropRun(e, lv, P) {
   const n = 20, dir = e.face, room = game.room;
   // 轰炸机飞过：天上的机影 + 地上的大影子
   addFx({ x: P.x - dir * 700, y: P.y, z: 0, dur: 1.6, dir, add: false, draw(c) { const k = this.t / this.dur, x = this.x + this.dir * 1400 * k, X = sx(x), Y = sy(this.y, 0);
-    c.save(); c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(X, Y, 120, 24, 0, 0, TAU); c.fill(); c.restore();
-    c.save(); c.translate(X - this.dir * 60, Y - 330); c.scale(this.dir, 1); c.fillStyle = '#3a4050'; c.strokeStyle = OUTL; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(-90, 0); c.lineTo(80, -8); c.lineTo(100, 4); c.lineTo(-80, 14); c.closePath(); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(-10, 2); c.lineTo(-60, 60); c.lineTo(-30, 62); c.lineTo(30, 6); c.closePath(); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(-70, 0); c.lineTo(-96, -30); c.lineTo(-80, -30); c.lineTo(-50, 0); c.closePath(); c.fill(); c.stroke(); c.restore(); } });
+    softShadow(c, X, Y, 120, 24, 0.42); drawSpr(c, 'bomber', X - this.dir * 60, Y - 318 + Math.sin(this.t * 5) * 3, 240, 0, { flip: this.dir < 0, add: false }); } });
   sfx.charge(); cam.shake = Math.max(cam.shake, 3);
   for (let i = 0; i < n; i++) game.after(0.55 + i * 0.1, () => {
     if (e.dead || game.room !== room) return; const x = P.x + rnd(-160, 160), y = clamp(P.y + rnd(-55, 55), 6, DEPTH - 6);
-    addFx({ x, y, z: 320, dur: 0.35, draw(c) { const k = this.t / this.dur; c.save(); c.translate(sx(this.x), sy(this.y, 320 * (1 - k))); c.scale(0.9, 0.9); drawRx78(c, 0, 0, 1, game.t); c.restore(); } });
+    addFx({ x, y, z: 320, dur: 0.35, draw(c) { const k = this.t / this.dur; c.save(); c.translate(sx(this.x), sy(this.y, 320 * (1 - k))); if (!mechFrame(c, 'buster', 'hop')) drawRx78(c, 0, 0, 1, game.t); c.restore(); } });
     game.after(0.35, () => { if (e.dead || game.room !== room) return; const s = summon(e, 'mech_buster', { lv, x, y }); if (s) { s.base = MECH_DMG.drop(lv) * 0.6; fxDust(x, y, 4, 12); } });
   });
 }
@@ -784,8 +657,7 @@ defSkill('gm_factory', { name: '拦截机工厂', cls: 'gun', job: MC, lvReq: 20
 function g0Lock(e, lv) {
   const L = ents.filter(t => foe(e, t) && !t.dead && (t.x - e.x) * e.face > -60 && Math.abs(t.x - e.x) < 900 && Math.abs(t.y - e.y) < 200).sort((a, b) => foeGrade(b) - foeGrade(a)).slice(0, 5);
   for (const t of L) addFx({ ent: t, y: t.y + 0.4, dur: 5.6, draw(c) { const T = this.ent; if (T.dead || T.remove) { this.t = this.dur; return; } const k = Math.min(1, this.t / 0.35), X = sx(T.x), Y = sy(T.y, T.z + T.hurtH() * 0.55), r = 34 - 14 * easeOut(k);
-    this.y = T.y + 0.4; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ff4a3a'; c.lineWidth = 2.5; c.globalAlpha = 0.9; c.beginPath(); c.arc(X, Y, r, 0, TAU); c.stroke();
-    c.beginPath(); for (const q of [0, 1, 2, 3]) { const a = q * Math.PI / 2 + this.t * 3; c.moveTo(X + Math.cos(a) * (r - 6), Y + Math.sin(a) * (r - 6)); c.lineTo(X + Math.cos(a) * (r + 8), Y + Math.sin(a) * (r + 8)); } c.stroke(); c.restore(); } });
+    this.y = T.y + 0.4; drawReticle(c, X, Y, r, '#ff4a3a', { rot: this.t * 3 }); } });
   return L;
 }
 function g0AI(s, dt) {
@@ -797,12 +669,12 @@ function g0AI(s, dt) {
   const main = () => { const L = alive(); return L.length ? L.slice().sort((a, b) => foeGrade(b) - foeGrade(a))[0] : null; };
   if (k < 0.7) { s.phase = 'build'; if (Math.random() < 0.5) fxCharge({ x: s.x, y: s.y, z: 40 }, '#ffd070'); return; }
   if (k < 2.2) { s.phase = 'gat'; T.g = (T.g ?? 0) - dt; while (T.g <= 0 && (s.nGat || 0) < 30) { T.g += 0.05; const i = s.nGat = (s.nGat || 0) + 1, t = pickT(i); if (!t) break;
-      const mx = s.x + s.face * 70, mz = 110; addFx({ x: mx, y: s.y + 1, z: mz, tx: t.x, ty: t.y, tz: t.z + t.hurtH() * 0.5, dur: 0.06, add: true, draw(c) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ffe8a0'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(sx(this.x), sy(this.y, this.z)); c.lineTo(sx(this.tx), sy(this.ty, this.tz)); c.stroke(); c.restore(); } });
+      const mx = s.x + s.face * 70, mz = 110; addFx({ x: mx, y: s.y + 1, z: mz, tx: t.x, ty: t.y, tz: t.z + t.hurtH() * 0.5, dur: 0.06, add: true, draw(c) { shotLine(c, sx(this.x), sy(this.y, this.z), sx(this.tx), sy(this.ty, this.tz), 14, '#ffe8a0', 0.95); } });
       if (i % 3 === 0) sfx.gun(0.5); summonHit(s, t, { dmg: MECH_DMG.g0Gat(lv), type: 'mag', elem: 'light', stun: 0.3, knock: 4, hs: 0.01, sure: true, downHit: true, col: '#ffe8a0', snd: 'blunt' }); } return; }
   if (k < 3.4) { s.phase = 'mis'; T.m = (T.m ?? 0) - dt; while (T.m <= 0 && (s.nMis || 0) < 24) { T.m += 0.05; const i = s.nMis = (s.nMis || 0) + 1, t = pickT(i); if (!t) break; g0Missile(s, t, i); } return; }
   if (k < 4.7) { s.phase = 'laser'; const t = main(); T.l = (T.l ?? 0.1) - dt;
     if (t && !s.beam) s.beam = addFx({ s, y: s.y + 1, dur: 1.3, add: true, draw(c) { const S = this.s, tg = S.beamT; if (!tg || S.gone) return; const x0 = sx(S.x + S.face * 20), y0 = sy(S.y, 100), x1 = sx(tg.x), y1 = sy(tg.y, tg.z + tg.hurtH() * 0.5), w = 18 + Math.sin(game.t * 50) * 4;
-      c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,120,100,.55)'; c.lineWidth = w * 1.8; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = '#fff4e0'; c.lineWidth = w * 0.6; c.stroke(); c.restore(); drawSpr(c, 'spark', x1, y1, 80 + Math.random() * 30, 0, {}); } });
+      drawAlong(c, 'beam', x0, y0, x1, y1, w * 4.6, { col: '#ff7060', alpha: 0.95, flipY: Math.floor(game.t * 20) % 2 === 1 }); drawAlong(c, 'laser', x0, y0, x1, y1, w * 0.8, { col: '#ffffff' }); drawSpr(c, 'spark', x0, y0, 60 + Math.random() * 14, 0, { col: '#ff9a80' }); drawSpr(c, 'spark', x1, y1, 80 + Math.random() * 30, 0, {}); } });
     s.beamT = t;
     while (T.l <= 0 && (s.nLas || 0) < 12) { T.l += 0.1; s.nLas = (s.nLas || 0) + 1; if (!t) break; cam.shake = Math.max(cam.shake, 4); if (s.nLas % 2) sfx.iai();
       summonHit(s, t, { dmg: MECH_DMG.g0Las(lv) * 0.8, type: 'mag', elem: 'light', stun: 0.4, knock: 10, airLift: 60, hs: 0.03, sure: true, downHit: true, col: '#ffd0c0', snd: 'crit', big: 1.4 });
@@ -816,7 +688,7 @@ function g0Missile(s, t, i) {
   spawnProj({ owner: s, x: s.x - s.face * 20, y: s.y, z: 140, vx: rnd(-160, 160), vy: rnd(-60, 60), vz: 260 + rnd(0, 120), face: s.face, life: 1.6, w: 8, d: 10, h: 12, pierce: false, shadow: 4, mul: 1, tgt: t,
     hit: null,
     update(pr, dt) { const T = pr.tgt; if (pr.t > 0.3 && T && !T.dead) { const dx = T.x - pr.x, dy = T.y - pr.y, dz = T.z + 30 - pr.z, d = Math.hypot(dx, dy, dz) || 1, v = 640; pr.vx = damp(pr.vx, dx / d * v, 10, dt); pr.vy = damp(pr.vy, dy / d * v, 10, dt); pr.vz = damp(pr.vz, dz / d * v, 10, dt); if (d < 18) pr.t = pr.life; }
-      else pr.vz -= 400 * dt; if (Math.random() < 0.5) addFx({ x: pr.x, y: pr.y + 0.2, z: pr.z, dur: 0.3, draw(c) { const k = this.t / this.dur; c.fillStyle = `rgba(230,230,240,${0.5 * (1 - k)})`; c.beginPath(); c.arc(sx(this.x), sy(this.y, this.z), 3 + k * 5, 0, TAU); c.fill(); } }); },
+      else pr.vz -= 400 * dt; if (Math.random() < 0.5) fxSmoke(pr.x, pr.y, pr.z); },
     onEnd(pr) { fxBurst(pr.x, pr.y, pr.z, 100, '#ffb080'); if (i % 4 === 0) sfx.boom(0.35); summonArea(s, pr.x, pr.y, 70, { dmg: MECH_DMG.g0Mis(s.lv), type: 'mag', elem: 'light', stun: 0.35, knock: 40, hs: 0.02, col: '#ffb080', downHit: true }, { zMax: 200 }); },
     draw(c, pr) { drawSpr(c, img, sx(pr.x), sy(pr.y, pr.z), 24, 12, { rot: Math.atan2(-pr.vz, Math.abs(pr.vx) + 1) * (pr.vx < 0 ? -1 : 1), flip: pr.vx < 0 }); } });
 }
@@ -851,8 +723,7 @@ Object.assign(MECH_DMG, {
 // 锁定标记（准星，跟着目标）
 function lockFx(t, dur, col = '#ff4a3a') {
   addFx({ ent: t, y: t.y + 0.4, dur, draw(c) { const T = this.ent; if (T.dead || T.remove) { this.t = this.dur; return; } const k = Math.min(1, this.t / 0.3), X = sx(T.x), Y = sy(T.y, T.z + T.hurtH() * 0.55), r = 30 - 12 * easeOut(k);
-    this.y = T.y + 0.4; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.arc(X, Y, r, 0, TAU); c.stroke();
-    c.beginPath(); for (const q of [0, 1, 2, 3]) { const a = q * Math.PI / 2 + this.t * 3; c.moveTo(X + Math.cos(a) * (r - 6), Y + Math.sin(a) * (r - 6)); c.lineTo(X + Math.cos(a) * (r + 8), Y + Math.sin(a) * (r + 8)); } c.stroke(); c.restore(); } });
+    this.y = T.y + 0.4; drawReticle(c, X, Y, r, col, { rot: this.t * 3 }); } });
 }
 
 /* ---- HS-12 等离子体发生器：等离子机器人锁定附近等级最高的敌人，蓄能后飞过去自爆（学了 G-X 主宰者后爆炸范围扩大） ---- */
@@ -928,7 +799,7 @@ function falconAttack(p, lv) {
       summonArea(f, x, y, 220, { dmg: MECH_DMG.falconCo(lv) * mul, type: 'mag', elem: 'light', launch: 380, knock: 120, hs: 0.08, big: 1.6, downHit: true, col: '#fff0a0' }, { zMax: 220 }); });
   } else if (form === 'g2') {
     sfx.iai(); f.fireFx = game.t + 0.3; fxBurst(f.x + p.face * 10, f.y, 60, 70, '#9fd8ff');
-    [-22, 0, 22].forEach((oy, i) => game.after(i * 0.08, () => { if (game.room !== room) return; const y = clamp(p.y + oy, 4, DEPTH - 4); fxBeam(f.x + p.face * 10, y, 60, 1200, p.face, { w: 36, dur: 0.4, col: '#9fd8ff' });
+    [-22, 0, 22].forEach((oy, i) => game.after(i * 0.08, () => { if (game.room !== room) return; const y = clamp(p.y + oy, 4, DEPTH - 4); fxBeam(f.x + p.face * 10, y, 60, 1200, p.face, { w: 36, dur: 0.4, col: '#9fd8ff' }); fxSpr('burst', f.x + p.face * 12, y + 0.5, 60, { w: 84, dur: 0.4, col: '#9fd8ff', spin: 2 });
       for (const t of lineFoes(p, f.x, y, p.face, 1200, 32)) summonHit(f, t, { dmg: MECH_DMG.falconRt(lv) * mul, type: 'mag', elem: 'light', stun: 0.4, knock: 40, airLift: 100, hs: 0.04, sure: true, downHit: true, col: '#bfe8ff' }); }));
   } else {
     const L = summonsOf(p, 'mech_g3').map(u => u.tgt).filter(Boolean), cand = (L.length ? L : foesNear(p, p.x, p.y, 640, 180)).filter(t => !t.dead).sort((a, b) => foeGrade(b) - foeGrade(a)), t = cand[0];
@@ -958,11 +829,8 @@ defSummon('mech_emfield', { kind: 'field', r: 170, tick: 0.1, hits: 15, life: 1.
   onSpawn: s => { sfx.zap ? sfx.zap() : sfx.iai(); sfx.boom(0.5); fxShock(s.x, s.y, 210, '#9fd8ff'); },
   update: (s, dt) => { for (const t of ents) if (foe(s.owner, t) && !t.dead && !t.boss && !t.noGrab && inGround(t, s.x, s.y, 230)) { t.x = damp(t.x, s.x, 4.2, dt); t.y = damp(t.y, s.y, 4.2, dt); } },
   onTick: (s, foes) => { for (const t of foes) summonHit(s, t, { dmg: MECH_DMG.field(s.lv) * mechMul(s.owner), type: 'mag', elem: 'light', stun: 0.3, knock: 0, hs: 0.005, sure: true, downHit: true, col: '#bfe8ff', snd: 'crit' }); },
-  draw(c, s) { const X = sx(s.x), Y = sy(s.y, 0), k = s.lifeT / s.life; c.save(); c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = 0.5 * (1 - k * 0.6); c.fillStyle = 'rgba(120,200,255,.25)'; c.beginPath(); c.ellipse(X, Y, 170, 170 * GR, 0, 0, TAU); c.fill();
-    c.strokeStyle = '#bfe8ff'; c.lineWidth = 2; for (let i = 0; i < 3; i++) { const r = 170 * (1 - ((game.t * 1.8 + i / 3) % 1)); c.globalAlpha = 0.7 * (1 - r / 170); c.beginPath(); c.ellipse(X, Y, r, r * GR, 0, 0, TAU); c.stroke(); }
-    c.globalAlpha = 0.9; c.beginPath(); for (let i = 0; i < 6; i++) { const a = rnd(0, TAU), r = rnd(40, 165); c.moveTo(X, Y - 30); c.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r * GR); } c.stroke();
-    c.restore(); c.save(); c.translate(X, Y); if (!mechFrame(c, 'emgen', cyc(game.t, 8, ['spin1', 'spin2', 'pulse']))) MECH_LOOK.emgen(c, s, game.t); c.restore(); } });
+  draw(c, s) { const X = sx(s.x), Y = sy(s.y, 0), k = s.lifeT / s.life; drawElecField(c, X, Y, 170, '#8fd0ff', 1 - k * 0.4, 30);
+    c.save(); c.translate(X, Y); mechFrame(c, 'emgen', cyc(game.t, 8, ['spin1', 'spin2', 'pulse'])); c.restore(); } });
 defSkill('gm_field', { name: '高压电磁场', cls: 'gun', job: MC, lvReq: 26, tier: 2, mp: 150, cd: 50, type: 'mag', elem: 'light', col: '#3a8ae8',
   desc: '向前射出磁场发生器，飞出 300 px 后展开高压电磁场，1.5 秒内连续电击范围内的敌人 15 次，并把周围的敌人往中心强力吸附。',
   pow: lv => MECH_DMG.field(lv) * 15, infoExtra: () => [['多段', '15 次 / 1.5 秒'], ['飞行距离', '300 px']], ai: { kind: 'aoe', r: [120, 480], dy: 80 },
@@ -978,13 +846,13 @@ function boltAI(s, dt) {
   if (k < 0.55) { s.phase = 'drop'; s.hz = Math.max(0, 420 * (1 - k / 0.55)); if (k + dt >= 0.55) { cam.shake = 9; sfx.boom(0.9); fxShock(s.x, s.y, 220, '#ffd0a0'); fxDust(s.x, s.y, 10, 30); } return; }
   s.hz = 0;
   if (k < 1.4) { s.phase = 'mx2'; if (!T.mx2 && main) { T.mx2 = true; const t = main, x0 = s.x, y0 = s.y; sfx.swing(true);
-      addFx({ x: x0, y: y0 + 0.5, z: 110, tx: t.x, ty: t.y, dur: 0.35, draw(c) { const q = easeIn(this.t / this.dur); c.save(); c.translate(sx(lerp(this.x, this.tx, q)), sy(lerp(this.y, this.ty, q), lerp(110, 40, q))); c.rotate(game.t * 20); mP(c, '#8a96ae', () => c.rect(-10, -6, 20, 12), 2); c.restore(); } });
+      addFx({ x: x0, y: y0 + 0.5, z: 110, tx: t.x, ty: t.y, dur: 0.35, draw(c) { const q = easeIn(this.t / this.dur), X = sx(lerp(this.x, this.tx, q)), Y = sy(lerp(this.y, this.ty, q), lerp(110, 40, q)); drawSpr(c, 'hitring', X, Y, 52, 0, { col: '#8fe8ff', rot: -game.t * 14, alpha: 0.5 }); drawSpr(c, 'mx2', X, Y, 42, 0, { rot: game.t * 20, add: false }); } });
       for (let i = 0; i < 10; i++) game.after(0.35 + i * 0.05, () => { if (s.gone) return; summonArea(s, t.x, t.y, 100, { dmg: MECH_DMG.boltMx2(lv), type: 'mag', elem: 'light', stun: 0.3, knock: 0, hs: 0.01, sure: true, downHit: true, col: '#ffe8a0' }, { zMax: 200 }); fxSpr('spark', t.x, t.y, 40, { w: 90, dur: 0.12 }); });
       game.after(0.9, () => { if (s.gone) return; mechBoomFx(t.x, t.y, 1.05, 'light'); summonArea(s, t.x, t.y, 130, { dmg: MECH_DMG.boltMx2Boom(lv), type: 'mag', elem: 'light', launch: 360, knock: 100, hs: 0.06, sure: true, downHit: true }, { zMax: 220 }); }); }
     return; }
   if (k < 3.55) { s.phase = 'rifle'; const want = main ? main.x - Math.sign(main.x - s.x0 || 1) * 150 : s.x0; s.x = damp(s.x, want, 2.5, dt); s.face = main ? (main.x >= s.x ? 1 : -1) : o.face;
     T.r = (T.r ?? 0.2) - dt; if (T.r <= 0 && (s.nR || 0) < 11) { T.r = 0.17; s.nR = (s.nR || 0) + 1; const t = L[(s.nR - 1) % Math.max(1, L.length)]; if (!t) return; const big = s.nR === 11; sfx.cannon(big ? 0.8 : 0.5); s.fireFx = game.t + 0.12;
-      addFx({ x: s.x + s.face * 60, y: s.y + 1, z: 96, tx: t.x, ty: t.y, tz: t.z + t.hurtH() * 0.5, dur: 0.1, add: true, big, draw(c) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#bfe8ff'; c.lineWidth = this.big ? 8 : 4; c.beginPath(); c.moveTo(sx(this.x), sy(this.y, this.z)); c.lineTo(sx(this.tx), sy(this.ty, this.tz)); c.stroke(); c.restore(); } });
+      addFx({ x: s.x + s.face * 60, y: s.y + 1, z: 96, tx: t.x, ty: t.y, tz: t.z + t.hurtH() * 0.5, dur: 0.1, add: true, big, draw(c) { shotLine(c, sx(this.x), sy(this.y, this.z), sx(this.tx), sy(this.ty, this.tz), this.big ? 34 : 20, '#8fd8ff'); } });
       summonHit(s, t, { dmg: MECH_DMG.boltRifle(lv), type: 'mag', elem: 'light', stun: 0.45, knock: big ? 160 : 60, launch: big ? 300 : 0, hs: 0.06, sure: true, downHit: true, big: 1.4, col: '#bfe8ff' }); fxBurst(t.x, t.y, t.z + 40, big ? 120 : 70, '#bfe8ff'); }
     return; }
   if (k < 5.2) { s.phase = 'blade'; T.b = (T.b ?? 0) - dt; if (T.b <= 0 && (s.nB || 0) < 4) { T.b = 0.42; s.nB = (s.nB || 0) + 1; const t = L[(s.nB - 1) % Math.max(1, L.length)] || main; if (!t) return;
@@ -997,7 +865,7 @@ function boltAI(s, dt) {
   if (!T.fin) { T.fin = true; s.phase = 'split'; cam.shake = 10; sfx.boom(0.8); const room = game.room, P = L.slice(0, 3);
     for (let i = 0; i < 6; i++) { const t = P[i % Math.max(1, P.length)] || null, tx = t ? t.x + rnd(-30, 30) : s.x + rnd(-220, 220), ty = t ? t.y : clamp(s.y + rnd(-60, 60), 6, DEPTH - 6);
       addFx({ x: s.x, y: s.y + 0.5, z: s.hz + 60, tx, ty, dur: 0.35, rot0: rnd(0, TAU), add: false, draw(c) { const q = this.t / this.dur, X = sx(lerp(this.x, this.tx, q)), Y = sy(lerp(this.y, this.ty, q), lerp(this.z, 10, q) + Math.sin(q * Math.PI) * 70);
-        if (IMG['fx/sf_parts']) drawSpr(c, 'sf_parts', X, Y, 34, 0, { rot: this.rot0 + this.t * 16, add: false }); else { c.save(); c.translate(X, Y); c.rotate(this.rot0 + this.t * 16); c.fillStyle = '#8a96ae'; c.strokeStyle = OUTL; c.lineWidth = 2; c.fillRect(-8, -5, 16, 10); c.strokeRect(-8, -5, 16, 10); c.restore(); } } });
+        drawSpr(c, 'sf_parts', X, Y, 34, 0, { rot: this.rot0 + this.t * 16, add: false }); } });
       game.after(0.35, () => { if (game.room !== room || ents.indexOf(s.owner) < 0) return; mechBoomFx(tx, ty, 0.75, 'light'); summonArea(s, tx, ty, 100, { dmg: MECH_DMG.boltFin(lv) * 0.07, type: 'mag', elem: 'light', launch: 300, knock: 100, hs: 0.05, sure: true, downHit: true }, { zMax: 220 }); }); }
     s.hz = 0; cam.flash = 0.2; cam.flashCol = '#fff0e0'; mechBoomFx(s.x, s.y, 2.1, 'light');
     summonArea(s, s.x, s.y, 240, { dmg: MECH_DMG.boltFin(lv) * 0.6, type: 'mag', elem: 'light', launch: 520, knock: 220, hs: 0.14, sure: true, downHit: true, big: 2 }, { zMax: 300 }); s.life = Math.min(s.life, s.lifeT + 0.1); }
@@ -1044,7 +912,7 @@ function stardustAI(s, dt) {
   const lv = s.lv, k = s.lifeT, T = s.timers; s.vx = s.vy = 0; s.hz = 0;
   if (k < 1.8) { if (Math.random() < 0.9) addFx({ x: s.owner.x + rnd(-40, 40), y: s.y + 0.4, z: 40, tx: s.x + rnd(-400, 400), tz: 260 + rnd(-30, 30), dur: 0.5, draw(c) { const q = easeOut(this.t / this.dur); drawSpr(c, 'spark', sx(lerp(this.x, this.tx, q)), sy(this.y, lerp(this.z, this.tz, q)), 16, 0, {}); } }); return; }
   if (k < 5.2) { T.l = (T.l ?? 0.1) - dt; if (T.l <= 0 && (s.nL || 0) < 8) { T.l = 0.4; s.nL = (s.nL || 0) + 1; const L = foesNear(s.owner, s.x, s.y, 440, 200), t = L.length ? L[(s.nL - 1) % L.length] : null, x = t ? t.x : s.x + rnd(-360, 360), y = t ? t.y : clamp(s.y + rnd(-80, 80), 6, DEPTH - 6);
-      addFx({ x, y: y + 1, z: 0, dur: 0.3, add: true, draw(c) { const q = this.t / this.dur, X = sx(this.x), Y = sy(this.y, 0), w = 36 * (1 - q); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,150,230,${0.8 * (1 - q)})`; c.fillRect(X - w / 2, Y - 300, w, 300); c.fillStyle = `rgba(255,255,255,${1 - q})`; c.fillRect(X - w / 5, Y - 300, w / 2.5, 300); c.restore(); } });
+      addFx({ x, y: y + 1, z: 0, dur: 0.3, add: true, draw(c) { const q = this.t / this.dur, X = sx(this.x), Y = sy(this.y, 0), w = 36 * (1 - q); drawAlong(c, 'beam', X, Y - 300, X, Y, w * 3.4, { col: '#ff96e6', alpha: 1 - q * 0.5 }); drawAlong(c, 'laser', X, Y - 300, X, Y, w * 0.6, { col: '#ffffff', alpha: 1 - q }); drawFlat(c, 'groundring', X, Y, 60 + 40 * q, { col: '#ff96e6', alpha: 1 - q }); } });
       fxBurst(x, y, 10, 130, '#ff9ae0'); sfx.iai(); summonArea(s, x, y, 120, { dmg: MECH_DMG.sdLaser(lv), type: 'mag', elem: 'light', stun: 0.5, launch: 200, knock: 20, hs: 0.05, sure: true, downHit: true, col: '#ffb0e8' }, { zMax: 400 }); }
     return; }
   if (k < 5.4) return;
@@ -1054,10 +922,9 @@ function stardustAI(s, dt) {
 }
 function stardustDome(c, S) {
   const k = S.lifeT, a = clamp((k - 0.8) / 0.8, 0, 1) * (k > 5.4 ? clamp(1 - (k - 5.4) / 0.6, 0, 1) : 1); if (a <= 0) return;
-  const X = sx(S.x), Y = sy(S.y, 0), R = 440; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; c.strokeStyle = '#ffb0e8'; c.lineWidth = 2;
-  for (let i = 0; i < 6; i++) { const r = R * (0.35 + i * 0.13); c.beginPath(); c.ellipse(X, Y, r, r * 0.55, 0, Math.PI, TAU); c.stroke(); }
-  for (let i = 0; i <= 10; i++) { const q = Math.PI + i / 10 * Math.PI; c.beginPath(); c.moveTo(X, Y - R * 0.55); c.lineTo(X + Math.cos(q) * R, Y + Math.sin(q) * R * 0.55); c.stroke(); }
-  c.fillStyle = `rgba(255,170,230,${0.12 + 0.08 * Math.sin(game.t * 12)})`; c.beginPath(); c.ellipse(X, Y, R, R * 0.55, 0, Math.PI, TAU); c.fill(); c.restore();
+  // 图里的穹顶：左右各到 0.945 处、顶在 62、底边在 385（图高 407）——摆到半径 440、高 0.55 倍
+  const X = sx(S.x), Y = sy(S.y, 0), R = 440, w = R * 2 / 0.945, h = R * 0.55 * 407 / 323;
+  drawSpr(c, 'stardome', X, Y, w, h, { ay: 385 / 407, alpha: a * (0.8 + 0.12 * Math.sin(game.t * 12)) });
 }
 defSummon('mech_stardust', { kind: 'follower', tags: ['mech'], max: 1, life: 6.7, keepRoom: false, speed: 0, w: 10, d: 10, h: 10, shadowR: 0, type: 'mag', noHold: true,
   model: () => MECH_NULL, onSpawn: s => { s.timers = {}; s.dome = addFx({ s, y: s.y - 60, dur: 7, add: true, draw(c) { if (this.s.gone) { this.t = this.dur; return; } stardustDome(c, this.s); } }); },

@@ -1,0 +1,32 @@
+{
+ "armorpod": [
+  "solid",
+  200,
+  "a heavy sci-fi armor drop pod capsule standing upright, taller than wide, rounded top, crimson red riveted steel plates with polished gold bands and corner guards, a glowing pale-blue window slit near the top, two small rocket thruster nozzles at the flat bottom, scratches and panel lines, no markings, no emblem"
+ ],
+ "casing": [
+  "solid",
+  40,
+  "one single empty spent brass pistol cartridge casing lying exactly horizontally, open mouth at the left, rim at the right, polished golden brass with crisp highlights"
+ ],
+ "gl_cell": [
+  "solid",
+  72,
+  "a small round amber energy lamp gem set in a heavy dark bronze riveted ring bezel, glossy glowing golden orange glass core with a bright highlight, seen exactly from the front, perfectly circular"
+ ],
+ "mx2": [
+  "solid",
+  110,
+  "a compact sci-fi throwing weapon pod shaped like a thick boomerang with two short twin cannon barrels, white armor plates, gunmetal frame, gold trim and glowing cyan energy vents, seen from the side, horizontal"
+ ],
+ "pm_pip": [
+  "solid",
+  56,
+  "a small hexagonal sci-fi energy cell with a pointed top, clean white and steel-blue metal hexagon frame around a glowing cyan crystal core with facets and a bright highlight, seen exactly from the front"
+ ],
+ "stardome": [
+  "glow",
+  900,
+  "the upper half of a gigantic energy dome seen from the side, a wide half-ellipse with a perfectly flat open bottom edge, about twice as wide as tall, a translucent shell built of glowing pink and magenta hexagonal panels and curved white-hot ribs meeting at the top, thousands of tiny sparkling micro machine lights along the ribs, brighter at the rim and faint and see-through in the middle"
+ ]
+}

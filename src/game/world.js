@@ -358,7 +358,7 @@ function drawAmbient(c, kind, back) {
   } else if (kind === 'sunbeam' || kind === 'dust') {
     if (kind === 'sunbeam') {   // 室内：窗外斜射进来的光柱
       c.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 3; i++) drawSpr(c, 'lightcone', 300 + i * 90 - cam.x * 0.2, -30, 480, 230, { ax: 0, rot: 1.14, alpha: 0.2 + 0.09 * Math.sin(t * 0.6 + i) });
+      for (let i = 0; i < 3; i++) drawSpr(c, 'lightcone', 300 + i * 90 - cam.x * 0.2, -30, 480, 230, { ax: 0, rot: 1.14, alpha: 0.09 + 0.03 * Math.sin(t * 0.6 + i) });
     }
     for (let i = 0; i < 22; i++) {
       const x = ((hh(i, 8) * 1200 - cam.x * 0.9 + Math.sin(t * 0.3 + i) * 40) % 1100 + 1100) % 1100 - 70, y = 60 + hh(i, 9) * 380 + Math.sin(t * 0.5 + i * 1.7) * 20, a = 0.35 + 0.35 * Math.sin(t * 1.4 + i);

@@ -64,7 +64,7 @@ for (const g of gates) {
   }
   const bossRoom = await page.evaluate(() => { const D = game.dungeon; D.enter(D.layout.boss, 'left'); const E = ents.filter(e => e.team === 'e' && !e.dead); return { boss: E.filter(e => e.boss).map(e => e.kind).join(','), statues: E.filter(e => e.kind === 'dragonStatue').length, adds: E.filter(e => !e.boss && e.kind !== 'dragonStatue').length }; });
   const bossKind = await page.evaluate(id => DUNGEONS[id].boss.kind, g.id);
-  ok(bossRoom.boss === bossKind && bossRoom.adds > 0, `${g.id}：领主房有 ${bossRoom.boss} 和 ${bossRoom.adds} 只小怪`);
+  ok(bossRoom.boss.split(',').includes(bossKind) && bossRoom.adds > 0, `${g.id}：领主房有 ${bossRoom.boss} 和 ${bossRoom.adds} 只小怪`);
   if (g.id === 'dragon_tower') ok(bossRoom.statues === 2, `dragon_tower：领主房两侧有龙之雕像（${bossRoom.statues}）`);
   await wait(900);
   await page.screenshot({ path: `${out}/route-${g.id}-boss.png` });

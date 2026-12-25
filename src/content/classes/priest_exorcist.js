@@ -46,8 +46,8 @@ function peBeast(c, name, x, y, h, o = {}) {
   drawSpr(c, img, x, y, 0, h, { add: own ? !!o.add : true, flip: o.flip, alpha: o.alpha, rot: o.rot, ay: o.ay ?? 1 });
 }
 // 战斧砸地：冲击环 + 碎石 + 尘土（col = 光的颜色）
-function peSlamFx(x, y, r, col = PE_COL.axe, big = 1) {
-  cam.shake = Math.max(cam.shake, 6 * big); sfx.boom(0.55 + 0.4 * big);
+function peSlamFx(x, y, r, col = PE_COL.axe, big = 1, still = false) {   // still：普攻砸地，不震屏
+  if (!still) cam.shake = Math.max(cam.shake, 6 * big); sfx.boom(0.55 + 0.4 * big);
   fxShock(x, y, r, col); fxShock(x, y, r * 0.6, '#fff4c8'); fxBurst(x, y, 22, 110 * big, col); fxDust(x, y, Math.round(7 * big), r * 0.38);
   for (let i = 0; i < 5 + big * 2; i++) { const a = rnd(0, TAU); fxSpr('rock', x + Math.cos(a) * r * 0.35, y + Math.sin(a) * r * 0.12, rnd(8, 30), { w: rnd(14, 26), dur: 0.5, add: false, spin: rnd(-7, 7), grow: [1, 0.6] }); }
 }
@@ -108,7 +108,7 @@ const PE_ACTS = {
     charge: { at: 0.16, max: 0.8, min: 0, dmg: 0.5, update: e => { if (Math.random() < 0.35) fxCharge(e, PE_COL.fire, 1); } },
     hits: [HB(0.3, 0.42, [-24, 150, 48, 0, 140], 1.4, { stun: 0.55, knock: 60, hs: 0.09, shake: 3, heavy: true, big: 1.3, snd: 'blunt', onHit: peGather(100, 0.5) })],
     events: [slashAt(0.27, { a0: -2.6, a1: 1.1, r: 120, w: 28, off: [14, 64], col: PE_COL.axe, heavy: true, squash: 0.85 }),
-      evAt(0.37, e => { const x = e.x + e.face * 110, k = (e.act && e.act.chargeK) || 0; peSlamFx(x, e.y, 150 + 60 * k, PE_COL.fire, 0.8 + k);
+      evAt(0.37, e => { const x = e.x + e.face * 110, k = (e.act && e.act.chargeK) || 0; peSlamFx(x, e.y, 150 + 60 * k, PE_COL.fire, 0.8 + k, true);
         blast(e, x, e.y, 120 + 50 * k, { basic: true, dmg: 0.6 * (1 + k * 0.5), knock: 110, launch: 260, hs: 0.05, downHit: true, snd: 'blunt' }, { zMax: 90 }); })] },
   dash: { name: 'dash', clip: 'peDash', dur: 0.82, basic: true, speed: 'aspd', move: [[0, 0.48, 245]], noCounter: true, superArmor: [0, 0.36],
     hits: [HB(0.15, 0.48, [0, 130, 44, 10, 120], 1.35, { stun: 0.6, knock: 90, hs: 0.07, shake: 2, snd: 'blunt', onHit: peGather(110, 0.25) })],

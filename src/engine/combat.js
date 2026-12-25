@@ -69,8 +69,8 @@ const PVP = {
 };
 // 普攻改成官方节奏后每一下变慢，刷图时单下伤害按比例补上，每秒伤害和原来持平（test/feel_rules.mjs 按武器对着改前的数量）；决斗不补，由 PVP_JOB 调
 const BASIC_PVE = { sword: 1.44, mage: 1.57, fighter: 1.57, 'w:gauntlet': 1.44, priest: 1.5, 'priest:monk': 1.3, 'priest:exorcist': 1.25, 'gun:paramedic': 1.44, 'w:revolver': 1.39, 'w:autopistol': 1.08, 'w:rifle': 1.4, 'w:handcannon': 1.78, 'w:bowgun': 1.07 };   // 'w:武器' = 节奏跟武器走的（枪、臂铠）
-const basicPve = a => BASIC_PVE[a.cls + ':' + (jobOf(a) || '')] ?? BASIC_PVE['w:' + (wtypeOf(a) || (a.cls === 'gun' ? 'revolver' : ''))] ?? BASIC_PVE[a.cls] ?? 1;
-const isPvp = (a, t) => !!(a && t && a.fighter && t.fighter && a.team !== t.team);
+const basicPve = a => BASIC_PVE[a.cls + ':' + (jobOf(a) || '')] ?? BASIC_PVE['w:' + (wtypeOf(a) || (a.cls !== 'gun' ? '' : jobOf(a) === 'launcher' ? 'handcannon' : 'revolver'))] ?? BASIC_PVE[a.cls] ?? 1;
+const isPvp = (a, t) => !!(game.pvp && a && t && a.fighter && t.fighter && a.team !== t.team);
 // 决斗：技能直接改对方状态 / 位置（磁场吸附、钉住、拖行）之前先问一下：无敌 / 起身 / 受身落地中的不能动；对方客户端的影子也不动（以主机为准）
 const duelNoTouch = (o, t) => !!(game.pvp && t.fighter && (t.invul > 0 || t.st === 'getup' || t.recoverLand || t.ghost || (o && o.ghost)));
 // 地下城里玩家的技能释放期间自带霸体（后来的官方版本也是大部分技能有霸体；用户反馈技能总被打断）。
@@ -143,8 +143,12 @@ function hitFeel(a, h, opt) {
   // 飞行道具看发出它的那一招，不看人物现在在做什么
   const M = C && C.hitFeel && C.hitFeel(a, h, opt.srcProj ? opt.srcProj.srcAct : A, opt); if (M) { st *= M.stun || 1; self = M.self || 1; }
   // 刷图：普攻打中后的硬直至少撑到下一刀打到（官方低攻速也能 XXX 连到底）。在出手这边算好跟着命中走，组队时主机和队员算的一样
-  const nx = !game.pvp && near && A.basic && A.chain ? a.acts && a.acts[typeof A.next === 'function' ? A.next(a) : A.next] : null, nh = nx && nx.hits && nx.hits[0];
-  const chainFloor = nh ? Math.max(0, A.chain[0] - a.actT) / (A.spd || 1) + nh.t0 / aspdOf(a) + Math.max(0, self - 1) * hs + 0.03 : 0;
+  let chainFloor = 0;
+  if (!game.pvp && near && A.basic && A.chain) {   // 下一刀什么时候打到：判定 / 事件里开火的时刻（swingAt）；手炮下一发一出手就打到；里鬼连按技能键接的是 follow 那一刀（巨剑末刀点一下也要蓄两帧）
+    const nx = a.acts && a.acts[typeof A.next === 'function' ? A.next(a) : A.next], rk = A.rk && A.follow ? A.follow(a) : null;
+    const lead = Math.max(nx ? nx.hits && nx.hits[0] ? nx.hits[0].t0 : nx.swingAt ?? (/^shot/.test(nx.name) ? 0.04 : -1) : -1, rk ? rk.hits[0].t0 + (rk.charge ? 0.06 : 0) : -1);
+    if (lead >= 0) chainFloor = Math.max(0, A.chain[0] - a.actT) / (A.spd || 1) + lead / aspdOf(a) + Math.max(0, self - 1) * hs + 0.03;
+  }
   return { ...h, _feel: true, stunX: st, hs, selfHs: self, chainFloor };
 }
 // 命中停顿 [基础, 额外]。额外：单下的重击多停 0.03 秒，轻重才拉得开——双方加一样长，谁先动不变；0.4 秒内只加一次，多段 / 连着砸的招不会越打越卡
@@ -268,7 +272,7 @@ function applyHitBody(a, t, h, opt = {}, ev) {
     elem = elems[0]; let best = -Infinity;
     for (const el of elems) { const v = ((a.elem && a.elem[el]) || 0) - ((t.res && t.res[el]) || 0); if (v > best) { best = v; elem = el; } }
   }
-  const pvp = !!game.pvp && isPvp(a.summon ? a.owner : a, t);   // 跟随型召唤物按主人算
+  const pvp = isPvp(a.summon ? a.owner : a, t);   // 跟随型召唤物按主人算
   // ---- 命中 / 回避 ----
   if (!h.sure && !h.grab) {
     const miss = clamp((t.evade || 0) + buffVal(t, 'evade') - (a.hitRate || 0) - buffVal(a, 'hitRate'), 0, 0.6);
@@ -402,7 +406,7 @@ function react(a, t, h, src, counter, pvp, inst) {
     fxText('平推保护', t.x, t.y, t.z, { col: '#ff9a9a', size: 10 });
   } else {
     const s0 = h.stun ?? 0.32, st0 = (pvp && !a.summon && s0 >= 0.18 ? Math.max(s0, (src === a ? PVP.stunBase : PVP.stunProj) + (s0 - 0.3) * PVP.stunK) : s0) * (h.stunX || 1) * stunMul(a, t) * (counter ? COMBAT.counterStun : 1) * (pvp ? PVP.stun * Math.max(PVP.stunMin, 1 - PVP.stunDecay * (t.pvpLockT || 0)) : 1) / sw;
-    const stun = pvp ? st0 : Math.max(st0, clamp(h.chainFloor || 0, 0, 1.5) / (t.boss || t.elite ? sw : 1));   // 精英、领主照样吃体重抗性
+    const stun = pvp ? st0 : Math.max(st0, clamp(h.chainFloor || 0, 0, 1.5) / (t.boss || t.elite ? sw : 1), h.keepStun && t.st === 'hit' ? t.stun : 0);   // 精英、领主照样吃体重抗性；keepStun：跟着这一刀出去的剑气，不把这一刀的硬直改短
     t.setState('hit'); t.stun = stun; t.vx = dir * kb;
     t.hitHeavy = !!h.heavy || stun > 0.46 || kb > 190;
     t.play(t.hitHeavy ? t.clipOr('hit2', 'hit') : 'hit', true);

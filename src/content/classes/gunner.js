@@ -229,7 +229,8 @@ defSkill('g_stomp', { name: '钉刺射', cls: 'gun', lvReq: 10, mp: 30, cd: 6, t
     update: e => { if (e.actT < 0.3 && Math.random() < 0.6) fxDust(e.x - e.face * 10, e.y, 1, 5); } }) });
 defSkill('g_slide', { name: '浮空铲', cls: 'gun', lvReq: 10, maxLv: 1, sp: 15, mp: 15, cd: 8, type: 'phys', forceJob: [], col: '#b8602a', icon: 'g_slide',
   desc: '贴地滑铲，把命中的敌人铲上天。滑铲（跑攻）中可以直接接出浮空铲。', pow: () => 1.6, ai: { kind: 'launch', r: [20, 150], dy: 18 },
-  act: (lv) => ({ name: 'g_slide', clip: 'gslide', dur: 0.72, noCounter: true, move: [[0.15, 0.62, 308]],
+  act: (lv) => ({ name: 'g_slide', clip: 'gslide', dur: 0.74, noCounter: true, move: [[0.16, 0.63, 308]], onStart: e => { e.vx = e.vy = 0; },   // 跑着放也先蹲住 10 帧再滑出去
+   
     hits: [HB(0.15, 0.5, [-10, 68, 28, 0, 50], 1.6, { launch: 620, knock: 60, hs: 0.05, snd: 'blunt', big: 1.2 })],
     events: [evAt(0.16, e => fxSlashOn(e, { a0: 1.2, a1: -1.1, r: 64, w: 15, off: [20, 26], col: '#ffc880', silent: true }))],
     update: e => { if (e.actT > 0.14 && e.actT < 0.5 && Math.random() < 0.6) fxDust(e.x - e.face * 10, e.y, 1, 5); } }) });
@@ -270,7 +271,7 @@ defSkill('g_bbq', { name: 'BBQ', cls: 'gun', lvReq: 15, sp: 20, mp: 45, cd: 8, t
   desc: '后撩踢把敌人踢起并抓住（霸体 / 格挡中的敌人只会挨一脚），随即架起格林机枪向空中追射 10 发，最后把敌人打飞。需要 M-137 格林机枪 Lv1。', pow: lv => skillDmg(6.0, 0.6, lv), ai: { kind: 'grab', r: [0, 60], dy: 20 },
   act: (lv) => ({ name: 'g_bbq', clip: 'bbqKick', dur: 0.5, noCounter: true, superArmor: [0, 0.12], invul: [0, 1.7],   // 官方：施放和射击全程无敌
     hits: [HB(0.3, 0.39, [0, 80, 28, 20, 135], skillDmg(1.2, 0.12, lv), { grab: true, launch: 420, knock: 30, hs: 0.08, snd: 'blunt' })],
-    onGrab: (e, t) => { const a = e.act; a.gT = e.actT; a.dur = e.actT + 1.12; t.heldClip = 'air';
+    onGrab: (e, t) => { const a = e.act; a.gT = e.actT; a.dur = e.actT + 1.18; t.heldClip = 'air';
       a.update = e2 => { const k = e2.actT - a.gT; if (k > 0.085 && !a.fire) { a.fire = true; e2.play('bbq', true); }
         if (a.fire && Math.floor((k - 0.085) / 0.08) !== a.n && (a.shots || 0) < 10) { a.n = Math.floor((k - 0.085) / 0.08); a.shots = (a.shots || 0) + 1; fireBullet(e2, { fx: true, up: true, dmg: skillDmg(0.3, 0.03, lv), lift: 120, knock: 5, vol: 0.55, quiet: a.n % 2 === 1 });
           const g = e2.grabbed; if (g) applyHit(e2, g, { dmg: skillDmg(0.3, 0.03, lv), hs: 0.01, sure: true, snd: 'stab' }, { proj: true }); }

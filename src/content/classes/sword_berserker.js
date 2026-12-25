@@ -11,15 +11,15 @@ const bzBleed = (e, t) => { if (bzVig(e) && t && !t.dead) addStatus(t, 'bleed', 
 const bzBleedArea = e => bzVig(e) ? { status: 'bleed', sdur: 7, dps: 0.05 } : {};
 
 /* ---- 狂暴之力下的二刀流普攻：一轮 4 刀、每刀 2 段；范围大（含纵深、身后也有判定）；狂暴血气：只在第 1、2 刀之间循环 ---- */
-const bzHit = (t0, t1, box, dmg, o) => HB(t0, t1, box, dmg, { rep: 0.06, max: 2, hs: 0.07, type: 'indep', fixedReach: true, ...o });
+const bzHit = (t0, t1, box, dmg, o) => HB(t0, t1, box, dmg, { rep: 0.06, max: 2, hs: 0.05, type: 'indep', fixedReach: true, ...o });
 const SWORD_ACTS_BZ = { ...SWORD_ACTS,
-  atk1: { name: 'atk1', clip: 'bzA1', dur: 0.56, basic: true, speed: 'aspd', chain: [0.37, 0.56], next: 'atk2', move: [[0.095, 0.275, 37]],
+  atk1: { name: 'atk1', clip: 'bzA1', dur: 0.56, basic: true, speed: 'aspd', chain: [0.31, 0.56], next: 'atk2', move: [[0.095, 0.275, 37]],
     hits: [bzHit(0.24, 0.4, [-30, 102, 40, 10, 110], 0.6, { stun: 0.32, knock: 90, airV: 230 })],
     events: [slashAt(0.19, { a0: -2.4, a1: 0.8, r: 76, w: 14, off: [12, 60], col: '#ff7a7a' }), slashAt(0.3, { a0: 2.2, a1: -0.6, r: 70, w: 12, off: [12, 52], col: '#ff7a7a', silent: true })] },
-  atk2: { name: 'atk2', clip: 'bzA2', dur: 0.56, basic: true, speed: 'aspd', chain: [0.37, 0.56], next: p => skLv(p, 'bz_madness') && !pcSwOf(p, 'bz_madness') ? 'atk1' : 'atk3', move: [[0.09, 0.27, 33]],
+  atk2: { name: 'atk2', clip: 'bzA2', dur: 0.56, basic: true, speed: 'aspd', chain: [0.31, 0.56], next: p => skLv(p, 'bz_madness') && !pcSwOf(p, 'bz_madness') ? 'atk1' : 'atk3', move: [[0.09, 0.27, 33]],
     hits: [bzHit(0.23, 0.4, [-30, 102, 40, 10, 110], 0.62, { stun: 0.32, knock: 90, airV: 230 })],
     events: [slashAt(0.185, { a0: 1.0, a1: -2.2, r: 76, w: 14, off: [12, 56], col: '#ff7a7a' }), slashAt(0.3, { a0: -1.0, a1: 2.0, r: 68, w: 12, off: [12, 50], col: '#ff7a7a', silent: true })] },
-  atk3: { name: 'atk3', clip: 'bzA3', dur: 0.58, basic: true, speed: 'aspd', chain: [0.37, 0.58], next: 'atk4', move: [[0.09, 0.3, 53]],
+  atk3: { name: 'atk3', clip: 'bzA3', dur: 0.58, basic: true, speed: 'aspd', chain: [0.31, 0.58], next: 'atk4', move: [[0.09, 0.3, 53]],
     hits: [bzHit(0.23, 0.4, [-30, 106, 40, 0, 120], 0.7, { stun: 0.36, knock: 90, airV: 240 })],
     events: [slashAt(0.185, { a0: -2.8, a1: 1.0, r: 80, w: 16, off: [12, 60], col: '#ff7a7a' }), slashAt(0.3, { a0: 0.6, a1: -2.0, r: 72, w: 14, off: [10, 44], col: '#ff7a7a', silent: true })] },
   atk4: { name: 'atk4', clip: 'bzA4', dur: 0.72, basic: true, speed: 'aspd', move: [[0.145, 0.33, 108]],
@@ -427,10 +427,10 @@ SWORD_HOOKS.onHit.push((p, t) => { const lv = jobOf(p) === 'berserker' ? skLv(p,
 {
   const C = SKILLS.cross, c0 = C.act;
   C.act = (lv, p) => { const a = c0(lv, p); if (!p || jobOf(p) !== 'berserker' || !skLv(p, 'bz_limit')) return a;
-    return { name: 'cross', clip: 'cross', dur: 0.6, noCounter: true, links: swordAttackIds(), linkFrom: 0.42,
+    return { name: 'cross', clip: 'cross', dur: 0.62, noCounter: true, links: swordAttackIds(), linkFrom: 0.48,
       hits: [HB(0.083, 0.13, [0, 100, 36, 10, 110], skillDmg(0.6, 0.06, lv), { stun: 0.45, knock: 30, hs: 0.05, type: 'indep' }), HB(0.23, 0.28, [0, 100, 36, 10, 110], skillDmg(0.6, 0.06, lv), { stun: 0.5, knock: 30, hs: 0.05, type: 'indep' })],
       events: [slashAt(0.073, { a0: -2.2, a1: 1.0, r: 78, w: 18, off: [10, 55], col: '#ff8a8a' }), slashAt(0.22, { a0: 1.0, a1: -2.2, r: 78, w: 18, off: [10, 55], col: '#ff8a8a' }),
-        evAt(0.4, e => { sfx.hit('crit', false); spawnProj({ owner: e, x: e.x + e.face * 50, y: e.y, z: 50, vx: e.face * 520, face: e.face, life: 0.7, w: 48, d: 38, h: 90, pierce: true,
+        evAt(0.46, e => { sfx.hit('crit', false); spawnProj({ owner: e, x: e.x + e.face * 50, y: e.y, z: 50, vx: e.face * 520, face: e.face, life: 0.7, w: 48, d: 38, h: 90, pierce: true,
           hit: { dmg: skillDmg(3.2, 0.32, lv), stun: 0.6, knock: 200, down: true, hs: 0.08, col: '#ff6a6a', type: 'indep' }, onHitT: (q, t) => addStatus(t, 'bleed', 7, { dps: e.atk * 0.05, src: e }),
           draw(c, q) { drawSpr(c, fxTint('crossx', '#ff3040'), sx(q.x), sy(q.y, q.z), 130, 0, { rot: q.t * 4 }); } }); })] }; };
 }

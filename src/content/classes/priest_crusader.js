@@ -377,15 +377,15 @@ function pcHolyShock(e, jup, back) {
 function pcHolyLightning(e) {
   const lv = skLv(e, 'pc_jupiter') || 1; pcSpearFx(e.x + e.face * 90, e.y, e.z + 50, 160, e.face > 0 ? 0 : Math.PI, '#fff38a', 0.3);
   for (let i = 0; i < 3; i++) game.after(i * 0.08, () => { if (e.dead) return; pcBoltFx(e.x + e.face * (50 + i * 45), e.y, 150);
-    instantHit(e, { box: [0, 160, 40, 0, 130], dmg: skillDmg(0.35, 0.025, lv), type: 'indep', elem: 'light', stun: 0.3, knock: 30, hs: 0.03, downHit: true, col: '#fff38a' }); });
+    instantHit(e, { basic: true, box: [0, 160, 40, 0, 130], dmg: skillDmg(0.35, 0.025, lv), type: 'indep', elem: 'light', stun: 0.3, knock: 30, hs: 0.03, downHit: true, col: '#fff38a' }); });
 }
 function pcActsFor(w, jup) {
   const key = (w || 'cross') + (jup ? '|j' : '|m'); if (PC_ACTS[key]) return PC_ACTS[key];
   const F = pFeelFor(w, 'crusader'), B = priestSwingActsFor({ reach: F.reach * 1.2, stun: F.stun }), A = {};
   const sw = h => jup ? { ...h, type: 'indep', elem: 'light', col: '#fff38a' } : h;
   for (const n in B) if (B[n]) A[n] = { ...B[n], hits: B[n].hits.map(sw), events: [...(B[n].events || [])] };
-  A.atk3.events.push(evAt(0.22, e => pcHolyShock(e, jup)));
-  if (jup) { A.dash.events.push(evAt(0.1, e => pcHolyLightning(e))); A.jatk.hits = A.jatk.hits.map(h => ({ ...h, box: [h.box[0], Math.round(h.box[1] * 1.3), Math.round(h.box[2] * 1.3), h.box[3], h.box[4]] })); }
+  A.atk3.events.push(evAt(0.27, e => pcHolyShock(e, jup)));
+  if (jup) { A.dash.events.push(evAt(A.dash.hits[0].t0, e => pcHolyLightning(e))); A.jatk.hits = A.jatk.hits.map(h => ({ ...h, box: [h.box[0], Math.round(h.box[1] * 1.3), Math.round(h.box[2] * 1.3), h.box[3], h.box[4]] })); }
   return (PC_ACTS[key] = A);
 }
 PRIEST_ACT_PICK.push(p => pcOn(p) && p.buffs && (p.buffs.pc_jupiter || p.buffs.pc_mace) ? pcActsFor(wtypeOf(p), !!p.buffs.pc_jupiter) : null);
@@ -418,7 +418,7 @@ PRIEST_HOOKS.onCast.push((p, id, act, how) => {
   }
   if ((id === 'p_cure' || id === 'p_slowheal' || id === 'pc_revenge') && act) pcHolyAdd(p, 1);
   // 圣灵之槌 / 神罚之锤：空斩打震出圣光冲击波（神罚之锤：开头身前、结尾身后各一次）
-  if (id === 'p_launcher' && act && (p.buffs.pc_mace || p.buffs.pc_jupiter)) { const jup = !!p.buffs.pc_jupiter; act.events = [...(act.events || []), { t: 0.12, done: false, fn: e => pcHolyShock(e, jup) }, { t: 0.30, done: false, fn: e => pcHolyShock(e, jup, true) }]; }
+  if (id === 'p_launcher' && act && (p.buffs.pc_mace || p.buffs.pc_jupiter)) { const jup = !!p.buffs.pc_jupiter; act.events = [...(act.events || []), { t: 0.23, done: false, fn: e => pcHolyShock(e, jup) }, { t: 0.4, done: false, fn: e => pcHolyShock(e, jup, true) }]; }
   // 神罚之锤：落凤锤变成雷霆重击（落地多出三道圣光雷）
   if (id === 'p_phoenix' && act && p.buffs.pc_jupiter) { const o = act.onLand; act.onLand = e => { o(e); if (act.onLand === null && !act._pcTc) { act._pcTc = true; pcThunderCrush(e); } }; }
 });

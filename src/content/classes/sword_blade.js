@@ -43,10 +43,10 @@ function rkSegs(w) {
   const S = (clip, box, dmg, o, slash) => ({ clip, box, dmg, o, slash });
   switch (w) {
     case 'shortsword': return [S('rk1', [0, 90, 32, 10, 110], 1.43, { stun: 0.35, knock: 50 }, [-1.3, 0.5]), S('rk2', [0, 90, 32, 10, 110], 1.43, { stun: 0.35, knock: 60 }, [0.6, -1.2]), S('rk1', [0, 96, 34, 10, 110], 1.82, { stun: 0.45, knock: 140 }, [-1.5, 0.7])];   // 短剑：斩弧更平（匕首式横削，比太刀的大弧低）
-    case 'greatsword': return [S('rk2', [-40, 124, 42, 0, 120], 2.4, { stun: 0.4, knock: -120, pull: true }, [0.8, -2.6]), S('rk4', [0, 132, 42, 0, 130], 3.9, { launch: 420, knock: 200, heavy: true, big: 1.5 }, [-2.8, 1.2])];
-    case 'club': return [S('rk1', [0, 100, 34, 10, 110], 1.43, { stun: 0.37, knock: 140 }, [-2.2, 0.8]), S('rk2', [0, 100, 34, 10, 110], 1.43, { stun: 0.37, knock: 140 }, [0.8, -2.2]), S('rk1', [0, 104, 36, 10, 110], 1.95, { stun: 0.37, knock: 30, rep: 0.07, max: 3 }, [-2.2, 0.8]), S('rk4', [0, 112, 36, 0, 120], 2.34, { down: true, spike: 320, downLift: -320, bounce: 0.4, knock: 120, heavy: true, downHit: true, shake: 3, big: 1.3 }, [-2.8, 1.2])];   // 钝器（namu）：第 3 刀一个动作打 3 下，最后一刀砸下去、把人轻轻弹起来
-    case 'lightsaber': return [S('rk2', [-10, 98, 34, 10, 110], 1.13, { stun: 0.35, knock: 40 }, [0.8, -2.4]), S('rk1', [0, 98, 34, 10, 110], 1.13, { stun: 0.35, knock: 50 }, [-2.4, 0.6]),   // 光剑（namu）：二刀流 3 刀、每刀 2 下共 6 下，收尾下砍打得到倒地的
-      S('rk4', [0, 104, 36, 0, 120], 1.88, { down: true, knock: 180, heavy: true, shake: 3, downHit: true }, [-2.8, 1.2])];
+    case 'greatsword': return [S('rk2', [-40, 124, 42, 0, 120], 1.95, { stun: 0.4, knock: -120, pull: true }, [0.8, -2.6]), S('rk4', [0, 132, 42, 0, 130], 3.15, { launch: 420, knock: 200, heavy: true, big: 1.5 }, [-2.8, 1.2])];
+    case 'club': return [S('rk1', [0, 100, 34, 10, 110], 1.27, { stun: 0.37, knock: 140 }, [-2.2, 0.8]), S('rk2', [0, 100, 34, 10, 110], 1.27, { stun: 0.37, knock: 140 }, [0.8, -2.2]), S('rk1', [0, 104, 36, 10, 110], 1.73, { stun: 0.37, knock: 30, rep: 0.07, max: 3 }, [-2.2, 0.8]), S('rk4', [0, 112, 36, 0, 120], 2.07, { down: true, spike: 320, downLift: -320, bounce: 0.4, knock: 120, heavy: true, downHit: true, shake: 3, big: 1.3 }, [-2.8, 1.2])];   // 钝器（namu）：第 3 刀一个动作打 3 下，最后一刀砸下去、把人轻轻弹起来
+    case 'lightsaber': return [S('rk2', [-10, 98, 34, 10, 110], 1, { stun: 0.35, knock: 40 }, [0.8, -2.4]), S('rk1', [0, 98, 34, 10, 110], 1, { stun: 0.35, knock: 50 }, [-2.4, 0.6]),   // 光剑（namu）：二刀流 3 刀、每刀 2 下共 6 下，收尾下砍打得到倒地的
+      S('rk4', [0, 104, 36, 0, 120], 1.67, { down: true, knock: 180, heavy: true, shake: 3, downHit: true }, [-2.8, 1.2])];
     default: return [S('rk1', [0, 98, 34, 10, 110], 0.9, { stun: 0.35, knock: 40 }, [-2.4, 0.6]), S('rk2', [-10, 100, 34, 10, 110], 1.0, { stun: 0.35, knock: 40 }, [0.8, -2.4]),   // 太刀（namu）：二刀流 4 刀、每刀 2 下共 8 下，最后一刀是上挑
       S('rk1', [0, 100, 34, 10, 110], 1.1, { stun: 0.4, knock: 30 }, [-2.4, 0.6]), S('rk3', [0, 100, 34, 0, 140], 1.4, { launch: 400, knock: 40, heavy: true, shake: 2 }, [1.4, -1.9])];
   }
@@ -72,7 +72,7 @@ function rkStage(lv, p, n) {
     events: [slashAt(th - 0.015, { a0: s.slash[0], a1: s.slash[1], r: w === 'greatsword' ? 100 : 76, w: w === 'greatsword' ? 22 : 16, off: [10, 56], squash: w === 'shortsword' ? 0.5 : undefined, heavy: !!s.o.heavy, col: w === 'lightsaber' ? '#fff0a0' : undefined })] };
   if (s.o.pull) a.events.push(evAt(th - 0.02, e => { fxSpr('vortex', e.x + e.face * 90, e.y, e.z + 50, { w: 160, dur: 0.35, alpha: 0.7, grow: [0.6, 1.1] }); for (const t of ents) if (hittable(e, t) && !t.boss && Math.abs(t.y - e.y) < 60 && (t.x - e.x) * e.face > 0 && Math.abs(t.x - e.x) < 230) t.x = lerp(t.x, e.x + e.face * 50, 0.6); }));
   if (gsCharge) { a.superArmor = true; a.charge = { at: 0.14, max: 0.8, min: 0, dmg: 4.2, clip: 'charge', update: e => { if (Math.random() < 0.5) fxCharge(e, '#cfe6ff'); } }; }
-  if (w === 'shortsword' && arcanaLv(p)) a.events.push(evAt(th, e => projWave(e, { speed: 520, life: 0.35, h: 60, hit: { dmg: dmg * 0.5, knock: 60, stun: 0.3 } })));
+  if (w === 'shortsword' && arcanaLv(p)) a.events.push(evAt(th, e => projWave(e, { speed: 520, life: 0.35, h: 60, hit: { dmg: dmg * 0.5, knock: 60, stun: 0.3, keepStun: true } })));
   return a;
 }
 defSkill('rikiken', { name: '里·鬼剑术', cls: 'sword', job: 'blade', lvReq: 15, mp: 0, cd: 0, type: 'phys', speed: 'aspd', col: '#5a8ad0', noCmd: true,
@@ -452,7 +452,7 @@ SWORD_HOOKS.onHit.push((p, t, h, dmg, act) => {
     if (p.dead || t.dead) return;
     const x0 = p.x - p.face * (26 + i * 8), z0 = p.z + 100 + (i % 3) * 16;
     spawnProj({ owner: p, x: x0, y: t.y, z: z0, vx: (t.x - x0) * 4, vz: (t.z + 50 - z0) * 4, face: Math.sign(t.x - x0) || p.face, life: 0.3, w: 14, d: 16, h: 30, pierce: false,
-      hit: { dmg: perDmg, stun: 0.2, knock: 10, hs: 0.02, col: '#bfe8ff', wmThrust: true },
+      hit: { basic: false, dmg: perDmg, stun: 0.2, knock: 10, hs: 0.02, col: '#bfe8ff', wmThrust: true },
       draw(c, q) { drawSpr(c, 'swordrain', sx(q.x), sy(q.y, q.z), 0, 60, { rot: Math.atan2(q.vx, -q.vz), alpha: 0.9 }); } });
   });
 });

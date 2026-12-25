@@ -270,7 +270,7 @@ function sbGhostWave(lv, p) {   // 噬灵鬼斩的追加：最后召唤的鬼神
   const M = SKILLS.moon, act0 = M.act;
   M.act = (lv, p) => {
     const a = act0(lv, p); if (!p || !sbJob(p)) return a;
-    a.chain = [0.3, 0.46]; a.next = 'atk1';   // 鬼泣：普攻取消后摇
+    a.chain = [0.32, 0.5]; a.next = 'atk1';   // 鬼泣：普攻取消后摇
     if (sbLv(p, 'sb_fullmoon')) { const f0 = a.follow; a.follow = () => { const b = f0(); b.chain = [0.28, 0.44]; b.next = 'atk1'; b.follow = e => sbLv(e, 'sb_crown') ? sbCrownMoon(lv) : sbFullMoon(lv); b.followWin = [0.14, 0.44]; return b; }; }
     return a;
   };

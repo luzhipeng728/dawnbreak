@@ -18,7 +18,9 @@ const rows = await page.evaluate(async ([sel, W, REF]) => {
     A = duel.a; B = duel.b; A.brain = B.brain = null; A.pad = new Pad(); B.pad = new Pad(); A.keys = {}; A.taps = [];
     A.control = (e, dt) => { for (const k of A.taps) e.pad.tap(k); A.taps.length = 0; for (const k in A.keys) if (A.keys[k]) e.pad.hold(k); e.pad.frame(game.t); playerControl(e, dt); }; B.control = e => e.pad.frame(game.t);
     for (let i = 0; i < 200 && duel.state !== 'fight'; i++) step(F);
-    duel.guardT = 0; duel.timer = 9999; for (let i = 0; i < 30; i++) step(F); A.cool = {}; A.mp = A.mpMax; A.x = 500; B.x = 500 + dist; A.y = B.y = DEPTH / 2; A.face = 1; B.face = -1; hits = []; f = 0;
+    duel.guardT = 0; duel.timer = 9999; for (let i = 0; i < 30; i++) step(F);
+    const buff = REF && REF.basic[J] && REF.basic[J].buff; if (buff) { A.cool = {}; castSkill(A, buff, false); for (let i = 0; i < 90; i++) step(F); A.act = null; A.setState('idle'); B.act = null; B.setState('idle'); resetCmb(B); A.vx = B.vx = B.z = B.vz = 0; }   // 录像里开着的形态（血之狂暴、圣灵之槌、插巨兵）
+    A.cool = {}; A.mp = A.mpMax; A.x = 500; B.x = 500 + dist; A.y = B.y = DEPTH / 2; A.face = 1; B.face = -1; hits = []; f = 0;
   };
   const tick = () => { step(F); f++; };
   const s = n => +(n / 60).toFixed(3);
@@ -73,16 +75,18 @@ for (const R of rows) {
   if (R.skill) console.log('  技能 出手/整段：' + Object.entries(R.skill).map(([k, v]) => v[0] + ' ' + f2(v[1]) + '/' + f2(v[2])).join('，'));
 }
 if (process.argv[4] === 'check') {
-  const bad = [], T = REF.tol; let n = 0;
+  const bad = [], T = REF.tol; let n = 0; if (!rows.length) bad.push('没有匹配到任何职业'); if (sel === 'all') for (const j in REF.basic) if (!rows.some(R => R.job === j)) bad.push('没量到 ' + j);
   const near = (who, v, want, tol) => { n++; if (!Number.isFinite(v) || Math.abs(v - want) > tol + 1e-6) bad.push(`${who} ${v}（官方 ${want} ±${tol}）`); }, within = (who, v, [a, b]) => { n++; if (!(v >= a && v <= b)) bad.push(`${who} ${v}（官方 ${a}~${b}）`); };
   for (const R of rows) {
     const B = REF.basic[R.job];
-    if (B && R.chainHit) { B.hit.forEach((x, i) => near(`${R.job} 普攻${i + 1} 出手`, R.chainHit[i] && R.chainHit[i].hit, x, T.hit)); B.gap.forEach((x, i) => near(`${R.job} 普攻${i + 1}→${i + 2} 命中间隔`, R.hitGap[i], x, T.gap)); }
+    if (B && R.chainHit) { B.hit.forEach((x, i) => near(`${R.job} 普攻${i + 1} 出手`, R.chainHit[i] && R.chainHit[i].hit, x, T.hit)); B.gap.forEach((x, i) => near(`${R.job} 普攻${i + 1}→${i + 2} 命中间隔`, R.hitGap[i], x, T.gap)); (B.stroke || []).forEach((x, i) => near(`${R.job} 第 ${i + 1} 刀到下一刀`, R.chainHit[i + 1] && R.chainHit[i + 1].start - R.chainHit[i].start, x, T.gap)); }
+    if (REF.basic[R.job] && !R.chainHit && process.argv[3] === undefined) bad.push(R.job + ' 没量到普攻');
     if (R.move) for (const k in REF.move) if (!(k.startsWith('jump') && R.job === 'mage:battlemage')) within(`${R.job} ${k}`, R.move[k], REF.move[k]);
     if (R.air && R.job !== 'priest:monk') { for (const k in REF.air) within(`${R.job} 倒地 ${k}`, R.air[k], REF.air[k]); if (REF.apex[R.air.by]) within(`${R.job} ${R.air.by} 最高点`, R.air.apexH, REF.apex[R.air.by]); }
     if (R.skill) for (const id in REF.skill) if (R.skill[id] && !(R.job === 'priest:monk' && id === 'p_launcher')) {   // 蓝拳插着巨兵，放不出空斩打
       const [h, w] = (REF.jobSkill[R.job] || {})[id] || REF.skill[id]; near(`${R.job} ${id} 出手`, R.skill[id][1], h, T.startup); near(`${R.job} ${id} 整段`, R.skill[id][2], w, T.whole); }
   }
+  if (sel === 'all' && what.includes('skill')) for (const id in REF.skill) if (!rows.some(R => R.skill && R.skill[id])) bad.push('没有一个职业放得出 ' + id);
   console.log(`\n和官方录像比：${n - bad.length}/${n} 项在容差内`); for (const b of bad) console.log('✗ ' + b); if (bad.length) process.exitCode = 1;
 }
 if (process.env.OUT) fs.writeFileSync(process.env.OUT, JSON.stringify(rows, null, 1));

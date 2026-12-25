@@ -27,7 +27,7 @@ const SWORD_ACTS = {
     hits: [HB(0.19, 0.32, [0, 80, 32, -30, 80], 0.95, { stun: 0.35, knock: 60, hs: 0.07, airV: 280 })],
     events: [slashAt(0.165, { a0: -1.9, a1: 1.3, r: 62, w: 14, off: [12, 40] })] },
   // 空之连刃：空中第 2、3 斩（按技能等级成长），第 3 斩把敌人砸向地面
-  jatk2: { name: 'jatk2', clip: 'jatkB', dur: 0.6, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.3, chain: [0.4, 0.6], next: 'jatk3',
+  jatk2: { name: 'jatk2', clip: 'jatkB', dur: 0.6, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.3, chain: [0.4, 0.6], next: 'jatk3', onStart: e => { e.vz = Math.max(e.vz, 20); },   // 第 1 斩按普通跳跃的弧线掉下来，这里接住，不然低攻速的武器第 3 斩还没出就落地
     hits: [HB(0.16, 0.28, [0, 86, 34, -30, 90], 1.0, { stun: 0.35, knock: 30, hs: 0.07, airLift: 150, dmgKey: 'aircut' })],
     events: [slashAt(0.13, { a0: 1.2, a1: -2.2, r: 66, w: 14, off: [12, 40] })] },
   jatk3: { name: 'jatk3', clip: 'jatkC', dur: 0.6, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.5,

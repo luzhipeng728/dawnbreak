@@ -78,10 +78,15 @@
    ]
   },
   "sword:berserker": {
+   "buff": "frenzy",
    "hit": [
     0.133
    ],
-   "gap": []
+   "gap": [],
+   "stroke": [
+    0.28,
+    0.28
+   ]
   },
   "sword:ghostblade": {
    "hit": [
@@ -152,15 +157,19 @@
    "gap": [
     0.308,
     0.35
-   ]
+   ],
+   "weapon": "spear"
   },
   "priest:monk": {
+   "buff": "pi_will",
    "hit": [
     0.109
    ],
    "gap": [
     0.133,
-    0.167
+    0.167,
+    0.2,
+    0.2
    ]
   },
   "gun:launcher": {
@@ -177,6 +186,25 @@
    ],
    "gap": [
     0.15
+   ]
+  },
+  "priest:crusader": {
+   "weapon": "scythe",
+   "buff": "pc_mace",
+   "hit": [
+    0.059
+   ],
+   "gap": [
+    0.175,
+    0.367
+   ]
+  },
+  "priest:exorcist": {
+   "hit": [
+    0.15
+   ],
+   "gap": [
+    0.317
    ]
   }
  },

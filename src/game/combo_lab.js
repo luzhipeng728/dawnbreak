@@ -12,6 +12,7 @@ const REACH_T = {};
 function airInReach(p, o, s, next, wait = 0) {   // next：下一步。后跳之后紧跟着出招，按后跳那一刻就要算好；wait：再过多久才按（亮格给人看，要算上反应时间）
   if (s === 'back' && SKILLS[next]) s = next;
   if (o.st === 'held') return false;   // 还抓在手里：等甩出去再说
+  if (s === 'X' && p.st === 'act' && p.act && p.act.basic && p.act.chain && (p.act.hits || []).some(h => h.launch && h.t0 > p.actT)) return false;   // 手上这一下马上要把人挑起来，现在的高度不作数
   if (o.st !== 'air' || s === 'run' || s === 'back') return true;
   if (SKILLS[s] && SKILLS[s].ai && SKILLS[s].ai.kind === 'otg') return false;   // 只打得到倒地的：等它躺下
   let t, top;
@@ -26,8 +27,8 @@ function airInReach(p, o, s, next, wait = 0) {   // next：下一步。后跳之
     t = (h ? h.t0 : 0.2) / aspdOf(p); top = h ? h.box[4] : 116;
   }
   const c = p.st === 'act' ? p.act : null;   // 自己手上这一招还要多久才能接：现在按下去也要等到那时候才出手
-  if (c && c.skill) t += Math.max(0, ((skillCancelAt(c, SKILLS[c.skill]) ?? c.dur) - p.actT) / (c.spd || 1));
-  else if (c && c.basic && c.chain && !SKILLS[s]) t += Math.max(0, (c.chain[0] - p.actT) / (c.spd || 1));
+  if (c && c.basic && c.chain && !SKILLS[s]) t += Math.max(0, (c.chain[0] - p.actT) / (c.spd || 1));
+  else if (c && c.skill) t += Math.max(0, ((skillCancelAt(c, SKILLS[c.skill]) ?? c.dur) - p.actT) / (c.spd || 1));
   t = Math.max(0, t + wait + (p.hitstop || 0) - (o.hitstop || 0));
   return o.z + o.vz * t - JUGGLE.grav * airGravity(o) * GRAV / JUGGLE.grav * t * t / 2 <= top + p.z + 10;
 }

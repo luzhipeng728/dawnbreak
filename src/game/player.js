@@ -36,7 +36,7 @@ const bsupReady = p => !game.pvp && lvOf(p, 'c_bsup') > 0 && !(p.bsCd > 0);
 // 放别的技能：解除后跳-强化给的那份落地无敌（别的来源给的更长的无敌不动）
 function dropBackInvul(p) { p._bsEsc = p.bsFall = false; p.bsInv = 0; }
 // 进新地下城 / 回城：上一场留下的指令、无敌、取消记录、后跳冷却都清掉
-function clearCombatCarry(p) { p._cmdQ = p._soft = p._gcancel = p._fsFace = null; dropBackInvul(p); p.invul = p.hitstop = p.bsCd = p.jumpPrep = 0; }
+function clearCombatCarry(p) { p._cmdQ = p._soft = p._gcancel = p._fsFace = null; dropBackInvul(p); p.invul = p.hitstop = p.bsCd = p.jumpPrep = p.landT = 0; p.jumpRun = p.airPose = false; }
 // 受身蹲伏（docs/COMBAT_JUGGLE.md）：冷却 地下城 5 秒 / 决斗 20 秒；按住 C 最长蹲 3 秒 / 决斗 1.5 秒（全程无敌，可以慢慢挪动）；松开起身后霸体 0.3 秒 / 决斗 0.1 秒
 const TECH_CD = 5, TECH_CD_PVP = 20, TECH_HOLD_MAX = 3, TECH_HOLD_PVP = 1.5, TECH_SA = 0.3, TECH_SA_PVP = 0.1, TECH_DRIFT = 0.35;
 // 跳跃（官方逐帧，docs/OFFICIAL_FRAMES.md §2）：按下先蹲 6 帧再离地，滞空 52 帧、最高 1.2 个身高，落地蹲 4 帧（不挡操作）；空中普攻不改变弧线

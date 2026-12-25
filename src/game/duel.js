@@ -79,7 +79,7 @@ const duelLying = t => t.st === 'down' || t.st === 'getup' || !!(t.cmb && t.cmb.
 const PVP_SKILL = { awaken: 0.5, grab: 0.8, summon: 0.8, burst: 0.85, aoe: 0.9 };
 // 职业（转职）整体修正：AI 循环赛（node test/pvp_balance.mjs 6 all 6）自动调出来的，1 = 不修正；数组 = [造成伤害, 受到伤害]（未转职技能太少，只加伤害追不上）
 const PVP_JOB = {
-  'sword:': [1.36, 0.6], 'sword:blade': 1.11, 'sword:berserker': 0.8, 'sword:asura': [0.28, 1.43], 'sword:soulbender': 0.79, 'sword:ghostblade': 1.11,
+  'sword:': [1.36, 0.6], 'sword:blade': 1.11, 'sword:berserker': 0.8, 'sword:asura': [0.28, 1.43], 'sword:soulbender': 0.86, 'sword:ghostblade': 1.11,
   'gun:': [2.5, 0.65], 'gun:ranger': 1.55, 'gun:launcher': 1.58, 'gun:spitfire': 0.67, 'gun:mechanic': 0.69, 'gun:paramedic': 1.25,
   'mage:': 1.51, 'mage:elemental': 1.33, 'mage:battlemage': 1.32, 'mage:summoner': 1.24, 'mage:witch': 1.85, 'mage:enchantress': 1.31,
   'fighter:': [1.79, 0.56], 'fighter:nenmaster': [0.285, 1.18], 'fighter:striker': 0.9, 'fighter:brawler': 0.46, 'fighter:grappler': 0.94,

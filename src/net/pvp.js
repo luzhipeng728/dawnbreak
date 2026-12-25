@@ -103,10 +103,10 @@ const netDuel = {
     if (this.role !== 'host' || this.state !== 'fight') return;
     const m = { k: 'da', w, f: p.face }; if (extra && extra.viaCancel) m.vc = 1;   // vc：技能收招接的普攻（留取消残影）
     if (extra && extra.skill) { m.s = extra.skill; m.lv = extra.lv || 1; if (prev && prev.skill === extra.skill && prev.follow) m.fo = 1; if (typeof extra.speed === 'number') m.sp = +extra.speed.toFixed(2);
-      if (def.gbStep) m.gs = 1; if (def.rk) { m.rk = +def.name.slice(2); m.sp = +p.act.spd.toFixed(2); } }   // gs：鬼步里放出来的剑术形态；rk：里鬼第几刀（影子那边可能已经收招，接不上 follow）
+      if (def.gbStep) m.gs = 1; if (def.rk) { m.rk = +def.name.slice(2); m.sp = +p.act.spd.toFixed(2); } else if (extra.speed === 'aspd') m.sp = +aspdOf(p).toFixed(2); }   // gs：鬼步里放出来的剑术形态；rk：里鬼第几刀（影子那边可能已经收招，接不上 follow）
     else if (def === BACKSTEP || (p.acts && def === p.acts.back)) m.b = 'back';
     else { if (def.speed === 'aspd') m.sp = +aspdOf(p).toFixed(2);   // 影子不跑被动刷新，攻速以主机为准
-      let key = null; if (p.acts) for (const k in p.acts) if (p.acts[k] === def) { key = k; break; } if (key) { m.b = key; if (!CLASSES[p.cls].acts[key]) { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } } else { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } }
+      let key = null; if (p.acts) for (const k in p.acts) if (p.acts[k] === def) { key = k; break; } if (key) { m.b = key; if (!CLASSES[p.cls].acts[key]) { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } if (p.cls === 'priest' && p.acts === piFistActs(p)) m.pi = 1; } else { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } }   // pi：蓝拳插着巨兵，用拳击那一套
     this.send(m);
   },
   hostSnap() {
@@ -255,7 +255,7 @@ const netDuel = {
     }
     g.face = d.f < 0 ? -1 : 1; g.replayT = performance.now();
     try {
-      let def = null, extra; if (d.b) shadowActs(g);
+      let def = null, extra; if (d.b) shadowActs(g, d.pi);
       if (d.s && SKILLS[d.s] && SKILLS[d.s].act) { const lv = clamp(d.lv | 0, 1, 60); g.kit.lv[d.s] = lv; if (GB_SWORD.has(d.s)) g._gbStepT = d.gs ? game.t : 0; extra = { skill: d.s, lv, type: SKILLS[d.s].type || g.dmgType, speed: d.sp > 0 ? Math.min(5, d.sp) : SKILLS[d.s].cast ? 'cspd' : 1 }; def = d.s === 'rikiken' && d.rk >= 1 && d.rk <= rkSegs(swWt(g)).length ? rkStage(lv, g, d.rk | 0) : d.fo && g.act && g.act.follow ? g.act.follow(g) : SKILLS[d.s].act(lv, g); }
       else if (d.b) def = d.b === 'back' ? (g.acts && g.acts.back) || BACKSTEP : g.acts && g.acts[d.b];
       if (!def) def = { name: d.c || 'idle', clip: d.c || 'idle', dur: d.du || 0.4 };
@@ -350,8 +350,9 @@ function duelViewUpdate(dt) {
 }
 // 对方页面上自己的角色：local = 本地模拟（键盘直接操作，按下当帧出招），follow = 跟随主机快照（被打中 / 倒地 / 被抓 / 回合之间 / 刚开场）
 // 影子（别人的角色）不跑被动刷新：重放普攻前先按他的转职 / BUFF 选好普攻表，不然剑影第 4 刀、战斗法师 / 魔女的普攻在基础表里找不到（组队刷图也用，net/coop.js）
-function shadowActs(g) {
+function shadowActs(g, fists) {
   if (!g.ghost || g.enStage || g._pmSuit) return;
+  if (fists && g.cls === 'priest') { g.acts = piFistActs(g); return; }
   const f = { sword: swordActs, priest: priestActs, fighter: fighterActs, mage: isWitch(g) ? witchActs : mageActs }[g.cls];
   if (f) g.acts = f(g);
 }

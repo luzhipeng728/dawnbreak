@@ -102,7 +102,7 @@ function witchAir(p, I, dt) {
 CLASSES.mage.airControl = witchAir;
 /* ---- 普攻：骑扫把时空中攻击换成扫把连击（最多 6 下，低空能打到倒地的敌人，下落很慢）；扫把粉末开着时普攻变成独立攻击，附带寒冰 / 猛毒 ---- */
 const WITCH_JATK = { name: 'jatk', clip: 'brAtk', dur: 0.5, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.22,
-  onStart: e => { if (!e._ride) { e.play('mjatk', true); e.act.lowGrav = 0.75; return; } e.play(e.airAtk % 2 ? 'brAtk' : 'brAtkB', true); e.vz = Math.max(e.vz, -40); },
+  onStart: e => { if (!e._ride) { e.play('mjatk', true); e.act.lowGrav = JUMP_G; return; } e.play(e.airAtk % 2 ? 'brAtk' : 'brAtkB', true); e.vz = Math.max(e.vz, -40); },
   hits: [HB(0.15, 0.26, [0, 85, 30, -110, 80], 0.8, { stun: 0.34, knock: 50, airV: 280, hs: 0.05, snd: 'blunt', type: 'phys', downHit: true })],
   events: [slashAt(0.135, { a0: -1.3, a1: 1.3, r: 62, w: 10, off: [8, 30] })] };
 // 跑攻：骑扫把时是贴地滑行冲刺（拖尾 + 尘土、冲得更远），打空不再摔倒；没骑扫把保持女法的彩蛋（打空“哎哟”扑倒）

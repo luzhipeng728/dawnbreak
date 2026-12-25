@@ -674,10 +674,20 @@
   56,
   "one small broken bronze gear wheel with chipped teeth"
  ],
+ "wt_firestone": [
+  "solid",
+  140,
+  "a small round red-orange magic fire stone with a glowing molten crack pattern and a little flame burning on top"
+ ],
  "wt_frostcloud": [
   "solid",
   760,
   "a wide fluffy frost storm cloud, much wider than tall, pale blue and lavender swirling volumes with snow crystals and small icicles hanging from the flat bottom"
+ ],
+ "wt_lollipop": [
+  "solid",
+  420,
+  "a gigantic magical witch lollipop standing upright: a huge round candy disc with a glossy pink, violet and cream spiral swirl, tiny star sprinkles, a big dark purple ribbon bow tied under the disc and a thick white candy stick pointing straight down"
  ],
  "wt_plate": [
   "solid",

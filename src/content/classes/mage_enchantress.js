@@ -565,13 +565,13 @@ function enStageStart(e, lv, o) {
   if (e.act) { const a = e.act; e.act = null; if (a.onEnd) a.onEnd(e, true); } e.setState('idle');
   if (e.status) for (const k in e.status) if (EN_BAD[k]) delete e.status[k];
   const s = enBearOf(e); if (s) { s._enM = s.model; s.model = EN_EMPTY_MODEL; s.shadowR = 0; }
-  if (!enHasArt('madbear')) { enLoadArt(); e._enBearLoad = true; }
+  if (!enHasArt('madbear')) { enLoadArt(); e.enStage.load = true; }
   e._enPup = addFx({ y: e.y + 0.6, dur: 1e9, ent: e, update() { const E = this.ent; this.y = E.y + 0.6; if (!E.enStage || E.dead) this.t = this.dur; }, draw(c) { enDrawPuppeteer(c, this.ent); } });
 }
 function enStageTick(e, dt) {
   const St = e.enStage; St.t += dt;
   if (e.dead || ents.indexOf(e) < 0) { enStageEnd(e, false); return; }
-  if (e._enBearLoad && enHasArt('madbear')) { e._enBearLoad = false; e.model = enBearModel(true); }
+  if (St.load && enHasArt('madbear')) { St.load = false; e.model = enBearModel(true); }
   e.buffs.en_stage = { t: St.dur - St.t, taken: -0.5, col: '#ff5a9a', name: '人偶剧场（变身）' };
   if ((St.tick -= dt) <= 0) { St.tick = 1; enBuffParty(e, 900, 'en_stageP', (t, self) => enStageBuff(St.lv, St.k, self)); }
   if (e.act && e.act.skill === 'en_awaken2' && St.dur < St.t + 0.5) { St.dur = St.t + 0.5; if (!St.forestCd && e.cool) { St.forestCd = 1; e.cool.en_awaken2 = Math.max(0, (e.cool.en_awaken2 || 0) - 50); } }   // 人偶之森期间剧场不会结束，放完再谢幕；靠它延长了剧场，人偶之森冷却 -50 秒

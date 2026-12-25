@@ -475,7 +475,7 @@ defSkill('wt_furnace', { name: '暴炎加热炉', cls: 'mage', job: WT, lvReq: 1
       if (a.fireT > 0) return; a.fireT = 0.5; sfx.hit('fire', false); fxBurst(m.x + m.face * 40, m.y, 50, 70, '#ffb060');
       const n = { ok: 2, great: 3, super: 4 }[a.r] || 2;
       for (let i = 0; i < n; i++) { const tx = m.x + m.face * (130 + i * 70 + a.aim * 120 + rnd(-20, 20)), ty = clamp(m.y + rnd(-60, 60), 6, DEPTH - 6);
-        lobProj(m, tx, ty, 0.45, { img: IMG['fx/wt_firestone'] ? 'wt_firestone' : 'fireball', h: 18, z0: 60, onLand: pr => { fxBurst(pr.x, pr.y, 10, 150, '#ff9a50'); fxShock(pr.x, pr.y, 90, '#ff9a50'); sfx.boom(0.3); summonArea(m, pr.x, pr.y, 90, { dmg: wtLv(lv, 0.55, 0.055), stun: 0.35, knock: 25, hs: 0.05, type: 'indep', elem: 'fire', downHit: true }, { zMax: 120 }); } }); } },
+        lobProj(m, tx, ty, 0.45, { img: 'wt_firestone', h: 26, z0: 60, onLand: pr => { fxBurst(pr.x, pr.y, 10, 150, '#ff9a50'); fxShock(pr.x, pr.y, 90, '#ff9a50'); sfx.boom(0.3); summonArea(m, pr.x, pr.y, 90, { dmg: wtLv(lv, 0.55, 0.055), stun: 0.35, knock: 25, hs: 0.05, type: 'indep', elem: 'fire', downHit: true }, { zMax: 120 }); } }); } },
     fail: (e, a, m, k, dt) => {
       if (!a.fell) { a.fell = true; mClip(m, 'fail'); e.scale = 1; e.z = 0; e.x = m.x - m.face * 55; e.y = m.y; witchOops(e, 'fall', 1.3); }
       const i = Math.floor(k / 0.2); if (i === a.lk || i > 5) return; a.lk = i;
@@ -687,7 +687,7 @@ defSkill('wt_lollipop', { name: '超级棒棒糖', cls: 'mage', job: WT, lvReq: 
   pow: lv => wtLv(lv, 7.0, 0.7) + wtLv(lv, 1.0, 0.1) * 5, ai: { kind: 'burst', r: [0, 290], dy: 90 },
   act: (lv, p) => airOr(p, { name: 'wt_lollipop', clip: 'candy', dur: 0.85, superArmor: true, cancelFrom: 0.7,
     events: [evAt(0.34, e => { const r = rollCraft(e, 'cat'), K = Math.min(CRAFT_K[r], 1.3), air = e.z > 2, gx = e.x + e.face * 150; cam.shake = Math.max(cam.shake, 8); sfx.boom(1); fxSlashOn(e, { a0: -2.0, a1: 1.0, r: 170 * K, w: 32, off: [45, 70], col: '#ff9ad0', dur: 0.22 });
-      fxSpr(IMG['fx/wt_lollipop'] ? 'wt_lollipop' : 'orb', gx, e.y, 0, { w: 285 * K, dur: 0.5, ay: 0.95, add: !IMG['fx/wt_lollipop'], col: IMG['fx/wt_lollipop'] ? null : '#ff9ad0', grow: [1.2, 1] }); fxShock(gx, e.y, 360 * K, '#ff9ad0');
+      fxSpr('wt_lollipop', e.x + e.face * 26, e.y, e.z + 44, { h: 215 * K, dur: 0.5, ay: 0.98, add: false, rot: e.face * 1.75, grow: [1.12, 1] }); fxShock(gx, e.y, 360 * K, '#ff9ad0');   // 棍子那头在手里，糖头砸在前面的地上
       const hit = []; instantHit(e, HB(0, 1, [-60, 300 * K, 90 * K, air ? -e.z - 20 : -10, 220], wtLv(lv, 7.0, 0.7) * (r === 'fail' ? 0.7 : 1), { launch: 300, knock: 120, hs: 0.12, big: 2, shake: 6, snd: 'blunt', downHit: true, type: 'indep', elem: 'dark', onHit: (A, t) => hit.push(t) }));
       // 命中的每个敌人 1 个；被砸死的再加 1 个（领主 / 精英 = 大号暗黑人偶，算 3 个）
       const L = hit.slice(0, r === 'fail' ? Math.ceil(hit.length / 2) : hit.length).map(t => ({ t, big: false }));

@@ -248,7 +248,7 @@ const WEAPON_IMG = {
   "ep_pw_trans": {"w": 222, "h": 77, "gx": 184.0, "gy": 39.7, "tx": 221.8, "ty": 39.7, "size": 12.6, "kind": "glove", "type": "gauntlet", "cover": 1, "fh": 23.9},
   "ep_pw_valve": {"w": 390, "h": 109, "gx": 124.6, "gy": 60.2, "tx": 389.2, "ty": 60.2, "size": 88.2, "kind": "rifle", "type": "rifle", "dual": 0},
   "ep_pw_welder": {"w": 261, "h": 124, "gx": 51.1, "gy": 68.2, "tx": 260.8, "ty": 68.2, "size": 69.9, "kind": "gun", "type": "autopistol"},
-  "ep_pw_wing": {"w": 258, "h": 110, "gx": 51.6, "gy": 74.4, "tx": 257.9, "ty": 74.4, "size": 68.8, "kind": "gun", "type": "bowgun", "dual": 0},
+  "ep_pw_wing": {"w": 235, "h": 100, "gx": 28.1, "gy": 60.0, "tx": 234.4, "ty": 60.0, "size": 68.8, "kind": "gun", "type": "bowgun", "dual": 0},
   "ep_pw_wrench": {"w": 497, "h": 239, "gx": 149.2, "gy": 114.9, "tx": 496.9, "ty": 114.9, "size": 115.9, "kind": "club", "type": "cross"},
   "ep_rd_aria": {"w": 305, "h": 87, "gx": 61.0, "gy": 43.3, "tx": 304.7, "ty": 43.3, "size": 81.2, "kind": "rod", "type": "rod"},
   "ep_rd_baton": {"w": 305, "h": 110, "gx": 61.0, "gy": 51.1, "tx": 304.7, "ty": 51.1, "size": 81.2, "kind": "rod", "type": "rod"},

@@ -51,14 +51,6 @@ function peSlamFx(x, y, r, col = PE_COL.axe, big = 1, still = false) {   // stil
   fxShock(x, y, r, col); fxShock(x, y, r * 0.6, '#fff4c8'); fxBurst(x, y, 22, 110 * big, col); fxDust(x, y, Math.round(7 * big), r * 0.38);
   for (let i = 0; i < 5 + big * 2; i++) { const a = rnd(0, TAU); fxSpr('rock', x + Math.cos(a) * r * 0.35, y + Math.sin(a) * r * 0.12, rnd(8, 30), { w: rnd(14, 26), dur: 0.5, add: false, spin: rnd(-7, 7), grow: [1, 0.6] }); }
 }
-// 地面的裂缝（逆鳞震 / 式神灭却）：几条发光的折线从落点往外裂
-function peCracks(x, y, r, col = '#ffb04a', dur = 0.9) {
-  const L = []; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + rnd(-0.2, 0.2), pts = [[0, 0]]; let d = 0; while (d < r) { d += rnd(r * 0.12, r * 0.22); pts.push([Math.cos(a) * d + rnd(-8, 8), Math.sin(a) * d * GR + rnd(-3, 3)]); } L.push(pts); }
-  addFx({ x, y: y - 40, z: 0, dur, draw(c) { const k = this.t / this.dur, a = k < 0.1 ? k / 0.1 : 1 - Math.max(0, k - 0.5) / 0.5, X = sx(x), Y = sy(y, 0);
-    c.save(); c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round';
-    for (const [w, al, cc] of [[9, 0.35, col], [3, 0.9, '#fff0c0']]) { c.strokeStyle = cc; c.globalAlpha = a * al; c.lineWidth = w; for (const P of L) { c.beginPath(); P.forEach(([px, py], i) => i ? c.lineTo(X + px, Y + py) : c.moveTo(X + px, Y + py)); c.stroke(); } }
-    c.restore(); } });
-}
 // 把敌人往 (x, y) 拉（领主 / 霸体中的不动；k = 这一下拉多少）
 const peMovable = t => !t.boss && !t.heldBy && !(hasSA(t) && t.st !== 'hit' && t.st !== 'air');
 function pePull(t, x, y, k = 0.5) { if (!peMovable(t)) return; t.x = lerp(t.x, x, k); t.y = clamp(lerp(t.y, y, k), 4, DEPTH - 4); }
@@ -68,7 +60,7 @@ function peFoes(e, x, y, rx, ry = rx * 0.45, zMax = 240) { const L = []; for (co
 function peTalisman(e, n = 3) {
   for (let i = 0; i < n; i++) { const ox = rnd(-40, 40), oz = rnd(40, 110), spin = rnd(-5, 5), vx = rnd(-30, 30);
     addFx({ x: e.x + ox, y: e.y + 1, z: e.z + oz, dur: rnd(0.6, 0.9), draw(c) { const k = this.t / this.dur, X = sx(this.x + vx * this.t), Y = sy(this.y, this.z - 30 * k);
-      c.save(); c.translate(X, Y); c.rotate(spin * this.t); c.globalAlpha = 1 - k * k; c.fillStyle = '#f2d86a'; c.fillRect(-5, -9, 10, 18); c.fillStyle = '#c82a2a'; c.fillRect(-2, -6, 4, 11); c.fillRect(-4, -3, 8, 2); c.restore(); } }); }
+      drawSpr(c, 'talisman', X, Y, 15 * (0.4 + 0.6 * Math.abs(Math.cos(this.t * 5 + ox))), 22, { add: false, rot: spin * this.t * 0.6, alpha: 1 - k * k }); } }); }
 }
 // 巨斧的弧光（金色新月，比普通刀光粗）
 const peArc = (e, o) => fxSlashOn(e, { col: PE_COL.axe, w: 26, r: 118, off: [18, 58], heavy: true, ...o });
@@ -218,7 +210,7 @@ defSkill('pe_chaos', { name: '狂乱锤击', cls: 'priest', job: PE, lvReq: 19, 
         const T0 = [0.18, 0.42, 0.66, 1.02]; if (a.n < 4 && e.actT >= T0[a.n]) { const last = a.n === 3; a.n++;
           e.play(last ? 'peSwing' : 'pePlant', true); e.animT = last ? 0.14 : 0.2; const x = e.x + e.face * 95;
           peArc(e, { a0: -2.4, a1: 1.2, r: last ? 138 : 114 }); peSlamFx(x, e.y, last ? 215 : 145, last ? PE_COL.fire : PE_COL.axe, last ? 1.4 : 0.75);
-          if (last) peCracks(x, e.y, 165, '#ffb04a', 0.65);
+          if (last) fxCracks(x, e.y, 165, '#ffb04a', 0.65);
           instantHit(e, { box: [-10, 190, 70, 0, 150], dmg: last ? fin : per, stun: last ? 0.7 : 0.45, knock: last ? 180 : 10, launch: last ? 300 : 0, hs: last ? 0.12 : 0.06, shake: last ? 6 : 2.5, big: last ? 1.7 : 1, downHit: true, snd: 'blunt', col: PE_COL.axe,
             onHit: (a2, t) => { pePull(t, x, e.y, 0.4); if (last) addStatus(t, 'stun', 1, { src: a2 }); } });
           if (last) a.dur = e.actT + 0.32; } } }; } });
@@ -252,7 +244,7 @@ defSkill('pe_atomic', { name: '无双击', cls: 'priest', job: PE, lvReq: 20, mp
           a.up = true; e.vz = 520; e.z = Math.max(e.z, 1); e.play('peLeap', true); a.invul = [e.actT, e.actT + 0.9]; sfx.jump(); }
         if (a.up && !a.fall && e.actT >= 0.82 + (a.wait || 0)) { a.fall = true; e.vz = -1400; e.play('peSwing', true); } },
       onLand: e => { const a = e.act; if (!a.up) { e.vz = 0; return; } if (a.slam) return; a.slam = true; e.vx = 0; a.dur = e.actT + 0.42; const x = e.x + e.face * 110;
-        cam.shake = 15; cam.flash = 0.14; cam.flashCol = '#ffe0a0'; peSlamFx(x, e.y, 310, PE_COL.fire, 2.1); peCracks(x, e.y, 230, '#ffb04a', 0.85);
+        cam.shake = 15; cam.flash = 0.14; cam.flashCol = '#ffe0a0'; peSlamFx(x, e.y, 310, PE_COL.fire, 2.1); fxCracks(x, e.y, 230, '#ffb04a', 0.85);
         fxSpr('pillar', x, e.y, 0, { h: 280, ay: 1, dur: 0.5, col: PE_COL.gold, grow: [0.5, 1.15] }); fxBurst(x, e.y, 60, 320, PE_COL.gold);
         for (const t of ents) if (t.status && t.status.hold && t.status.hold.src === e) delete t.status.hold;
         blast(e, x, e.y, 200, { dmg: slam, launch: 500, knock: 120, hs: 0.18, big: 2.3, shake: 8, downHit: true, snd: 'blunt', col: '#ffe0a0' }, { zMax: 220 }); },
@@ -266,7 +258,7 @@ defSkill('pe_quake', { name: '逆鳞震', cls: 'priest', job: PE, tier: 1, lvReq
     update: e => { const a = e.act; if (!a.chargeDone || a.up) return; a.up = true; const k = a.chargeK || 0; a.k = k; e.vz = 520 + 260 * k; e.z = Math.max(e.z, 1); e.vx = e.face * 90; e.play('peLeap', true); sfx.jump(); fxDust(e.x, e.y, 5, 12); },
     onLand: e => { const a = e.act; if (!a.up) { e.vz = 0; return; } if (a.slam) return; a.slam = true; e.vx = 0; e.play('pePlant', true); a.dur = e.actT + 0.5; a.cancelAt = e.actT + 0.22;
       const k = a.k || 0, R = 220 * (1 + 1.1 * k), x = e.x + e.face * 80; cam.shake = 17; cam.flash = 0.15; cam.flashCol = '#ffc080';
-      peSlamFx(x, e.y, R * 1.2, PE_COL.fire, 2.1); fxShock(x, e.y, R * 0.85, PE_COL.gold); peCracks(x, e.y, R, '#ff9a3a', 1.2); fxSpr('lava', x, e.y, 0, { h: 170 + 60 * k, ay: 1, dur: 0.65, grow: [0.5, 1.15] });
+      peSlamFx(x, e.y, R * 1.2, PE_COL.fire, 2.1); fxShock(x, e.y, R * 0.85, PE_COL.gold); fxCracks(x, e.y, R, '#ff9a3a', 1.2); fxSpr('lava', x, e.y, 0, { h: 170 + 60 * k, ay: 1, dur: 0.65, grow: [0.5, 1.15] });
       for (let i = 0; i < 6; i++) { const ang = i / 6 * TAU; game.after(0.05 * i, () => fxSpr('pillar', x + Math.cos(ang) * R * 0.6, e.y + Math.sin(ang) * R * 0.2, 0, { h: 135, w: 44, ay: 1, dur: 0.45, col: i % 2 ? '#ffe070' : '#ff8a2a', grow: [0.4, 1.05] })); }
       blast(e, x, e.y, R, { dmg: skillDmg(20, 2, lv), elem: 'fire', elems: ['fire', 'light'], launch: 520, knock: 140, hs: 0.18, big: 2.3, shake: 8, downHit: true, snd: 'blunt', col: '#ffc080' }, { zMax: 220 }); } }) });
 // 逆龙七杀：跃起从天而降劈下第一斧，打中的第一个敌人超级硬直，接着 6 斧（第 5 下是双击）共 7 击（1:2:3:4:5:6:21）；第一斧没打中就到此为止；第一斧打中后无敌；连按技能键挥得更快
@@ -287,7 +279,7 @@ defSkill('pe_seven', { name: '逆龙七杀', cls: 'priest', job: PE, tier: 2, lv
           const h = { dmg: U * PE_SEVEN_U[i - 1], stun: 0.5, knock: last ? 420 : 0, launch: last ? 460 : 0, hs: last ? 0.22 : 0.06, big: last ? 2.5 : 1.2, shake: last ? 9 : 3, downHit: true, snd: 'blunt', col: '#ffe070', box: null };
           if (t && !t.dead) { if (last && t.status) delete t.status.hold; applyHit(e, t, { ...h, sure: true }, { src: e }); }
           for (const o of peFoes(e, e.x + e.face * 90, e.y, 150, 70, 200)) if (o !== t) applyHit(e, o, { ...h, dmg: h.dmg * 0.5 }, { src: e });
-          if (last) { cam.shake = 14; cam.flash = 0.18; cam.flashCol = '#fff0a0'; peSlamFx(e.x + e.face * 100, e.y, 250, '#ffe070', 1.9); peCracks(e.x + e.face * 100, e.y, 200, '#ffe070', 0.9); fxBurst(e.x + e.face * 100, e.y, 70, 320, '#ffe070'); fxText('七杀!', e.x, e.y, e.z + 70, { col: '#ffe070', size: 18 }); a.dur = e.actT + 0.4; } } },
+          if (last) { cam.shake = 14; cam.flash = 0.18; cam.flashCol = '#fff0a0'; peSlamFx(e.x + e.face * 100, e.y, 250, '#ffe070', 1.9); fxCracks(e.x + e.face * 100, e.y, 200, '#ffe070', 0.9); fxBurst(e.x + e.face * 100, e.y, 70, 320, '#ffe070'); fxText('七杀!', e.x, e.y, e.z + 70, { col: '#ffe070', size: 18 }); a.dur = e.actT + 0.4; } } },
       onLand: e => { const a = e.act; if (a.landed) { e.vz = 0; return; } a.landed = true; e.vx = 0; peArc(e, { a0: -2.6, a1: 1.2, r: 130 }); peSlamFx(e.x + e.face * 80, e.y, 140, PE_COL.gold, 0.8);
         let tgt = null; for (const t of peFoes(e, e.x + e.face * 80, e.y, 115, 60, 200)) { if (!tgt || Math.abs(t.x - e.x) < Math.abs(tgt.x - e.x)) tgt = t; applyHit(e, t, { dmg: U, stun: 0.6, knock: 0, hs: 0.06, downHit: true, snd: 'blunt', col: PE_COL.gold, box: null }, { src: e }); }
         if (!tgt) { a.dur = e.actT + 0.35; return; }

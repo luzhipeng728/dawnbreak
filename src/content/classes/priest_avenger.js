@@ -54,23 +54,20 @@ const PA_ANIMS = {
 };
 
 /* ---- 特效构件 ---- */
-// 三道爪痕（魔化的爪击 / 半魔化的攻击都带爪痕：深渊黑紫底痕 + 血红暗紫撕裂 + 亮粉白锋芒 + 飞溅暗芒）
+// 三道爪痕（魔化的爪击 / 半魔化的攻击都带爪痕）：先压一层深渊黑紫的底，再叠发光的撕裂口，爪尖甩出几点血光
 function paClawFx(x, y, z, face, s = 1, col = PA_COL.claw) {
-  addFx({ x, y: y + 1, z, dur: 0.3, face, draw(c) { const k = this.t / this.dur, X = sx(this.x), Y = sy(this.y, this.z), a = 1 - k * k, L = 76 * s * (0.62 + 0.58 * easeOut(Math.min(1, k * 3.2)));
-    c.save(); c.lineCap = 'round';
-    for (let i = -1; i <= 1; i++) {
-      const x0 = X - this.face * L * 0.52 + i * 13 * s, y0 = Y - L * 0.58 + i * 7 * s, cx = X + this.face * 10 * s, cy = Y + i * 11 * s, x1 = X + this.face * L * 0.54 + i * 13 * s, y1 = Y + L * 0.52 + i * 7 * s;
-      c.globalCompositeOperation = 'source-over'; c.strokeStyle = '#1a052a'; c.globalAlpha = a * 0.7; c.lineWidth = 13 * s;
-      c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1); c.stroke();
-      c.globalCompositeOperation = 'lighter';
-      for (const [w, cc, al] of [[9.5 * s, col, 0.55], [5.5 * s, PA_COL.blood, 0.45], [3 * s, '#ffe4ff', 1]]) {
-        c.strokeStyle = cc; c.globalAlpha = a * al; c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1); c.stroke();
-      }
-    }
-    c.restore(); } });
+  addFx({ x, y: y + 1, z, dur: 0.3, face, draw(c) { const k = this.t / this.dur, g = easeOut(Math.min(1, k * 3.2)), X = sx(this.x), Y = sy(this.y, this.z), a = 1 - k * k, w = 128 * s * (0.55 + 0.5 * g), h = 118 * s * (0.55 + 0.5 * g), o = { flip: this.face < 0 };
+    drawSpr(c, tintImg('fx/clawrip', 0, 0.22, 1), X, Y, w * 1.08, h * 1.08, { ...o, add: false, alpha: a }); drawSpr(c, 'clawrip', X, Y, w, h, { ...o, col, alpha: a });
+    if (k < 0.45) drawSpr(c, 'clawrip', X, Y, w, h, { ...o, col: '#ffffff', alpha: 1 - k / 0.45 });
+    drawSpr(c, 'embers', X + this.face * w * 0.3, Y + h * 0.28, 60 * s * (0.6 + k), 0, { rot: this.face * 0.75, flip: this.face < 0, col: '#ff4a9a', alpha: a * 0.8 }); } });
 }
 // 紫黑色的爆炸（暗属性的爆点：暗球 + 爆闪 + 血紫星芒）
 function paBoom(x, y, z, w) { fxSpr('darkorb', x, y, z, { w: w * 0.95, dur: 0.45, col: '#8a2ad8', grow: [0.3, 1.25] }); fxSpr('spark', x, y, z, { w: w * 0.75, dur: 0.32, col: '#ff6ad8' }); fxBurst(x, y, z, w, '#c060ff'); }
+// 转起来的魔镰：紫黑色的镰刀本体 + 前后两道镰刃残光（回旋飞镰 / 暗影之轮），r = 直径
+function paScythe(c, X, Y, r, ang, dark) {
+  drawSpr(c, tintWhite('fx/pa_lightscythe', dark ? '#4a2478' : '#9a5cf0'), X, Y, 0, r * 0.95, { add: false, rot: ang });
+  for (const [d, k, al] of [[0, 1.2, 1], [Math.PI, 1.05, 0.7]]) drawSpr(c, 'scythelight', X, Y, r * k, r * k, { rot: ang + d, alpha: al });
+}
 // 半魔化 / 魔化时隐藏手里的十字架巨兵（矢量模型 rarm 里前 4 个是手臂，从第 5 个开始是十字架）
 function paHideHandCross(p) {
   const g = p && p.model && p.model.parts && p.model.parts.rarm && p.model.parts.rarm.g;
@@ -78,14 +75,14 @@ function paHideHandCross(p) {
   const off = () => paOn(p) && (paHalf(p) || paDemon(p));
   for (let i = 4; i < g.length; i++) { const s = g[i]; if (typeof s !== 'function') g[i] = c => { if (!off()) drawElem(c, s); }; }
 }
-// 复仇之刺的暗黑尖刺：从脚下向外放射的黑色尖刺（前方长、身后短），紫色描边，长出来 → 停一下 → 缩回
+// 复仇之刺的暗黑尖刺：从脚下向外放射的一丛黑刺（前方长、身后短），长出来 → 停一下 → 缩回；根部一滩暗影
 function paThorns(e, s = 1) {
   const L = []; for (let i = 0; i < 16; i++) { const back = i >= 11, ang = back ? Math.PI + (i - 13) * 0.32 : (i - 5) * 0.16, len = (back ? 100 : 150 + (i % 3) * 45) * s * rnd(0.85, 1.1); L.push([ang, len, rnd(9, 15) * s]); }
+  L.sort((p, q) => Math.sin(p[0]) - Math.sin(q[0]));   // 远处的先画
   addFx({ x: e.x, y: e.y + 1.2, z: 0, dur: 0.5, f: e.face, draw(c) { const k = this.t / this.dur, g = k < 0.2 ? easeOut(k / 0.2) : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1, X = sx(this.x), Y = sy(this.y, 0);
-    c.save(); for (const [ang, len, w] of L) { const dx = Math.cos(ang) * this.f, dy = Math.sin(ang) * GR, tx = X + dx * len * g, ty = Y + dy * len * g - len * 0.55 * g, nx = -dy, ny = dx;
-      c.beginPath(); c.moveTo(X + nx * w, Y + ny * w * 0.4); c.lineTo(tx, ty); c.lineTo(X - nx * w, Y - ny * w * 0.4); c.closePath();
-      c.fillStyle = 'rgba(26,8,40,0.95)'; c.fill(); c.strokeStyle = 'rgba(190,110,255,0.9)'; c.lineWidth = 2; c.stroke(); }
-    c.restore(); } });
+    drawFlat(c, 'pool_dark', X, Y, 74 * s * g, { add: false, alpha: 0.9 });
+    for (const [ang, len, w] of L) { const dx = Math.cos(ang) * this.f, dy = Math.sin(ang) * GR, tx = X + dx * len * g, ty = Y + dy * len * g - len * 0.55 * g, o = { flipY: tx < X }; drawAlong(c, 'darkthorn', X, Y, tx, ty, w * 3.4, { ...o, add: false }); drawAlong(c, 'darkthorn', X, Y, tx, ty, w * 3.4, { ...o, alpha: 0.35 + 0.4 * (k < 0.3 ? 1 - k / 0.3 : 0) }); }
+    drawSpr(c, 'darkorb', X, Y - 10, 90 * s * g, 50 * s * g, { rot: k * 2, alpha: 0.8 * (1 - k) }); } });
 }
 // 紫黑火焰一小团（魔化脚下 / 地面）
 function paFlame(c, x, y, h, i, a = 1) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; jlCell(c, 'jv_flame', PA_COL.flame, i, x, y, h, 1.1); c.globalAlpha = a * 0.6; jlCell(c, 'jv_flame', '#d060ff', i + 1, x, y, h * 0.6, 0.9); c.restore(); }
@@ -123,7 +120,7 @@ function paDemonFx(p) {
       if (up) { const H = paImg('pa_horns'); if (H) drawSpr(c, H, X + E.face * 3 * sc, sy(E.y, hz), 54 * sc, 0, { add: false, ay: 0.85 });
         c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * (0.8 + 0.2 * Math.sin(t * 10)); drawSpr(c, fxTint('orb', PA_COL.eye), X + E.face * 12 * sc, sy(E.y, E.z + 92 * sc), 16 * sc, 0, {});
         drawSpr(c, fxTint('crossx', '#ffe0e0'), X + E.face * 6 * sc, sy(E.y, E.z + 62 * sc), 22 * sc, 0, { alpha: 0.5 + 0.3 * Math.sin(t * 4) }); c.restore(); }
-      c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = '#c070ff'; for (const m of this.emb) { c.globalAlpha = 0.9 * (1 - m.t / m.life); c.fillRect(sx(m.x) - 1.5, sy(E.y, m.z) - 1.5, 3, 3); } c.restore(); } });
+      for (const m of this.emb) drawSpr(c, 'soulfire', sx(m.x), sy(E.y, m.z), 13, 0, { rot: -1.1, alpha: 0.95 * (1 - m.t / m.life) }); } });
   p._paDemonFx = [back, front];
 }
 // 半魔化：全黑剪影 + 红眼 + 身上冒黑雾（巨兵不见了，攻击带爪痕）
@@ -351,7 +348,7 @@ defSkill('pa_mine', { name: '裂地锤', cls: 'priest', job: PA, lvReq: 16, mp: 
   desc: '一拳砸向地面，前方依次冒出 3 根石柱（每根 441%；贴身的敌人打不到），把敌人轻轻推开，出手极快。恶魔能量 +30。魔化：变成 4 根暗黑石柱，冒出和爆炸各打一下（最多 8 击），范围更大，冷却 +55%；学了光之影后，魔化中前方三个方向同时冒出、同时爆炸。',
   pow: lv => skillDmg(2.6, 0.26, lv), infoExtra: () => [['石柱', '3 根 × 441%'], ['距离', '70 ~ 300px']], ai: { kind: 'poke', r: [60, 300], dy: 40 },
   act: (lv, p) => { const D = paDemon(p), T = skillDmg(2.6, 0.26, lv), R3 = D && skLv(p, 'pa_righteous');
-    const pillar = (e, x, y, d, big, dark) => { fxSpr('rock', x, y, 30, { w: big ? 60 : 44, h: big ? 150 : 110, dur: 0.5, add: false, grow: [0.3, 1], ay: 1 }); if (dark) fxSpr('aura', x, y, 0, { h: big ? 200 : 150, w: 70, ay: 1, dur: 0.4, col: PA_COL.dark, grow: [0.3, 1] });
+    const pillar = (e, x, y, d, big, dark) => { fxSpr('trapspikes', x, y, -4, { w: big ? 118 : 88, h: big ? 150 : 110, dur: 0.5, add: false, flip: Math.random() < 0.5, grow: [0.3, 1], ay: 1 }); if (dark) fxSpr('aura', x, y, 0, { h: big ? 200 : 150, w: 70, ay: 1, dur: 0.4, col: PA_COL.dark, grow: [0.3, 1] });
       fxDust(x, y, 4, 16); sfx.hit('blunt', false); areaHit(e, x, y, big ? 62 : 48, 0, { dmg: d, type: 'mag', launch: 260, knock: 70, hs: 0.04, downHit: true, snd: 'blunt', col: '#d0b0ff' }, { zMax: 150 }); };
     return { name: 'pa_mine', clip: 'paSmash', dur: D ? 0.75 : 0.5, noCounter: true, type: 'mag',
       events: [evAt(0.08, e => { cam.shake = Math.max(cam.shake, 3); fxDust(e.x + e.face * 30, e.y, 5, 10); }),
@@ -368,7 +365,7 @@ defSkill('pa_cutter', { name: '回旋飞镰', cls: 'priest', job: PA, lvReq: 17,
       onStart: e => { const a = e.act; a.sx = e.x; a.sy = e.y; a.sz = 60; a.st = 'out'; a.n = 0; a.T0 = 0;
         addFx({ ent: e, x: e.x, y: e.y + 0.8, z: 0, dur: 2.3, draw(c) { const E = this.ent, A = E.act; if (!A || A.name !== 'pa_cutter') { this.dur = this.t; return; }
           this.y = A.sy + 0.8; const X = sx(A.sx), Y = sy(A.sy, A.sz), r = D ? 170 : 120;
-          drawSpr(c, fxTint('slash', D ? '#5a2a8a' : PA_COL.dark), X, Y, r, r * 0.5, { rot: this.t * (D ? 30 : 18), alpha: 0.9 }); drawSpr(c, fxTint('slash', '#e0b0ff'), X, Y, r * 0.8, r * 0.4, { rot: -this.t * 22 + 1, alpha: 0.6 }); } }); },
+          paScythe(c, X, Y, r, this.t * (D ? 30 : 18) * E.face, D); } }); },
       onInput: (e, I) => { const a = e.act; if (!D && a.st === 'spin' && I.buffered(a.key || 'cmd')) { I.consume(a.key || 'cmd'); a.st = 'back'; } return false; },
       update: (e, dt) => { const a = e.act, tx = e.x + e.face * 230;
         if (a.st === 'out') { a.sx = lerp(a.sx, tx, Math.min(1, dt * 14)); if (!a.hit1 && Math.abs(a.sx - e.x) > 90) { a.hit1 = true; sfx.swing(true);
@@ -407,7 +404,7 @@ defSkill('pa_wheel', { name: '厄运之轮', cls: 'priest', job: PA, lvReq: 19, 
         paClawFx(x + rnd(-120, 120), e.y, rnd(40, 110), e.face, 1.4); instantHit(e, { box: [-460, 40, 70, -10, 200], dmg: T / 6, type: 'mag', stun: 0.5, knock: i === 5 ? 260 : 20, launch: i === 5 ? 300 : 0, hs: 0.04, downHit: true, sure: true, snd: 'slash', col: '#e0a0ff' }); })) };
     return { name: 'pa_wheel', clip: 'paStab', dur: 1.0, noCounter: true, superArmor: true, type: 'mag', lowGrav: 0.2,
       onStart: e => { sfx.swing(true); e.act.wheel = addFx({ ent: e, x: e.x, y: e.y + 0.7, z: 0, dur: 1.0, draw(c) { const E = this.ent; if (!E.act || E.act.name !== 'pa_wheel') { this.dur = this.t; return; } this.y = E.y + 0.7;
-        drawSpr(c, fxTint('slash', PA_COL.dark), sx(E.x + E.face * 40), sy(E.y, E.z + 60), 150, 150, { rot: this.t * 30 * E.face }); drawSpr(c, fxTint('slash', '#e0b0ff'), sx(E.x + E.face * 40), sy(E.y, E.z + 60), 110, 110, { rot: this.t * 30 * E.face + 2, alpha: 0.7 }); } }); },
+        paScythe(c, sx(E.x + E.face * 40), sy(E.y, E.z + 60), 150, this.t * 30 * E.face); } }); },
       onInput: (e, I) => { e.vy = I.dy() * 160; return false; },
       update: e => { const a = e.act; if (e.actT < 0.9) e.vx = e.face * 450; else e.vx *= 0.8;
         const k = Math.floor(e.actT / 0.1); if (k !== a.k && (a.n || 0) < 9) { a.k = k; a.n = (a.n || 0) + 1; if (a.n % 3 === 0) sfx.swing(false);
@@ -455,7 +452,7 @@ defSkill('pa_authority', { name: '黑暗权能', cls: 'priest', job: PA, lvReq: 
       events: [evAt(0.12, e => { const x = e.x + e.face * 60; cam.shake = Math.max(cam.shake, 5); sfx.boom(0.6); fxShock(x, e.y, 240 * s, PA_COL.dark); fxDust(x, e.y, 5, 16);
           blast(e, x, e.y, 150 * s, { dmg: T * 0.25, type: 'mag', stun: 0.6, knock: 0, hs: 0.05, downHit: true, snd: 'blunt', col: '#d0a0ff', onHit: (a, t) => addStatus(t, 'hold', 1.2, { src: a }) }, { zMax: 120 }); }),
         evAt(0.42, e => { e.play(D ? 'paSlash2' : 'paSlash', true); sfx.swing(true); if (D) { paClawFx(e.x + e.face * 90, e.y, 70, e.face, 1.8); paClawFx(e.x + e.face * 90, e.y, 70, -e.face, 1.8); }
-          const x = e.x + e.face * 120; fxSpr('crossx', x, e.y, 80, { w: 60 * s, h: 220 * s, dur: 0.7, col: '#8a2ad8', rot: Math.PI, grow: [0.3, 1] }); fxSpr('slash', x, e.y, 110, { w: 260 * s, h: 50, dur: 0.6, col: '#b060ff', grow: [0.3, 1.1] });
+          const x = e.x + e.face * 120; fxSpr('crossx', x, e.y, 80, { w: 60 * s, h: 220 * s, dur: 0.7, col: '#8a2ad8', rot: Math.PI, grow: [0.3, 1] }); fxSpr('cutline', x, e.y, 110, { w: 300 * s, h: 64, dur: 0.6, col: '#b060ff', grow: [0.3, 1.1] });
           instantHit(e, { box: [0, 240 * s, 60, 0, 190], dmg: T * 0.3, type: 'mag', stun: 0.6, knock: 0, hs: 0.06, downHit: true, snd: 'slash', col: '#e0a0ff' }); }),
         evAt(0.78, e => { const x = e.x + e.face * 120, I = e.pad, a = e.act, extra = !!(I && a.key && I.is(a.key)) && paSpend(e, 60), mul = extra ? 1.11 : 1;
           if (extra) fxText('权能!', e.x, e.y, e.z + 110, { col: '#ff8ae8', size: 12 }); cam.shake = Math.max(cam.shake, 11); sfx.boom(1.3);

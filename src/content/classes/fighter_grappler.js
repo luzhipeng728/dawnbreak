@@ -24,25 +24,10 @@ const fgWaveK = e => hasSkill(e, 'fg_takedown') ? 1.05 + 0.03 * skLv(e, 'fg_take
 function fgDir(e) { const I = e.pad; if (!I) return ''; if (I.is('up')) return 'u'; if (I.is('down')) return 'd'; const d = I.dx(); return d === e.face ? 'f' : d ? 'b' : ''; }
 // 以 e 为源、不乘当前动作倍率地打一下（m = 施放时记下的倍率）
 function fgHitT(e, t, h, m = 1, src) { if (!t || t.dead || t.remove) return false; return applyHit(e, t, { sure: true, noCounterBonus: true, snd: 'blunt', ...h, dmg: (h.dmg || 0) * m }, { proj: true, src: src || { x: e.x, y: e.y, z: e.z, face: e.face } }); }
-// 地面裂纹（摔地 / 大爆炸时向四周辐射的碎裂纹路）
-function fgCrackFx(x, y, r, col = FG_COL.shock) {
-  const N = 7, L = Array.from({ length: N }, (_, i) => ({ a: i / N * TAU + rnd(-0.2, 0.2), d: r * rnd(0.55, 0.92), j: rnd(-0.25, 0.25) }));
-  addFx({ x, y: y - 0.6, z: 0, dur: 0.55, draw(c) {
-    const k = this.t / this.dur, a = k > 0.6 ? (1 - k) / 0.4 : 1, X = sx(this.x), Y = sy(this.y, 0);
-    c.save(); c.lineCap = 'round';
-    for (const seg of L) {
-      const x1 = X + Math.cos(seg.a + seg.j) * seg.d * 0.5, y1 = Y + Math.sin(seg.a + seg.j) * seg.d * 0.5 * GR;
-      const x2 = X + Math.cos(seg.a) * seg.d, y2 = Y + Math.sin(seg.a) * seg.d * GR;
-      c.globalAlpha = 0.55 * a; c.strokeStyle = '#3a2e24'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(X, Y); c.lineTo(x1, y1); c.lineTo(x2, y2); c.stroke();
-      c.globalAlpha = 0.7 * a; c.strokeStyle = col; c.lineWidth = 1.6; c.beginPath(); c.moveTo(X, Y); c.lineTo(x1, y1); c.lineTo(x2, y2); c.stroke();
-    }
-    c.restore();
-  } });
-}
 // 摔地冲击波：地面裂纹 + 双层冲击环 + 尘土 + 碎石 + 范围伤害；范围吃「摔技强化」
 function fgWave(e, x, y, r, h, o = {}) {
   const R = r * fgWaveK(e), m = o.mul ?? fgMul(e), col = o.col || FG_COL.shock;
-  fgCrackFx(x, y, R * 0.85, col); fxShock(x, y, R, col); fxShock(x, y, R * 0.62, '#ffffff'); fxDust(x, y, o.dust ?? 10, R * 0.38, FG_COL.dust);
+  fxCracks(x, y, R * 0.85, col, 0.6); fxShock(x, y, R, col); fxShock(x, y, R * 0.62, '#ffffff'); fxDust(x, y, o.dust ?? 10, R * 0.38, FG_COL.dust);
   if (o.burst !== false) fxBurst(x, y, 16, R * 1.15, o.bcol || col);
   if (o.rocks) fgRocks(x, y, o.rocks, R);
   cam.shake = Math.max(cam.shake, o.shake ?? 4); sfx.thud(0.8); sfx.boom(o.boom ?? 0.55);
@@ -75,7 +60,7 @@ function fgWind(x, y, h, dur, col = FG_COL.wind, o = {}) {
 }
 // 大爆炸：爆炸素材 + 冲击环 + 碎石（死亡旋律 / 裂石破天 / 疾风闪电 / 三觉）
 function fgBoom(x, y, size, col = FG_COL.fire, rocks = 10) {
-  fgCrackFx(x, y, size * 0.8, col);
+  fxCracks(x, y, size * 0.8, col, 0.6);
   fxSpr('explosion', x, y, size * 0.35, { w: size, dur: 0.55, grow: [0.4, 1.1], col });
   fxBurst(x, y, 20, size * 1.2, col); fxShock(x, y, size * 0.9, col); fgRocks(x, y, rocks, size * 0.8);
   cam.shake = Math.max(cam.shake, 8); sfx.thud(0.9); sfx.boom(1);
@@ -437,7 +422,7 @@ defSkill('fg_slamkick', { name: '浮空凌云踢', cls: 'fighter', job: GJ, lvRe
 function fgMagnumStomp(e, a, n0 = 0) {   // 踏地 + 冲击波多段（6 段）
   const P = a.P, m = a.dmgMul || 1, x = e.x + e.face * 30, y = e.y;
   fgHitsFront(e, { dmg: P * 0.63, launch: 320, knock: 60, hs: 0.1, big: 1.6, shake: 5, col: '#9fd8ff' }, m, [-40, 100, 42, 0, 90]);
-  fxSpr('pillar', x, y, 0, { h: 150, dur: 0.35, ay: 1, col: '#9fd8ff', grow: [0.4, 1] }); fgRocks(x, y, 6, 110);
+  fxSpr('aura', x, y, 0, { w: 90, h: 170, dur: 0.35, ay: 1, col: '#9fd8ff', grow: [0.4, 1] }); fgRocks(x, y, 6, 110);
   for (let i = n0; i < 6; i++) game.after((i - n0) * 0.07, () => { if (e.dead) return; fxShock(x, y, 110 + i * 18, '#9fd8ff'); blast(e, x, y, (130 + i * 10) * fgWaveK(e), { dmg: P * 0.062 * m, airLift: 120, stun: 0.3, knock: 30, hs: 0.02, snd: 'blunt', col: '#9fd8ff', downHit: true }, { zMax: 90 }); });
   cam.shake = Math.max(cam.shake, 6); sfx.boom(0.8);
 }

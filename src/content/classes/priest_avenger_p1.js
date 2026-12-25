@@ -26,7 +26,7 @@ function paAwakenAct(lv, p) {
   const fromHalf = paHalf(p), T = fromHalf ? 0.25 : 0.55;
   return { name: 'pa_awaken', clip: 'paHunch', dur: T + 0.55, noCounter: true, invul: true, superArmor: true, type: 'mag',
     onStart: e => { game.cutin = { t: 0, dur: fromHalf ? 0.8 : 1.1, name: '魔化：末日审判者', who: cutinWho(e) }; game.timeStop = fromHalf ? 0.5 : 0.9; sfx.awaken(); sfx.charge(); fxDust(e.x, e.y, 8, 20, '#4a3a5a');
-      fxSpr('crossx', e.x + e.face * 6, e.y, e.z + 62, { w: 60, dur: T + 0.2, col: '#ffffff', grow: [0.4, 1.4] }); paCracks(e.x, e.y, 150); },
+      fxSpr('crossx', e.x + e.face * 6, e.y, e.z + 62, { w: 60, dur: T + 0.2, col: '#ffffff', grow: [0.4, 1.4] }); fxCracks(e.x, e.y, 150, PA_COL.dark, 1); },
     update: e => { if (e.actT < T && Math.random() < 0.8) { fxCharge(e, Math.random() < 0.5 ? PA_COL.dark : '#ff4a9a', 3); cam.shake = Math.max(cam.shake, 2); } },
     events: [evAt(T, e => { e.play('paRoar', true); paTransform(e, lv, fromHalf); })] };
 }
@@ -47,12 +47,6 @@ defSkill('pa_awaken', { name: '魔化：末日审判者', cls: 'priest', job: PA
     }
     p.doAct(paAwakenAct(lv, p), extra);
   } });
-// 地面裂开的紫色裂缝（魔化蓄力）
-function paCracks(x, y, r) {
-  const L = []; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + rnd(-0.2, 0.2), pts = [[0, 0]]; let d = 0; while (d < r) { d += rnd(r * 0.15, r * 0.25); pts.push([Math.cos(a) * d + rnd(-6, 6), Math.sin(a) * d * GR + rnd(-3, 3)]); } L.push(pts); }
-  addFx({ x, y: y - 40, z: 0, dur: 1.0, draw(c) { const k = this.t / this.dur, a = k < 0.2 ? k / 0.2 : 1 - Math.max(0, k - 0.6) / 0.4, X = sx(x), Y = sy(y, 0);
-    c.save(); c.globalCompositeOperation = 'lighter'; for (const [w, cc, al] of [[8, PA_COL.dark, 0.4], [2.5, '#ffb0ff', 0.9]]) { c.strokeStyle = cc; c.globalAlpha = a * al; c.lineWidth = w; for (const P of L) { c.beginPath(); P.forEach(([px, py], i) => i ? c.lineTo(X + px, Y + py) : c.moveTo(X + px, Y + py)); c.stroke(); } } c.restore(); } });
-}
 // 恶魔之爪：魔化中空斩打键（Z）变成它（官方替换 공참타 键）：暗属性巨爪下劈，可以按住蓄力（加伤不多），命中能量 +15；能从普攻中放出，也能接其他技能
 defSkill('pa_claw', { name: '恶魔之爪', cls: 'priest', job: PA, tier: 1, lvReq: 21, lvFrom: 'pa_awaken', maxLv: 3, hidden: true, mp: 0, cd: 2, type: 'mag', elem: 'dark', col: '#b05aff', icon: 'pa_claw',
   desc: '魔化中按空斩打键（Z）：暗属性巨爪猛地劈下，可以按住蓄力（伤害略增）。能从普攻中放出，放完也能马上接别的技能。命中时恶魔能量 +15。',
@@ -74,7 +68,7 @@ defSkill('pa_execute', { name: '审判', cls: 'priest', job: PA, tier: 1, lvReq:
         onStart: e => { paSpend(e, 100); sfx.charge(); },
         events: [evAt(0.18, e => { armFx(e, e.x + e.face * 90, 20, -e.face * 1.2, 1.3); sfx.swing(true); instantHit(e, { box: [0, 200, 70, -10, 220], dmg: U, type: 'mag', launch: 520, knock: 40, hs: 0.08, downHit: true, sure: true, snd: 'slash', col: '#ff80c0' }); }),
           evAt(0.6, e => { const x = e.x + e.face * 120; armFx(e, x, 160, e.face * 1.4, 1.6); cam.shake = Math.max(cam.shake, 14); cam.flash = 0.1; cam.flashCol = '#ff60a0'; sfx.boom(1.3);
-            fxShock(x, e.y, 300, '#d02a6a'); fxBurst(x, e.y, 40, 300, PA_COL.dark); paCracks(x, e.y, 180);
+            fxShock(x, e.y, 300, '#d02a6a'); fxBurst(x, e.y, 40, 300, PA_COL.dark); fxCracks(x, e.y, 180, PA_COL.dark, 1);
             instantHit(e, { box: [-20, 240, 80, -10, 320], dmg: U * 2.85, type: 'mag', down: true, downLift: 200, knock: 160, hs: 0.18, big: 2.4, shake: 6, downHit: true, sure: true, snd: 'blunt', col: '#ff80c0' }); })] }; }
     const U = T / 4.15;
     return { name: 'pa_execute', clip: 'paGrab', dur: 0.6, noCounter: true, superArmor: true, type: 'mag',
@@ -152,7 +146,7 @@ defSkill('pa_disaster', { name: '末日浩劫', cls: 'priest', job: PA, tier: 1,
         if (a.crash && !a.boom && e.z > 20) e.invul = Math.max(e.invul, 0.05); },
       onLand: e => { const a = e.act; if (!a.crash) { e.vz = 0; return; } if (a.boom) return; a.boom = true; a.dur = e.actT + 0.6; const v = a.v; if (v) dismissOne(v, 'done');
         cam.shake = 22; cam.flash = 0.2; cam.flashCol = '#a040ff'; sfx.boom(1.8); paRoarSfx(0.6);
-        paBoom(e.x, e.y, 30, 380); fxShock(e.x, e.y, 460, PA_COL.dark); fxShock(e.x, e.y, 280, '#ff4a9a'); paCracks(e.x, e.y, 260);
+        paBoom(e.x, e.y, 30, 380); fxShock(e.x, e.y, 460, PA_COL.dark); fxShock(e.x, e.y, 280, '#ff4a9a'); fxCracks(e.x, e.y, 260, PA_COL.dark, 1);
         addFx({ x: e.x, y: e.y - 0.5, z: 0, dur: 0.6, draw(c) { const k = this.t / this.dur, dem = paImg('pa_demon'); if (dem) drawSpr(c, dem, sx(this.x), sy(this.y, 0) + 10, 0, 280, { add: false, alpha: 0.8 * (1 - k), ay: 1 }); } });
         blast(e, e.x, e.y, 230, { dmg: T, type: 'mag', launch: 560, knock: 160, hs: 0.2, big: 2.6, shake: 8, downHit: true, sure: true, snd: 'blunt', col: '#e0a0ff' }, { zMax: 260 }); } }; } });
 // 不朽战吼：全方位嘶吼 3 下（50% 诅咒 3 秒），按住技能键再吼 2 次（每次 −50 能量）；每次命中回能量（普通 20 / 领主 40）。魔化：5 段、把敌人垂直吹飞；半魔化：追加吼不耗能量
@@ -230,7 +224,7 @@ defSkill('pa_stream', { name: '极恶洪流', cls: 'priest', job: PA, tier: 3, l
           fxBeam(ox, e.y, oz, 700, e.face, { img: 'laser', col: i % 2 ? '#b060ff' : '#fff0ff', w: 36, dur: 0.22 }); fxShock(x, e.y, 180, PA_COL.dark);
           instantHit(e, { box: [40, 660, 70, -10, 200], dmg: U * (a.boost ? 1.2 : 1), type: 'mag', elem: a.boost ? 'light' : undefined, stun: 0.5, knock: 30, hs: 0.04, downHit: true, snd: 'crit', col: '#f0d0ff' }); }
         if (!a.fin && k >= 1.4) { a.fin = true; const x = e.x + e.face * 380; cam.shake = 16; cam.flash = 0.2; cam.flashCol = '#f0c0ff'; sfx.boom(1.5);
-          fxBeam(ox, e.y, oz, 700, e.face, { img: 'laser', col: '#fff4ff', w: 80, dur: 0.4 }); paBoom(x, e.y, 30, 320); paCracks(x, e.y, 200);
+          fxBeam(ox, e.y, oz, 700, e.face, { img: 'laser', col: '#fff4ff', w: 80, dur: 0.4 }); paBoom(x, e.y, 30, 320); fxCracks(x, e.y, 200, PA_COL.dark, 1);
           instantHit(e, { box: [40, 680, 90, -10, 240], dmg: U * 4.5 * (a.boost ? 1.2 : 1), type: 'mag', elem: a.boost ? 'light' : undefined, launch: 480, knock: 200, hs: 0.14, big: 2.2, downHit: true, snd: 'blunt', col: '#fff0ff' }); } },
       events: [evAt(0.1, e => addFx({ ent: e, x: e.x, y: e.y + 0.5, z: 0, dur: 1.7, draw(c) { const E = this.ent, k = this.t; if (!E.act || E.act.name !== 'pa_stream') { this.dur = this.t; return; }
         drawSpr(c, fxTint('darkorb', '#8a2ad8'), sx(E.x), sy(E.y, E.z + 170), 70 + 30 * Math.min(1, k / 0.6), 0, { rot: k * 5 }); drawSpr(c, fxTint('orb', '#fff0ff'), sx(E.x), sy(E.y, E.z + 170), 36, 0, {}); } }))] }; } });
@@ -247,7 +241,7 @@ defSkill('pa_awaken3', { name: '末日福音：毁灭之翼', cls: 'priest', job
           c.save(); c.globalAlpha = Math.min(1, k / 0.4) * 0.55; if (dem) drawSpr(c, dem, sx(E.x - E.face * 20), sy(E.y, E.z) + 8, 0, 300, { add: false, flip: E.face < 0, ay: 1 }); c.restore();
           if (W && !A.torn) drawSpr(c, W, sx(E.x), sy(E.y, E.z + 90), 300, 230, { add: false, ay: 0.55 });
           if (W && A.torn) { c.save(); c.beginPath(); c.rect(E.face > 0 ? sx(E.x) - 200 : sx(E.x), 0, 200, 2000); c.clip(); drawSpr(c, W, sx(E.x), sy(E.y, E.z + 90), 300, 230, { add: false, ay: 0.55 }); c.restore(); }
-          c.save(); c.globalCompositeOperation = 'lighter'; drawSpr(c, fxTint('shock', '#fff0c0'), sx(E.x), sy(E.y, E.z + 110), 360 + 30 * Math.sin(k * 4), 360, { rot: k, alpha: 0.35 }); c.restore(); } }); },
+          c.save(); c.globalCompositeOperation = 'lighter'; for (const [r, d, al] of [[370, 0.5, 0.6], [270, -0.9, 0.45]]) { const w = r + 24 * Math.sin(k * 4); drawSpr(c, 'hitring', sx(E.x), sy(E.y, E.z + 110), w, w, { rot: k * d, col: '#ffe08a', alpha: al }); } c.restore(); } }); },
       update: e => { const a = e.act, k = e.actT, t = a.tgt && !a.tgt.dead ? a.tgt : null, tx = t ? t.x : e.x + e.face * 300, ty = t ? t.y : e.y;
         if (!a.torn && k >= 0.5) { a.torn = true; cam.shake = 10; sfx.boom(0.9); fxText('……!', e.x, e.y, e.z + 160, { col: '#fff0c0', size: 16 });
           for (let i = 0; i < 12; i++) fxSpr('spark', e.x - e.face * 40 + rnd(-20, 20), e.y, e.z + 100 + rnd(-30, 30), { w: rnd(30, 60), dur: 0.5, col: '#fff0c0' });

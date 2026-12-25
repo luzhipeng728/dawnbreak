@@ -13,89 +13,66 @@ const msMine = e => msFoes(e).filter(t => !t.ghost);   // 本机要结算的目�
 const msActIdx = e => (e.act ? e.act.msIdx : undefined);
 const msPlayers = () => ents.filter(t => t.team === 'p' && !t.dead && !t.remove && !t.summon && (t.fighter || t.ghost || t === game.player));
 
-/* ================= 物件怪（技能 / 机制刷出来的可破坏物件）：没有动作表，程序画 ================= */
-// 形状 shape（或 kind）：egg 蛋 | crystal 水晶 | heart 心脏 | cover / block 掩体（砖堆）| totem 图腾 | pillar 柱子 | dummy 替身草人 | bomb 炸弹 | barrel 油桶
-// 物件的状态画在模型上：受损（血量）越多裂纹越多；引信（plant 的 msFuseT / msFuseMax）快到时裂缝里透光、脉动加快
+/* ================= 物件怪（技能 / 机制刷出来的可破坏物件）：没有动作表，一张画好的图 + 会动的部分（心跳、火苗、引信、裂纹） ================= */
+Object.assign(FX_BASE_HUE, { soulthread: 190, runetile: 190, hotfloor: 22, jv_flame: 22 });   // 这里补的发光素材的原色（fxTint 用）
+// 形状 shape（或 kind）→ 贴图：[代表色, 图, 图高 ÷ 物件高, { sway 晃动, bob 浮在空中, tip 引信火花在图上的位置, fire 火苗 [x, 火根 y, 高], only 换色时只染这段色相 }]
+// 同一种形状有几张时按颜色挑最像的；差得远就拿带 only 的那张换色。区域规则用的形状（残骸、棺材、火盆……）在 game/mon_traits.js 里补；定义里写了 art 的用自己的图
+const MS_OBJ_ART = {
+  egg: [['#cfeeff', 'world/o_iceegg', 1.12], ['#6a8a4a', 'world/o_turtleshell', 0.8], ['#a86a7a', 'world/o_fleshegg', 1.12, { sway: 0.012 }], ['#d07ac8', 'world/o_confuse', 1.3, { sway: 0.035 }]],
+  crystal: [['#b070ff', 'world/o_crystal', 1.12, { only: [225, 330] }], ['#bfe6ff', 'world/o_icecrystal', 1.12]],
+  heart: [['#ff6a8a', 'world/o_heart', 1], ['#8ad8ff', 'world/o_frostheart', 1]],
+  cover: [['#8a8a9a', 'world/o_wall', 0.86], ['#9a8a70', 'world/o_wall', 0.86], ['#8a7a5a', 'world/o_barricade', 1.05], ['#7a98a8', 'world/o_labwall', 0.92]],
+  block: [['#bfe6ff', 'world/o_iceblock', 0.95], ['#d8e8f4', 'world/o_icecart', 1.1], ['#c8a060', 'world/o_boulder', 0.95]],
+  totem: [['#b070ff', 'world/o_totem', 1.06], ['#8ad8ff', 'world/o_totem_ice', 1.06], ['#ff6a5a', 'world/o_totem_red', 1.1], ['#6ab0ff', 'world/o_totem_blue', 1.06], ['#6a8a48', 'world/o_totem_croc', 1.06], ['#ff6a2a', 'world/o_bonfire', 1.05, { fire: [0.5, 0.84, 0.74] }]],
+  pillar: [['#b08a5a', 'world/o_obelisk', 1.05], ['#e0d4b0', 'world/o_bonepillar', 1.05], ['#6a6478', 'world/o_stonepillar', 1.05], ['#6a3a8a', 'world/o_abysspillar', 1.05], ['#7a6a6a', 'world/o_brokenpillar', 1.05]],
+  dummy: [['#6a4a3a', 'world/o_dummy', 1.05, { sway: 0.03 }], ['#f4ecd4', 'world/o_effigy', 1.08, { sway: 0.015 }]],
+  bomb: [['#ff8a4a', 'world/o_timebomb', 1.15, { tip: [0.86, 0.13] }], ['#7a4ad0', 'fx/darkbomb', 1.25], ['#d8ccb0', 'fx/skullbomb', 1.25, { tip: [0.86, 0.12] }]],
+  orb: [['#8a4ad0', 'fx/kite', 0.82, { bob: true, only: [235, 325] }]],
+  barrel: [['#9a6a3a', 'world/o_woodbarrel', 0.95], ['#c45a28', 'world/o_firebarrel', 1.15, { fire: [0.5, 0.3, 0.36] }], ['#8a9098', 'world/o_hellcage', 1.12], ['#7ab85a', 'world/o_gasbot', 1.15]],
+};
+function msPickArt(L, col) {
+  const q = hexRgb(col || '#ffffff'), d = V => { const p = hexRgb(V[0]); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }, V = L.slice().sort((a, b) => d(a) - d(b))[0], T = d(V) > 70 && L.find(v => v[3] && v[3].only) || V, o = T[3] || {};
+  return { art: T[1], k: T[2], ...o, tint: o.only && d(T) > 45 ? [Math.round(hueOf(col).h - hueOf(T[0]).h), +clamp(1.1 + (q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11 - 125) / 200, 1.05, 1.6).toFixed(2), 1.1, o.only] : null };   // 往黄、青这些亮色转时提亮，不然发闷
+}
+const msObjArt = (shape, col) => (MS_OBJ_ART[shape] ? msPickArt(MS_OBJ_ART[shape], col) : null);
+// 受损：在图自己的轮廓里爬裂纹，一档比一档多；每张图每档只画一次
+const MS_CRACKED = new WeakMap();
+function msCracked(im, dmg) {
+  const ck = artOk('fx/cracklines'), lv = Math.min(4, Math.ceil(dmg * 4 - 0.1)); if (!ck || lv < 1) return im;
+  let L = MS_CRACKED.get(im); if (!L) MS_CRACKED.set(im, L = []); if (L[lv]) return L[lv];
+  const [cv, x] = offCanvas(im.width, im.height), R = mulberry(im.width * 31 + im.height), S = Math.min(im.width, im.height); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < lv; i++) { const s = S * (0.75 + R() * 0.45), X = im.width * (0.28 + R() * 0.44), Y = im.height * (0.2 + R() * 0.6), a = R() * TAU; for (const [ox, oy, col, al] of [[1.6, 1.6, '#ffffff', 0.3], [0, 0, '#1c1216', 0.85], [0.8, 0, '#1c1216', 0.55]]) { x.save(); x.translate(X + ox, Y + oy); x.rotate(a); x.globalAlpha = al; x.drawImage(msDye('cracklines', col), -s / 2, -s / 2, s, s); x.restore(); } }
+  return L[lv] = cv;
+}
+// 物件的状态画在模型上：受损（血量）越多裂纹越多；引信（plant 的 msFuseT / msFuseMax）快到时透出光、脉动加快
 class MsObjModel {
-  constructor(shape, col, h) { this.shape = shape; this.col = col; this.h = h; this.skel = { map: {} }; this.seed = Math.floor(Math.random() * 1e6); }
+  constructor(shape, col, h) { this.shape = shape; this.col = col; this.h = h; this.skel = { map: {} }; this.seed = Math.floor(Math.random() * 1e6); this.pic = msObjArt(shape, col); this.t0 = game.t; }
   state() { const e = this.ent, dmg = e && e.hpMax ? 1 - clamp(e.hp / e.hpMax, 0, 1) : 0, fuse = e && e.msFuseMax ? clamp(e.msFuseT / e.msFuseMax, 0, 1) : 0; return { dmg, fuse, k: Math.max(dmg, fuse) }; }
-  drawArt(c, t) {   // 有图的物件：从地里冒出来 → 轻轻晃；快到点时一闪一闪、抖得越来越厉害。图还没到就先用程序画的
-    const im = IMG[this.art]; if (!im) { if (!this.asked) { this.asked = true; loadArtKeys([this.art]); } return false; }
-    const S = this.state(), pulse = S.fuse > 0.6 ? 0.5 + 0.5 * Math.sin(t * (6 + S.fuse * 14)) : 0; if (S.dmg > (this.dmg0 || 0)) { this.dmg0 = S.dmg; this.hitT = game.t; }
-    this.t0 ??= game.t; const a = game.t - this.t0, up = a < 0.3 ? easeOut(a / 0.3) : 1, sway = Math.sin(a * 2.1 + this.seed) * (this.sway || 0.015), jit = pulse * 2 + (this.hitT ? Math.max(0, 1 - (game.t - this.hitT) / 0.2) * 3 : 0), H = this.h * 1.12, W = H * im.width / im.height, y = -H * 0.97 + H * (1 - up);
-    c.save(); c.translate((Math.random() - 0.5) * jit, 0); c.transform(1, 0, sway, 1, 0, 0); c.beginPath(); c.rect(-W, -H * 1.2, W * 2, H * 1.2 + 6); c.clip(); c.drawImage(im, -W / 2, y, W, H);
-    if (pulse > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= pulse * 0.45; c.drawImage(im, -W / 2, y, W, H); }
-    c.restore(); return true;
-  }
-  draw(c, pose, t = 0) {
-    if (this.art && this.drawArt(c, t)) return;
-    const h = this.h, col = this.col, S = this.state(), R = mulberry(this.seed), dk = shade(col, -0.45, 1), lt = shade(col, 0.45, 1);
-    const pulse = S.fuse > 0.6 ? 0.5 + 0.5 * Math.sin(t * (6 + S.fuse * 14)) : 0;
-    const grad = (x0, y0, r0, x1, y1, r1, a, b, cc) => { const g = c.createRadialGradient(x0, y0, r0, x1, y1, r1); g.addColorStop(0, a); g.addColorStop(0.55, b); g.addColorStop(1, cc); return g; };
-    const cracks = (cx, cy, rx, ry, n) => { c.save(); c.strokeStyle = shade(col, -0.7, 0.9); c.lineWidth = 1.6; for (let i = 0; i < n; i++) { let x = cx + (R() - 0.5) * rx, y = cy + (R() - 0.5) * ry; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (R() - 0.5) * rx * 0.5; y += (R() - 0.3) * ry * 0.35; c.lineTo(x, y); } c.stroke(); } c.restore(); };
-    const glow = (x, y, r, a) => { if (a <= 0) return; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; c.fillStyle = grad(x, y, 0, x, y, r, '#ffffff', lt, 'rgba(0,0,0,0)'); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.restore(); };
-    c.save(); c.lineJoin = 'round'; c.strokeStyle = '#140c18'; c.lineWidth = 3;
-    const sh = this.shape;
-    if (sh === 'egg') {
-      const sq = 1 + pulse * 0.03, w = h * 0.34 * sq, hh = h * 0.46 / sq, cy = -h * 0.5;
-      c.fillStyle = shade(col, -0.6, 0.9); c.beginPath(); c.ellipse(0, -2, w * 1.25, 7, 0, 0, TAU); c.fill();   // 蛋窝：一圈碎冰 / 碎石
-      for (let i = 0; i < 7; i++) { const x = (i - 3) * w * 0.36; c.fillStyle = shade(col, -0.1 - R() * 0.3, 1); c.beginPath(); c.moveTo(x - 6, -2); c.lineTo(x + (R() - 0.5) * 4, -10 - R() * 10); c.lineTo(x + 6, -2); c.closePath(); c.fill(); c.stroke(); }
-      const egg = () => { c.beginPath(); c.moveTo(0, cy - hh); c.bezierCurveTo(w * 0.7, cy - hh, w, cy - hh * 0.25, w, cy + hh * 0.25); c.bezierCurveTo(w, cy + hh * 0.8, w * 0.55, cy + hh, 0, cy + hh); c.bezierCurveTo(-w * 0.55, cy + hh, -w, cy + hh * 0.8, -w, cy + hh * 0.25); c.bezierCurveTo(-w, cy - hh * 0.25, -w * 0.7, cy - hh, 0, cy - hh); c.closePath(); };
-      c.fillStyle = grad(-w * 0.35, cy - hh * 0.35, 2, w * 0.1, cy + hh * 0.2, hh * 1.25, lt, col, dk); egg(); c.fill(); c.stroke();
-      c.save(); egg(); c.clip(); c.fillStyle = shade(col, -0.5, 0.55); for (let i = 0; i < 9; i++) { const a = R() * TAU, rr = 0.2 + R() * 0.75; c.beginPath(); c.ellipse(Math.cos(a) * w * rr, cy + Math.sin(a) * hh * rr, 2.5 + R() * 4, 2 + R() * 2.5, a, 0, TAU); c.fill(); }
-      c.strokeStyle = shade(col, -0.3, 0.5); c.lineWidth = 2; c.beginPath(); c.ellipse(0, cy + hh * 0.15, w * 1.05, hh * 0.18, 0, 0.1, Math.PI - 0.1); c.stroke(); c.restore();   // 一道花纹带
-      c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-w * 0.38, cy - hh * 0.45, w * 0.16, hh * 0.22, -0.5, 0, TAU); c.fill();
-      cracks(0, cy - hh * 0.1, w * 1.4, hh * 1.2, Math.round(S.k * 5));
-      glow(0, cy, w * (1.2 + pulse * 0.5), S.fuse > 0.6 ? 0.25 + pulse * 0.35 : 0);
-    } else if (sh === 'crystal') {
-      const b = Math.sin(t * 2.4) * 3; c.translate(0, b); glow(0, -h * 0.5, h * 0.55, 0.25 + 0.1 * Math.sin(t * 4) + pulse * 0.3);
-      const w = h * 0.32, P = [[0, -h], [w, -h * 0.62], [w * 0.62, -h * 0.06], [-w * 0.62, -h * 0.06], [-w, -h * 0.62]];
-      c.fillStyle = grad(-w * 0.3, -h * 0.7, 2, 0, -h * 0.5, h * 0.6, lt, col, dk); c.beginPath(); P.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill(); c.stroke();
-      c.strokeStyle = shade(col, 0.5, 0.7); c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -h); c.lineTo(0, -h * 0.06); c.moveTo(-w, -h * 0.62); c.lineTo(w * 0.1, -h * 0.5); c.lineTo(w, -h * 0.62); c.stroke();
-      cracks(0, -h * 0.5, w * 1.2, h * 0.6, Math.round(S.k * 4));
-    } else if (sh === 'heart') {
-      const b = 1 + Math.sin(t * (4 + S.k * 6)) * 0.05 + pulse * 0.04; c.translate(0, -h * 0.45); c.scale(b, b);
-      glow(0, 0, h * 0.62, 0.2 + 0.12 * Math.sin(t * 4));
-      c.fillStyle = grad(-h * 0.14, -h * 0.18, 2, 0, 0, h * 0.5, lt, col, dk); c.beginPath(); c.moveTo(0, h * 0.34); c.bezierCurveTo(h * 0.55, -h * 0.02, h * 0.3, -h * 0.5, 0, -h * 0.24); c.bezierCurveTo(-h * 0.3, -h * 0.5, -h * 0.55, -h * 0.02, 0, h * 0.34); c.fill(); c.stroke();
-      c.strokeStyle = shade(col, -0.5, 0.6); c.lineWidth = 2; c.beginPath(); c.moveTo(-h * 0.05, -h * 0.2); c.quadraticCurveTo(-h * 0.2, 0, -h * 0.08, h * 0.2); c.moveTo(h * 0.06, -h * 0.18); c.quadraticCurveTo(h * 0.18, h * 0.02, h * 0.04, h * 0.16); c.stroke();
-      c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(-h * 0.2, -h * 0.2, h * 0.06, h * 0.1, -0.6, 0, TAU); c.fill();
-      cracks(0, 0, h * 0.5, h * 0.5, Math.round(S.dmg * 4));
-    } else if (sh === 'cover' || sh === 'block') {
-      const w = h * 0.5, rows = 4, rh = h * 0.8 / rows;
-      for (let r = 0; r < rows; r++) { const y = -(r + 1) * rh, off = r % 2 ? rh * 0.8 : 0, ww = w * (1 - r * 0.08);
-        for (let x = -ww - off; x < ww; x += rh * 1.6) { const x0 = Math.max(-ww, x), x1 = Math.min(ww, x + rh * 1.6); if (x1 - x0 < 4) continue; c.fillStyle = shade(col, (R() - 0.5) * 0.25 - r * 0.04, 1); c.fillRect(x0, y, x1 - x0, rh); c.strokeRect(x0, y, x1 - x0, rh); c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(x0 + 2, y + 2, x1 - x0 - 4, 3); } }
-      cracks(0, -h * 0.4, w * 1.6, h * 0.6, Math.round(S.dmg * 5));
-    } else if (sh === 'totem' || sh === 'pillar') {
-      const w = h * 0.15; c.fillStyle = grad(-w * 0.5, -h * 0.6, 2, 0, -h * 0.5, h * 0.7, lt, shade(col, -0.2, 1), dk); c.fillRect(-w, -h, w * 2, h); c.strokeRect(-w, -h, w * 2, h);
-      if (sh === 'totem') { for (let i = 0; i < 3; i++) { const y = -h * (0.88 - i * 0.3); c.fillStyle = dk; c.fillRect(-w * 1.25, y, w * 2.5, h * 0.05); c.fillStyle = '#140c18'; c.fillRect(-w * 0.55, y + h * 0.08, w * 0.35, h * 0.05); c.fillRect(w * 0.2, y + h * 0.08, w * 0.35, h * 0.05); c.fillRect(-w * 0.4, y + h * 0.17, w * 0.8, h * 0.04); }
-        glow(0, -h * 0.9, h * 0.22, 0.35 + 0.25 * Math.sin(t * 4) + pulse * 0.3); }
-      else { c.fillStyle = col; c.fillRect(-w * 1.3, -h - 8, w * 2.6, 10); c.fillRect(-w * 1.3, -10, w * 2.6, 10); }
-      cracks(0, -h * 0.5, w * 2, h, Math.round(S.dmg * 4));
-    } else if (sh === 'dummy') {
-      c.fillStyle = '#8a6a44'; c.fillRect(-4, -h * 0.95, 8, h * 0.95); c.strokeRect(-4, -h * 0.95, 8, h * 0.95);
-      c.fillStyle = '#d8b878'; c.beginPath(); c.ellipse(0, -h * 0.55, h * 0.2, h * 0.24, 0, 0, TAU); c.fill(); c.stroke(); c.fillRect(-h * 0.38, -h * 0.72, h * 0.76, 9); c.strokeRect(-h * 0.38, -h * 0.72, h * 0.76, 9);
-      c.beginPath(); c.arc(0, -h * 0.9, h * 0.13, 0, TAU); c.fill(); c.stroke(); c.fillStyle = col; c.fillRect(-h * 0.2, -h * 0.64, h * 0.4, h * 0.2);
-      c.strokeStyle = '#6a4a2a'; c.lineWidth = 1; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(-h * 0.16 + i * h * 0.06, -h * 0.4); c.lineTo(-h * 0.18 + i * h * 0.065, -h * 0.3); c.stroke(); }
-    } else if (sh === 'barrel') {
-      const w = h * 0.3; c.fillStyle = grad(-w * 0.4, -h * 0.6, 2, 0, -h * 0.45, h * 0.6, lt, col, dk); c.beginPath(); c.ellipse(0, -h * 0.45, w, h * 0.45, 0, 0, TAU); c.fill(); c.stroke();
-      c.strokeStyle = '#3a2a1a'; c.lineWidth = 3; for (const y of [-h * 0.75, -h * 0.15]) { c.beginPath(); c.ellipse(0, y, w * 0.92, 4, 0, 0, TAU); c.stroke(); }
-      glow(0, -h * 0.45, w * 1.5, pulse * 0.4);
-    } else {   // bomb
-      const r = h * 0.36; c.fillStyle = grad(-r * 0.4, -h * 0.5, 2, 0, -h * 0.4, r * 1.2, '#8a8a9a', '#3a3a48', '#101018'); c.beginPath(); c.arc(0, -h * 0.4, r, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = '#5a5a68'; c.fillRect(-r * 0.3, -h * 0.4 - r - 6, r * 0.6, 8); c.strokeStyle = '#c8a06a'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -h * 0.4 - r - 6); c.quadraticCurveTo(r * 0.5, -h * 0.4 - r - 18, r * 0.2, -h * 0.4 - r - 24); c.stroke();
-      c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(-r * 0.4, -h * 0.4 - r * 0.4, r * 0.18, r * 0.12, -0.6, 0, TAU); c.fill();
-      glow(r * 0.2, -h * 0.4 - r - 24, 10 + pulse * 8, Math.floor(t * 12) % 2 ? 0.9 : 0.5);
-      glow(0, -h * 0.4, r * 1.3, pulse * 0.35);
-    }
-    c.restore();
+  over() { }   // 图上面会动的部分（火苗、光球……）
+  draw(c, pose, t = 0) {   // 从地里冒出来 → 轻轻晃；快到点时一闪一闪、抖得越来越厉害
+    const P = this.art ? { art: this.art, k: 1.12, sway: this.sway || 0.015 } : this.pic; if (!P) return;
+    const h = this.h, sh = this.shape, im0 = P.tint ? tintImg(P.art, ...P.tint) : IMG[P.art];
+    if (!im0) { if (!this.asked) { this.asked = true; loadArtKeys([P.art]); } drawSpr(c, 'softglow', 0, -h * 0.5, h * 0.8, h * 0.8, { col: this.col, alpha: 0.4 }); return; }
+    const S = this.state(), e = this.ent, pulse = S.fuse > 0.6 ? 0.5 + 0.5 * Math.sin(t * (6 + S.fuse * 14)) : 0; if (S.dmg > (this.dmg0 || 0)) { this.dmg0 = S.dmg; this.hitT = game.t; }
+    const a = game.t - this.t0, up = a < 0.3 ? easeOut(a / 0.3) : 1, sway = P.sway ? Math.sin(a * 2.1 + this.seed) * P.sway : 0, jit = pulse * 2 + (this.hitT ? Math.max(0, 1 - (game.t - this.hitT) / 0.2) * 3 : 0), im = msCracked(im0, S.dmg);
+    const bob = P.bob ? h * 0.12 + Math.sin(t * 2.4) * 3 : 0, beat = sh === 'heart' ? 1 + Math.sin(t * (4 + S.k * 6)) * 0.05 + pulse * 0.04 : 1, H = h * P.k * beat, W = H * im.width / im.height, y = (sh === 'heart' ? -h * 0.02 - (H - h * P.k) / 2 : 0) - H * 0.97 + H * (1 - up) - bob, lit = sh === 'crystal' || sh === 'heart' || sh === 'orb' ? 0.3 + 0.12 * Math.sin(t * 4) : 0;
+    c.save(); c.translate((Math.random() - 0.5) * jit + (e && e.mtTell > game.t ? Math.sin(t * 60) * 2.5 : 0), 0); if (sway) c.transform(1, 0, sway, 1, 0, 0);
+    if (lit + pulse > 0) drawSpr(c, 'softglow', 0, y + H * 0.5, H * 1.2, H * 1.25, { col: this.col, alpha: (lit + pulse * 0.45) * up });
+    c.save(); if (up < 1) { c.beginPath(); c.rect(-W, -H * 1.2, W * 2, H * 1.2 + 6); c.clip(); } c.drawImage(im, -W / 2, y, W, H);
+    if (lit + pulse > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= Math.min(0.6, lit * 0.45 + pulse * 0.45); c.drawImage(im, -W / 2, y, W, H); } c.restore();
+    if (P.tip && up === 1) { const f = Math.floor(t * 14), q = 16 + (f % 3) * 4 + pulse * 10; drawSpr(c, 'spark', (P.tip[0] - 0.5) * W, y + P.tip[1] * H, q, q, { rot: f }); }
+    if (P.fire && up === 1) for (const [d, k] of [[-0.13, 0.7], [0.14, 0.62], [0, 1]]) msFlame(c, (P.fire[0] - 0.5 + d) * W, y + P.fire[1] * H, P.fire[2] * H * k * (0.95 + 0.07 * Math.sin(t * 13 + d * 60)), t + d * 3, 0.85);
+    if (up === 1) this.over(c, t, W, H, S); c.restore();
   }
 }
+// 机制用的水晶（封印水晶、法阵核心）
+class MsCrystalModel extends MsObjModel { constructor(col, h) { super('crystal', col, h); this.t0 = -9; } }
 // 物件怪的定义：region spec 的怪物写 obj: { shape, col, h } 也走这里（game/region.js）
 const MS_OBJ_CLS = {};   // 外观名 → 自己的模型类（区域专用的机器，例：能源中心的发电机 pwGen）；没登记的用 MsObjModel
 function msObjDef(name, o = {}) {
   const h = o.h || 60;
   return { name, lvl: 30, hp: 1000, atk: 1, def: 200, w: o.w || 16, d: 12, h, weight: 99, speed: 0, exp: 0, gold: [0, 0], shadowR: o.w || 16, pref: 0, clips: BEAST_CLIPS, noGrab: true, attacks: [], msObj: true, customModel: true,
-    botSkip: !!o.botSkip, objArt: o.art, model: () => Object.assign(new (MS_OBJ_CLS[o.shape] || MsObjModel)(o.shape || o.kind || 'bomb', o.col || '#ffb070', h), o.art ? { art: o.art, sway: o.sway } : null), onSpawn: (m, so) => { if (m.model instanceof MsObjModel) m.model.ent = m; msOnSpawn(m, so); }, onDamaged: msOnDamaged, msTraits: o.traits || {} };
+    botSkip: !!o.botSkip, objArt: o.art || (msObjArt(o.shape || o.kind || 'bomb', o.col || '#ffb070') || {}).art, model: () => Object.assign(new (MS_OBJ_CLS[o.shape] || MsObjModel)(o.shape || o.kind || 'bomb', o.col || '#ffb070', h), o.art ? { art: o.art, sway: o.sway } : null), onSpawn: (m, so) => { if (m.model instanceof MsObjModel) m.model.ent = m; msOnSpawn(m, so); }, onDamaged: msOnDamaged, msTraits: o.traits || {} };
 }
 Object.assign(MON, {
   msPlant: msObjDef('定时炸弹', { shape: 'bomb', col: '#ff8a4a', h: 56 }),
@@ -134,7 +111,7 @@ function msLeapTrack(e, p, tg) {
   const T = p.crouch + p.up + p.track + p.fall, R = p.ring ? p.ring[1] : p.r;
   const g = telegraph({ x: tg ? tg.x : e.x, y: tg ? tg.y : e.y, r: R, dur: T, col: p.col, jump: !!p.jump, r0: p.ring ? p.ring[0] : 0, track: true, fire: g => msLeapImpact(e, p, g) });   // track：还在跟人，机器人先别跑（锁定后再躲）
   e.msLeap = { g, locked: false, tg };
-  if (p.ring) g.draw = (c, g) => { const X = sx(g.x), Y = sy(g.y, 0); c.save(); c.globalAlpha = 0.8; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.ellipse(X, Y, p.ring[0], p.ring[0] * GR, 0, 0, TAU); c.stroke(); c.restore(); };
+  if (p.ring) g.draw = (c, g) => msSafeRim(c, g.x, g.y, p.ring[0]);
   msTicker(dt => { const L = e.msLeap; if (!L || L.g !== g || L.locked || !tg || tg.dead || !groundFx.includes(g)) return true; g.x = damp(g.x, tg.x, 4, dt); g.y = damp(g.y, tg.y, 4, dt); return false; });
   msSay(e, p.say || '', msCol(p));
 }
@@ -162,7 +139,7 @@ defineMonSkill('cone', { clip: 'cast', sa: true, desc: '扇形吐息 / 喷射', 
     onStart: e => { const C = e.msCone = { x: e.x, y: e.y, face: e.face, tick: 0, got: new Set(), on: false }; C.p = p; C.g = telegraph({ x: e.x, y: e.y, r: 0, R: p.len, kind: 'cone', dur: p.windup, col: msCol(p), cone: C, draw: (c, g) => msConeDraw(c, C, p, g.t / g.dur, false) }); },
     update: (e, dt) => {
       const C = e.msCone; e.vx = e.vy = 0; if (!C || e.actT < p.windup || e.actT > p.windup + p.dur) return;
-      if (!C.on) { C.on = true; sfx.boom(0.6); cam.shake = Math.max(cam.shake, 4); C.fx = addFx({ x: C.x, y: C.y + 1, z: 0, dur: p.dur, add: true, draw(c) { msConeDraw(c, C, p, this.t / this.dur, true); } }); }
+      if (!C.on) { C.on = true; sfx.boom(0.6); cam.shake = Math.max(cam.shake, 4); C.fx = [addFx({ x: C.x, y: -1, z: 0, dur: p.dur, draw(c) { msConeDraw(c, C, p, this.t / this.dur, true); } }), addFx({ x: C.x, y: C.y + 1, z: 0, dur: p.dur, add: true, draw(c) { msConeBreath(c, C, p, this.t); } })]; }   // 地上的扇形在人脚下，喷出来的在身前
       C.tick -= dt; if (C.tick > 0) return; C.tick = p.tick;
       const a0 = msConeAng(C, p, e.actT - p.windup);
       for (const t of msFoes(e)) {
@@ -171,26 +148,26 @@ defineMonSkill('cone', { clip: 'cast', sa: true, desc: '扇形吐息 / 喷射', 
         applyHit(e, t, { ...msHit({ ...p, status: first ? p.status : null }, { stun: p.stun, knock: p.knock, hs: 0.03, snd: 'fire' }), box: null }, { proj: true, src: { x: C.x, y: t.y, z: 0, face: C.face } });
       }
     },
-    onEnd: e => { const C = e.msCone; if (C) { if (C.g) killTele(C.g); if (C.fx) C.fx.t = 1e9; } e.msCone = null; } }) });
+    onEnd: e => { const C = e.msCone; if (C) { if (C.g) killTele(C.g); if (C.fx) for (const f of C.fx) f.t = 1e9; } e.msCone = null; } }) });
 const msConeAng = (C, p, t) => (p.sweep ? (-p.sweep * p.dur / 2 + p.sweep * clamp(t, 0, p.dur)) * D2R : 0);
 function msInCone(C, a0, p, t) {
   const u = (t.x - C.x) * C.face, v = (t.y - C.y) / GR, d = Math.hypot(u, v); if (d > p.len + t.w) return false; if (d < t.w + 10) return true;
   let a = Math.atan2(v, u) - a0; while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return Math.abs(a) <= p.ang * D2R / 2 + Math.atan2(t.w, d);
 }
 function msConeDraw(c, C, p, k, live) {
-  const X = sx(C.x), Y = sy(C.y, 0), a0 = msConeAng(C, p, live ? k * p.dur : 0), h = p.ang * D2R / 2, col = msCol(p), blink = Math.floor((live ? k * 10 : k * (6 + k * 14))) % 2;
+  const X = sx(C.x), Y = sy(C.y, 0), a0 = msConeAng(C, p, live ? k * p.dur : 0), h = p.ang * D2R / 2, col = msCol(p), blink = Math.floor((live ? k * 10 : k * (6 + k * 14))) % 2, last = !live && k > 0.85;
+  const fan = (r, cc, a) => { const G = c.createRadialGradient(0, 0, 0, 0, 0, p.len); G.addColorStop(0, shade(cc, 0, a * 0.4)); G.addColorStop(0.7, shade(cc, 0, a * 0.8)); G.addColorStop(1, shade(cc, 0, a)); c.fillStyle = G; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a0 - h, a0 + h); c.closePath(); c.fill(); };
   c.save(); c.translate(X, Y); c.scale(C.face, GR);
-  const fan = r => { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a0 - h, a0 + h); c.closePath(); };
-  if (!live) {   // 和圆圈 / 直线同一套画法（drawGroundFx）：涨满就喷
-    c.globalAlpha = 0.36; c.fillStyle = TELE_DARK; fan(p.len); c.fill(); c.globalAlpha = 0.32 + 0.1 * blink; c.fillStyle = teleFill(col); c.fill();
-    c.globalAlpha = 0.5; c.fillStyle = shade(teleFill(col), -0.1); fan(p.len * k); c.fill(); teleRim(c, () => fan(p.len), { t: k, dur: 1 }, blink); c.restore(); return;
-  }
-  c.globalAlpha = 0.55; c.strokeStyle = '#0a1830'; c.lineWidth = 5; fan(p.len); c.stroke();   // 深色描边：亮色地图（雪地）上也看得清
-  c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3 + 0.15 * blink; c.fillStyle = col; c.fill();
-  c.globalAlpha = 0.8; c.strokeStyle = col; c.lineWidth = 2.5; c.stroke();
+  if (!live) { const tc = teleFill(col); fan(p.len, TELE_DARK, 0.6); fan(p.len, tc, 0.42 + 0.1 * blink); fan(p.len * k, tc, 0.45); }   // 和圆圈 / 直线同一套画法（drawTele）：涨满就喷
+  else { fan(p.len, '#0a1830', 0.42); c.globalCompositeOperation = 'lighter'; fan(p.len, col, 0.2 + 0.06 * blink); }
   c.restore();
-  const img = fxTint('flame', col); if (!img) return;
-  for (let i = 0; i < 9; i++) { const f = ((game.t * 2.2 + i / 9) % 1), a = a0 + (Math.sin(i * 7.3) * 0.8) * h, r = p.len * f; drawSpr(c, img, X + Math.cos(a) * r * C.face, Y + Math.sin(a) * r * GR - 30, 40 + 70 * f, 0, { alpha: (1 - f) * 0.9, rot: a * C.face }); }
+  // 边：弧截 telering 的一段，两条直边用细长的刀光；预警是危险红（最后一下闪白），喷的时候是这招的颜色
+  const rim = live ? col : last ? '#ffffff' : TELE_RED, al = live ? 0.6 : 0.8 + 0.2 * blink; c.save(); c.beginPath(); c.moveTo(X, Y); for (let i = 0; i <= 12; i++) { const a = a0 - h + h * i / 6; c.lineTo(X + Math.cos(a) * p.len * 1.25 * C.face, Y + Math.sin(a) * p.len * 1.25 * GR); } c.closePath(); c.clip(); msRing(c, X, Y, p.len, rim, al); if (!live && k > 0.05) msRing(c, X, Y, p.len * k, TELE_RED, 0.6); c.restore();
+  for (const s of [-1, 1]) { const dx = Math.cos(a0 + s * h) * p.len * C.face, dy = Math.sin(a0 + s * h) * p.len * GR; for (const add of [false, true]) drawAlong(c, 'cutline', X - dx * 0.06, Y - dy * 0.06, X + dx * 1.06, Y + dy * 1.06, add ? 26 : 20, { col: rim, add, alpha: al }); }
+}
+function msConeBreath(c, C, p, t) {
+  const X = sx(C.x), Y = sy(C.y, 0), a0 = msConeAng(C, p, t), h = p.ang * D2R / 2, col = msCol(p);
+  for (let i = 0; i < 16; i++) { const f = (game.t * 2.2 + i / 16) % 1, a = a0 + (Math.sin(i * 7.3) * 0.8) * h, r = p.len * f * 0.94; drawSpr(c, 'flame', X + Math.cos(a) * r * C.face, Y + Math.sin(a) * r * GR - 30 * (1 - f * 0.5), 50 + 90 * f, 0, { col, alpha: Math.min(1, f * 6) * (1 - f) * 1.1, rot: Math.atan2(Math.sin(a) * GR, Math.cos(a)) * C.face, flip: C.face < 0 }); }
 }
 
 /* ================= lanes 纵深分道奔袭 / 齐射 ================= */
@@ -230,9 +207,9 @@ function msLaneSweep(e, p, y, hw, dir, x0) {
     draw(c) { const X = sx(S.x), Y = sy(y, 0);
       if (md) { c.save(); c.translate(X, Y); c.scale(dir * 1.1, 1.1); c.globalAlpha = 0.85; md.draw(c, { __c: 'run', __t: this.t, __n: 'run', __f: dir }, game.t); c.restore(); fxAfterimageAt(c, X, Y, dir, col); return; }
       if (p.kind === 'shot') { const img = fxTint('orb', col); drawSpr(c, img, X, Y - 40, 34, 34, {}); return; }
-      const img = fxTint('wave', col) || fxTint('shock', col); drawSpr(c, img, X, Y - 26, 90, 60, { flip: dir < 0, alpha: 0.9 }); } });
+      for (const [d, k, al] of [[46, 0.6, 0.35], [24, 0.8, 0.6], [0, 1, 1]]) drawSpr(c, 'wave', X - dir * d, Y + 6, 0, 88 * k * (0.95 + 0.05 * Math.sin(this.t * 30 + d)), { col, ay: 1, flip: dir < 0, alpha: al }); drawSpr(c, 'shock', X - dir * 14, Y + 2, 110, 26, { col, alpha: 0.7 }); } });   // 贴地推过来的一道气浪，后面拖两层
 }
-function fxAfterimageAt(c, X, Y, dir, col) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25; c.fillStyle = col; c.beginPath(); c.ellipse(X - dir * 40, Y - 40, 60, 26, 0, 0, TAU); c.fill(); c.restore(); }
+function fxAfterimageAt(c, X, Y, dir, col) { for (const [dy, L, al] of [[-52, 120, 0.5], [-34, 150, 0.65], [-14, 105, 0.45]]) drawAlong(c, 'cutline', X - dir * (22 + L), Y + dy, X - dir * 22, Y + dy, 24, { col, alpha: al }); }
 MS_MIRROR.msLanes = (m, d) => { const p = msMiP(m, d.mi); if (p) msLanesRun(m, p, d); };
 
 /* ================= mark 头顶标记延迟结算 ================= */
@@ -254,7 +231,7 @@ function msMarkRun(e, p, tg) {
   if (p.mode === 'move') tg.msMarkMove = game.t + p.delay + p.dur; else if (p.mode === 'cover') tg.msMarkCover = { until: game.t + p.delay, e };   // 给机器人看（game/bot.js → msBotThreat）
   addFx({ x: tg.x, y: tg.y + 3, z: 0, dur: wait + (p.mode === 'move' ? p.dur : 0), update() { this.x = tg.x; this.y = tg.y + 3; },
     draw(c) { const X = sx(tg.x), Y = sy(tg.y, tg.z + tg.h + 34), left = wait - this.t;
-      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6 + 0.3 * Math.sin(game.t * 12); c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.arc(X, Y, 15, 0, TAU); c.stroke(); c.restore();
+      const k = clamp(this.t / wait, 0, 1), q = 58 * (1.5 - 0.5 * easeOut(Math.min(1, this.t * 4))); drawSpr(c, 'softglow', X, Y, 74, 74, { col, alpha: 0.35 + 0.35 * k }); drawSpr(c, 'reticle', X, Y, q, q, { col, rot: game.t * (1.2 + k * 4), alpha: 0.75 + 0.25 * Math.sin(game.t * 12) });
       uiTextWorld(c, left > 0 ? left.toFixed(1) : p.mode === 'move' ? '动！' : '!', X, Y + 10, col); } });
   if (p.mode === 'burst' || p.mode === 'share') {
     const g = telegraph({ x: tg.x, y: tg.y, r: p.r, dur: wait, col, track: true, fire: g => {
@@ -274,7 +251,7 @@ function msMarkRun(e, p, tg) {
   }
   if (p.mode === 'cover') {
     game.after(p.delay, () => {
-      if (e.dead) return; const E = msLive(e); addFx({ x: E.x, y: E.y + 1, z: 0, dur: 0.25, add: true, draw(c) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.moveTo(sx(E.x), sy(E.y, 60)); c.lineTo(sx(tg.x), sy(tg.y, 50)); c.stroke(); c.restore(); } });
+      if (e.dead) return; const E = msLive(e); addFx({ x: E.x, y: E.y + 1, z: 0, dur: 0.25, add: true, draw(c) { const k = this.t / this.dur, x0 = sx(E.x), y0 = sy(E.y, 60), x1 = sx(tg.x), y1 = sy(tg.y, 50); msBeam(c, x0, y0, x1, y1, 7 * (1 - k * 0.7), col, 1 - k * k); drawSpr(c, 'muzzle', x0, y0, 70, 0, { ax: 0.1, rot: Math.atan2(y1 - y0, x1 - x0), alpha: 1 - k }); } });
       sfx.boom(0.6); if (tg !== msSelf() || tg.dead || tg.invul > 0) return;
       const safe = ents.some(o => !o.dead && !o.remove && (o.kind === p.cover || (o.def_ && o.def_.msCover)) && Math.abs(o.y - tg.y) < 30 && (o.x - E.x) * (o.x - tg.x) < 0);
       if (safe) { fxText('躲过了狙击', tg.x, tg.y, tg.z + 60, { col: '#e8f4ff', size: 12 }); msLog('solve', e, { id: 'mark' }); return; }
@@ -345,6 +322,10 @@ MS_MIRROR.msUnroot = (m, d) => { const t = d.tgE; if (t && t === msSelf() && t.s
 // poison 中毒 | oil 减速、会被火点燃连环爆炸 | ice 减速 | slow 减速 | blind 失明 | fire 灼烧 + frac 真实伤害 | thorn 流血 + 减速 | steam 真实伤害 | lightning 感电 + 真实伤害
 // trail: true = 这招变成“接下来 dur 秒走过的地方留下区域”（每 every 秒一块）；特性 traits.trail 是一直留
 const MS_POOL_COL = { poison: '#b05aff', oil: '#3a3028', ice: '#bfe6ff', slow: '#6ab0ff', blind: '#2a1a3a', fire: '#ff6a2a', thorn: '#5a9a3a', steam: '#dfe8f0', lightning: '#ffe070' };
+// 残留区的贴图：和物件一样按颜色挑；颜色差得远的换色
+const MS_POOL_ART = { poison: [['#b05aff', 'pool_dark', 1, { only: [240, 330] }], ['#7ac85a', 'pool_poison', 1]], oil: [['#3a3028', 'pool_oil', 1]], ice: [['#bfe6ff', 'pool_ice', 1]], slow: [['#6ab0ff', 'webfloor', 1], ['#d8e0f0', 'webfloor', 1], ['#e8e0c0', 'pool_teeth', 1]],
+  blind: [['#2a1a3a', 'pool_dark', 1], ['#d8e8f0', 'crack1', 1]], fire: [['#ff6a2a', 'pool_lava', 1]], thorn: [['#5a9a3a', 'pool_thorn', 1]], steam: [['#dfe8f0', 'crack1', 1]], lightning: [['#ffe070', 'crack1', 1]] };
+const MS_POOL_PUFF = { steam: '#f0f6ff', blind: '#4a3a5a' };
 const MS_POOLS = [];
 defineMonSkill('pool', { clip: 'cast', sa: true, desc: '地面残留区', defaults: { at: 'target', n: 1, r: 70, windup: 0.9, linger: 6, zone: 'poison', dmg: 0, tick: 0.5, frac: 0.02, scatter: 120, trail: false, dur: 6, every: 0.45, boom: 1.4 },
   range: [0, 800], dy: 800, cd: [9, 12],
@@ -363,13 +344,25 @@ function msPoolDrop(e, p, L, now) {
 function msPoolAt(e, x, y, p) {
   const col = p.col || MS_POOL_COL[p.zone] || '#b05aff', P = { x, y, r: p.r, zone: p.zone, owner: e, p, t0: game.t, lit: false };
   MS_POOLS.push(P);
-  P.g = msGround((c, g) => { const k = (game.t - P.t0) / p.linger, X = sx(P.x), Y = sy(P.y, 0), a = k > 0.85 ? (1 - k) / 0.15 : 1;
-    c.save(); c.globalAlpha = 0.45 * a; c.fillStyle = col; c.beginPath(); c.ellipse(X, Y, P.r, P.r * GR, 0, 0, TAU); if (p.r0) { c.moveTo(X + p.r0, Y); c.ellipse(X, Y, p.r0, p.r0 * GR, 0, 0, TAU); } c.fill('evenodd'); c.globalAlpha = 0.7 * a; c.strokeStyle = shade(col, 0.3, 1); c.lineWidth = 2; c.stroke();
-    if (P.zone === 'oil') { c.globalAlpha = 0.25 * a; c.fillStyle = '#c8b070'; c.beginPath(); c.ellipse(X - P.r * 0.2, Y - 2, P.r * 0.35, P.r * 0.1, 0, 0, TAU); c.fill(); } c.restore(); },
+  const A = msPickArt(MS_POOL_ART[p.zone] || MS_POOL_ART.poison, col), rot = (x * 7 + y * 13) % TAU, puff = p.zone === 'blind' && A.art === 'crack1' ? MS_POOL_PUFF.steam : MS_POOL_PUFF[p.zone];
+  P.g = msGround((c, g) => { const k = (game.t - P.t0) / p.linger, X = sx(P.x), Y = sy(P.y, 0), a = k > 0.85 ? Math.max(0, 1 - k) / 0.15 : 1, R = P.r * (0.6 + 0.4 * easeOut(Math.min(1, (game.t - P.t0) / 0.25)));
+    if (X < -P.r * 1.2 || X > WW + P.r * 1.2) return; c.save(); if (p.r0) { c.beginPath(); c.ellipse(X, Y, P.r * 1.2, P.r * 1.2 * GR, 0, 0, TAU); c.ellipse(X, Y, p.r0, p.r0 * GR, 0, 0, TAU); c.clip('evenodd'); }
+    teleShade(c, X, Y, R, p.r0 || 0, col, 0.3 * a); drawFlat(c, A.tint ? tintImg('fx/' + A.art, ...A.tint) : A.art, X, Y, R * 1.06, { add: false, rot, alpha: a * 0.95 }); c.restore();
+    msRange(c, X, Y, R, shade(col, 0.35, 1), 0.75 * a, rot + game.t * 0.15); if (p.r0) msRing(c, X, Y, p.r0, '#ffffff', 0.7 * a);
+    msPoolLife(c, P, X, Y, a, puff); },
     { dur: p.linger, fire: () => msPoolOff(P) });
   let tk = 0;
   msTicker(dt => { if (P.lit || !groundFx.includes(P.g)) { if (!P.lit) msPoolOff(P); return true; } tk -= dt; if (tk > 0) return false; tk = p.tick; msPoolTick(P); return false; });
   return P;
+}
+// 残留区上面动的东西：火苗 / 电弧 / 冒汽 / 冒泡
+function msPoolLife(c, P, X, Y, a, puff) {
+  const r0 = P.p.r0 || 0, at = (i, f = 0.72) => { const b = i * 2.4 + P.x, q = r0 ? r0 + (P.r - r0) * (0.3 + 0.5 * ((i * 0.37) % 1)) : P.r * f * Math.sqrt((i * 0.61 + 0.15) % 1); return [X + Math.cos(b) * q, Y + Math.sin(b) * q * GR]; }, n = Math.round(clamp(P.r / 14, 3, 8));
+  if (P.zone === 'fire') for (let i = 0; i < n; i++) { const [x, y] = at(i); msFlame(c, x, y + 3, (22 + (i % 3) * 8) * (0.9 + 0.1 * Math.sin(game.t * 9 + i)), game.t + i * 0.21, a * 0.9); }
+  else if (P.zone === 'lightning') { const f = Math.floor(game.t * 7), b = f * 1.9 + P.x, R = P.r * 0.85; for (const [i, s] of [0, 2.1].entries()) drawBolt(c, X + Math.cos(b + s) * R, Y + Math.sin(b + s) * R * GR, X - Math.cos(b * 1.3 + s) * R, Y - Math.sin(b * 1.3 + s) * R * GR, 26, '#ffe070', f % 5 + i * 2, a * 0.8); }
+  else if (puff) { for (let i = 0; i < n; i++) { const f = (game.t * 0.55 + i / n) % 1, [x, y] = at(i); drawSpr(c, 'softglow', x + Math.sin(game.t + i * 2) * 6, y - f * 50, P.r * (0.5 + f * 0.6), P.r * (0.4 + f * 0.5), { col: puff, add: false, alpha: a * 0.6 * Math.sin(f * Math.PI) }); } }
+  else if (P.zone === 'ice') for (let i = 0; i < 3; i++) { const [x, y] = at(i), f = Math.max(0, Math.sin(game.t * 2.2 + i * 2.1)); drawSpr(c, msDye('spark', '#e8f8ff'), x, y, 18 * f, 18 * f, { rot: game.t, alpha: a * f }); }
+  else if (P.zone === 'poison') { const col = shade(P.p.col || MS_POOL_COL.poison, 0.25, 1); for (let i = 0; i < 4; i++) { const f = (game.t * 0.7 + i / 4) % 1, [x, y] = at(i); drawSpr(c, 'softglow', x, y - f * 26, 14 - f * 6, 14 - f * 6, { col, alpha: a * Math.sin(f * Math.PI) }); } }
 }
 function msPoolOff(P) { const i = MS_POOLS.indexOf(P); if (i >= 0) MS_POOLS.splice(i, 1); msGroundOff(P.g); }
 function msPoolTick(P) {
@@ -411,7 +404,7 @@ defineMonSkill('pull', { clip: 'roar', sa: true, desc: '吸 / 推', defaults: { 
       onStart: e => { e.msPull = { hit: false, x: e.x, y: e.y, p, mode, to: to || p.to }; telegraph({ x: e.x, y: e.y, r: 0, R: p.r, kind: 'pull', dur: p.windup, col: msCol(p), draw: (c, g) => msPullDraw(c, e.msPull || g, p, mode, g.t / g.dur) }); },
       update: (e, dt) => {
         const S = e.msPull; e.vx = e.vy = 0; if (!S || e.actT < p.windup) return;
-        if (!S.hit) { S.hit = true; sfx.boom(0.8); cam.shake = Math.max(cam.shake, 6); fxShock(S.x, S.y, p.r, msCol(p)); S.fx = addFx({ x: S.x, y: S.y + 1, z: 0, dur: p.dur, add: true, draw(c) { msPullDraw(c, S, p, mode, 0, this.t); } });
+        if (!S.hit) { S.hit = true; sfx.boom(0.8); cam.shake = Math.max(cam.shake, 6); fxShock(S.x, S.y, p.r, msCol(p)); S.fx = addFx({ x: S.x, y: -1, z: 0, dur: p.dur, draw(c) { msPullDraw(c, S, p, mode, 0, this.t); } });
           for (const t of msMine(e)) { if (t.invul > 0 || !inGround(t, S.x, S.y, p.r)) continue; if (p.status) addStatus(t, p.status, p.sdur, { src: e }); if (p.dmg) applyHit(e, t, { ...msHit(p, { knock: 0, stun: 0.2 }), box: null }, { proj: true }); } }
         const T = mode === 'toward' ? ents.filter(o => !o.dead && !o.remove && o.kind === (to || p.to)).sort((a, b) => Math.abs(a.x - S.x) - Math.abs(b.x - S.x))[0] : null, cx = T ? T.x : S.x, cy = T ? T.y : S.y;
         for (const t of msMine(e)) {
@@ -425,10 +418,8 @@ defineMonSkill('pull', { clip: 'roar', sa: true, desc: '吸 / 推', defaults: { 
 function msPullDraw(c, S, p, mode, k, live) {
   const X = sx(S.x), Y = sy(S.y, 0), col = msCol(p);
   if (live === undefined) { drawTele(c, { r: p.r, col, t: k, dur: 1 }, X, Y, k, Math.floor(k * (6 + k * 14)) % 2); return; }
-  c.save(); c.globalAlpha = 0.5; c.strokeStyle = '#0a1830'; c.lineWidth = 5; c.beginPath(); c.ellipse(X, Y, p.r, p.r * GR, 0, 0, TAU); c.stroke();
-  c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.lineWidth = 2.5;
-  for (let i = 0; i < 4; i++) { const f = ((live * 1.6 + i / 4) % 1), r = p.r * (mode === 'out' ? f : 1 - f); c.globalAlpha = 0.5 * (1 - Math.abs(f - 0.5) * 2); c.beginPath(); c.ellipse(X, Y, r, r * GR, 0, 0, TAU); c.stroke(); }
-  c.restore();
+  teleShade(c, X, Y, p.r, 0, '#0a1830', 0.3); msRange(c, X, Y, p.r, col, 1, live * (mode === 'out' ? -0.8 : 0.8)); const dir = mode === 'out' ? 1 : -1;
+  for (let i = 0; i < 4; i++) { const f = (live * 1.6 + i / 4) % 1, r = p.r * (mode === 'out' ? f : 1 - f), al = 1 - Math.abs(f - 0.5) * 2; drawFlat(c, 'windswirl', X, Y, r / 0.81, { col, rot: live * 5 * dir + i * 1.6, alpha: al * 0.8 }); drawFlat(c, 'windswirl', X, Y, r / 0.81, { col, add: false, rot: live * 5 * dir + i * 1.6, alpha: al * 0.4 }); }
 }
 
 /* ================= dash 的变体（mon_skills.js 的 dash 带 carry / spin / bounces / wallStun / frac 时用这个） ================= */
@@ -494,7 +485,7 @@ function msReflSet(m, on, C) {
   m.msReflOn = on; msMulSet(m, 'reflect', on ? C.mul : null);
   if (!on) return; msSay(m, '反射罩！远程无效', C.col, 13);
   addFx({ x: m.x, y: m.y + 0.5, z: 0, dur: C.on, update() { const E = msLive(m); this.x = E.x; this.y = E.y + 0.5; if (!E.msReflOn || E.dead) this.t = this.dur; },
-    draw(c) { const E = msLive(m); if (!msShown(E)) return; const H = E.h * (E.scale || 1), X = sx(E.x), Y = sy(E.y, E.z); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + 0.15 * Math.sin(game.t * 9); c.strokeStyle = C.col; c.lineWidth = 3; c.setLineDash([10, 6]); c.beginPath(); c.ellipse(X, Y - H * 0.5, H * 0.55, H * 0.7, 0, 0, TAU); c.stroke(); c.restore(); } });
+    draw(c) { const E = msLive(m); if (!msShown(E)) return; const H = E.h * (E.scale || 1), X = sx(E.x), Y = sy(E.y, E.z) - H * 0.5, a = 0.5 + 0.18 * Math.sin(game.t * 9); msDome(c, E, 0.55, 0.7, C.col, a * 0.8); for (const s of [-1, 1]) drawSpr(c, 'barrier', X + s * H * 0.42, Y, H * 0.42, H * 1.34, { col: C.col, flip: s < 0, alpha: a }); } });
 }
 MS_MIRROR.msRefl = (m, d) => { const R = (msTraitsOf(m) || {}).reflectRanged, C = { ...MS_REFL_DEF, ...(typeof R === 'object' ? R : {}) }; msReflSet(m, !!d.on, C); };
 // 反伤（reflectRanged、stance 的 reflect: 'phys' | 'magic' | 'ranged' | 'melee' | 'all'）：只打本机的攻击者（队友的攻击由队友那边结算）

@@ -94,6 +94,11 @@
   640,
   "a radial pattern of glowing magma cracks in the ground seen straight from above, jagged fissures branching outward from the center in all directions like shattered earth, white-hot in the center fading to deep orange at the thin tips, sparks"
  ],
+ "cracklines": [
+  "decal",
+  384,
+  "only thin branching pitch-black fracture cracks spreading from an off-center impact point, like cracks in a stone or eggshell surface, sharp tapering hairlines, absolutely no stones, no debris, no fill between the cracks"
+ ],
  "crystalshell": [
   "glow",
   360,
@@ -108,6 +113,11 @@
   "solid",
   420,
   "one single long slightly curved demonic thorn spike lying horizontally with its sharp tip pointing right and its thick broken base at the left, obsidian black chitin with ridges, glowing violet veins and violet rim light"
+ ],
+ "dirtmound": [
+  "solid",
+  180,
+  "a low wide mound of churned fresh brown earth with clods, pebbles and torn roots, pushed up from below, much wider than tall"
  ],
  "doorseal": [
   "decal",
@@ -239,6 +249,11 @@
   110,
   "a white seagull with grey wing tips flying to the right seen from the side, both wings spread upward"
  ],
+ "hotfloor": [
+  "glow",
+  512,
+  "a full square patch of cracked molten floor seen exactly from above, a dense network of bright orange magma veins between black stone slabs spreading evenly across the whole square, the veins fade out at the border"
+ ],
  "irondrum": [
   "solid",
   120,
@@ -314,6 +329,16 @@
   360,
   "one long rusty iron staff lying perfectly horizontally, leather-wrapped grip at the left end, the right half decorated with a row of five round spiked iron orbs glowing purple, fastened on with leather belts and wires, small red gems on the orbs, fantasy RPG prop"
  ],
+ "moltenball": [
+  "solid",
+  120,
+  "one round heavy iron ball glowing red-hot, black crust with bright orange molten cracks"
+ ],
+ "moneybag": [
+  "solid",
+  90,
+  "a small bulging leather money sack tied with a cord, a few gold coins spilling out of the top"
+ ],
  "mx2": [
   "solid",
   110,
@@ -324,15 +349,105 @@
   110,
   "one thin long steel throwing needle lying perfectly horizontally with its sharp tip pointing right, wrapped red thread grip and a small red tassel at the left end, polished highlight"
  ],
+ "o_abysspillar": [
+  "solid",
+  300,
+  "a very tall narrow abyssal pillar of dark violet rock with glowing magenta cracks and small demon faces carved in it, square base"
+ ],
+ "o_altar": [
+  "solid",
+  220,
+  "an ancient stone ritual altar, a thick carved stone slab on a narrower carved block base with one step, worn runic reliefs, gold inlay lines, an empty shallow bronze bowl in the middle of the top"
+ ],
+ "o_blackcoffin": [
+  "solid",
+  260,
+  "an upright ominous black lacquered coffin with silver edges and a silver bat-wing crest, wrapped in thin iron chains, closed"
+ ],
+ "o_bonepillar": [
+  "solid",
+  320,
+  "a very tall narrow pillar made of giant beast vertebrae and ribs stacked upright, yellowed cracked bone bound with old leather straps, standing on small rubble"
+ ],
+ "o_brickwall": [
+  "solid",
+  240,
+  "a free-standing broken section of an old red brick wall, taller than wide, mortar lines, chipped corners, some missing bricks on top, a little ivy"
+ ],
+ "o_brokenpillar": [
+  "solid",
+  220,
+  "the broken stump of an ancient round fluted stone column, jagged top, dusty reddish-grey stone, fallen chips at the base, taller than wide"
+ ],
  "o_cableroot": [
   "solid",
   220,
   "a thick severed black power cable bursting up out of broken concrete ground and curling like an angry snake, frayed copper wires and crackling pale electric sparks at its raised tip, rubble at the base"
  ],
+ "o_dragonstatue": [
+  "solid",
+  260,
+  "an ancient weathered grey stone statue of a sitting winged dragon on a square carved pedestal, narrow and tall, moss in the cracks, chipped wings"
+ ],
+ "o_fleshegg": [
+  "solid",
+  200,
+  "a big infected parasite egg standing upright, leathery dark pink flesh with purple veins, slimy membrane, rooted to the ground with fleshy tendrils"
+ ],
+ "o_frostheart": [
+  "solid",
+  220,
+  "a large anatomical heart carved from clear blue glacial ice, thick frozen vessels on top, bright glowing cyan cracks and frozen veins inside, crisp clean silhouette with a dark outline, no mist, no snow, no splash around it"
+ ],
  "o_iceclock": [
   "solid",
   380,
   "a tall ornate wall clock of a frozen palace carved from pale blue ice and silver, big round white clock face at the top with roman tick marks but absolutely NO clock hands on the face, frozen roses and icicles around the frame, an open narrow pendulum case below that is empty with NO pendulum inside, snow on top"
+ ],
+ "o_icestatue": [
+  "solid",
+  260,
+  "a statue of a sitting winged dragon carved from translucent pale-blue ice on a frosty square pedestal, narrow and tall, icicles and snow"
+ ],
+ "o_labwall": [
+  "solid",
+  240,
+  "a chest-high laboratory barricade wall section, riveted blue-grey steel panels, a reinforced glass window slit, yellow warning stripes, pipes and bolts"
+ ],
+ "o_mirror": [
+  "solid",
+  260,
+  "a tall oval dimensional magic mirror in an ornate dark violet gothic metal frame with claw feet, silvery swirling violet glass surface"
+ ],
+ "o_musicbox": [
+  "solid",
+  180,
+  "an ornate antique wooden music box with an open lid, brass crank on the side, red velvet inside and a small porcelain ballerina figurine standing on top"
+ ],
+ "o_palisade": [
+  "solid",
+  220,
+  "a rustic wooden palisade fence section of five sharpened vertical logs tied with rope to two horizontal planks, bark texture, splinters"
+ ],
+ "o_stonepillar": [
+  "solid",
+  300,
+  "a very tall narrow gothic city gate pillar of dark blue-grey stone blocks, square base and capital, worn carvings, cracks"
+ ],
+ "o_timebomb": [
+  "solid",
+  160,
+  "a big round black iron time bomb standing on the ground, riveted iron bands, a red ticking clock face on its front, brass cap and a short thick burning rope fuse on top with a bright spark"
+ ],
+ "o_turtleshell": [
+  "solid",
+  200,
+  "a huge empty mossy green tortoise shell lying on the ground, thick domed hexagonal scutes, scratches and barnacles, dark opening at the front"
+ ],
+ "o_woodbarrel": [
+  "solid",
+  180,
+  "one plain old wooden barrel standing upright, closed lid, worn planks, rusty iron hoops"
  ],
  "petal1": [
   "solid",
@@ -361,13 +476,23 @@
  ],
  "pool_lava": [
   "decal",
-  640,
-  "a wide pool of boiling molten lava, dark cooled crust plates floating on bright orange-yellow magma, bubbles, charred cracked rocky rim"
+  384,
+  "a puddle of molten lava with dark cooling crust plates and glowing orange cracks, irregular round edge"
  ],
  "pool_molten": [
   "decal",
   384,
   "a puddle of glowing molten steel seen from above, bright yellow-orange liquid metal with white hot center and dark cooling crust around the irregular edge, glossy ripples"
+ ],
+ "pool_teeth": [
+  "decal",
+  320,
+  "a round scatter of many sharp ivory crocodile teeth and bone shards lying on the ground with a little dust"
+ ],
+ "pool_thorn": [
+  "decal",
+  384,
+  "a round patch of tangled dark green thorny brambles and vines growing flat on the ground, sharp thorns, a few red leaves"
  ],
  "powercable": [
   "solid",
@@ -379,15 +504,35 @@
   90,
   "a broken old wooden marionette puppet forearm and hand hanging straight down, ball joints, chipped paint, a small metal ring at the very top where a string is tied"
  ],
+ "rangering": [
+  "glow",
+  512,
+  "a thin elegant magic range circle seen exactly from above, a perfect round double hairline ring with tiny evenly spaced runes and small dots between the two lines, delicate glow, completely empty center, no large ornaments, no diamonds, no spikes, pure white and pale cyan"
+ ],
  "raylines": [
   "glow",
   1000,
   "dramatic radial impact focus lines: many thin sharp tapered white light streaks of different lengths shooting outward from the center toward the borders, large completely empty black circle in the middle"
  ],
+ "rollrock": [
+  "solid",
+  120,
+  "one round heavy boulder, chipped brown-grey rock with cracks and a little dirt"
+ ],
+ "rollskull": [
+  "solid",
+  120,
+  "one round old skeleton skull, front three-quarter view, cracked yellowed bone, dark eye sockets, missing lower jaw"
+ ],
  "rootspikes": [
   "solid",
   340,
   "a cluster of five tall sharp twisted dark brown tree roots with green thorns and moss stabbing straight up out of the ground, pointed tips, splintered bark texture, broken soil clods and small stones at the base"
+ ],
+ "runetile": [
+  "glow",
+  384,
+  "a square arcane floor panel seen exactly from above: thin bright double border line forming a perfect square, ornate corner brackets, small rune engravings along the inner edges, a faint misty haze inside, cyan"
  ],
  "sakura": [
   "solid",
@@ -449,6 +594,11 @@
   960,
   "a very wide horizontal breaking wave of black-violet liquid darkness seen from the front, rolling toward the viewer, glowing magenta crest with foam and curling wisps, small worm-like shadow tendrils inside, flat bottom, three times as wide as tall"
  ],
+ "soulthread": [
+  "glow",
+  512,
+  "a long perfectly horizontal strand of braided luminous energy running the full width of the image from the left edge to the right edge at constant thickness, three thin intertwined glowing threads, tiny drifting sparks, white core with cyan glow"
+ ],
  "st_stone": [
   "solid",
   300,
@@ -463,6 +613,11 @@
   "glow",
   256,
   "one soft fluffy puff of white hot steam, billowing volumetric cloud with soft wispy edges, slightly blue shadows"
+ ],
+ "talkbubble": [
+  "solid",
+  260,
+  "an empty horizontal comic speech balloon made of aged cream parchment, long rounded rectangle about three times wider than tall, one small pointed tail exactly at the bottom center pointing straight down, dark brown ink outline, subtle paper fibre texture, slightly worn edges, completely blank, perfectly symmetric"
  ],
  "tentaclelong": [
   "solid",
@@ -493,6 +648,11 @@
   "solid",
   130,
   "a small tattered crimson red war pennant on a short wooden pole with an iron spear tip, the cloth waving to the right with gold trim, plain cloth without emblem"
+ ],
+ "webfloor": [
+  "glow",
+  384,
+  "a big sticky spider web spread flat on the ground seen exactly from above, thick white silk strands, irregular rim, silk clumps and dew drops, pure white"
  ],
  "windstreak": [
   "glow",

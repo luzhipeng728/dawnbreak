@@ -26,51 +26,22 @@ function mtSpawn(m, kind, x, y, o = {}) {
   return k;
 }
 
-/* ================= 物件：残骸、棺材、灯、祭坛、宝箱…… 程序画的小道具（伪装、地图规则共用） ================= */
+/* ================= 物件：残骸、棺材、火盆、祭坛、宝箱……（伪装、地图规则共用），贴图登记在 MS_OBJ_ART（mon_skills_ext.js） ================= */
+Object.assign(MS_OBJ_ART, {
+  rubble: [['#9a8a78', 'world/o_rubble', 1.05]], altar: [['#b0a890', 'world/o_altar', 0.68]], lamp: [['#7c7686', 'world/o_brazier', 0.74]], mirror: [['#8a6ac0', 'world/o_mirror', 1.05]],
+  coffin: [['#6a5a4a', 'world/o_coffin', 1.05], ['#4a3a30', 'world/o_coffin', 1.05], ['#3a3048', 'world/o_blackcoffin', 1.05]], gate: [['#6a4a8a', 'world/o_gate', 1.06]],
+  chest: [['#a8703a', 'world/p_chest', 0.95]], cage: [['#8a8a9a', 'world/o_cage', 1.05]], musicBox: [['#c88ad8', 'world/o_musicbox', 1.15]], crate: [['#9a6a3a', 'world/o_palisade', 1.02]], brick: [['#8a4a3a', 'world/o_brickwall', 1.03]],
+  statue2: [['#8a8a94', 'world/o_dragonstatue', 1.05], ['#a8d8f0', 'world/o_icestatue', 1.05]],
+});
 class MtObjModel extends MsObjModel {
-  draw(c, pose, t = 0) {
-    const h = this.h, col = this.col, sh = this.shape, dk = shade(col, -0.45, 1), lt = shade(col, 0.35, 1), S = this.state(), e = this.ent, off = e && e.mtOff;
-    const box = (x, y, w, hh, f) => { c.fillStyle = f; c.fillRect(x, y, w, hh); c.strokeRect(x, y, w, hh); };
-    if (!['rubble', 'coffin', 'lamp', 'altar', 'chest', 'cage', 'musicBox', 'gate', 'door', 'burrow', 'mirror', 'water', 'statue2', 'crate', 'brick'].includes(sh)) { super.draw(c, pose, t); return; }
-    const shake = S.fuse > 0.6 || (e && e.mtTell > game.t) ? Math.sin(t * 60) * 2.5 : 0;
-    c.save(); c.translate(shake, 0); c.lineJoin = 'round'; c.strokeStyle = '#140c18'; c.lineWidth = 3;
-    const glow = (x, y, r, a, g = lt) => { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; const gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, g); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.restore(); };
-    if (sh === 'rubble') {
-      const R = mulberry(this.seed); for (let i = 0; i < 9; i++) { const x = (i - 4) * h * 0.17 + (R() - 0.5) * 6, s = h * (0.16 + R() * 0.16); c.fillStyle = shade(col, (R() - 0.5) * 0.4, 1); c.beginPath(); c.moveTo(x - s, 0); c.lineTo(x - s * 0.7, -s); c.lineTo(x + s * 0.3, -s * 1.3); c.lineTo(x + s, -s * 0.4); c.lineTo(x + s * 0.8, 0); c.closePath(); c.fill(); c.stroke(); }
-      glow(0, -h * 0.25, h * 0.6, 0.15 + S.fuse * 0.5);
-    } else if (sh === 'coffin') {
-      c.fillStyle = dk; c.beginPath(); c.moveTo(-h * 0.2, 0); c.lineTo(-h * 0.32, -h * 0.68); c.lineTo(-h * 0.18, -h); c.lineTo(h * 0.18, -h); c.lineTo(h * 0.32, -h * 0.68); c.lineTo(h * 0.2, 0); c.closePath(); c.fill(); c.stroke();
-      if (off) { c.fillStyle = '#08060a'; c.fillRect(-h * 0.17, -h * 0.9, h * 0.34, h * 0.84); } else { c.strokeStyle = lt; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, -h * 0.86); c.lineTo(0, -h * 0.36); c.moveTo(-h * 0.11, -h * 0.68); c.lineTo(h * 0.11, -h * 0.68); c.stroke(); }
-    } else if (sh === 'lamp') {
-      // 石火盆：底座、石柱、敞口的盆；点着了有火苗
-      box(-h * 0.19, -h * 0.08, h * 0.38, h * 0.08, dk); c.fillStyle = col; c.beginPath(); c.moveTo(-h * 0.12, -h * 0.08); c.lineTo(-h * 0.07, -h * 0.5); c.lineTo(h * 0.07, -h * 0.5); c.lineTo(h * 0.12, -h * 0.08); c.closePath(); c.fill(); c.stroke();
-      c.fillStyle = dk; c.beginPath(); c.moveTo(-h * 0.26, -h * 0.68); c.quadraticCurveTo(-h * 0.2, -h * 0.48, 0, -h * 0.48); c.quadraticCurveTo(h * 0.2, -h * 0.48, h * 0.26, -h * 0.68); c.closePath(); c.fill(); c.stroke(); c.fillStyle = off ? '#1c1822' : '#ff9a3a'; c.beginPath(); c.ellipse(0, -h * 0.68, h * 0.26, h * 0.055, 0, 0, TAU); c.fill(); c.stroke();
-      if (!off) { for (const [f, w, k] of [['#ff7a2a', 0.17, 0.42], ['#ffc04a', 0.11, 0.3], ['#fff2b8', 0.055, 0.17]]) { const sw = Math.sin(t * 9 + w * 40) * h * 0.025, top = -h * (0.68 + k * (0.92 + 0.1 * Math.sin(t * 13 + k * 20))); c.fillStyle = f; c.beginPath(); c.moveTo(-h * w, -h * 0.68); c.quadraticCurveTo(-h * w * 1.1, -h * 0.82, sw, top); c.quadraticCurveTo(h * w * 1.1, -h * 0.82, h * w, -h * 0.68); c.closePath(); c.fill(); } glow(0, -h * 0.9, h * 0.55, 0.3 + 0.07 * Math.sin(t * 7), '#ffb050'); }
-    } else if (sh === 'altar') {
-      box(-h * 0.42, -h * 0.16, h * 0.84, h * 0.16, dk); box(-h * 0.28, -h * 0.62, h * 0.56, h * 0.46, col); box(-h * 0.4, -h * 0.74, h * 0.8, h * 0.13, lt); if (!off) { glow(0, -h * 0.86, h * 0.5, 0.5 + 0.2 * Math.sin(t * 4)); c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, -h * 0.88 + Math.sin(t * 3) * 3, h * 0.07, 0, TAU); c.fill(); }
-    } else if (sh === 'chest') {
-      box(-h * 0.55, -h * 0.5, h * 1.1, h * 0.5, '#8a5a2a'); c.fillStyle = '#a8703a'; c.beginPath(); c.ellipse(0, -h * 0.5, h * 0.55, h * 0.34, 0, Math.PI, TAU); c.fill(); c.stroke(); box(-h * 0.09, -h * 0.6, h * 0.18, h * 0.24, '#ffd23a'); c.strokeStyle = '#ffd23a'; c.strokeRect(-h * 0.55, -h * 0.5, h * 1.1, h * 0.07);
-    } else if (sh === 'cage') {
-      box(-h * 0.4, -8, h * 0.8, 8, dk); box(-h * 0.4, -h, h * 0.8, 9, dk); c.strokeStyle = lt; c.lineWidth = 3; for (let i = 0; i <= 5; i++) { const x = -h * 0.36 + i * h * 0.144; c.beginPath(); c.moveTo(x, -6); c.lineTo(x, -h + 6); c.stroke(); } c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(-h * 0.36, -h + 8, h * 0.72, h - 16);
-    } else if (sh === 'musicBox') {
-      box(-h * 0.45, -h * 0.5, h * 0.9, h * 0.5, col); box(-h * 0.5, -h * 0.58, h, h * 0.1, lt); c.fillStyle = '#f4e8ff'; c.beginPath(); c.arc(0, -h * 0.86, h * 0.1, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.moveTo(-h * 0.14, -h * 0.58); c.lineTo(0, -h * 0.8); c.lineTo(h * 0.14, -h * 0.58); c.closePath(); c.fill(); c.stroke(); uiTextWorld2(c, '♪', Math.sin(t * 2) * h * 0.4, -h * 1.05 - (t * 14) % 16, '#ffd0ff');
-    } else if (sh === 'gate' || sh === 'door') {
-      box(-h * 0.5, -h, h, h, dk); for (let i = 0; i < 4; i++) box(-h * 0.44 + i * h * 0.22, -h * 0.94, h * 0.21, h * 0.94, off ? '#0a080c' : shade(col, (i % 2) * 0.12 - 0.1, 1)); if (!off) { c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(0, -h * 0.45, 5, 0, TAU); c.fill(); } glow(0, -h * 0.5, h * 0.7, 0.12 + S.dmg * 0.35);
-    } else if (sh === 'burrow' || sh === 'water') {
-      c.fillStyle = sh === 'water' ? '#1a3a5a' : '#2a1c10'; c.beginPath(); c.ellipse(0, -2, h * 0.6, h * 0.2, 0, 0, TAU); c.fill(); c.strokeStyle = sh === 'water' ? '#8ad8ff' : '#8a6a44'; c.lineWidth = 4; c.stroke(); if (sh === 'water') { const k = (t * 0.7) % 1; c.globalAlpha = 1 - k; c.beginPath(); c.ellipse(0, -2, h * 0.6 * k, h * 0.2 * k, 0, 0, TAU); c.stroke(); } else for (let i = 0; i < 5; i++) { c.fillStyle = '#6a4c2c'; c.beginPath(); c.arc((i - 2) * h * 0.25, 2, h * 0.09, 0, TAU); c.fill(); }
-    } else if (sh === 'crate') {   // 木栅栏
-      for (let i = -2; i <= 2; i++) { const x = i * h * 0.17; c.fillStyle = shade(col, (i % 2) * 0.14, 1); c.beginPath(); c.moveTo(x - h * 0.07, 0); c.lineTo(x - h * 0.07, -h * 0.82); c.lineTo(x, -h); c.lineTo(x + h * 0.07, -h * 0.82); c.lineTo(x + h * 0.07, 0); c.closePath(); c.fill(); c.stroke(); } box(-h * 0.44, -h * 0.66, h * 0.88, h * 0.09, dk); box(-h * 0.44, -h * 0.28, h * 0.88, h * 0.09, dk);
-    } else if (sh === 'brick') {
-      for (let r = 0; r < 6; r++) for (let i = 0; i < 3; i++) { const w = h * 0.26, x = -h * 0.39 + i * w + (r % 2 ? w * 0.18 : -w * 0.1), y = -h * (r + 1) / 6; if (S.dmg > 0.5 && r > 3 && i === 2) continue; box(x, y, w, h / 6, shade(col, ((r * 3 + i) % 3 - 1) * 0.12, 1)); }
-    } else if (sh === 'mirror') {
-      c.fillStyle = dk; c.beginPath(); c.ellipse(0, -h * 0.5, h * 0.32, h * 0.5, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = off ? '#0a0810' : '#cfe4ff'; c.beginPath(); c.ellipse(0, -h * 0.5, h * 0.25, h * 0.42, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(-h * 0.08, -h * 0.64, h * 0.05, h * 0.16, 0.5, 0, TAU); c.fill();
-    } else {   // statue2：石像
-      box(-h * 0.26, -h * 0.14, h * 0.52, h * 0.14, dk); c.fillStyle = col; c.beginPath(); c.moveTo(-h * 0.2, -h * 0.14); c.lineTo(-h * 0.16, -h * 0.6); c.lineTo(-h * 0.24, -h * 0.72); c.lineTo(h * 0.24, -h * 0.72); c.lineTo(h * 0.16, -h * 0.6); c.lineTo(h * 0.2, -h * 0.14); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.arc(0, -h * 0.84, h * 0.12, 0, TAU); c.fill(); c.stroke();
-    }
-    c.restore();
+  over(c, t, W, H) {
+    const h = this.h, sh = this.shape, off = this.ent && this.ent.mtOff;
+    if (sh === 'lamp' && !off) { const y = -H * 0.9; drawSpr(c, 'softglow', 0, y - h * 0.16, h * 1.25, h * 1.1, { col: '#ffa040', alpha: 0.4 + 0.08 * Math.sin(t * 7) }); for (const [x, k, d] of [[-0.12, 0.34, 0.11], [0.12, 0.31, 0.23], [0, 0.5, 0]]) msFlame(c, x * h + Math.sin(t * 9 + d * 40) * h * 0.012, y, h * k * (1 + 0.06 * Math.sin(t * 13 + d * 50)), t + d); }
+    else if (sh === 'altar' && !off) { const y = -H - h * 0.14 + Math.sin(t * 3) * 3, q = h * 0.3; drawSpr(c, 'softglow', 0, y, h * 0.95, h * 0.95, { col: this.col, alpha: 0.55 + 0.2 * Math.sin(t * 4) }); drawSpr(c, 'orb', 0, y, q, q, { col: this.col, rot: t * 1.4 }); drawSpr(c, 'orb', 0, y, q * 0.7, q * 0.7, { rot: -t * 2, alpha: 0.6 }); }
+    else if (sh === 'musicBox') uiTextWorld2(c, '♪', Math.sin(t * 2) * h * 0.4, -h * 1.15 - (t * 14) % 16, '#ffd0ff');
   }
 }
-const mtObjDef = (name, o) => ({ ...msObjDef(name, o), mtObj: true, model: () => new MtObjModel(o.shape, o.col, o.h), msTraits: o.traits || {} });
+const mtObjDef = (name, o) => ({ ...msObjDef(name, o), mtObj: true, model: () => Object.assign(new MtObjModel(o.shape, o.col, o.h), o.art ? { art: o.art, sway: o.sway } : null), msTraits: o.traits || {} });
 Object.assign(MON, {
   mtRubble: mtObjDef('残骸', { shape: 'rubble', col: '#9a8a78', h: 46, w: 24, traits: { hitHp: 3 } }),
   mtGate: mtObjDef('封印之门', { shape: 'gate', col: '#6a4a8a', h: 130, w: 46 }),
@@ -154,11 +125,11 @@ MS_TRAIT_HOOKS.frontShield = {
     if (!(m.mtShTxt > game.t)) { m.mtShTxt = game.t + 1.2; mtText(m, '格挡', '#a8d8ff', 11); }
   } };
 function mtShieldOn(m, c) {
-  const S = m.mtShield = { up: true, t: 0, face: m.face, ft: 0 };
-  addFx({ x: m.x, y: m.y + 1, z: 0, dur: 1e9, update() { this.x = m.x; this.y = m.y + 1; if (m.dead || m.remove) this.t = this.dur; }, draw(g) {
+  const S = m.mtShield = { up: true, t: 0, face: m.face, ft: 0 }; loadArtKeys(['world/o_bullshield']);
+  addFx({ x: m.x, y: m.y + 1, z: 0, dur: 1e9, upT: 0, update(dt) { this.x = m.x; this.y = m.y + 1; this.upT = S.up ? this.upT + dt : 0; if (m.dead || m.remove) this.t = this.dur; }, draw(g) {
     if (!S.up || c && c.plain || m.msDisg || !msShown(m)) return; const H = m.h * (m.scale || 1), X = sx(m.x) + m.face * (m.w + 12), Y = sy(m.y, m.z) - H * 0.48;
-    g.save(); g.translate(X, Y); g.scale(m.face, 1); g.globalAlpha = 0.9; g.fillStyle = '#5a7aa0'; g.strokeStyle = '#122030'; g.lineWidth = 3; g.beginPath(); g.moveTo(-5, -H * 0.36); g.quadraticCurveTo(11, -H * 0.3, 11, 0); g.quadraticCurveTo(10, H * 0.26, -3, H * 0.4); g.quadraticCurveTo(1, 0, -5, -H * 0.36); g.closePath(); g.fill(); g.stroke();
-    g.strokeStyle = '#d8ecff'; g.globalAlpha = 0.5 + 0.2 * Math.sin(game.t * 4); g.lineWidth = 2; g.beginPath(); g.moveTo(4, -H * 0.28); g.quadraticCurveTo(8, 0, 2, H * 0.28); g.stroke(); g.restore(); } });
+    const im = IMG['world/o_bullshield'], q = H * 0.72 * (0.6 + 0.4 * easeOut(Math.min(1, this.upT / 0.18))); if (!im) return; drawSpr(g, im, X, Y + H * 0.05 + Math.sin(game.t * 4) * 0.8, q * 0.4, q, { add: false, flip: m.face > 0 });   // 侧着的盾，画窄一些
+    const f = (game.t * 0.45 + m.id * 0.3) % 1; if (f < 0.25) drawSpr(g, 'cutline', X + m.face * 2, Y + H * (0.34 - f * 2.7), q * 0.42, 14, { rot: -0.4 * m.face, alpha: Math.sin(f / 0.25 * Math.PI) }); } });   // 隔一阵盾面上滑过一道光
 }
 MS_MIRROR.mtShield = (m, d) => { if (m.mtShield) m.mtShield.up = !!d.u; };
 // 光环：haste 加速 | armor 减伤 | rage 攻击 | heal 回血（给同伴，amt = 每秒回多少，最多 5%；不给领主回，几个光环叠在一起也只算一份；携带者死了就没）；slow 减速 | silence 沉默（对玩家）；only = 只给这些怪
@@ -166,7 +137,7 @@ const MT_AURA_COL = { haste: '#ffe070', armor: '#8ad8ff', rage: '#ff6a4a', heal:
 MS_TRAIT_HOOKS.aura = { spawn(m, c) { if (!msGuestSpawn()) mtAuraOn(m, c); }, puppet(m, c) { mtAuraOn(m, c); } };
 function mtAuraOn(m, c) {
   const C = { kind: 'rage', r: 180, amt: c && c.kind === 'heal' ? 0.03 : 0.25, ...c }, col = MT_AURA_COL[C.kind] || '#ffffff', foe = C.target === 'players' || C.kind === 'slow' || C.kind === 'silence'; let tk = 0;
-  msGround((g, o) => { if (m.dead || m.remove || m.msDisg || !msShown(m)) { if (m.dead || m.remove) o.dur = 0; return; } const X = sx(m.x), Y = sy(m.y, 0); g.save(); g.globalAlpha = 0.5 + 0.15 * Math.sin(game.t * 3); g.strokeStyle = col; g.lineWidth = 2.5; g.setLineDash([14, 8]); g.lineDashOffset = -game.t * 26; g.beginPath(); g.ellipse(X, Y, C.r, C.r * GR, 0, 0, TAU); g.stroke(); g.globalAlpha = 0.09; g.fillStyle = col; g.fill(); g.restore(); });
+  msGround((g, o) => { if (m.dead || m.remove || m.msDisg || !msShown(m)) { if (m.dead || m.remove) o.dur = 0; return; } const X = sx(m.x), Y = sy(m.y, 0), a = 0.8 + 0.2 * Math.sin(game.t * 3), k = (game.t * 0.4 + m.id * 0.3) % 1; teleShade(g, X, Y, C.r, 0, col, 0.13); msRange(g, X, Y, C.r, col, a, game.t * 0.15); msRange(g, X, Y, C.r * (0.35 + 0.65 * k), col, a * 0.35 * Math.sin(k * Math.PI), -game.t * 0.2); drawFlat(g, 'rune', X, Y, Math.min(60, C.r * 0.4), { col, rot: -game.t * 0.6, alpha: a * 0.45 }); });
   msTicker(dt => {
     if (m.dead || m.remove) return true; if ((tk -= dt) > 0 || m.msDisg) return false; tk = 0.5;
     if (foe) { const t = msSelf(); if (t && !t.dead && t.invul <= 0 && mtGap(t, m) < C.r) addStatus(t, C.kind === 'silence' ? 'silence' : 'slow', 0.8, { src: m }); return false; }
@@ -188,7 +159,8 @@ function mtChainOn(m, c, life) {
   const ok = o => !o.dead && !o.remove && !o.msDisg && mtGap(m, o) < C.r;
   addFx({ x: m.x, y: m.y, z: 0, dur: 1e9, update() { this.y = L.o ? Math.max(m.y, L.o.y) : m.y; if (m.dead || m.remove || game.t > end) this.t = this.dur; }, draw(g) {
     const o = L.o; if (!o || m.msDisg) return; const x0 = sx(m.x), y0 = sy(m.y, m.z + 48), x1 = sx(o.x), y1 = sy(o.y, o.z + 48), on = L.t > 0.8;
-    g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = C.col; for (const [w, al, j] of on ? [[7, 0.25, 9], [2.5, 0.95, 7]] : [[2, 0.3 + 0.4 * (Math.floor(game.t * 12) % 2), 0]]) { g.lineWidth = w; g.globalAlpha = al; g.beginPath(); g.moveTo(x0, y0); for (let i = 1; i < 7; i++) g.lineTo(x0 + (x1 - x0) * i / 7 + rnd(-j, j) * 0.5, y0 + (y1 - y0) * i / 7 + rnd(-j, j)); g.lineTo(x1, y1); g.stroke(); } g.restore(); } });
+    if (!on) { drawAlong(g, 'cutline', x0, y0, x1, y1, 16, { col: C.col, alpha: 0.35 + 0.5 * (Math.floor(game.t * 12) % 2) }); return; }
+    drawBolt(g, x0, y0, x1, y1, 46, C.col, m.id % 7, 0.95); drawBolt(g, x0, y0, x1, y1, 30, C.col, m.id % 7 + 3, 0.7); for (const [x, y] of [[x0, y0], [x1, y1]]) drawSpr(g, 'spark', x, y, 34, 34, { col: C.col, rot: Math.floor(game.t * 18), alpha: 0.9 }); } });
   msTicker(dt => {
     if (m.dead || m.remove || game.t > end) { L.o = null; return true; } if (m.msDisg) return false;
     if (!L.o || !ok(L.o)) { L.t = 0; L.o = null; if ((L.sk = (L.sk || 0) - dt) > 0) return false; L.sk = 0.25; L.o = ents.filter(o => mtAlly(m, o) && ok(o) && (C.with === 'any' || o.kind === m.kind) && !(o.mtLink && o.mtLink.o === m)).sort((a, b) => mtGap(m, a) - mtGap(m, b))[0] || null; return false; }
@@ -246,13 +218,14 @@ function mtRunaway(m, dt) {
 function mtFlee(m, dt, spd) { const P = msFoes(m).sort((a, b) => Math.abs(a.x - m.x) - Math.abs(b.x - m.x))[0]; if (!P || !m.free) return; const W = msRoomW(); let d = Math.sign(m.x - P.x) || 1; if (m.mtFleeD && !(m.x < 60 || m.x > W - 60)) d = m.mtFleeD; if (d > 0 && m.x > W - 70 || d < 0 && m.x < 70) d = m.mtFleeD = -d; m.vx = d * spd; m.vy = (P.y > DEPTH / 2 ? -1 : 1) * spd * 0.25; m.face = d; m.setState('run'); m.aiCd = Math.max(m.aiCd, 0.4); }
 
 /* ================= 技能 ================= */
-// 滚地投射物（雪球、酒桶、铁球：贴着地滚，跳起来躲）/ 弹墙投射物（碰到墙和上下边会弹回来）
+// 滚地投射物（贴着地滚，跳起来躲）/ 弹墙投射物（碰到墙和上下边会弹回来）；骷髅扔自己的头骨，发电站的扔烧红的铁球，其余是石头
+const MT_BALL = { boneThrower: 'rollskull', headlessSkel: 'rollskull', pwThrower: 'moltenball' };
 function msRollShot(e, p, pl) {
-  const roll = p.mode === 'roll', R = roll ? Math.max(20, p.size * 0.8) : p.size * 0.6, col = msCol(p), W = msRoomW(); sfx.swing(true);
+  const roll = p.mode === 'roll', ball = MT_BALL[e.kind] || 'rollrock', R = roll ? Math.max(20, p.size * 0.8) : p.size * 0.6, col = msCol(p), W = msRoomW(); sfx.swing(true);
   for (let i = 0; i < p.n; i++) spawnProj({ owner: e, x: e.x + e.face * 24, y: clamp(e.y + (i - (p.n - 1) / 2) * 34, 8, DEPTH - 8), z: roll ? 0 : 44, vx: e.face * p.speed * (roll ? 0.8 : 1), vy: roll ? 0 : (i % 2 ? -1 : 1) * p.speed * 0.45, life: roll ? 3 : 3.2, w: roll ? 18 : 10, d: roll ? 14 : 10, h: roll ? 34 : 14, face: e.face, pierce: true, shadow: R * 0.7, spin: 0,
     hit: msHit(p, roll ? { stun: 0.4, knock: 200, hs: 0.07, down: true, rep: 1 } : { stun: 0.3, knock: 90, hs: 0.05, rep: 0.8 }),
     update(q, dt) { q.spin += dt * (roll ? 9 : 14) * Math.sign(q.vx); if (roll) { if (Math.random() < 0.4) fxDust(q.x, q.y, 1, 8); return; } if (q.y < 10 && q.vy < 0 || q.y > DEPTH - 10 && q.vy > 0) { q.vy *= -1; sfx.hit('blunt', false); } if (q.x < 30 && q.vx < 0 || q.x > W - 30 && q.vx > 0) { q.vx *= -1; q.face *= -1; sfx.hit('blunt', false); } },
-    draw(c, q) { const X = sx(q.x), Y = sy(q.y, q.z) - (roll ? R : 0); c.save(); c.translate(X, Y); c.rotate(q.spin); c.fillStyle = shade(col, -0.1, 1); c.strokeStyle = '#140c18'; c.lineWidth = 2.5; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); c.stroke(); c.fillStyle = shade(col, 0.35, 1); c.beginPath(); c.arc(-R * 0.3, -R * 0.3, R * 0.32, 0, TAU); c.fill(); c.strokeStyle = shade(col, -0.4, 1); c.lineWidth = 2; c.beginPath(); c.arc(0, 0, R * 0.62, 0.4, 2.2); c.stroke(); c.restore(); } });
+    draw(c, q) { const X = sx(q.x), Y = sy(q.y, q.z) - (roll ? R : 0); if (ball === 'moltenball') drawSpr(c, 'softglow', X, Y, R * 3.6, R * 3.6, { col, alpha: 0.5 }); drawSpr(c, ball, X, Y, R * 2.15, 0, { add: false, rot: q.spin }); } });
 }
 // 边打边退：放一发 shot，然后往后滑开 back 距离（追上去、堵墙角）
 defineMonSkill('retreatShot', { clip: 'throw', desc: '射一发就后撤', defaults: { shot: { mode: 'straight' }, back: 170, backSpeed: 320, backDelay: 0.25 }, range: [60, 420], dy: 60, cd: [3, 4.4], ranged: true,
@@ -263,7 +236,7 @@ defineMonSkill('tether', { clip: 'cast', sa: true, desc: '控线召傀儡', defa
   cond: p => m => !m.mtKid && !!MON[p.kind] && ents.filter(e => e.mtBy === m && !e.dead).length < Math.max(1, p.max - p.n + 1),
   act: p => ({ dur: p.windup + 0.4, onStart: e => telegraph({ x: e.x + e.face * 70, y: e.y, r: 60, dur: p.windup, col: p.col, mark: true }), events: [evAt(p.windup, e => { if (e.puppet) return; const L = []; for (let i = 0; i < p.n; i++) { const k = mtSpawn(e, p.kind, e.x + e.face * (60 + i * 46), e.y + (i % 2 ? 26 : -26), { hp: p.hp }); k.mtBy = e; L.push(k); } fxBurst(e.x + e.face * 70, e.y, 40, 150, p.col); sfx.buff(); mtTetherFx(e, L, p.col); mtNet(e, 'mtTether', { o: L.map(k => k.nid || 0), c: p.col }); mtStat('tether');
     if (p.collapse) msTicker(() => { if (!e.dead && !e.remove) return L.every(k => k.dead); for (const k of L) if (!k.dead) { mtText(k, '线断了', '#e0c0ff'); k.hp = 0; killEnt(k, game.player || k, {}); } return true; }); })] }) });
-function mtTetherFx(m, L, col) { for (const k of L) if (k) addFx({ x: k.x, y: k.y, z: 0, dur: 1e9, update() { this.y = Math.max(m.y, k.y) - 1; if (m.dead || m.remove || k.dead || k.remove) this.t = this.dur; }, draw(g) { const x0 = sx(m.x), y0 = sy(m.y, m.z + 80), x1 = sx(k.x), y1 = sy(k.y, k.z + k.h * (k.scale || 1)); g.save(); g.globalAlpha = 0.75; g.strokeStyle = col; g.lineWidth = 1.6; for (const s of [-7, 7]) { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2 + s, Math.min(y0, y1) - 50, x1 + s, y1); g.stroke(); } g.restore(); } }); }
+function mtTetherFx(m, L, col) { for (const k of L) if (k) addFx({ x: k.x, y: k.y, z: 0, dur: 1e9, update() { this.y = Math.max(m.y, k.y) - 1; if (m.dead || m.remove || k.dead || k.remove) this.t = this.dur; }, draw(g) { const x0 = sx(m.x), y0 = sy(m.y, m.z + 80), x1 = sx(k.x), y1 = sy(k.y, k.z + k.h * (k.scale || 1)), up = (y0 + y1) / 2 - Math.min(y0, y1) + 50; for (const s of [-7, 7]) msThread(g, [x0, y0], [x1 + s, y1], up + Math.sin(game.t * 3 + s) * 4, 5, col, 0.9, 10); } }); }
 MS_MIRROR.mtTether = (m, d) => mtTetherFx(m, (d.o || []).map(id => msNetEnt(id)).filter(Boolean), d.c);
 // 偷钱就跑：摸到人就带走一点金币（很少），flee 秒内打倒它连本带利掉出来，跑掉就没了
 defineMonSkill('steal', { clip: 'club', desc: '偷钱就跑', defaults: { reach: 60, fleeSpeed: 420, flee: 5, windup: 0.45, dmg: 0.4 }, range: p => [0, p.reach], cd: [6, 9], cond: () => m => !m.mtBag && !m.mtKid,
@@ -277,7 +250,7 @@ function mtStealHit(m, t, p) {
 }
 function mtBagOn(m, o) {
   if (m.mtBag) { m.mtBag.amt = Math.max(m.mtBag.amt, o.amt || 0); return; }
-  m.mtBag = { amt: o.amt || 0, until: game.t + (o.flee || 5), sp: o.sp || 420 }; addFx({ x: m.x, y: m.y + 1, z: 0, dur: 1e9, update() { this.x = m.x; this.y = m.y + 1; if (m.dead || m.remove) this.t = this.dur; }, draw(g) { const X = sx(m.x) - m.face * 14, Y = sy(m.y, m.z + 62); g.save(); g.fillStyle = '#c8a050'; g.strokeStyle = '#2a1a08'; g.lineWidth = 2.5; g.beginPath(); g.arc(X, Y, 13, 0, TAU); g.fill(); g.stroke(); g.restore(); uiTextWorld2(g, '$ ' + Math.max(0, m.mtBag.until - game.t).toFixed(1), X, Y - 20, '#ffd23a'); } });
+  m.mtBag = { amt: o.amt || 0, until: game.t + (o.flee || 5), sp: o.sp || 420 }; addFx({ x: m.x, y: m.y + 1, z: 0, dur: 1e9, update() { this.x = m.x; this.y = m.y + 1; if (m.dead || m.remove) this.t = this.dur; }, draw(g) { const X = sx(m.x) - m.face * 14, Y = sy(m.y, m.z + 62); drawSpr(g, 'moneybag', X, Y, 0, 34, { add: false, flip: m.face < 0, rot: Math.sin(game.t * 11) * 0.16 }); uiTextWorld2(g, '$ ' + Math.max(0, m.mtBag.until - game.t).toFixed(1), X, Y - 20, '#ffd23a'); } });
 }
 MS_MIRROR.mtBag = (m, d) => mtBagOn(m, { flee: d.f });
 // 队员：快照里的持续状态（net/coop.js snapshot）→ 傀儡补上：现身、火盆、顺序标记、护壳、破盾
@@ -297,7 +270,7 @@ defineMonSkill('burrow', { clip: 'charge', sa: true, desc: '钻地突袭', defau
     onStart: e => { fxDust(e.x, e.y, 10, 22); e.mtUnder = false; }, onEnd: e => { e.mtUnder = false; e.vx = e.vy = 0; },
     update: e => { const t = e.actT, pl = game.player; if (t >= T0 && t < T2) e.mtUnder = true; if (t >= T0 && t < T1 && pl && !e.puppet) { const dx = pl.x - e.x, dy = pl.y - e.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 20); e.vx = dx / d * p.speed * k; e.vy = dy / d * p.speed * 0.6 * k; } else if (t >= T1) e.vx = e.vy = 0; if (e.mtUnder && Math.random() < 0.4) fxDust(e.x + rnd(-12, 12), e.y, 2, 9, '#7a5a34'); },
     events: [evAt(T0, e => { e.mtUnder = true; fxDust(e.x, e.y, 12, 26, '#7a5a34'); }), evAt(T1, e => telegraph({ x: e.x, y: e.y, r: p.r, dur: p.windup, col: msCol(p), fire: g => { if (e.dead) return; e.mtUnder = false; fxDust(g.x, g.y, 16, 34, '#8a6a44'); fxShock(g.x, g.y, p.r * 1.2, msCol(p)); sfx.boom(0.6); cam.shake = Math.max(cam.shake, 5); msArea(e, g.x, g.y, p.r, p); } }))] }; } });
-{ const d0 = Ent.prototype.draw; Ent.prototype.draw = function (c) { if (!this.mtUnder) { d0.call(this, c); return; } const X = sx(this.x), Y = sy(this.y, 0); c.save(); c.fillStyle = '#5a4026'; c.strokeStyle = '#2a1a0c'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(X, Y, 26, 13 + Math.sin(game.t * 20) * 2, 0, Math.PI, TAU); c.closePath(); c.fill(); c.stroke(); c.restore(); }; }
+{ const d0 = Ent.prototype.draw; Ent.prototype.draw = function (c) { if (!this.mtUnder) { d0.call(this, c); return; } const k = Math.sin(game.t * 20); drawSpr(c, 'dirtmound', sx(this.x) + k * 0.8, sy(this.y, 0) + 5, 62, 28 * (1 + k * 0.1), { add: false, ay: 1 }); }; }
 // 复活尸体：读条 cast 秒，把 window 秒内倒在附近的同伴拉起来（打断读条、先杀术士）
 defineMonSkill('raise', { clip: 'cast', desc: '复活同伴', defaults: { r: 260, n: 1, window: 6, hp: 0.4, cast: 1, col: '#9affc0' }, range: [0, 900], dy: 900, cd: [8, 11],
   cond: p => m => mtCorpses(m, p).length > 0,

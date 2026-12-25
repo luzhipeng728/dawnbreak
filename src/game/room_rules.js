@@ -13,6 +13,12 @@ const rrMobs = () => ents.filter(e => e.team === 'e' && !e.dead && !e.remove && 
 const rrNet = (h, d) => { if (msNet && rrHost()) msNet(null, null, 'room', { h, ...d }); };
 const rrOn = P => rrNow() === P && !game.dungeon.room.cleared;
 const rrText = (x, y, txt, col = '#ffe070', size = 14) => fxText(txt, x, y, 70, { col, size, dur: 1.1 });
+// 地上的圈：边深里透的底 + 描边环，环正好压在判定边上（telering 的环在图的 0.77 处、reticle 在 0.8 处）；reticle 用在站进去有好处的圈
+function rrRing(c, X, Y, r, col, { a = 1, fill = 0.34, img = 'telering', rune, spin = 0.4 } = {}) {
+  if (X < -r || X > WW + r) return; const rot = game.t * spin, k = img === 'telering' ? 0.77 : 0.8;
+  c.save(); c.globalAlpha *= a; teleShade(c, X, Y, r, 0, col, fill); if (rune) drawFlat(c, rune, X, Y, r * 0.94, { col, rot: -rot * 0.8, alpha: 0.4 }); drawFlat(c, img, X, Y, r / k, { col, rot, add: false, alpha: 0.75 }); drawFlat(c, img, X, Y, r / k, { col, rot, alpha: 0.6 }); c.restore();
+}
+const rrRed = (name, hue) => hue ? tintImg('fx/' + name, hue, hue < 100 ? 1.8 : hue < 200 ? 1.35 : 1.1, 1, [325, 392]) : IMG['fx/' + name];   // 只把图里红色的部分（旗面、牌面）换成别的颜色，金边不动
 const rrPt = (P, pad = 80) => [Math.round(pad + P.rng() * (P.W - pad * 2)), Math.round(14 + P.rng() * (DEPTH - 28))];
 // 环境伤害也打怪：把怪引进圈里是正经打法（只在主机结算；精英少掉一些）
 function rrHurtMobs(P, x, y, r, frac = 0.12) {
@@ -43,7 +49,7 @@ const RR_ZONES = {
   oil: { col: '#8a6a3a', elem: null, status: null, name: '油渍', fx: g => fxBurst(g.x, g.y, 6, g.r * 2, '#4a3a20') },
   ice: { col: '#8ad8ff', elem: 'ice', status: 'slow', name: '冰锥', fx: g => skyRockFx(g.x, g.y, g.r, '#a8e4ff') },
 };
-function rrSteamFx(g) { for (let i = 0; i < 7; i++) addFx({ x: g.x + rnd(-g.r * 0.6, g.r * 0.6), y: g.y + rnd(-8, 8), z: 0, dur: rnd(0.5, 0.9), v: rnd(160, 280), s: rnd(12, 26), update(dt) { this.z += this.v * dt; }, draw(c) { const k = this.t / this.dur; c.save(); c.globalAlpha = 0.45 * (1 - k); c.fillStyle = '#f0f6ff'; c.beginPath(); c.arc(sx(this.x), sy(this.y, this.z), this.s * (0.6 + k), 0, TAU); c.fill(); c.restore(); } }); sfx.swing(true); }
+function rrSteamFx(g) { for (let i = 0; i < 7; i++) addFx({ x: g.x + rnd(-g.r * 0.6, g.r * 0.6), y: g.y + rnd(-8, 8), z: 0, dur: rnd(0.5, 0.9), v: rnd(160, 280), s: rnd(12, 26), rot: rnd(0, TAU), update(dt) { this.z += this.v * dt; }, draw(c) { const k = this.t / this.dur, s = this.s * (0.6 + k) * 2.9; drawSpr(c, 'steampuff', sx(this.x), sy(this.y, this.z), s, 0, { add: false, rot: this.rot + k, alpha: 0.9 * (1 - k) }); } }); sfx.swing(true); }
 ROOM_RULES.hazard = {
   tip: P => ({ lightning: '黄圈落雷——把怪引进圈里一起劈', poison: '紫圈变成毒沼，绕开走，怪踩进去也掉血', fire: '红圈喷火，留一片火——怪也怕烫', thorn: '绿圈长出荆棘，踩上去流血', slow: '蛛网粘脚，别在网里挨打', steam: '蒸汽管道喷发，听见声音就换位', oil: '地上的油遇火会连环爆炸', ice: '冰锥从地里刺出，碎冰会滑慢你' })[P.zone] || '看预警圈换位',
   start(dg, P) { P.next = 2.8; P.Z = RR_ZONES[P.zone] || RR_ZONES.fire; P.col = P.Z.col; },
@@ -71,11 +77,11 @@ ROOM_RULES.flow = {
     if (P.bend) for (const q of projs) { if (!q.hit) continue; const [vx, vy] = this.vec(P, q); q.vx += vx * F * 2 * dt; q.vy += vy * F * 1.2 * dt; }
   },
   over(c, P) {
-    if (!P.st) return; const on = P.st === 2, n = on ? 34 : 12; c.save(); c.strokeStyle = '#ffffff'; c.lineCap = 'round';
-    for (let i = 0; i < n; i++) { const h = hash2(i, 7), sp = on ? 900 : 260, y = WH * 0.35 + h * WH * 0.62, t = game.t * sp * (0.7 + hash2(i, 3) * 0.6) + i * 137; c.globalAlpha = on ? 0.3 : 0.16; c.lineWidth = on ? 2 : 1.4; c.beginPath();
-      if (P.dir === 'swirl') { const X = sx(P.W / 2), Y = sy(DEPTH / 2, 0), a = t / 260, r = 80 + h * 420; c.ellipse(X, Y, r, r * GR, 0, a, a + 0.5); }
-      else { const [vx, vy] = RR_DIR[P.dir] || RR_DIR.left, L = on ? 120 : 50; if (vx) { const x = ((vx * t) % (WW + 200) + WW + 200) % (WW + 200) - 100; c.moveTo(x, y); c.lineTo(x - vx * L, y); } else { const x = h * WW, yy = ((vy * t * 0.5) % WH + WH) % WH; c.moveTo(x, yy); c.lineTo(x, yy - vy * L * 0.6); } } c.stroke(); }
-    c.restore();
+    if (!P.st) return; const on = P.st === 2, n = on ? 26 : 10;
+    if (P.dir === 'swirl') { const X = sx(P.W / 2), Y = sy(DEPTH / 2, 0); for (let i = 0; i < 4; i++) drawFlat(c, 'windswirl', X, Y, 130 + i * 125, { rot: game.t * (on ? 2.6 : 0.8) / (1 + i * 0.35) + i * 1.9, alpha: on ? 0.28 : 0.15 }); return; }
+    const [vx, vy] = RR_DIR[P.dir] || RR_DIR.left, L = on ? 230 : 120;
+    for (let i = 0; i < n; i++) { const h = hash2(i, 7), sp = on ? 900 : 260, t = game.t * sp * (0.7 + hash2(i, 3) * 0.6) + i * 137, o = { rot: Math.atan2(vy, vx) + Math.PI, alpha: (on ? 0.5 : 0.28) * (0.6 + 0.4 * hash2(i, 5)) };
+      if (vx) drawSpr(c, 'windstreak', ((vx * t) % (WW + 400) + WW + 400) % (WW + 400) - 200, WH * 0.35 + h * WH * 0.62, L, 0, o); else drawSpr(c, 'windstreak', h * WW, ((vy * t * 0.5) % (WH + 200) + WH + 200) % (WH + 200) - 100, L * 0.7, 0, o); }
   },
   hud: P => (P.st === 1 ? '起风了……' : P.st === 2 ? '阵风！' : '') };
 
@@ -126,7 +132,7 @@ ROOM_RULES.faction = {
     if ((P.tk -= dt) > 0) return; P.tk = 0.4;
     for (const m of rrMobs()) { if (m.rrF === P || m.elite) continue; const s = P.a.includes(m.kind) ? 1 : P.b.includes(m.kind) ? 2 : 0; if (!s) continue; m.rrF = P; m.mtSide = s; rrSideFx(m, s); if (rrHost()) rrRetarget(m, e => { const T = rrRival(e), pl = game.player; return T && mtGap(e, T) < 420 && !(e.rrHitT > game.t) && (!pl || mtGap(e, T) < mtGap(e, pl) + 60) ? T : null; }); }
   } };
-const rrSideFx = (m, s) => addFx({ x: m.x, y: m.y, z: 0, dur: 1e9, update() { this.x = m.x; this.y = m.y; if (m.dead || m.remove || !m.mtSide) this.t = this.dur; }, draw(c) { if (m.msDisg) return; const X = sx(m.x), Y = sy(m.y, m.z + m.h * (m.scale || 1)) - 12; c.save(); c.fillStyle = s === 1 ? '#ff6a5a' : '#5ab0ff'; c.strokeStyle = '#140c18'; c.lineWidth = 2; c.beginPath(); c.moveTo(X, Y); c.lineTo(X, Y - 18); c.lineTo(X + 14, Y - 13); c.lineTo(X, Y - 8); c.closePath(); c.fill(); c.stroke(); c.restore(); } });
+const rrSideFx = (m, s) => addFx({ x: m.x, y: m.y, z: 0, dur: 1e9, update() { this.x = m.x; this.y = m.y; if (m.dead || m.remove || !m.mtSide) this.t = this.dur; }, draw(c) { if (m.msDisg) return; drawSpr(c, rrRed('warflag', s === 1 ? 0 : 215), sx(m.x) - 4, sy(m.y, m.z + m.h * (m.scale || 1)) - 8, 0, 30, { add: false, ax: 0.12, ay: 1, rot: 0.06 * Math.sin(game.t * 5 + m.id) }); } });
 // 最近的对头（每 0.25 秒重新找一次）
 function rrRival(e) {
   if (!(e.rrTgT > game.t)) { e.rrTgT = game.t + 0.25; let b = null, bd = 1e9; for (const t of ents) if (t.mtSide && t.mtSide !== e.mtSide && !t.dead && !t.remove && !t.msDisg && t.st !== 'down') { const d = mtGap(e, t); if (d < bd) { bd = d; b = t; } } e.rrTg = b; }
@@ -176,7 +182,11 @@ ROOM_RULES.timer = {
   wave(dg, P) { P.left = dg.waves.length; P.wt = 0; mtStat('rrWave'); rrNet('rrWave', { l: P.left }); if (P.escalate === 'speed') for (const m of rrMobs()) if (!m.rrFast) { m.rrFast = true; m.speed *= 1.15; } },
   hud: P => (P.left > 0 ? '下一波 ' + Math.max(0, P.interval - P.wt).toFixed(0) + ' 秒 · 还有 ' + P.left + ' 波' : '最后一波') + (P.heart ? ' · 冰之心 ' + Math.ceil(P.hh) + '%' : '') };
 MS_MIRROR.rrWave = (m, d) => { const P = rrNow(); if (P && P.kind === 'timer') { P.left = d.l; P.wt = 0; } };
-function rrHeartFx(P) { const M = new MsObjModel('crystal', '#8ad8ff', 96); addFx({ x: P.W / 2, y: DEPTH / 2, z: 0, dur: 1e9, update() { if (rrNow() !== P || P.hh <= 0) this.t = this.dur; }, draw(c) { c.save(); c.translate(sx(this.x), sy(this.y, 0)); M.draw(c, {}, game.t); c.restore(); const X = sx(this.x), Y = sy(this.y, 112); c.fillStyle = '#140c18'; c.fillRect(X - 42, Y, 84, 8); c.fillStyle = P.hh > 40 ? '#8ad8ff' : '#ff8a6a'; c.fillRect(X - 41, Y + 1, 82 * P.hh / 100, 6); } }); }
+function rrHeartFx(P) { addFx({ x: P.W / 2, y: DEPTH / 2, z: 0, dur: 1e9, update() { if (rrNow() !== P || P.hh <= 0) this.t = this.dur; if (P.hh < (this.h0 ?? 100) - 0.4) { this.h0 = P.hh; this.hitT = game.t; } }, draw(c) {
+  const X = sx(this.x), Y = sy(this.y, 0), k = 1 - P.hh / 100, bt = Math.max(0, Math.sin(game.t * (3 + k * 5))) ** 6, jx = this.hitT > game.t - 0.12 ? Math.sin(game.t * 90) * 2 : 0;
+  drawFlat(c, 'pool_ice', X, Y, 66, { add: false, alpha: 0.85 }); drawSpr(c, 'softglow', X, Y - 50, 170 + bt * 26, 0, { col: '#6ac8ff', alpha: 0.4 + bt * 0.25 });
+  drawSpr(c, IMG['world/o_iceheart'], X + jx, Y + 2, 0, 104 * (1 + bt * 0.05), { add: false, ay: 1 }); if (k > 0.15) drawSpr(c, 'glasscrack', X + jx, Y - 48, 92, 0, { rot: 0.7, alpha: k * 1.1 });
+  const by = sy(this.y, 118); c.fillStyle = '#140c18'; c.fillRect(X - 42, by, 84, 8); c.fillStyle = P.hh > 40 ? '#8ad8ff' : '#ff8a6a'; c.fillRect(X - 41, by + 1, 82 * P.hh / 100, 6); } }); }
 
 /* ================= curse 诅咒叠层 ================= */
 ROOM_RULES.curse = {
@@ -189,12 +199,13 @@ ROOM_RULES.curse = {
     if (P.st >= P.max) { P.st = 0; addStatus(me, 'curse', 4, { src: P.source, amt: 0.15 }); msTrueHit(P.source, me, 0.1); rrText(me.x, me.y, '诅咒发作！', '#c080ff', 18); cam.shake = Math.max(cam.shake, 5); mtStat('rrCurseHit'); }
   },
   died(P) { if (P.cleanse === 'kill' && P.st > 0) { P.st--; const me = msSelf(); if (me) fxAura(me, '#fff0b0', 0.4); mtStat('rrCleanse'); } },
-  over(c, P) { const me = msSelf(); if (!me || me.dead) return; const X = sx(me.x), Y = sy(me.y, me.z + me.h) - 22; c.save(); c.strokeStyle = '#140c18'; c.lineWidth = 1.5; for (let i = 0; i < P.max; i++) { c.fillStyle = i < P.st ? '#b05aff' : 'rgba(40,20,50,.6)'; c.beginPath(); c.arc(X + (i - (P.max - 1) / 2) * 13, Y, 5, 0, TAU); c.fill(); c.stroke(); } c.restore();
-    if (P.pts) for (const [x, y] of P.pts) { c.save(); c.globalAlpha = 0.35 + 0.15 * Math.sin(game.t * 4); c.strokeStyle = '#ffe9a0'; c.lineWidth = 2; c.setLineDash([8, 6]); c.beginPath(); c.ellipse(sx(x), sy(y, 0), 110, 110 * GR, 0, 0, TAU); c.stroke(); c.restore(); } } };
+  over(c, P) { const me = msSelf(); if (!me || me.dead) return; const X = sx(me.x), Y = sy(me.y, me.z + me.h) - 22, w = Math.min(17, 90 / P.max);
+    for (let i = 0; i < P.max; i++) { const on = i < P.st; drawSpr(c, on ? 'st_curse' : tintImg('fx/st_curse', 0, 0.35, 0.3), X + (i - (P.max - 1) / 2) * w, Y, 0, on ? 19 + Math.sin(game.t * 6 + i) : 15, { add: false, alpha: on ? 1 : 0.55 }); }
+    if (P.pts) for (const [x, y] of P.pts) rrRing(c, sx(x), sy(y, 0), 110, '#ffe9a0', { a: 0.6 + 0.2 * Math.sin(game.t * 4), fill: 0.22, img: 'reticle' }); } };
 const rrDecor = (P, x, y, M) => { const e = M.ent = { hp: 1, hpMax: 1, mtOff: false }; addFx({ x, y, z: 0, dur: 1e9, update() { if (rrNow() !== P) this.t = this.dur; }, draw(c) { c.save(); c.translate(sx(x), sy(y, 0)); M.draw(c, {}, game.t); c.restore(); } }); return e; };
 
 /* ================= order 按序击破 ================= */
-const RR_MARK = ['#ff6a5a', '#ffd23a', '#6ad0ff', '#9aff8a', '#d090ff'];
+const RR_MARK = [0, 50, 215, 125, 285];   // 1~5 号牌面的颜色：红、黄、蓝、绿、紫
 ROOM_RULES.order = {
   tip: P => '按头顶的数字顺序击破有奖励，打乱顺序剩下的会' + ({ enrage: '狂暴', heal: '回血', explode: '引爆符文' })[P.penalty],
   start(dg, P) { P.n = Math.min(4, P.n); P.next = 1; P.on = false; P.t0 = 0; },
@@ -211,7 +222,7 @@ MS_MIRROR.rrBoom = (m, d) => { const P = rrNow(); if (P) rrBoom(P, d.l); };
 function rrOrderOk(x, y) { const me = msSelf(); rrText(x, y, '顺序全对！恢复生命，敌人眩晕', '#ffe070', 18); sfx.clear(); if (me && !me.dead) { const h = Math.round(me.hpMax * 0.12); me.hp = Math.min(me.hpMax, me.hp + h); addNumber(h, me.x, me.y, me.z + 40, { heal: true }); } }
 MS_MIRROR.rrOrderOk = (m, d) => rrOrderOk(d.x, d.y);
 MS_MIRROR.rrMarks = (m, d) => { const P = rrNow(); d.l.forEach((id, i) => { const e = msNetEnt(id); if (e && P && !e.rrMark) rrMarkFx(e, e.rrMark = i + 1, P); }); };
-const rrMarkFx = (m, i, P) => addFx({ x: m.x, y: m.y, z: 0, dur: 1e9, update() { this.x = m.x; this.y = m.y + 2; if (m.dead || m.remove) this.t = this.dur; }, draw(c) { const X = sx(m.x), Y = sy(m.y, m.z + m.h * (m.scale || 1)) - 30; c.save(); c.fillStyle = RR_MARK[i - 1]; c.strokeStyle = '#140c18'; c.lineWidth = 3; c.beginPath(); if (P.marks === 'rune') { c.moveTo(X, Y - 17); c.lineTo(X + 15, Y); c.lineTo(X, Y + 17); c.lineTo(X - 15, Y); c.closePath(); } else c.arc(X, Y, 14, 0, TAU); c.fill(); c.stroke(); c.restore(); uiTextWorld2(c, String(i), X, Y + 6, '#140c18'); } });
+const rrMarkFx = (m, i, P) => addFx({ x: m.x, y: m.y, z: 0, dur: 1e9, update() { this.x = m.x; this.y = m.y + 2; if (m.dead || m.remove) this.t = this.dur; }, draw(c) { const X = sx(m.x), Y = sy(m.y, m.z + m.h * (m.scale || 1)) - 30 + Math.sin(game.t * 3 + i) * 1.5; drawSpr(c, rrRed(P.marks === 'rune' ? 'markrune' : 'markmedal', RR_MARK[i - 1]), X, Y, 0, P.marks === 'rune' ? 40 : 33, { add: false }); uiTextWorld2(c, String(i), X, Y + 5, '#ffffff'); } });
 
 /* ================= gravity 牵引 ================= */
 ROOM_RULES.gravity = {
@@ -226,7 +237,7 @@ ROOM_RULES.gravity = {
     if (rrHost()) for (const m of rrMobs()) if (!m.boss && !m.msRooted && m.st !== 'held') go(m, 0.8 / Math.max(1, m.weight || 1));
     if (P.next <= 0) { P.st = 0; P.next = P.period; }
   },
-  over(c, P) { if (!P.st) return; const X = sx(P.W / 2), Y = sy(DEPTH / 2, 0), wall = P.target === 'walls'; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#b090ff'; c.lineWidth = 2; for (let i = 0; i < 6; i++) { const f = (game.t * 1.2 + i / 6) % 1, r = (wall ? f : 1 - f) * 520; c.globalAlpha = (P.st === 2 ? 0.45 : 0.2) * (1 - Math.abs(f - 0.5) * 2); c.beginPath(); c.ellipse(X, Y, r, r * GR, 0, 0, TAU); c.stroke(); } c.restore(); },
+  over(c, P) { if (!P.st) return; const X = sx(P.W / 2), Y = sy(DEPTH / 2, 0), wall = P.target === 'walls', on = P.st === 2; for (let i = 0; i < 5; i++) { const f = (game.t * (on ? 1.2 : 0.7) + i / 5) % 1, r = (wall ? f : 1 - f) * 520; drawFlat(c, 'windswirl', X, Y, r / 0.81, { col: '#a884ff', rot: game.t * (wall ? 1 : 2.4) + i * 1.3, alpha: (on ? 0.4 : 0.22) * (1 - Math.abs(f - 0.5) * 2) }); } if (!wall) drawFlat(c, 'vortex', X, Y, 105, { rot: game.t * 4, alpha: on ? 0.7 : 0.4 }); },
   hud: P => (P.st === 1 ? '重力在聚集……' : '') };
 
 /* ================= shell 护壳 ================= */
@@ -234,7 +245,7 @@ ROOM_RULES.shell = {
   tip: P => (P.clock ? '钟声一响，怪' : '怪会定期') + '披上硬壳——连续打碎它，破壳后的几秒伤害更高',
   start(dg, P) { P.next = 3; },
   update(dg, P, dt) { if (!rrHost() || (P.next -= dt) > 0) return; P.next = P.vulnerableEvery; const L = rrMobs().filter(m => !m.rrShell && !m.msDisg).sort((a, b) => b.hp / b.hpMax - a.hp / a.hpMax).slice(0, 3); if (!L.length) return; if (P.clock) { sfx.clear(); rrText(P.W / 2, DEPTH / 2, '当——', '#cfe8ff', 24); } const n = 2 + P.layers * 2; for (const m of L) rrShellOn(m, n); rrNet('rrShell', { l: L.map(m => m.nid || 0), n }); mtStat('rrShell'); } };
-function rrShellOn(m, n) { if (!m.boss && !(m.def_ && m.def_.msArch) && !m.puppet) msDriveLegacy(m); m.rrShell = { n, max: n }; msMulSet(m, 'rrShell', 0.3); fxAura(m, '#a8e0ff', 0.5); const S = m.rrShell; addFx({ x: m.x, y: m.y, z: 0, dur: 1e9, update() { this.x = m.x; this.y = m.y + 1; if (m.dead || m.remove || m.rrShell !== S) this.t = this.dur; }, draw(c) { const H = m.h * (m.scale || 1), X = sx(m.x), Y = sy(m.y, m.z) - H * 0.5, k = S.n / S.max; c.save(); c.globalAlpha = 0.3 + 0.25 * k; c.fillStyle = '#7ab8d8'; c.strokeStyle = '#e8f8ff'; c.lineWidth = 2.5; c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + 0.5; c.lineTo(X + Math.cos(a) * H * 0.46, Y + Math.sin(a) * H * 0.6); } c.closePath(); c.fill(); c.globalAlpha = 0.9; c.stroke(); for (let i = 0; i < S.max - S.n; i++) { c.beginPath(); const a = i * 2.4; c.moveTo(X, Y); c.lineTo(X + Math.cos(a) * H * 0.4, Y + Math.sin(a) * H * 0.5); c.stroke(); } c.restore(); } }); }
+function rrShellOn(m, n) { if (!m.boss && !(m.def_ && m.def_.msArch) && !m.puppet) msDriveLegacy(m); m.rrShell = { n, max: n }; msMulSet(m, 'rrShell', 0.3); fxAura(m, '#a8e0ff', 0.5); const S = m.rrShell; addFx({ x: m.x, y: m.y, z: 0, dur: 1e9, update() { this.x = m.x; this.y = m.y + 1; if (m.dead || m.remove || m.rrShell !== S) this.t = this.dur; }, draw(c) { const H = m.h * (m.scale || 1), X = sx(m.x), Y = sy(m.y, m.z) - H * 0.5, k = S.n / S.max, w = H * 0.98, h = H * 1.26; if (S.n !== this.n0) { this.n0 = S.n; this.hitT = game.t; } const p = Math.max(0, 1 - (game.t - this.hitT) / 0.18); drawSpr(c, 'crystalshell', X, Y, w, h, { add: false, alpha: 0.5 + 0.3 * k }); drawSpr(c, 'crystalshell', X, Y, w * (1 + p * 0.06), h * (1 + p * 0.06), { alpha: 0.25 + 0.2 * k + p * 0.5 }); if (k < 1) drawSpr(c, 'glasscrack', X, Y, w * 0.95, h * 0.85, { alpha: 1.15 * (1 - k) }); } }); }
 function rrShellHit(m) { const S = m.rrShell; if (!S || m.puppet || --S.n > 0) return; rrShellOff(m); const P = rrNow(), w = P && P.window || 2.5; addStatus(m, 'stun', 0.8, { force: true }); rrNet('rrShellOff', { id: m.nid }); mtStat('rrShellBreak'); msMulSet(m, 'rrOpen', 1.5); game.after(w, () => msMulSet(m, 'rrOpen', null)); }
 function rrShellOff(m) { m.rrShell = null; msMulSet(m, 'rrShell', null); fxBurst(m.x, m.y, 50, 170, '#cfe8ff'); sfx.hit('crit', false); mtText(m, '破壳！', '#ffe070', 16); }
 MS_MIRROR.rrShell = (m, d) => { for (const id of d.l) { const e = msNetEnt(id); if (e) rrShellOn(e, d.n); } };
@@ -248,13 +259,13 @@ ROOM_RULES.shadow = {
   update(dg, P, dt) {
     const me = msSelf(); if (!me || me.dead) { P.L = []; return; } P.log.push([me.x, me.y, me.z]); if (P.log.length > 360) P.log.shift();
     if ((P.next -= dt) <= 0) { P.next = 11; mtStat('rrShadow'); for (let i = 0; i < Math.min(3, P.count); i++) P.L.push({ d: P.tell + 0.5 + i * 0.5, t: 0, life: P.kill === 'light' ? 10 : 6, x: me.x, y: me.y, z: 0 }); }
-    for (const s of P.L) { s.t += dt; const q = P.log[Math.max(0, P.log.length - 1 - Math.round(s.d / Math.max(dt, 1 / 240)))]; if (q) [s.x, s.y, s.z] = q;
+    for (const s of P.L) { s.t += dt; const q = P.log[Math.max(0, P.log.length - 1 - Math.round(s.d / Math.max(dt, 1 / 240)))]; if (q) { if (Math.abs(q[0] - s.x) > 0.5) s.f = q[0] < s.x; [s.x, s.y, s.z] = q; }
       if (P.pts && P.pts.some(([x, y]) => Math.hypot(s.x - x, (s.y - y) / GR) < 110)) { s.t = 99; fxBurst(s.x, s.y, 40, 130, '#ffe9a0'); mtStat('rrShadowLit'); }
       if (s.t > P.tell && s.t < s.life && me.invul <= 0 && game.t > P.hitT && me.st !== 'down' && Math.abs(s.x - me.x) < 26 && Math.abs(s.y - me.y) < 12 && Math.abs(s.z - me.z) < 50) { P.hitT = game.t + 1.2; s.t = 99; applyHit(P.source, me, { dmg: 0.6, stun: 0.3, knock: 60, hs: 0.05, elem: 'dark' }, { proj: true, src: { x: s.x, y: s.y, z: 0, face: me.x >= s.x ? 1 : -1 } }); fxBurst(s.x, s.y, 40, 140, '#4a2a6a'); } }
     P.L = P.L.filter(s => s.t < s.life);
   },
-  over(c, P) { if (P.pts) for (const [x, y] of P.pts) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16; c.fillStyle = '#ffe9a0'; c.beginPath(); c.ellipse(sx(x), sy(y, 0), 110, 110 * GR, 0, 0, TAU); c.fill(); c.restore(); }
-    for (const s of P.L) { const X = sx(s.x), Y = sy(s.y, s.z), a = Math.min(1, s.t / P.tell) * Math.min(1, (s.life - s.t) * 2); c.save(); c.globalAlpha = 0.72 * a; c.fillStyle = '#120818'; c.beginPath(); c.ellipse(X, Y - 46 + Math.sin(game.t * 5 + s.d * 9) * 3, 19, 46, 0, 0, TAU); c.fill(); c.globalAlpha = 0.85 * a; c.strokeStyle = '#b46aff'; c.lineWidth = 2.5; c.stroke(); c.globalAlpha = 0.72 * a; c.beginPath(); c.ellipse(X, Y, 28, 10, 0, 0, TAU); c.fill(); c.globalAlpha = a; c.fillStyle = '#ff5a7a'; c.beginPath(); c.arc(X - 6, Y - 70, 3, 0, TAU); c.arc(X + 6, Y - 70, 3, 0, TAU); c.fill(); c.restore(); } } };
+  over(c, P) { if (P.pts) for (const [x, y] of P.pts) { const X = sx(x), Y = sy(y, 0); drawFlat(c, 'softglow', X, Y, 170, { col: '#ffd070', alpha: 0.3 }); rrRing(c, X, Y, 110, '#ffe9a0', { a: 0.75, fill: 0.2, img: 'reticle' }); }
+    for (const s of P.L) { const X = sx(s.x), Y = sy(s.y, s.z), a = Math.min(1, s.t / P.tell) * Math.min(1, (s.life - s.t) * 2), sw = Math.sin(game.t * 5 + s.d * 9); drawFlat(c, 'pool_dark', X, Y, 34, { add: false, alpha: 0.7 * a }); drawSpr(c, 'soulfire', X, Y - 30, 0, 62, { rot: -Math.PI / 2, flip: s.f, alpha: 0.5 * a }); drawSpr(c, 'shadowman', X, Y + 3 + sw * 3, 0, 104, { add: false, ay: 1, flip: s.f, rot: sw * 0.03, alpha: 0.92 * a }); } } };
 
 /* ================= dark 黑暗与灯 ================= */
 let RR_DARK = null;
@@ -270,7 +281,7 @@ ROOM_RULES.dark = {
     for (const e of ents) if (e.team === 'p' && !e.dead && !e.summon) hole(e.x, e.y, e.z + 45, P.radius * 1.3, 1); else if (e.kind === 'rrLamp' && !e.mtOff) hole(e.x, e.y, 50, 290, 0.95); else if (e.team === 'e' && e.st === 'act' && !e.dead) hole(e.x, e.y, e.z + 40, 90, 0.5);
     for (const q of projs) hole(q.x, q.y, q.z, 70, 0.7); for (const q of groundFx) if (q.fire && q.x !== undefined) hole(q.x, q.y, 0, (q.r || 60) * 1.4, 0.45);
     c.drawImage(RR_DARK, 0, 0, w * k, h * k);
-    c.fillStyle = '#ff5a4a'; for (const m of ents) if (m.team === 'e' && !m.dead && !rrProp(m) && !m.msDisg && !(m.def_ && m.def_.msObj)) { const X = sx(m.x) + m.face * 4, Y = sy(m.y, m.z + m.h * (m.scale || 1) * 0.86); c.globalAlpha = 0.8; c.beginPath(); c.arc(X - 4, Y, 2, 0, TAU); c.arc(X + 4, Y, 2, 0, TAU); c.fill(); } c.globalAlpha = 1;
+    for (const m of ents) if (m.team === 'e' && !m.dead && !rrProp(m) && !m.msDisg && !(m.def_ && m.def_.msObj)) { const X = sx(m.x) + m.face * 4, Y = sy(m.y, m.z + m.h * (m.scale || 1) * 0.86); for (const d of [-4, 4]) { drawSpr(c, 'softglow', X + d, Y, 13, 9, { col: '#ff3a2a' }); drawSpr(c, 'softglow', X + d, Y, 6, 4, { col: '#ffb09a' }); } }
   },
   hud() { const L = ents.filter(e => e.kind === 'rrLamp' && !e.remove); return L.length ? '火盆 ' + L.filter(e => !e.mtOff).length + '/' + L.length : ''; } };
 function rrLampSet(l, on) { l.mtOff = !on; l.rrHits = 0; l.invul = on ? 1e9 : 0; if (on) { l.rrLitT = game.t; fxBurst(l.x, l.y, 80, 130, '#ffe9a0'); sfx.buff(); } else fxDust(l.x, l.y, 6, 16); }
@@ -281,7 +292,7 @@ MS_MIRROR.rrLamp = (m, d) => { const l = msNetEnt(d.id); if (l) rrLampSet(l, !!d
 ROOM_RULES.ward = { tip: () => '紫色法阵里的怪几乎打不动——先砸图腾，或把怪引出来', start() { }, spawned(dg, P) { for (let i = 0; i < P.n; i++) { const m = rrSpawn(P, 'mtTotem', P.W * (0.42 + i * 0.34), DEPTH * (i % 2 ? 0.7 : 0.35)); if (P.core) m.hp = m.hpMax = P.core.hp + 2; } } };
 MS_TRAIT_HOOKS.rrWard = { spawn(m) { if (!msGuestSpawn()) rrWardOn(m); }, puppet(m) { rrWardOn(m); } };
 function rrWardOn(m) {
-  const P = rrNow(), r = P && P.r || 130; msGround((c, g) => { if (m.dead || m.remove) { g.dur = 0; return; } const X = sx(m.x), Y = sy(m.y, 0); c.save(); c.globalAlpha = 0.16 + 0.06 * Math.sin(game.t * 3); c.fillStyle = '#b05aff'; c.beginPath(); c.ellipse(X, Y, r, r * GR, 0, 0, TAU); c.fill(); c.globalAlpha = 0.7; c.strokeStyle = '#d8a0ff'; c.lineWidth = 2.5; c.stroke(); for (let i = 0; i < 6; i++) { const a = game.t * 0.6 + i * TAU / 6; c.beginPath(); c.arc(X + Math.cos(a) * r * 0.8, Y + Math.sin(a) * r * 0.8 * GR, 5, 0, TAU); c.stroke(); } c.restore(); });
+  const P = rrNow(), r = P && P.r || 130; msGround((c, g) => { if (m.dead || m.remove) { g.dur = 0; return; } const X = sx(m.x), Y = sy(m.y, 0); rrRing(c, X, Y, r, '#b05aff', { a: 0.9 + 0.1 * Math.sin(game.t * 3), rune: 'hexagram' }); for (let i = 0; i < 6; i++) { const a = game.t * 0.6 + i * TAU / 6; drawSpr(c, 'soulfire', X + Math.cos(a) * r * 0.8, Y + Math.sin(a) * r * 0.8 * GR - 8, 0, 20, { rot: -Math.PI / 2, alpha: 0.75 + 0.25 * Math.sin(game.t * 8 + i * 2) }); } });
   const key = 'ward' + m.id, off = t => { if (t.msMul && t.msMul[key] !== undefined) msMulSet(t, key, null); };
   msTicker(() => { const dead = m.dead || m.remove; for (const t of rrMobs()) { if (!dead && inGround(t, m.x, m.y, r)) { if (!t.msMul || t.msMul[key] === undefined) { msMulSet(t, key, 0.15); mtText(t, '法阵庇护', '#d8a0ff'); } } else off(t); } if (dead && m.dead && !m.puppet) { mtStat('rrWardBreak'); for (const t of rrMobs()) if (inGround(t, m.x, m.y, r)) addStatus(t, 'stun', 1.5, { force: true }); } return dead; });
 }

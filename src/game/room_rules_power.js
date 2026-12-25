@@ -4,36 +4,43 @@
    belt   传送带：三条带子各走各的，尽头是熔炉；打拨杆全部反向；头顶的钢包往带子上倒钢水，钢水会跟着带子走
    还有：燃烧的皮兹倒下后的塌缩（pwCollapse）、起重机电闸（pwBreaker，领主房的萨穆尔看它）
    ===================================================================== */
-const pwGrad = (G, L) => { for (const [k, col] of L) G.addColorStop(k, col); return G; };   // 渐变在局部坐标里建一次，之后每帧复用
+// 画好的摆设：脚底对地面、挨打抖一下；h = 图画出来多高。返回宽度，图没到就返回 0（IMG 一问就会自己去下）
+function pwArt(c, M, key, h, img) {
+  const im = img || IMG['world/' + key]; if (!im || !im.width) return 0; const d = M.state().dmg; if (d > (M.dmg0 || 0)) M.hitT = game.t; M.dmg0 = d;
+  const w = h * im.width / im.height, k = M.hitT ? Math.max(0, 1 - (game.t - M.hitT) / 0.2) : 0; if (k) c.translate(Math.sin(game.t * 90) * 3 * k, 0); c.drawImage(im, -w / 2, -h * 0.985, w, h); return w;
+}
+// 图上斜着的轮子转起来：把 (cx, cy) 为中心、半轴 rx × ry 的椭圆（占整张图的比例）当成压扁的圆盘来转；W × H = 图画出来多大，脚底中心在原点
+function pwSpin(c, im, W, H, cx, cy, rx, ry, a) {
+  const X = (cx - 0.5) * W, Y = (cy - 0.985) * H; c.save(); c.translate(X, Y); c.beginPath(); c.ellipse(0, 0, rx * W, ry * H, 0, 0, TAU); c.clip(); c.scale(rx * W, ry * H);
+  const G = c.createRadialGradient(0, 0, 0.2, 0, 0, 1); G.addColorStop(0, '#0e0908'); G.addColorStop(1, '#33201a'); c.fillStyle = G; c.fillRect(-1, -1, 2, 2);   // 先盖掉图里不动的那副辐条
+  c.rotate(a); c.scale(1 / (rx * W), 1 / (ry * H)); c.drawImage(im, -cx * W, -cy * H, W, H); c.restore();
+}
+// 一缕缕往上冒的汽 / 烟；dark：黑烟
+function pwPuff(c, x, y, t, { n = 4, r = 14, up = 46, a = 0.6, dark = false } = {}) {
+  const im = dark ? tintImg('fx/steampuff', 0, 0.28, 0.6) : IMG['fx/steampuff']; for (let i = 0; i < n; i++) { const k = (t * 0.5 + i / n) % 1; drawSpr(c, im, x + Math.sin(i * 2.3 + t) * r * 0.4 + k * r * 0.7, y - k * up, r * 2 * (0.7 + k * 1.3), 0, { add: false, rot: i * 2 + t * 0.4, alpha: a * Math.min(1, k * 5) * (1 - k) }); }
+}
 class PwPropModel extends MtObjModel {
   draw(c, pose, t = 0) {
-    const h = this.h, sh = this.shape, e = this.ent, off = e && e.mtOff;
-    c.save(); c.lineJoin = 'round'; c.strokeStyle = '#140c10'; c.lineWidth = 3;
-    const box = (x, y, w, hh, f) => { c.fillStyle = f; c.fillRect(x, y, w, hh); c.strokeRect(x, y, w, hh); };
-    if (sh === 'valve') {   // 黄铜立管 + 红色手轮；放过气的一阵子手轮发暗
-      box(-h * 0.24, -h * 0.1, h * 0.48, h * 0.1, '#4a3a34'); box(-h * 0.1, -h * 0.62, h * 0.2, h * 0.54, '#b07a3a'); box(-h * 0.15, -h * 0.34, h * 0.3, h * 0.08, '#d8a050'); box(-h * 0.15, -h * 0.66, h * 0.3, h * 0.1, '#d8a050');
-      const a = off ? t * 1.2 : Math.sin(t * 3) * 0.06, hot = !off && PW_HOT > 0.7; c.save(); c.translate(0, -h * 0.82); c.rotate(a); c.strokeStyle = '#140c10'; c.lineWidth = h * 0.15; c.beginPath(); c.arc(0, 0, h * 0.2, 0, TAU); c.stroke(); c.strokeStyle = off ? '#6a4a48' : hot && Math.sin(t * 14) > 0 ? '#ffb0a0' : '#e03a2a'; c.lineWidth = h * 0.085; c.beginPath(); c.arc(0, 0, h * 0.2, 0, TAU); c.stroke();
-      for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(i * TAU / 4) * h * 0.19, Math.sin(i * TAU / 4) * h * 0.19); c.stroke(); } c.fillStyle = '#d8a050'; c.beginPath(); c.arc(0, 0, h * 0.06, 0, TAU); c.fill(); c.restore();
-    } else if (sh === 'lever') {   // 拨杆：底座 + 往左 / 往右倒的杆
-      box(-h * 0.32, -h * 0.2, h * 0.64, h * 0.2, '#3a3a42'); for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#1c1c20' : '#f0c030'; c.fillRect(-h * 0.3 + i * h * 0.15, -h * 0.17, h * 0.15, h * 0.06); }
-      const P = rrNow(), f = P && P.kind === 'belt' ? P.lean ?? 1 : 1; c.save(); c.translate(0, -h * 0.2); c.rotate(f * 0.55); c.lineWidth = h * 0.13; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -h * 0.62); c.stroke(); c.strokeStyle = '#b8c0c8'; c.lineWidth = h * 0.07; c.stroke(); c.fillStyle = '#ffb030'; c.strokeStyle = '#140c10'; c.lineWidth = 3; c.beginPath(); c.arc(0, -h * 0.68, h * 0.12, 0, TAU); c.fill(); c.stroke(); c.restore();
-    } else if (sh === 'pwGen') {   // 蒸汽发电机：卧式锅炉 + 飞轮 + 烟囱；快坏了飞轮打颤、炉门冒黑烟
-      const S = this.state(), bad = e && e.hpMax ? 1 - clamp(e.hp / e.hpMax, 0, 1) : 0, hot = e && e.mtOff ? 0 : 1, shk = bad > 0.5 ? Math.sin(t * 50) * 1.6 : 0; c.translate(shk, 0);
-      for (let i = 0; i < 4; i++) { const k = (t * 0.45 + i / 4) % 1; c.globalAlpha = (1 - k) * 0.5; c.fillStyle = bad > 0.5 ? '#4a4048' : '#e8eef4'; c.beginPath(); c.arc(-h * 0.3 + Math.sin(i * 2 + t) * 5 + k * 10, -h * (1.04 + k * 0.5), h * (0.07 + k * 0.13), 0, TAU); c.fill(); } c.globalAlpha = 1;
-      box(-h * 0.66, -h * 0.1, h * 1.3, h * 0.1, '#3a3440'); for (const x of [-0.46, 0.14]) box(h * x, -h * 0.2, h * 0.14, h * 0.12, '#55484e'); box(-h * 0.38, -h * 1.02, h * 0.16, h * 0.4, '#5c4a4c'); box(-h * 0.42, -h * 1.07, h * 0.24, h * 0.08, '#8a6a4a');
-      c.fillStyle = this.gBody ??= pwGrad(c.createLinearGradient(0, -h * 0.72, 0, -h * 0.16), [[0, '#e2ac62'], [0.35, '#b0703a'], [1, '#5e3420']]); c.beginPath(); c.roundRect(-h * 0.6, -h * 0.72, h * 0.92, h * 0.56, h * 0.16); c.fill(); c.stroke();
-      c.fillStyle = '#7c4a2a'; for (const x of [-0.5, 0.14]) { c.fillRect(h * x, -h * 0.71, h * 0.07, h * 0.54); c.strokeRect(h * x, -h * 0.71, h * 0.07, h * 0.54); } c.fillStyle = '#2a1c1c'; c.beginPath(); c.arc(-h * 0.16, -h * 0.4, h * 0.17, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = (this.gFire ??= [])[hot] ??= pwGrad(c.createRadialGradient(-h * 0.16, -h * 0.36, 1, -h * 0.16, -h * 0.38, h * 0.15), hot ? [[0, '#fff0b0'], [0.5, '#ff9a3a'], [1, '#b83a1a']] : [[0, '#4a3a3a'], [0.5, '#33282a'], [1, '#2a1c1c']]); c.globalAlpha = 0.82 + 0.18 * Math.sin(t * 11); c.beginPath(); c.arc(-h * 0.16, -h * 0.4, h * 0.13, 0, TAU); c.fill(); c.globalAlpha = 1; c.lineWidth = 2.6; for (const x of [-0.22, -0.16, -0.1]) { c.beginPath(); c.moveTo(h * x, -h * 0.52); c.lineTo(h * x, -h * 0.28); c.stroke(); }
-      c.save(); c.translate(h * 0.42, -h * 0.36); c.rotate(t * (bad > 0.5 ? 3 : 6)); c.strokeStyle = '#140c10'; c.lineWidth = h * 0.12; c.beginPath(); c.arc(0, 0, h * 0.25, 0, TAU); c.stroke(); c.strokeStyle = '#8e98a6'; c.lineWidth = h * 0.065; c.beginPath(); c.arc(0, 0, h * 0.25, 0, TAU); c.stroke(); c.lineWidth = h * 0.045; for (let i = 0; i < 5; i++) { const a = i * TAU / 5; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * h * 0.24, Math.sin(a) * h * 0.24); c.stroke(); } c.fillStyle = '#e0b050'; c.strokeStyle = '#140c10'; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 0, h * 0.075, 0, TAU); c.fill(); c.stroke(); c.restore();
-      c.fillStyle = '#ffd83a'; c.strokeStyle = '#140c10'; c.lineWidth = 2; c.beginPath(); c.moveTo(h * 0.04, -h * 0.66); c.lineTo(-h * 0.04, -h * 0.5); c.lineTo(h * 0.02, -h * 0.5); c.lineTo(-h * 0.01, -h * 0.38); c.lineTo(h * 0.09, -h * 0.55); c.lineTo(h * 0.03, -h * 0.55); c.closePath(); c.fill(); c.stroke();
-      if (bad > 0.25) { c.lineWidth = 2; c.strokeStyle = '#1a1014'; c.beginPath(); c.moveTo(-h * 0.5, -h * 0.6); c.lineTo(-h * 0.36, -h * 0.5); c.lineTo(-h * 0.4, -h * 0.36); if (bad > 0.6) { c.moveTo(h * 0.26, -h * 0.64); c.lineTo(h * 0.12, -h * 0.46); c.lineTo(h * 0.2, -h * 0.3); } c.stroke(); } if (S.fuse > 0) c.globalAlpha = 1;
+    const h = this.h, sh = this.shape, e = this.ent, off = e && e.mtOff; c.save();
+    if (sh === 'valve') {   // 黄铜立管 + 红色手轮；压力高了手轮一闪一闪地发红，放过气的一阵子手轮发暗、一直转、两头漏汽
+      const im = off ? tintImg('world/o_valve', 0, 0.62, 0.55) : IMG['world/o_valve'], H = h * 1.06, w = pwArt(c, this, 'o_valve', H, im); if (!w) { c.restore(); return; }
+      if (off) { pwSpin(c, im, w, H, ...PW_WHEEL.valve, t * 3); for (const s of [-1, 1]) pwPuff(c, s * w * 0.46, -H * 0.3, t + s, { n: 3, r: 9, up: 34, a: 0.7 }); }
+      else if (PW_HOT > 0.7) drawSpr(c, 'softglow', 0, -H * 0.78, w * 1.5, H * 0.95, { col: '#ff4a2a', alpha: 0.35 + 0.35 * Math.sin(t * 14) });
+    } else if (sh === 'lever') {   // 拨杆：带子往哪边走，杆子就往哪边倒
+      const P = rrNow(), f = P && P.kind === 'belt' ? P.lean ?? 1 : 1; this.f = (this.f ?? f) + (f - (this.f ?? f)) * 0.3; c.scale(Math.abs(this.f) < 0.08 ? 0.08 : -this.f, 1); pwArt(c, this, 'o_lever', h * 0.98);
+    } else if (sh === 'pwGen') {   // 蒸汽发电机：卧式锅炉 + 飞轮 + 烟囱；快坏了整台打颤、冒黑烟、漏电
+      const bad = e && e.hpMax ? 1 - clamp(e.hp / e.hpMax, 0, 1) : 0, H = h * 1.26, im = off ? tintImg('world/o_generator', 0, 0.6, 0.45) : IMG['world/o_generator']; if (bad > 0.5) c.translate(Math.sin(t * 50) * 1.6, 0);
+      const w0 = im && im.height ? H * im.width / im.height : 0; pwPuff(c, w0 * 0.06, -H * 0.97, t, { n: 5, r: h * 0.11, up: h * 0.55, a: 0.75, dark: bad > 0.5 }); const w = pwArt(c, this, 'o_generator', H, im); if (!w) { c.restore(); return; }
+      pwSpin(c, im, w, H, ...PW_WHEEL.gen, t * (off ? 0.4 : bad > 0.5 ? 3 : 6));
+      if (!off) drawSpr(c, 'softglow', -w * 0.24, -H * 0.36, w * 0.62, 0, { col: '#ff9a3a', alpha: 0.42 + 0.16 * Math.sin(t * 11) + 0.08 * Math.sin(t * 23) });
+      if (bad > 0.25) { drawSpr(c, tintWhite('fx/glasscrack', '#ffb050'), -w * 0.02, -H * 0.42, w * 0.6, 0, { alpha: bad * 0.8 }); if (Math.sin(t * 9) > 0.7 - bad) drawBolt(c, -w * 0.3, -H * 0.66, w * 0.34, -H * 0.3, 22, '#ffe070', 3, 0.9); }
     } else {   // breaker：起重机电闸箱，亮着绿灯 / 关了红灯
-      box(-h * 0.3, -h, h * 0.6, h * 0.96, off ? '#4a4a50' : '#d8902a'); box(-h * 0.22, -h * 0.9, h * 0.44, h * 0.34, '#22262c'); c.fillStyle = off ? '#ff4a3a' : Math.sin(t * 5) > -0.4 ? '#8aff7a' : '#3a7a34'; c.beginPath(); c.arc(0, -h * 0.73, h * 0.09, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = '#f4ead0'; c.beginPath(); c.moveTo(h * 0.06, -h * 0.5); c.lineTo(-h * 0.1, -h * 0.26); c.lineTo(0, -h * 0.26); c.lineTo(-h * 0.06, -h * 0.06); c.lineTo(h * 0.12, -h * 0.34); c.lineTo(h * 0.02, -h * 0.34); c.closePath(); c.fill(); c.lineWidth = 2; c.stroke();
+      const H = h * 1.06, w = pwArt(c, this, 'o_breaker', H, off ? tintImg('world/o_breaker', -130, 0.75, 1, [80, 175]) : IMG['world/o_breaker']); if (w) drawSpr(c, 'softglow', -w * 0.17, -H * 0.88, h * 0.42, 0, { col: off ? '#ff4a3a' : '#6aff5a', alpha: off ? 0.8 : 0.3 + 0.45 * Math.max(0, Math.sin(t * 5)) });
     }
     c.restore();
   }
 }
+const PW_WHEEL = { valve: [0.5, 0.222, 0.3, 0.172], gen: [0.838, 0.612, 0.122, 0.218] };   // 两张图里轮子的位置和大小（占整张图的比例）
 MS_OBJ_CLS.pwGen = PwPropModel;
 const pwProp = (name, shape, h, traits, o = {}) => ({ ...rrPropDef(name, { shape, h, w: 18, traits }), model: () => new PwPropModel(shape, '#b07a3a', h), ...o });
 Object.assign(MON, {
@@ -79,27 +86,25 @@ ROOM_RULES.boiler = {
     const v = near(ents.filter(e => e.kind === 'pwValve' && !e.remove)); return v ? Math.abs(v.x - p.x) > 46 || Math.abs(v.y - p.y) > 14 ? { x: v.x - 34 * (Math.sign(v.x - p.x) || 1), y: clamp(v.y, 8, DEPTH - 8), why: 'boiler' } : { face: Math.sign(v.x - p.x) || 1, hit: true, why: 'boiler' } : null;
   },
   over(c, P) {   // 压力表：屏幕上方正中
-    const X = WW / 2, Y = 62, r = 30, k = P.p / 100, warn = P.warn > 0, sh = warn ? Math.sin(game.t * 70) * 2.4 : k > 0.7 ? Math.sin(game.t * 40) * (k - 0.7) * 4 : 0, A = v => Math.PI * (0.8 + 1.4 * v);
-    c.save(); c.translate(X + sh, Y); c.fillStyle = '#b07a3a'; c.strokeStyle = '#1a0e0a'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, r + 6, 0, TAU); c.fill(); c.stroke(); c.fillStyle = warn && Math.sin(game.t * 20) > 0 ? '#ffd0c0' : '#f6ecd6'; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.lineWidth = 2; c.stroke();
-    c.lineWidth = 6; c.strokeStyle = '#5aa05a'; c.beginPath(); c.arc(0, 0, r - 6, A(0), A(0.6)); c.stroke(); c.strokeStyle = '#e8a030'; c.beginPath(); c.arc(0, 0, r - 6, A(0.6), A(0.82)); c.stroke(); c.strokeStyle = '#d83a2a'; c.beginPath(); c.arc(0, 0, r - 6, A(0.82), A(1)); c.stroke();
-    c.rotate(A(k)); c.strokeStyle = '#1a0e0a'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(-6, 0); c.lineTo(r - 8, 0); c.stroke(); c.fillStyle = '#1a0e0a'; c.beginPath(); c.arc(0, 0, 4, 0, TAU); c.fill(); c.restore();
-    if (!warn) uiTextWorld2(c, '压力 ' + Math.round(P.p) + '%', X, Y + 51, k > 0.82 ? '#ff8a6a' : k > 0.6 ? '#ffd070' : '#f0e6d0');
-    if (warn) { c.save(); c.globalAlpha = 0.1 + 0.08 * Math.sin(game.t * 18); c.fillStyle = '#ff4a2a'; c.fillRect(0, 0, WW, WH); c.restore(); uiTextWorld(c, P.warn.toFixed(1), X, Y + 70, '#ff8a6a'); }
+    const X = WW / 2, Y = 62, k = P.p / 100, warn = P.warn > 0, sh = warn ? Math.sin(game.t * 70) * 2.4 : k > 0.7 ? Math.sin(game.t * 40) * (k - 0.7) * 4 : 0, hot = warn ? 0.55 + 0.45 * Math.sin(game.t * 20) : Math.max(0, k - 0.7) * 1.6;
+    if (hot > 0) drawSpr(c, 'softglow', X + sh, Y, 190, 0, { col: '#ff4a2a', alpha: hot }); drawSpr(c, 'pgauge', X + sh, Y, 76, 0, { add: false, ay: 0.43 }); drawSpr(c, 'gaugeneedle', X + sh, Y, 30, 0, { add: false, ax: 0.07, rot: (146 + 248 * k) * Math.PI / 180 + (k > 0.5 ? Math.sin(game.t * 31) * 0.025 : 0) });
+    if (!warn) uiTextWorld2(c, '压力 ' + Math.round(P.p) + '%', X, Y + 63, k > 0.82 ? '#ff8a6a' : k > 0.6 ? '#ffd070' : '#f0e6d0');
+    if (warn) { const G = c.createRadialGradient(X, WH / 2, 250, X, WH / 2, 620), a = 0.36 + 0.2 * Math.sin(game.t * 18); G.addColorStop(0, 'rgba(255,74,42,0)'); G.addColorStop(1, `rgba(255,74,42,${a})`); c.save(); c.fillStyle = G; c.fillRect(0, 0, WW, WH); c.restore(); uiTextWorld(c, P.warn.toFixed(1), X, Y + 80, '#ff8a6a'); }
   },
   hud: P => (P.warn > 0 ? '躲进蒸汽柱！' : '锅炉压力 ' + Math.round(P.p) + '%') };
 // 蒸汽柱：一团团往上冒的白气 + 地上的圈；y 排序跟着阀门走，人站进去能看见
 function pwSteamFx(x, y, life) {
-  msGround((c, g) => { const k = g.t / life, a = Math.min(1, g.t * 4) * Math.min(1, (1 - k) * 4), X = sx(x), Y = sy(y, 0), r = PW_STEAM.r; if (X < -r || X > WW + r) return; c.save(); c.globalAlpha = 0.26 * a; c.fillStyle = '#e8f4ff'; c.beginPath(); c.ellipse(X, Y, r, r * GR, 0, 0, TAU); c.fill(); c.globalAlpha = 0.85 * a; c.strokeStyle = '#ffffff'; c.lineWidth = 2.5; c.setLineDash([10, 7]); c.lineDashOffset = -game.t * 40; c.stroke(); c.restore(); }, { dur: life });
-  for (const [dy, al] of [[-26, 0.3], [24, 0.16]]) addFx({ x, y: y + dy, z: 0, dur: life, draw(c) {
-    const a = Math.min(1, this.t * 4) * Math.min(1, (this.dur - this.t) * 1.6), X = sx(x), Y = sy(y + dy * 0.7, 0); if (X < -140 || X > WW + 140) return; c.save(); c.fillStyle = '#f2f8ff';
-    for (let i = 0; i < 11; i++) { const u = (this.t * 0.75 + i / 11) % 1, w = Math.sin(i * 7.3 + this.t * 2) * PW_STEAM.r * 0.55; c.globalAlpha = al * a * Math.sin(Math.PI * Math.min(1, u * 1.1)); c.beginPath(); c.arc(X + w * (0.5 + u * 0.6), Y - u * 190, 20 + u * 34, 0, TAU); c.fill(); } c.restore(); } });
+  msGround((c, g) => { const a = Math.min(1, g.t * 4) * Math.min(1, (1 - g.t / life) * 4); rrRing(c, sx(x), sy(y, 0), PW_STEAM.r, '#e8f4ff', { a, fill: 0.36, img: 'reticle' }); }, { dur: life });
+  for (const [dy, al] of [[-26, 0.6], [24, 0.32]]) addFx({ x, y: y + dy, z: 0, dur: life, draw(c) {
+    const a = Math.min(1, this.t * 4) * Math.min(1, (this.dur - this.t) * 1.6), X = sx(x), Y = sy(y + dy * 0.7, 0); if (X < -140 || X > WW + 140) return;
+    for (let i = 0; i < 12; i++) { const u = (this.t * 0.75 + i / 12) % 1, w = Math.sin(i * 7.3 + this.t * 2) * PW_STEAM.r * 0.55; drawSpr(c, 'steampuff', X + w * (0.5 + u * 0.6), Y - u * 190, (20 + u * 34) * 2.7, 0, { add: false, rot: i * 1.7 + this.t * (i % 2 ? 0.5 : -0.5), alpha: al * a * Math.sin(Math.PI * Math.min(1, u * 1.1)) }); } } });
 }
 MS_TRAIT_HOOKS.pwValve = { damaged(m) { m.hp = m.hpMax; if (m.puppet || m.mtOff) return; const P = rrNow(); if (!P || P.kind !== 'boiler' || !rrOn(P) || m.pwHitT > game.t) return; m.pwHitT = game.t + 0.12; m.rrHits = (m.rrHits || 0) + 1; if (m.rrHits < (P.warn > 0 ? 1 : 2)) return; m.rrHits = 0; ROOM_RULES.boiler.vent(P, m); } };
 MS_MIRROR.pwVent = (m, d) => { const P = rrNow(); if (P && P.kind === 'boiler') { P.p = d.p; ROOM_RULES.boiler.steam(P, msNetEnt(d.id), d.x, d.y); } };
 MS_MIRROR.pwAlarm = () => { const P = rrNow(); if (P && P.kind === 'boiler') ROOM_RULES.boiler.alarm(P); };
 
 /* ================= belt 传送带 ================= */
-const PW_LANES = 3, PW_MOUTH = 46; let PW_MOUTH_G = null;
+const PW_LANES = 3, PW_MOUTH = 46;
 const pwLane = y => clamp(Math.floor(y / (DEPTH / PW_LANES)), 0, PW_LANES - 1), pwLaneY = l => (l + 0.5) * DEPTH / PW_LANES;
 ROOM_RULES.belt = {
   tip: () => '带子尽头是熔炉——打拨杆让带子反过来，把怪送进去',
@@ -133,26 +138,30 @@ ROOM_RULES.belt = {
   pull(P, m) { P.flip *= -1; this.flipFx(P, m); rrNet('pwFlip', { f: P.flip }); mtStat('pwFlip'); },
   flipFx(P, m) { P.lean = P.flip; sfx.swing(true); cam.shake = Math.max(cam.shake, 4); rrText(m ? m.x : cam.x + WW / 2, m ? m.y : DEPTH / 2, '换向！', '#ffe070', 18); },
   draw(c, P) {
-    const st = 64, L0 = cam.x - st, L1 = cam.x + WW + st, hh = DEPTH / PW_LANES; c.save();
+    const st = 58, L0 = cam.x - st, L1 = cam.x + WW + st, hh = DEPTH / PW_LANES, on = P.wait <= 0, plate = tintImg('fx/beltplate', 0, on ? 0.72 : 0.45, on ? 0.75 : 0.4), a = Math.max(L0, 0), b = Math.min(L1, P.W); c.save();
+    c.beginPath(); c.rect(sx(0), sy(0, 0), P.W, DEPTH); c.clip(); { const G = c.createLinearGradient(0, sy(0, 0), 0, sy(DEPTH, 0)); G.addColorStop(0, '#08090c'); G.addColorStop(1, '#14161c'); c.fillStyle = G; c.fillRect(sx(a), sy(0, 0), b - a, DEPTH); }
     for (let l = 0; l < PW_LANES; l++) {
-      const y0 = sy(l * hh + 3, 0), y1 = sy((l + 1) * hh - 3, 0), s = Math.sign(P.dir[l] * (P.v || P.flip)) || 1, on = P.wait <= 0, off = ((P.roll[l] % st) + st) % st, a = Math.max(L0, 0), b = Math.min(L1, P.W);
-      c.globalAlpha = 0.5; c.fillStyle = l % 2 ? '#1c1e24' : '#24262e'; c.fillRect(sx(a), y0, b - a, y1 - y0); c.globalAlpha = 0.9; c.fillStyle = '#0e0f13'; c.fillRect(sx(a), y0, b - a, 2); c.fillRect(sx(a), y1 - 2, b - a, 2);
-      c.globalAlpha = on ? 0.75 : 0.3; c.strokeStyle = '#e8b030'; c.lineWidth = 5; c.lineCap = 'round'; const my = (y0 + y1) / 2, q = (y1 - y0) * 0.24;
-      for (let x = Math.floor(a / st) * st + off; x < b; x += st) { if (x < a + 10 || x > b - 10) continue; const X = sx(x); c.beginPath(); c.moveTo(X - s * 8, my - q); c.lineTo(X + s * 6, my); c.lineTo(X - s * 8, my + q); c.stroke(); }
-      const mx = s > 0 ? P.W - PW_MOUTH : PW_MOUTH, X = sx(mx); if (X > -80 && X < WW + 80) { const gl = 0.55 + 0.2 * Math.sin(game.t * 8 + l); c.globalAlpha = on ? gl : 0.25; c.save(); c.translate(X, 0); c.scale(s, 1); c.fillStyle = PW_MOUTH_G ??= pwGrad(c.createLinearGradient(-60, 0, 46, 0), [[0, 'rgba(255,120,30,0)'], [0.6, 'rgba(255,130,40,.9)'], [1, '#fff0b0']]); c.fillRect(-60, y0 + 2, 106, y1 - y0 - 4); c.restore(); }
+      const y0 = sy(l * hh, 0), my = y0 + hh / 2, s = Math.sign(P.dir[l] * (P.v || P.flip)) || 1, off = ((P.roll[l] % st) + st) % st;
+      if (plate) for (let x = Math.floor(a / st) * st + off - st; x < b + st; x += st) { c.save(); c.translate(sx(x + st / 2), my); c.scale(s, 1); c.drawImage(plate, -st / 2 + 0.5, -hh / 2 + 4, st - 1, hh - 8); c.restore(); }
+      const mx = s > 0 ? P.W - PW_MOUTH : PW_MOUTH, X = sx(mx); if (X > -160 && X < WW + 160) { const gl = on ? 0.75 + 0.2 * Math.sin(game.t * 8 + l) : 0.3; for (const k of [170, 90]) drawSpr(c, 'softglow', X + s * 24, my, k, hh * (k > 100 ? 2 : 1.5), { col: '#ff8a2a', alpha: gl }); }
     }
-    for (const q of P.pools) { const X = sx(q.x), Y = sy(q.y, 0), k = Math.min(1, (q.life - q.t) / 1.5), r = q.r * (0.6 + 0.4 * k); if (X < -r || X > WW + r) continue; c.globalAlpha = 0.92 * k; c.fillStyle = '#5a1c08'; c.beginPath(); c.ellipse(X, Y, r, r * GR, 0, 0, TAU); c.fill(); c.fillStyle = '#ff8a2a'; c.beginPath(); c.ellipse(X, Y, r * 0.88, r * 0.86 * GR, 0, 0, TAU); c.fill(); c.fillStyle = '#ffe9a0'; c.beginPath(); c.ellipse(X + Math.sin(game.t * 3 + q.i) * 6, Y, r * 0.5, r * 0.44 * GR, 0, 0, TAU); c.fill(); }
+    for (let l = 0; l <= PW_LANES; l++) drawAlong(c, 'beltrail', sx(Math.floor(a / 200) * 200), sy(l * hh, 0), sx(b), sy(l * hh, 0), 11, { tile: true, add: false });
     c.restore();
+    for (let l = 0; l < PW_LANES; l++) for (const s of [-1, 1]) {   // 两头的熔炉口：带子往哪头走，哪头烧着
+      const X = sx(s > 0 ? P.W - 4 : 4), Y = sy((l + 1) * hh, 0) + 2, lit = on && s === Math.sign(P.dir[l] * (P.v || P.flip)); if (X < -90 || X > WW + 90) continue;
+      drawSpr(c, lit ? 'furnacemouth' : tintImg('fx/furnacemouth', 0, 0.4, 0.35), X, Y, 0, hh * 1.32, { add: false, ax: 0.62, ay: 1, flip: s < 0 }); if (lit) drawSpr(c, 'flame', X - s * 26, Y - hh * 0.55, 74 + Math.sin(game.t * 17 + l * 2) * 9, 0, { flip: s > 0, ax: 0.15, alpha: 0.65 + 0.25 * Math.sin(game.t * 13 + l) });
+    }
+    for (const q of P.pools) { const X = sx(q.x), Y = sy(q.y, 0), k = Math.min(1, (q.life - q.t) / 1.5), r = q.r * (0.6 + 0.4 * k); if (X < -r || X > WW + r) continue; drawFlat(c, 'pool_molten', X, Y, r / 0.9, { add: false, rot: q.i * 1.7, alpha: k }); drawFlat(c, 'softglow', X, Y, r * 1.5, { col: '#ff8a2a', alpha: (0.5 + 0.15 * Math.sin(game.t * 5 + q.i)) * k }); pwPuff(c, X, Y - 6, game.t + q.i, { n: 2, r: 8, up: 34, a: 0.35 * k }); }
   },
   // 机器人：快被送进炉口就往回走；钢水绕开
   bot(P, p) { if (P.wait > 0) return null; const [x, s] = this.mouth(P, pwLane(p.y)); if (s && Math.abs(p.x - x) < 130) return { x: clamp(x - s * 260, 60, P.W - 60), y: p.y, why: 'belt' }; const q = P.pools.find(q => inGround(p, q.x, q.y, q.r + 12)); return q ? { x: p.x, y: clamp(p.y + (p.y > q.y ? 1 : -1) * 60, 8, DEPTH - 8), why: 'belt' } : null; },
   hud: P => { const n = game.dungeon && game.dungeon.pwOff || 0, T = game.dungeon ? pwBreakerRooms(game.dungeon).length : 0; return T ? '起重机电闸 ' + n + '/' + T : ''; } };
 function pwLadleFx(x, y, d) {
   addFx({ x, y: y + 2, z: 0, dur: d + 0.7, draw(c) {
-    const k = Math.min(1, this.t / (d * 0.65)), X = sx(x) + (1 - k * k * (3 - 2 * k)) * 260, Y = sy(y, 210), pour = this.t > d - 0.25, tilt = pour ? Math.min(1, (this.t - d + 0.25) * 5) * 0.9 : 0, a = Math.min(1, (this.dur - this.t) * 3);
-    c.save(); c.globalAlpha = a; c.strokeStyle = '#2a2a30'; c.lineWidth = 5; c.beginPath(); c.moveTo(X, -10); c.lineTo(X, Y - 46); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(X - 30, Y - 20); c.lineTo(X, Y - 48); c.lineTo(X + 30, Y - 20); c.stroke();
-    if (pour) { const w = 9 + Math.sin(this.t * 40) * 2, G = c.createLinearGradient(0, Y, 0, sy(y, 0)); G.addColorStop(0, '#fff3b0'); G.addColorStop(1, '#ff8a2a'); c.fillStyle = G; c.fillRect(X - w / 2, Y + 4, w, sy(y, 0) - Y - 4); }
-    c.translate(X, Y); c.rotate(tilt * 0.5); c.fillStyle = '#4a4a54'; c.strokeStyle = '#141016'; c.lineWidth = 3; c.beginPath(); c.moveTo(-34, -22); c.lineTo(34, -22); c.lineTo(24, 24); c.lineTo(-24, 24); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#ffb040'; c.beginPath(); c.ellipse(0, -22, 34, 7, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#e8b030'; c.fillRect(-29, -4, 58, 8); c.strokeRect(-29, -4, 58, 8); c.restore(); } });
+    const k = Math.min(1, this.t / (d * 0.65)), X = sx(x) + 27 + (1 - k * k * (3 - 2 * k)) * 260, Y = sy(y, 210), pour = this.t > d - 0.25, tilt = pour ? Math.min(1, (this.t - d + 0.25) * 5) : 0, a = Math.min(1, (this.dur - this.t) * 3), rot = Math.sin(this.t * 5) * 0.05 * (1 - k) - tilt * 0.5, hx = X + 60 * Math.sin(rot), hy = Y - 60 * Math.cos(rot);   // 绕桶身转；hx / hy：吊钩转到哪了，链子跟着
+    c.save(); c.globalAlpha *= a; drawAlong(c, 'chainlink', hx, hy + 4, X, -10, 13, { tile: true, add: false });
+    if (pour) { const x0 = sx(x), y0 = Y + 8, gy = sy(y, 0), w = 34 + Math.sin(this.t * 40) * 5; drawAlong(c, 'beam', x0, y0, x0, gy + 4, w, { add: false, col: '#ff7a1a' }); drawAlong(c, 'beam', x0, y0, x0, gy + 4, w * 0.6, { col: '#ff9a30', alpha: 0.6 }); drawSpr(c, 'lava', x0, gy + 6, 0, 62 + Math.sin(this.t * 33) * 8, { ay: 0.95, alpha: 0.9 }); }
+    c.translate(X, Y); c.rotate(rot); drawSpr(c, 'ladle', 0, 0, 0, 122, { add: false }); drawSpr(c, 'softglow', -8, 2, 100, 44, { col: '#ff9a3a', alpha: 0.5 }); c.restore(); } });
 }
 MS_TRAIT_HOOKS.pwLever = { damaged(m) { m.hp = m.hpMax; const P = rrNow(); if (m.puppet || !P || P.kind !== 'belt' || !rrOn(P) || P.wait > 0 || m.pwHitT > game.t) return; m.pwHitT = game.t + 0.9; for (const e of ents) if (e.kind === 'pwLever') e.pwHitT = m.pwHitT; ROOM_RULES.belt.pull(P, m); } };
 MS_MIRROR.pwFlip = (m, d) => { const P = rrNow(); if (P && P.kind === 'belt') { P.flip = d.f; ROOM_RULES.belt.flipFx(P, null); } };
@@ -177,7 +186,8 @@ function pwCollapseRun(d) {
   const C = d.c, src = { name: '燃烧的皮兹', team: 'e', face: 1, fighter: false, atk: d.atk, def: 0, lvl: game.lvl || 1, hp: 1, hpMax: 1 }, room = game.dungeon && game.dungeon.room; let t = 0;
   rrText(d.x, d.y, '要炸了——快跑开！', '#ff9a4a', 18); sfx.buff();
   telegraph({ x: d.x, y: d.y, r: C.boom, dur: C.dur, col: '#ff7a2a', fire: g => { fxShock(g.x, g.y, C.boom * 1.2, '#ff9a3a'); fxBurst(g.x, g.y, 50, 260, '#ff9a3a'); sfx.boom(1.1); cam.shake = Math.max(cam.shake, 10); msArea(src, g.x, g.y, C.boom, { dmg: C.dmg, elem: 'fire', status: 'burn', sdur: 2, knock: 260, down: true }, 0); } });
-  addFx({ x: d.x, y: d.y, z: 0, dur: C.dur, draw(c) { const k = this.t / this.dur, X = sx(d.x), Y = sy(d.y, 46), r = 34 + Math.sin(this.t * 30) * 3 - k * 14; c.save(); c.globalCompositeOperation = 'lighter'; const G = c.createRadialGradient(X, Y, 2, X, Y, r * 1.9); G.addColorStop(0, '#fff6c0'); G.addColorStop(0.4, '#ff9a3a'); G.addColorStop(1, 'rgba(255,60,10,0)'); c.fillStyle = G; c.beginPath(); c.arc(X, Y, r * 1.9, 0, TAU); c.fill(); c.strokeStyle = '#ffb060'; c.lineWidth = 2; for (let i = 0; i < 4; i++) { const f = 1 - (this.t * 1.5 + i / 4) % 1; c.globalAlpha = 0.5 * (1 - f); c.beginPath(); c.ellipse(X, sy(d.y, 0), C.r * f, C.r * f * GR, 0, 0, TAU); c.stroke(); } c.restore(); } });
+  addFx({ x: d.x, y: d.y, z: 0, dur: C.dur, draw(c) { const k = this.t / this.dur, X = sx(d.x), Y = sy(d.y, 46), r = 34 + Math.sin(this.t * 30) * 3 - k * 14; for (let i = 0; i < 3; i++) { const f = 1 - (this.t * 1.5 + i / 3) % 1; drawFlat(c, 'windswirl', X, sy(d.y, 0), C.r * f / 0.81, { col: '#ff9a4a', rot: this.t * 5 + i * 2, alpha: 0.9 * (1 - f) + 0.1 }); }
+    drawSpr(c, 'softglow', X, Y, r * 6, 0, { col: '#ff7a1a', alpha: 0.9 }); drawSpr(c, 'eclipse', X, Y, r * 4.2, 0, { col: '#ff7a2a', rot: this.t * 3 }); drawSpr(c, 'explosion', X, Y, r * 2.3, 0, { rot: -this.t * 5, add: false }); drawSpr(c, 'softglow', X, Y, r * 2.2, 0, { alpha: 0.6 + 0.4 * k }); } });
   msTicker(dt => { if ((t += dt) > C.dur || !game.dungeon || game.dungeon.room !== room) return true; const me = msSelf(); if (!me || me.dead || me.st === 'held') return false; const dx = d.x - me.x, dy = d.y - me.y, D = Math.hypot(dx, dy / GR); if (D > C.r || D < 6) return false; const v = 130 * (me.z > 4 ? 1.3 : 1) * dt / D; me.x = clamp(me.x + dx * v, 20, msRoomW() - 20); me.y = clamp(me.y + dy * v, 4, DEPTH - 4); return false; });
 }
 MS_MIRROR.pwCollapse = (m, d) => pwCollapseRun(d);

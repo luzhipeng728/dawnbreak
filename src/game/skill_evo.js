@@ -98,17 +98,16 @@ function evoCast(p, ev) {
   ev.tailT = -9; evoTail(p, ev); evoCur = q;
 }
 function fxEvoRing(p, col) {
-  addFx({ x: p.x, y: p.y - 0.4, dur: 0.38, lite: true, draw(c) { const k = this.t / this.dur, X = sx(this.x), Y = sy(this.y, 0), r = 18 + 46 * easeOut(k);
-    c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.globalAlpha = 0.85 * (1 - k); c.lineWidth = 4 * (1 - k) + 1; c.beginPath(); c.ellipse(X, Y, r, r * 0.34, 0, 0, TAU); c.stroke();
-    c.lineWidth = 1.5; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + k * 2, x = X + Math.cos(a) * r * 0.8, y = Y + Math.sin(a) * r * 0.27; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - 26 * (1 - k)); c.stroke(); } c.restore(); } });
+  addFx({ x: p.x, y: p.y - 0.4, dur: 0.38, lite: true, draw(c) { const k = this.t / this.dur, X = sx(this.x), Y = sy(this.y, 0), r = 18 + 46 * easeOut(k), a = 1 - k;
+    drawFlat(c, 'groundring', X, Y, r / 0.6, { col, rot: k, alpha: a }); drawFlat(c, 'rune', X, Y, r * 0.9, { col, rot: -k * 2, alpha: 0.8 * a });
+    for (let i = 0; i < 6; i++) { const q = i / 6 * TAU + k * 2; drawSpr(c, 'aura', X + Math.cos(q) * r * 0.8, Y + Math.sin(q) * r * 0.36, 9, 44 * (1 - k * 0.6), { col, ay: 1, alpha: a }); } } });
 }
 const evoMovable = t => !t.boss && !t.noGrab && !(t.weight > 2.2) && !t.heldBy && !rrProp(t);
 function evoGather(p, ev) {
   const tx = p.x + p.face * 85, ty = p.y, L = ents.filter(t => foe(p, t) && !t.dead && t.invul <= 0 && evoMovable(t) && (t.x - p.x) * p.face > -70 && (t.x - p.x) * p.face < 380 && Math.abs(t.y - p.y) < 120);
   for (let i = L.length - 1; i >= 0; i--) { const t = L[i]; if (!t.puppet) continue; L.splice(i, 1); const d = (t.x - tx) * p.face; if (d > 20) applyHit(p, t, evoHitOf(ev, 0.01, { pull: true, knock: Math.min(900, d * 3.5), stun: 0.35 }), evoSrc(t, p)); }   // 组队的队员：怪在队长那边，发一下很轻的"拉过来"
   addFx({ x: tx, y: ty - 0.3, dur: 0.34, update(dt) { for (const t of L) if (!t.dead && evoMovable(t)) { const k = 1 - Math.pow(0.002, dt); t.x += (tx - t.x) * k * 0.9; t.y = clamp(t.y + (ty - t.y) * k * 0.8, 4, DEPTH - 4); } },
-    draw(c) { const k = this.t / this.dur, X = sx(tx), Y = sy(ty, 36); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = ev.f.col; c.lineWidth = 2.5; c.globalAlpha = 0.7 * Math.sin(k * Math.PI);
-      for (let i = 0; i < 3; i++) { const r = (150 - i * 38) * (1 - k) + 14, a = k * 7 + i * 2.1; c.beginPath(); c.ellipse(X, Y, r, r * 0.5, 0, a, a + 2.4); c.stroke(); } c.restore(); } });
+    draw(c) { const k = this.t / this.dur, X = sx(tx), Y = sy(ty, 36), a = Math.sin(k * Math.PI), img = fxImg('windswirl', ev.f.col); for (let i = 0; i < 3; i++) { const r = ((150 - i * 38) * (1 - k) + 14) / 0.81; drawSpr(c, img, X, Y, r * 2, r, { ground: true, rot: k * 7 + i * 2.1, alpha: a }); } drawSpr(c, 'softglow', X, Y, 60 + 60 * k, 0, { col: ev.f.col, alpha: a * 0.7 }); } });
 }
 // 跟着这一次施放的脚本：护身、溅射、余爆、余波、冷却返还。打完一阵就收；召唤物之后又打中了，再起一轮（again：只管溅射 / 余爆 / 余波）
 function evoTail(p, ev, again) {
@@ -139,8 +138,8 @@ function evoEcho(p, ev) {
 function evoZone(p, ev) {
   const R = 125, x = ev.x, y = ev.y, v = Math.max(...ev.sum.values()) * 0.35 / 6, col = ev.f.col;
   addFx({ x, y: y - 0.5, dur: 3.1, tick: 0.2, update(dt) { if ((this.tick -= dt) > 0) return; this.tick = 0.5; for (const t of ents) if (foe(p, t) && !t.dead && t.z < 60 && Math.hypot(t.x - x, (t.y - y) / 0.4) < R) applyHit(p, t, evoHitOf(ev, v, { stun: 0.08 }), evoSrc(t, p)); },
-    draw(c) { const k = this.t / this.dur, a = k < 0.1 ? k * 10 : k > 0.8 ? (1 - k) * 5 : 1, X = sx(x), Y = sy(y, 0); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.28 * a; c.fillStyle = col; c.beginPath(); c.ellipse(X, Y, R, R * 0.4, 0, 0, TAU); c.fill();
-      c.strokeStyle = col; c.globalAlpha = 0.7 * a; c.lineWidth = 2; for (let i = 0; i < 3; i++) { const q = (this.t * 0.9 + i / 3) % 1; c.globalAlpha = 0.6 * a * (1 - q); c.beginPath(); c.ellipse(X, Y, R * (0.25 + 0.75 * q), R * 0.4 * (0.25 + 0.75 * q), 0, 0, TAU); c.stroke(); } c.restore(); } });
+    draw(c) { const k = this.t / this.dur, a = k < 0.1 ? k * 10 : k > 0.8 ? (1 - k) * 5 : 1, X = sx(x), Y = sy(y, 0), flat = (n, r, o) => { const im = fxImg(n, col); if (im && r > 1) drawSpr(c, im, X, Y, r * 2, r * 0.8, { ...o, ground: true }); };   // 判定按 0.4 压扁，图也按 0.4
+      flat('softglow', R * 1.5, { alpha: 0.6 * a }); flat('rune', R * 0.95, { rot: this.t * 0.7, alpha: 0.6 * a }); flat('hitring', R / 0.85, { rot: this.t * 1.5, alpha: 0.75 * a }); for (let i = 0; i < 2; i++) { const q = (this.t * 0.9 + i / 2) % 1; flat('hitring', R / 0.85 * (0.25 + 0.75 * q), { rot: i * 2, alpha: 0.7 * a * (1 - q) }); } } });
 }
 /* ---- 伤害结算里的三个口子（engine/combat.js applyHit） ---- */
 function evoHit(ev, t, h) { return ev.f.hold && !t.boss && !h.grab && !h.throwHit && t.st !== 'air' && t.st !== 'down' && t.z <= 2 && (h.launch || h.down || h.spike || h.knock === undefined || h.knock > 0) ? { ...h, launch: 0, down: false, spike: 0, knock: 0, stun: Math.max(h.stun || 0.32, 0.5) } : h; }

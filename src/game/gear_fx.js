@@ -169,7 +169,7 @@ function pillarTex(kind) {
   x.fillStyle = m; x.fillRect(0, 0, 96, 512);
   // 地面光环
   const [rc2, r2] = offCanvas(128, 128); const rg2 = r2.createRadialGradient(64, 64, 2, 64, 64, 64); rg2.addColorStop(0, rgba(c0, 1)); rg2.addColorStop(0.4, rgba(c1, 0.55)); rg2.addColorStop(1, rgba(c1, 0)); r2.fillStyle = rg2; r2.fillRect(0, 0, 128, 128);
-  return (PILLAR_TEX[kind] = { beam: cv, ring: rc2, col: rgba(c1, 1), hi: rgba(c0, 1) });
+  return (PILLAR_TEX[kind] = { beam: cv, ring: rc2 });
 }
 // d：掉落物；X / Y：地面上的屏幕坐标。史诗（金）/ 深渊史诗（金 + 紫环）/ 传说（橙、矮一些）
 function drawDropPillar(c, d, X, Y) {
@@ -179,21 +179,18 @@ function drawDropPillar(c, d, X, Y) {
   const H0 = r >= 5 ? 330 : 170, grow = lt < 0 ? 0.25 : Math.min(1, 0.25 + lt / 0.25 * 0.75), H = H0 * grow;
   const pulse = 0.8 + 0.2 * Math.sin(d.t * 3.2), w = (r >= 5 ? 46 : 30) * (1 + 0.08 * Math.sin(d.t * 5));
   c.globalAlpha = pulse; c.drawImage(T.beam, X - w / 2, Y - H, w, H);
-  c.globalAlpha = 0.7 * pulse; c.drawImage(T.beam, X - w * 0.18, Y - H * 1.05, w * 0.36, H * 1.05);
+  c.globalAlpha = 0.7 * pulse; c.drawImage(T.beam, X - w * 0.18, Y - H * 1.05, w * 0.36, H * 1.05); c.globalAlpha = 1;
+  drawSpr(c, 'aura', X, Y + 6, w * 2.1, H * 0.8, { col: r >= 5 ? '#ffc432' : '#ff7a1a', ay: 1, alpha: 0.42 * pulse }); drawFlat(c, 'groundring', X, Y, (r >= 5 ? 62 : 44) * (1 + 0.05 * Math.sin(d.t * 4)), { col: r >= 5 ? '#ffc432' : '#ff7a1a', rot: d.t * 0.7, alpha: 0.8 });
   // 落地瞬间：一道粗光冲天 + 地面爆闪
   if (lt >= 0 && lt < 0.5) { const k = lt / 0.5; c.globalAlpha = 1 - k; c.drawImage(T.beam, X - w * (1.6 + k), Y - H0 * 1.3, w * (3.2 + 2 * k), H0 * 1.3); c.drawImage(T.ring, X - 90 * (0.5 + k), Y - 40 * (0.5 + k), 180 * (0.5 + k), 80 * (0.5 + k)); }
-  if (r >= 5 && lt >= 0 && lt < 0.7) { const k = lt / 0.7, rr = 60 + 200 * k, g = c.createRadialGradient(X, Y - 30, 0, X, Y - 30, rr); g.addColorStop(0, 'rgba(255,248,210,0.9)'); g.addColorStop(0.35, 'rgba(255,200,60,0.45)'); g.addColorStop(1, 'rgba(255,170,30,0)'); c.globalAlpha = 1 - k; c.fillStyle = g; c.fillRect(X - rr, Y - 30 - rr, rr * 2, rr * 2); }
+  if (r >= 5 && lt >= 0 && lt < 0.7) { const k = lt / 0.7; c.globalAlpha = 1; drawSpr(c, 'softglow', X, Y - 30, 160 + 480 * k, 0, { col: '#ffc83c', alpha: 1 - k }); drawSpr(c, 'spikesburst', X, Y - 30, 120 + 330 * easeOut(k), 0, { rot: 0.3 + k * 0.2, alpha: 1 - k }); }
   // 地面光环（深渊史诗外加一圈紫色）
   c.globalAlpha = 0.85; c.drawImage(T.ring, X - 40, Y - 12, 80, 24);
   if (d.abyss) { const A = pillarTex('abyss'), s = 1 + 0.15 * Math.sin(d.t * 2.4); c.globalAlpha = 0.7; c.drawImage(A.ring, X - 56 * s, Y - 16 * s, 112 * s, 32 * s); }
   // 史诗物品本体：每 1.4 秒闪一下十字星芒
-  if (r >= 5) { const ph = (d.t % 1.4) / 0.35; if (ph < 1) { const a = Math.sin(ph * Math.PI), L = 26 * a, cy = Y - 10; c.globalAlpha = a; c.fillStyle = '#fffbe6'; c.beginPath(); c.moveTo(X, cy - L); c.lineTo(X + 2, cy); c.lineTo(X, cy + L); c.lineTo(X - 2, cy); c.closePath(); c.fill(); c.beginPath(); c.moveTo(X - L, cy); c.lineTo(X, cy - 2); c.lineTo(X + L, cy); c.lineTo(X, cy + 2); c.closePath(); c.fill(); } }
+  if (r >= 5) { const ph = (d.t % 1.4) / 0.35; if (ph < 1) { const a = Math.sin(ph * Math.PI); c.globalAlpha = 1; drawSpr(c, 'burst', X, Y - 10, 74 * a, 0, { rot: ph * 0.3, alpha: a }); } }
   // 上升的光点
-  c.fillStyle = T.hi;
-  for (let i = 0; i < 9; i++) {
-    const ph = ((d.t * (40 + i * 7) + i * 53) % H), a = 1 - ph / H;
-    c.globalAlpha = a * 0.9; c.fillRect(X + Math.sin(d.t * 2 + i * 1.7) * w * 0.35 - 1, Y - ph - 2, 2, 4);
-  }
+  c.globalAlpha = 1; for (let i = 0; i < 9; i++) { const ph = ((d.t * (40 + i * 7) + i * 53) % H), s = 9 + i % 3 * 3; drawSpr(c, 'spark', X + Math.sin(d.t * 2 + i * 1.7) * w * 0.4, Y - ph - 2, s, s * 1.4, { col: r >= 5 ? '#ffd860' : '#ff9a4a', alpha: 1 - ph / H }); }
   c.restore();
 }
 // 自定义史诗掉落音效：玩家自己选的本地音频，只存在这台电脑的浏览器里（localStorage），不上传服务器

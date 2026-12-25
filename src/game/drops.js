@@ -135,16 +135,13 @@ function drawDropShadows(c) { for (const d of drops) { c.fillStyle = 'rgba(0,0,0
 function drawDrop(c) {
   const d = this, X = sx(d.x), Y = sy(d.y, d.z);
   if (d.kind === 'gold') {
-    const s = Math.abs(Math.sin(d.t * 6)) * 4 + 1;
-    c.fillStyle = '#8a5a10'; c.beginPath(); c.ellipse(X, Y - 4, s + 0.8, 4.8, 0, 0, TAU); c.fill();
-    c.fillStyle = '#ffd24a'; c.beginPath(); c.ellipse(X, Y - 4, s, 4, 0, 0, TAU); c.fill();
-    c.fillStyle = '#fff6c0'; c.fillRect(X - 1, Y - 7, 1, 2);
+    drawSpr(c, 'coin', X, Y - 5, Math.abs(Math.sin(d.t * 6)) * 10 + 2.5, 12.5, { add: false });
     return;
   }
   const it = d.item, R = RARITY[it.rar || 0];
   if ((it.kind === 'equip' && (it.rar || 0) >= 4) || d.abyss) drawDropPillar(c, d, sx(d.x), sy(d.y, 0));   // 史诗金色光柱 / 传说橙色光柱（game/gear_fx.js）
   else if ((it.rar || 0) >= 2) {
-    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = shade(R.col, 0, 0.25 + 0.1 * Math.sin(d.t * 5)); c.beginPath(); c.ellipse(X, Y - 2, 12, 4, 0, 0, TAU); c.fill(); c.restore();
+    const pu = 0.5 + 0.5 * Math.sin(d.t * 5); drawFlat(c, 'softglow', X, Y - 2, 26, { col: R.col, alpha: 0.6 + 0.25 * pu }); drawFlat(c, 'rune', X, Y - 2, 13, { col: R.col, rot: d.t, alpha: 0.5 + 0.3 * pu });
   }
   c.save(); c.translate(X, Y - 6 - Math.abs(Math.sin(d.t * 3)) * 2); drawItemIcon(c, it, 14); c.restore();
   const showNames = typeof uiPref === 'function' ? uiPref('dropNames') : false;

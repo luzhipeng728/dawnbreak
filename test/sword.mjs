@@ -40,7 +40,7 @@ const R = await page.evaluate(() => {
   // 月光斩：再按技能键追加上斩
   T.reset(); T.cast('moon'); T.run(10); T.tap('s1'); T.run(2); out.moon2 = p.act && p.act.name; T.run(60);
   // 十字刃：再按追加推击；后摇里可以被其他技能取消（links）
-  T.reset(); T.cast('cross'); T.run(18); T.tap('s2'); T.run(2); out.cross2 = p.act && p.act.name; T.run(60);
+  T.reset(); T.cast('cross'); T.run(26); T.tap('s2'); T.run(2); out.cross2 = p.act && p.act.name; T.run(60);
   T.reset(); T.cast('cross'); T.run(22); T.tap('s5'); T.run(2); out.crossCancel = p.act && p.act.skill; T.run(60);
   // 嗜魂之手：通用技能（剑魂也能用），抓取后不回血
   T.job('blade'); T.clear(); p.hp = Math.round(p.hpMax * 0.5); let hp0 = p.hp; T.run(101); const regen = p.hp - hp0;   // 自然回血基线

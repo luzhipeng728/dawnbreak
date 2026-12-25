@@ -144,7 +144,7 @@ const PM_ACTS = {
     hits: [HB(0.2, 0.31, [-10, 84, 30, 20, 100], 1.2, { stun: 0.45, knock: 150, hs: 0.07, snd: 'blunt', airV: 270 })],
     events: [evAt(0.155, () => sfx.swing(true))] },
   atk4: { name: 'atk4', clip: 'pmA4', dur: 0.74, basic: true, swingAt: 0.26, type: 'indep', speed: 'aspd', move: [[0.045, 0.19, 25]],
-    events: [evAt(0.26, e => { pmMuzzle(e, 62, 1.4); sfx.gun(1.3); cam.shake = Math.max(cam.shake, 3);
+    events: [evAt(0.26, e => { pmMuzzle(e, 62, 1.4); sfx.gun(1.3);
       instantHit(e, { box: [10, 190, 28, 36, 100], dmg: 1.7, stun: 0.55, knock: 240, heavy: true, hs: 0.09, big: 1.4, snd: 'stab', col: '#bff4ff' }); })] },
   dash: { name: 'dash', clip: 'pmDash', dur: 0.74, basic: true, type: 'indep', speed: 'aspd', move: [[0, 0.44, 280]], noCounter: true,
     hits: [HB(0.12, 0.44, [0, 66, 26, 28, 95], 1.35, { stun: 0.45, knock: 230, hs: 0.07, shake: 2, heavy: true, col: '#bff4ff' })],

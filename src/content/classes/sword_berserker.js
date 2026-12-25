@@ -427,10 +427,10 @@ SWORD_HOOKS.onHit.push((p, t) => { const lv = jobOf(p) === 'berserker' ? skLv(p,
 {
   const C = SKILLS.cross, c0 = C.act;
   C.act = (lv, p) => { const a = c0(lv, p); if (!p || jobOf(p) !== 'berserker' || !skLv(p, 'bz_limit')) return a;
-    return { name: 'cross', clip: 'cross', dur: 0.55, noCounter: true, links: swordAttackIds(), linkFrom: 0.36,
+    return { name: 'cross', clip: 'cross', dur: 0.6, noCounter: true, links: swordAttackIds(), linkFrom: 0.42,
       hits: [HB(0.083, 0.13, [0, 100, 36, 10, 110], skillDmg(0.6, 0.06, lv), { stun: 0.45, knock: 30, hs: 0.05, type: 'indep' }), HB(0.23, 0.28, [0, 100, 36, 10, 110], skillDmg(0.6, 0.06, lv), { stun: 0.5, knock: 30, hs: 0.05, type: 'indep' })],
       events: [slashAt(0.073, { a0: -2.2, a1: 1.0, r: 78, w: 18, off: [10, 55], col: '#ff8a8a' }), slashAt(0.22, { a0: 1.0, a1: -2.2, r: 78, w: 18, off: [10, 55], col: '#ff8a8a' }),
-        evAt(0.33, e => { sfx.hit('crit', false); spawnProj({ owner: e, x: e.x + e.face * 50, y: e.y, z: 50, vx: e.face * 520, face: e.face, life: 0.7, w: 48, d: 38, h: 90, pierce: true,
+        evAt(0.4, e => { sfx.hit('crit', false); spawnProj({ owner: e, x: e.x + e.face * 50, y: e.y, z: 50, vx: e.face * 520, face: e.face, life: 0.7, w: 48, d: 38, h: 90, pierce: true,
           hit: { dmg: skillDmg(3.2, 0.32, lv), stun: 0.6, knock: 200, down: true, hs: 0.08, col: '#ff6a6a', type: 'indep' }, onHitT: (q, t) => addStatus(t, 'bleed', 7, { dps: e.atk * 0.05, src: e }),
           draw(c, q) { drawSpr(c, fxTint('crossx', '#ff3040'), sx(q.x), sy(q.y, q.z), 130, 0, { rot: q.t * 4 }); } }); })] }; };
 }
@@ -458,5 +458,5 @@ function swordFinalize() {
   }
 }
 // 官方可用普攻取消后摇：十字刃（狂战士）、三觉
-swordAtkCancel('cross', 0.38, 'berserker'); swordAtkCancel('bz_awaken3', 4.3);
+swordAtkCancel('cross', 0.43, 'berserker'); swordAtkCancel('bz_awaken3', 4.3);
 swordFinalize();

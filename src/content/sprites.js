@@ -44,7 +44,7 @@ const SPR_ANIMS = {
     sbSummon: [['sbSummon', 0]], sbPlace: [['sbPlace', 0]], sbWhip: [['sbWhip1', 0], ['sbWhip2', 0.26]], sbTomb: [['sbTomb', 0]], sbKaro: [['sbKaro', 0]], sbDescent: [['sbDescent', 0]], sbFerry: [['sbFerry', 0]] },
   gun: { ...BASE_ANIMS,
     gshot: [['shoot1', 0], ['shoot2', 0.03], ['shoot1', 0.12]], gup: { fps: 14, frames: ['shootUp1', 'shootUp2'] }, gdown: [['jatk1', 0], ['jatk2', 0.03], ['jatk3', 0.14]],
-    gaim: [['snipe', 0]], holster: [['reload', 0]], kick: [['kick1', 0], ['kick2', 0.13]], bbqKick: [['kick1', 0], ['kick2', 0.18]], spinkick: { fps: 12, frames: ['sk1', 'sk2', 'kick3'] }, slide: [['slide1', 0], ['slide2', 0.06]],
+    gaim: [['snipe', 0]], holster: [['reload', 0]], kick: [['kick1', 0], ['kick2', 0.13]], bbqKick: [['kick1', 0], ['kick2', 0.28]], gslide: [['slide1', 0], ['slide2', 0.14]], spinkick: { fps: 12, frames: ['sk1', 'sk2', 'kick3'] }, slide: [['slide1', 0], ['slide2', 0.06]],
     gthrow: [['throw1', 0], ['throw2', 0.26]], ghawk: [['hawk1', 0], ['hawk2', 0.3]], gatling: { fps: 20, frames: ['gat1', 'gat2'] }, gbuff: [['twirl', 0]],
     flame: [['flame', 0]], flashKick: [['knee1', 0], ['flash', 0.06]], stomp: [['stomp1', 0], ['stomp2', 0.12]], bbq: [['bbq', 0]],
     aimShot: [['multi', 0], ['shoot2', 0.3], ['shoot1', 0.4]], gunDance: { fps: 12, frames: ['rapid1', 'backshot', 'rapid2', 'dual'] },

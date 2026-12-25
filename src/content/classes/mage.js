@@ -94,7 +94,7 @@ const MAGE_ACTS = {
     hits: [HB(0.12, 0.4, [0, 84, 30, 10, 90], 1.1, { launch: 220, knock: 90, hs: 0.06, snd: 'blunt', type: 'phys' })], events: [mSlash(0.12, { a0: -2.6, a1: 1.0, r: 62, w: 10, off: [10, 40] })],
     onEnd: (e, cut) => { if (!cut && !e.dead && e.grounded && e.hitsDone.size === 0 && jobOf(e) !== 'battlemage' && !e._noTrip) e.doAct(MAGE_TRIP); } },
   // 空中挥杖：向前下方扫，托住浮空的敌人
-  jatk: { name: 'jatk', clip: 'mjatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
+  jatk: { name: 'jatk', clip: 'mjatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: JUMP_G,
     hits: [HB(0.17, 0.3, [0, 78, 28, -40, 80], 0.8, { stun: 0.34, knock: 60, airLift: 170, hs: 0.05, snd: 'blunt', type: 'phys' })],
     events: [mSlash(0.145, { a0: -1.9, a1: 1.3, r: 56, w: 9, off: [8, 36] })] },
   back: BACKSTEP,

@@ -23,7 +23,7 @@ const SWORD_ACTS = {
   dash2: { name: 'dash2', clip: 'flurry', dur: 0.86, basic: true, speed: 'aspd', move: [[0, 0.6, 40]], noCounter: true,
     hits: [HB(0.04, 0.6, [0, 80, 30, 30, 95], 0.45, { rep: 0.12, stun: 0.3, knock: 40, hs: 0.03, snd: 'stab', dmgKey: 'dashthrust' }), HB(0.64, 0.73, [0, 88, 32, 25, 100], 1.3, { knock: 240, stun: 0.5, hs: 0.07, shake: 2, heavy: true, dmgKey: 'dashthrust' })],
     update: e => { if (e.actT < 0.6 && Math.floor(e.actT / 0.12) !== e._fl) { e._fl = Math.floor(e.actT / 0.12); fxStreak({ x: e.x + e.face * 12, y: e.y + rnd(-4, 4), z: e.z + rnd(50, 70), face: e.face, len: rnd(58, 82), w: 5, col: '#8fd8ff', dur: 0.1 }); } } },
-  jatk: { name: 'jatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75, chain: [0.5, 0.9], next: p => hasSkill(p, 'aircut') ? 'jatk2' : null,
+  jatk: { name: 'jatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: JUMP_G, chain: [0.5, 0.9], next: p => hasSkill(p, 'aircut') ? 'jatk2' : null,
     hits: [HB(0.19, 0.32, [0, 80, 32, -30, 80], 0.95, { stun: 0.35, knock: 60, hs: 0.07, airV: 280 })],
     events: [slashAt(0.165, { a0: -1.9, a1: 1.3, r: 62, w: 14, off: [12, 40] })] },
   // 空之连刃：空中第 2、3 斩（按技能等级成长），第 3 斩把敌人砸向地面
@@ -149,12 +149,12 @@ function crossStage(lv, p, n) {
   if (n === 2) return { name: 'cross2', clip: 'atk3', dur: 0.4, cancelFrom: 0.22, move: [[0.02, 0.1, 160]],
     hits: [HB(0.06, 0.14, [0, 110, 36, 0, 120], skillDmg(1.2, 0.12, lv), { down: true, knock: 260, stun: 0.5, hs: 0.1, shake: 4, heavy: true, col: '#ff6a6a', downHit: true })],
     events: [slashAt(0.05, { a0: -2.7, a1: 1.1, r: 86, w: 22, off: [10, 56], heavy: true, col: '#ff8a8a' }), evAt(0.06, e => fxShock(e.x + e.face * 50, e.y, 120, '#ff4a4a'))] };
-  return { name: 'cross', clip: 'cross', dur: 0.58, cancelFrom: 0.38, links: swordAttackIds(), linkFrom: 0.38, move: [[0.02, 0.1, 90]], follow: () => crossStage(lv, p, 2), followWin: [0.36, 0.58],
+  return { name: 'cross', clip: 'cross', dur: 0.62, cancelFrom: 0.43, links: swordAttackIds(), linkFrom: 0.43, move: [[0.02, 0.1, 90]], follow: () => crossStage(lv, p, 2), followWin: [0.42, 0.62],
     onStart: e => { if (vig) { const c = Math.round(e.hpMax * 0.01); e.hp = Math.max(1, e.hp - c); } },
     hits: [HB(0.083, 0.13, [0, 92, 34, 10, 110], skillDmg(0.9, 0.09, lv), { stun: 0.4, knock: 40, hs: 0.055, col: '#ff6a6a', ...lite }), HB(0.25, 0.3, [0, 92, 34, 10, 110], skillDmg(0.9, 0.09, lv), { stun: 0.45, knock: 60, hs: 0.065, col: '#ff6a6a', ...lite })],
     events: [slashAt(0.073, { a0: -2.2, a1: 1.0, r: 74, w: 17, off: [10, 55], col: '#ff8a8a' }), slashAt(0.24, { a0: 1.0, a1: -2.2, r: 74, w: 17, off: [10, 55], col: '#ff8a8a' }),
       evAt(0.26, e => fxSlashX(e.x + e.face * 56, e.y, e.z + 55, 95, '#ff4a4a')),
-      evAt(0.35, e => { sfx.hit('crit', false);   // 血十字：交叉斩的轨迹化成血十字，向前飞一小段（官方投射物），每个敌人只打一次
+      evAt(0.41, e => { sfx.hit('crit', false);   // 血十字：交叉斩的轨迹化成血十字，向前飞一小段（官方投射物），每个敌人只打一次
         spawnProj({ owner: e, x: e.x + e.face * 40, y: e.y, z: 20, vx: e.face * 300, face: e.face, life: 0.55, w: 50 * big, d: 34, h: 100, pierce: true,
           hit: { dmg: skillDmg(1.0, 0.1, lv) * big, stun: 0.5, knock: 90, hs: 0.075, shake: 2, col: '#ff6a6a' }, onHitT: vig ? (q, t) => addStatus(t, 'bleed', 7, { dps: e.atk * 0.05, src: e }) : undefined,
           draw(c, q) { const k = q.t / q.life; drawSpr(c, fxTint('crossx', '#ff4a4a'), sx(q.x), sy(q.y, q.z + 40), 130 * big * (0.6 + 0.5 * Math.min(1, k * 4)), 0, { alpha: k > 0.7 ? (1 - k) / 0.3 : 1 }); } }); })] };
@@ -316,7 +316,7 @@ function swordFeelWrap(T, w) {
         hits: a.hits.map(h => h.box ? {
           ...h,
           box: h.fixedReach ? h.box : [h.box[0], Math.round(h.box[1] * F.reach), ...h.box.slice(2)],   // fixedReach：狂暴普攻射程固定，不随武器变（namu 웨펀마스터/스킬）
-          ...(h.shake ? { shake: +(h.shake * F.shake).toFixed(1) } : (F.thud ? { shake: 4 } : {})),
+          ...(h.shake ? { shake: +(h.shake * F.shake).toFixed(1) } : (F.thud ? { shake: 3 } : {})),
           ...(F.col && !h.col ? { col: F.col } : {}),
         } : h),
       };

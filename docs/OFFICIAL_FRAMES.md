@@ -3,7 +3,8 @@
 官方不公布帧数据，这里的数字是从官方录像里一帧一帧数出来的，本作的普攻、移动、浮空、起手技都按它对齐。机器可读的部分在 `test/data/official_frames.json`，用下面的命令验收：
 
 ```bash
-node build.mjs --web && WEB=1 CHECK=1 node test/feel_frames.mjs all
+node build.mjs --web && WEB=1 node test/feel_frames.mjs all basic,move,air,skill check
+WEB=1 node test/feel_rules.mjs     # 录像里看得出、但单看时长查不到的规则：跳攻弧线、空中命中的固定速度、普攻不震屏……
 ```
 
 ## 怎么量的

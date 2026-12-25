@@ -98,7 +98,10 @@ class Ent {
   get busy() { const s = this.st; return s === 'act' || s === 'hit' || s === 'air' || s === 'down' || s === 'getup' || s === 'dead' || s === 'held'; }
   // 可行动（能被输入 / AI 控制）
   get free() { const s = this.st; return s === 'idle' || s === 'walk' || s === 'run' || s === 'jump'; }
-  setState(s) { if (this.st !== s) { this.st = s; this.stT = 0; } }
+  setState(s) {
+    if (this.jumpPrep > 0) { this.jumpPrep = this.landT = 0; this.jumpRun = false; }   // 蹲着准备起跳时换了状态（被打 / 出招 / 死亡 / 换房重置）：不跳了
+    if (this.st !== s) { this.st = s; this.stT = 0; this.airPose = false; }
+  }
   play(name, restart = false) { if (this.clipName !== name || restart) { this.clipName = name; this.animT = 0; } }
   clipOr(...names) { for (const n of names) if (this.clips[n]) return n; return 'idle'; }
   doAct(def, extra) {
@@ -122,7 +125,7 @@ class Ent {
   endAct() {
     const a = this.act; this.act = null;
     if (this.grabbed) dropGrab(this);
-    if (this.st === 'act') { this.setState(this.grounded ? 'idle' : 'jump'); this._endF = this.fighter; }
+    if (this.st === 'act') { this.setState(this.grounded ? 'idle' : 'jump'); this._endF = this.fighter; this.airPose = this.st === 'jump' && !!a && a.lowGrav === JUMP_G; }   // 普通跳攻：挥出的姿势保持到落地（官方）
     if (a && a.onEnd) a.onEnd(this);
   }
   // 中断当前动作（被打 / 被抓 / 眩晕）
@@ -235,7 +238,7 @@ class Ent {
     }
     this.vz = 0;
     if (this.st === 'act' && this.act && this.act.onLand) { this.act.onLand(this); return; }
-    if (this.st === 'act' && this.act && this.act.airOnly) this.endAct();
+    if (this.st === 'act' && this.act && this.act.airOnly) { this.endAct(); this._endF = false; if (this.st === 'idle') this.setState('jump'); }   // 跳攻没打完就落地：和普通落地一样蹲一下
     if (this.st === 'jump') { this.setState('idle'); this.play('land', true); this.landT = this.fighter ? JUMP_LAND : 0.1; this.airAtk = 0; fxDust(this.x, this.y, 3, 8); }
   }
   startGetup(tech) {
@@ -251,7 +254,7 @@ class Ent {
     if (s === 'idle') clip = this.landT > 0 ? 'land' : 'idle';
     else if (s === 'walk') clip = 'walk';
     else if (s === 'run') clip = 'run';
-    else if (s === 'jump') clip = this.vz > 60 ? 'jumpUp' : 'jumpFall';
+    else if (s === 'jump' && !this.airPose) clip = this.vz > 60 ? 'jumpUp' : 'jumpFall';
     else if (s === 'hit') clip = this.hitHeavy ? this.clipOr('hit2', 'hit') : 'hit';
     else if (s === 'air') clip = feelAirClip(this) || (this.bouncing ? this.clipOr('bounceUp', 'air') : this.vz > 80 ? this.clipOr('airUp', 'air') : this.clipOr('air'));
     else if (s === 'down' || (s === 'dead' && this.z <= 0)) clip = this.clipOr('down');
@@ -261,7 +264,7 @@ class Ent {
     if (this.landT > 0) this.landT -= dt;
     if (clip !== this.clipName) this.play(clip);
     const c = this.clips[this.clipName] || this.clips.idle;
-    samplePose(c, basicClipT(this, this.animT), this.pose);
+    if (!this.airPose) samplePose(c, basicClipT(this, this.animT), this.pose);
   }
   // 先画进离屏精灵，再整体合成：受击闪白、霸体红描边只需处理一次（逐部件加滤镜又慢又会把内部线条也描红）
   draw(c) {

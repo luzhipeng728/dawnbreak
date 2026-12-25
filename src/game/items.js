@@ -40,7 +40,7 @@ const WTYPES = {
   // 官方排名（namu）：物攻 战斧 > 图腾 > 镰刀 > 十字架 > 念珠；魔攻 念珠 > 镰刀 > 十字架 > 图腾 > 战斧；攻速 镰刀 > 图腾 > 十字架 > 念珠 = 战斧。不装武器按十字架算
   cross: { name: '十字架', cls: 'priest', phys: 0.92, mag: 1.0, aspd: 0, cspd: 0.02, defPct: 0.04, spd: '普通', dur: 34, desc: '唯一附带体力 / 精神和物理 / 魔法防御的巨兵，施放速度 +2%；圣骑士推荐' },
   rosary: { name: '念珠', cls: 'priest', phys: 0.72, mag: 1.15, aspd: -0.05, cspd: 0.05, mcrit: 0.02, spd: '缓慢', dur: 28, desc: '魔法攻击力最高、物理攻击力最低，魔法暴击 +2%，施放速度 +5%' },
-  totem: { name: '图腾', cls: 'priest', phys: 1.12, mag: 0.75, aspd: 0.06, hit: 0.01, spd: '快速', dur: 36, desc: '物理攻击力高（力量最高），命中 +1%；蓝拳圣使推荐' },
+  totem: { name: '图腾', cls: 'priest', phys: 1.12, mag: 0.75, aspd: 0, hit: 0.01, spd: '普通', dur: 36, desc: '物理攻击力高（力量最高），命中 +1%；蓝拳圣使推荐' },
   scythe: { name: '镰刀', cls: 'priest', phys: 1.02, mag: 1.08, aspd: 0.08, crit: 0.02, mcrit: 0.02, hit: -0.01, spd: '极快', dur: 30, desc: '攻速最快、攻击距离很长，物理 / 魔法暴击都有，命中 -1%，打击硬直很小；复仇者推荐' },
   battleaxe: { name: '战斧', cls: 'priest', phys: 1.22, mag: 0.55, aspd: -0.08, hit: 0.02, stagger: 30, spd: '缓慢', dur: 38, desc: '物理攻击力最高、攻击距离很长，命中 +2%，打击让敌人僵直更久；驱魔师推荐' },
 };

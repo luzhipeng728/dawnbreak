@@ -47,7 +47,7 @@ function fireChaser(p, t, o = {}) {
   const lv = Math.max(1, skLv(p, 'bm_chaser')), big = o.big || 1, pot = hasSkill(p, 'bm_potential'), col = chCol(p, o.elem), img = fxTint('orb', col), gImg = pot ? fxTint('orb', '#ffd870') : null;
   const from = o.from || { x: p.x, z: p.z + 80 };
   spark(from.x, p.y, from.z, col, 4, 90, 0.16);
-  const pr = spawnProj({ owner: p, x: from.x, y: p.y, z: from.z, vx: p.face * 200, vz: 160, face: p.face, life: 1.6, w: 10 * big, d: 12 * big, h: 14 * big, pierce: false,
+  const pr = spawnProj({ owner: p, srcAct: p.act && !p.act.basic ? p.act : null, x: from.x, y: p.y, z: from.z, vx: p.face * 200, vz: 160, face: p.face, life: 1.6, w: 10 * big, d: 12 * big, h: 14 * big, pierce: false,
     hit: { dmg: (o.dmg || skillDmg(0.9, 0.09, lv)), stun: 0.3, knock: 40, airLift: 150, hs: 0.05, shake: 1.5, snd: 'magic', type: 'phys', col, noChaser: true, ...(o.hit || {}) },
     update(q, dt) { const tt = t && !t.dead && !t.remove ? t : nearestFoe(p, 800); if (tt) { const dx = tt.x - q.x, dy = tt.y - q.y, dz = tt.z + tt.hurtH() * 0.5 - q.z, l = Math.hypot(dx, dy * 2, dz) || 1, sp = 560;
       q.vx = damp(q.vx, dx / l * sp, 9, dt); q.vy = damp(q.vy, dy / l * sp, 9, dt); q.vz = damp(q.vz, dz / l * sp, 9, dt); } if (Math.random() < 0.65) addFx({ x: q.x, y: q.y + 0.3, z: q.z, dur: 0.2, draw(c) { const k = this.t / this.dur; drawSpr(c, img, sx(this.x), sy(this.y, this.z), 13 * big * (1 - k), 0, { alpha: 0.65 * (1 - k) }); } }); },

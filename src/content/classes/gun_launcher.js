@@ -107,7 +107,8 @@ defSkill('gl_fm92', { name: 'FM-92 mk2 榴弹', cls: 'gun', job: 'launcher', lvR
       return shell; })] }) });
 defSkill('gl_dual', { name: '光热反应', cls: 'gun', job: 'launcher', lvReq: 19, maxLv: 1, sp: 20, mp: 0, cd: 0, type: 'indep', passive: true, col: '#e0a060',
   desc: '【被动】火属性强化和光属性强化中较低的一方提高到和较高的一方一样。' });
-defSkill('gl_quantum', { name: '量子爆弹', cls: 'gun', job: 'launcher', lvReq: 19, mp: 70, cd: 18, type: 'indep', elem: 'light', col: '#3a6ae0',
+defSkill('gl_quantum', { name: '量子爆弹', cls: 'gun', job: 'launcher', lvReq: 19, mp: 70, cd: 18, lead: 0.7,   // lead：导弹要过一阵才落地，判断对手会掉到多高时按这个时间算（game/combo_lab.js airInReach）
+  type: 'indep', elem: 'light', col: '#3a6ae0',
   desc: '按下遥控器，呼叫卫星投下量子爆弹：准星先出现在前方，落下之前一直可以用方向键移动。先落下一枚导弹，然后大范围爆炸，让敌人感电。', pow: lv => skillDmg(10, 1.0, lv), ai: { kind: 'aoe', r: [100, 520], dy: 90 },
   act: (lv) => ({ name: 'gl_quantum', clip: 'quantum', dur: 1.1, noCounter: true, superArmor: true,
     onStart: e => { const at = aimAhead(e, 300, 560); sfx.charge();

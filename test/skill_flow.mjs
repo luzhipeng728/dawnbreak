@@ -17,7 +17,7 @@ const bad = []; let n = 0, ok = 0; const chk = (c, m, d) => { n++; if (c) ok++; 
 // ---- 一、每一招都有自己的动作 ----
 const want = process.argv[2] ? process.argv[2].split(',') : (await openLists()).jobs; let cur = '', total = 0; const idle = [];
 for (const J of want) { const [cls, job] = J.split(':'); if (cls !== cur) { await go(cls); await page.evaluate(init); cur = cls; }
-  await page.evaluate(job => T.setup(job), job); await page.evaluate(() => loadBundles(['spr:' + game.player.cls, ...[...new Set(Object.values(ASSET_BUNDLE))].filter(b => b && b.startsWith('spr:') && b.includes(game.job))]));
+  await page.evaluate(job => T.setup(job), job); await page.evaluate(() => loadBundles(['spr:' + game.player.cls, ...[...new Set(Object.values(ASSET_BUNDLE))].filter(b => b && b.startsWith('spr:') && (b.includes(game.job) || (game.job === 'paramedic' && b === 'spr:pmsuit')))]));
   const r = await page.evaluate(job => { const p = game.player, out = []; let cnt = 0;
     for (const id of T.all) { const S = SKILLS[id]; if (!S || !S.act || S.passive || S.instant || S.whenHit || (S.recast && S.recast.instant)) continue; T.reset(0); if (S.airOnly) { p.vz = 420; p.z = 1; p.setState('jump'); T.run(8); } if (S.req && S.req(p) !== true) continue;
       game.skillBar[0] = id; input.virt.s0 = 2; T.run(1); delete input.virt.s0; if (!p.act || p.act.skill !== id) continue; cnt++; let f = 0, all = 0; const a0 = p.act; for (let i = 0; i < 480 && p.st === 'act' && p.act && p.act.skill === id; i++) { all++; if (p.drawOpts?.hidden !== true && T.idle() && p.z <= 2) f++; T.run(1); } if (f > 5) out.push([id, S.name, f, all, a0.clip]); }
@@ -42,7 +42,7 @@ const R = await page.evaluate(() => { T.setup('blade'); const p = game.player, o
   // 接招：上一招放空结束 → 提前按好的下一招，中间不闪站姿
   T.reset(0); game.skillBar[0] = 'upslash'; game.skillBar[1] = 'triple'; T.tap('s0'); { const a = p.act; let n = 0, g = 0; while (p.act === a && g++ < 200) { if ((a.dur - p.actT) / (a.spd || 1) * 60 < 12 && !n) { T.tap('s1'); n = 1; continue; } T.run(1); if (p.act !== a && T.idle()) out.flash = 1; } T.run(1); out.flash = [out.flash || 0, T.idle() ? 1 : 0, p.act && p.act.skill]; }
   // 命中后：按住方向能提前走出后摇、按跳能起跳；放空不行
-  const mv = (dx, key) => { T.reset(dx); game.skillBar[0] = 'upslash'; T.tap('s0'); const a = p.act; let f = 0; for (; f < 120; f++) { if (key === 'jump') input.virt.jump = 2; else input.virt[key] = 1; T.run(1); if (p.act !== a) break; } for (const k in input.virt) delete input.virt[k]; return [f, p.jumpPrep > 0 ? 'jump' : p.st]; };
+  const mv = (dx, key) => { T.reset(dx); game.skillBar[0] = 'upslash'; T.tap('s0'); const a = p.act; let f = 0; for (; f < 120; f++) { if (key === 'jump') input.virt.jump = 2; else input.virt[key] = 1; T.run(1); if (p.act !== a) break; } for (const k in input.virt) delete input.virt[k]; if (p.jumpPrep > 0) T.run(8); return [f, p.st]; };   // 起跳前先蹲 6 帧
   out.move = { hit: mv(60, 'left'), miss: mv(0, 'left'), jump: mv(60, 'jump'), jumpMiss: mv(0, 'jump') };
   return out; });
 chk(R.air.every(([l, c, w]) => w !== 'lost' && w <= l + 4), '空中按地面技能：留着，落地就放', R.air);
@@ -51,7 +51,7 @@ chk(R.cmd.every(x => x[1] === R.cmdSkill[1]), `后摇里提前搓「${R.cmdSkill
 chk(R.slam.hit && R.slam.into === 'upslash' && R.slam.next < R.slam.dur + 2 && R.slam.next < R.slamMiss.next, '崩山击点按打中后能接招，放空照旧要等收招', [R.slam, R.slamMiss]);
 chk(R.rip.hit && R.rip.into === 'upslash', '裂波斩把人扔出去以后能接招', R.rip);
 chk(!R.flash[0] && !R.flash[1] && R.flash[2] === 'triple', '接招中间不闪站姿', R.flash);
-chk(R.move.hit[1] === 'walk' && R.move.miss[1] !== 'walk' && R.move.jump[0] < R.move.jumpMiss[0] && R.move.jump[1] === 'jump', '打中后的后摇能走、能跳；放空不行', R.move);
+chk(R.move.hit[1] === 'walk' && R.move.miss[1] !== 'walk' && R.move.hit[0] <= R.move.miss[0] && R.move.jump[0] < R.move.jumpMiss[0] && R.move.jump[1] === 'jump', '打中后的后摇能走、能跳；放空不行', R.move);
 // ---- 三、收招不丢伤害（SETTLE_K，game/skill_cancel.js）：在“刚好能取消”的那一刻掐断，总伤害和放完一样 ----
 { const lost = []; let cnt = 0; cur = '';
   for (const J of want) { const [cls, job] = J.split(':'); await go(cls); await page.evaluate(init); await page.evaluate(job => { T.setup(job);

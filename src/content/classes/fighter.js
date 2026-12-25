@@ -134,7 +134,7 @@ function fWind(e, n) {
 const F_CHAIN_MP = 8;   // 疾风追击：每一击都耗 MP（官方 Lv1 8）
 function fighterActsFor(F) {
   const R = b => [b[0], Math.round(b[1] * F.reach), b[2], b[3], b[4]];
-  const dashKeep = [HB(0.04, 0.24, R([0, 82, 34, 20, 100]), 1.3, { stun: 0.55, knock: 70, hs: 0.07, shake: 2, snd: 'blunt' })];   // 学了疾风追击：肩撞不再击倒（敌人站着，方便追加）
+  const dashKeep = [HB(0.11, 0.5, R([0, 82, 34, 20, 100]), 1.3, { stun: 0.55, knock: 70, hs: 0.07, shake: 2, snd: 'blunt' })];   // 学了疾风追击：肩撞不再击倒（敌人站着，方便追加）
   // 疾风追击的第 k 击：k = 1、2（基础），3、4（疾风连击）；没学疾风连击时第 2 击就是收尾（击退）
   const chainNext = k => p => { const nx = 'fchain' + (k + 1); return p.acts[nx] && p.mp >= F_CHAIN_MP && (k < 2 || hasSkill(p, 'f_chain2')) ? nx : null; };
   const chainAct = (k, clip, dmg, o) => ({ name: 'fchain' + k, clip, dur: 0.5, basic: true, speed: 'aspd', chain: [0.26, 0.5], next: k < 4 ? chainNext(k) : null, noCounter: true, move: [[0.04, 0.14, 78]],
@@ -157,7 +157,7 @@ function fighterActsFor(F) {
       events: [fKick(0.145, { a0: 1.25, a1: -0.35, r: 70, w: 11, off: [12, 40], squash: 0.7 })] },
     // 下劈：击倒
     atk4: { name: 'atk4', dur: 0.69, basic: true, speed: 'aspd', move: [[0.105, 0.315, 90]],
-      hits: [HB(0.37, 0.48, R([0, 100, 36, 0, 120]), 1.5, { down: true, downLift: 160, knock: 120, hs: 0.09, big: 1.3, heavy: true, snd: 'blunt' })],
+      hits: [HB(0.37, 0.48, R([0, 100, 36, 0, 120]), 1.5, { down: true, spike: 320, downLift: -320, bounce: 0.65, knock: 120, hs: 0.09, big: 1.3, heavy: true, snd: 'blunt' })],   // 官方：抬腿下劈把人砸到地上再弹起来
       events: [fKick(0.315, { a0: -1.95, a1: 1.2, r: 76, w: 13, off: [16, 44], heavy: true }), evAt(0.445, e => fxDust(e.x + e.face * 60, e.y, 3, 12))] },
     // 跑攻 肩撞：默认击倒；学了疾风追击（f_chain）后不击倒，肩撞后半段按 X 派生追加击（keyLinks）
     dash: { name: 'dash', dur: 0.76, basic: true, speed: 'aspd', move: [[0, 0.5, 192]], noCounter: true, keyLinks: { attack: 'f_chain' }, linkFrom: 0.345,
@@ -165,23 +165,23 @@ function fighterActsFor(F) {
       onStart: e => { if (hasSkill(e, 'f_chain')) e.act.hits = dashKeep; },
       events: [evAt(0.085, e => { fxStreak({ x: e.x - e.face * 10, y: e.y, z: e.z + 60, face: e.face, len: 90, w: 12, col: F_COL.kick, dur: 0.2 }); fxDust(e.x - e.face * 12, e.y, 2, 6); sfx.swing(true); })] },
     // 跳攻 空中踢：踢过之后这次跳跃不能再用鹰踏（官方）
-    jatk: { name: 'jatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75, onStart: e => { e._fNoAW = true; },
+    jatk: { name: 'jatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: JUMP_G, onStart: e => { e._fNoAW = true; },
       hits: [HB(0.17, 0.36, R([0, 84, 32, -30, 72]), 0.95, { stun: 0.32, knock: 50, hs: 0.05, snd: 'blunt', airV: 200 })],
       events: [fKick(0.14, { a0: 1.1, a1: -0.2, r: 62, w: 10, off: [10, 26], squash: 0.7 })] },
     fchain1: chainAct(1, 'atk1', 0.9), fchain2: chainAct(2, 'palm', 1.0), fchain3: chainAct(3, 'atk1', 1.0), fchain4: chainAct(4, 'palm2', 1.25, { knock: 280, heavy: true, stun: 0.5, hs: 0.09, shake: 3, big: 1.3 }),
   };
 }
 const FIGHTER_ACTS_BY_W = {}; for (const w in FIGHTER_FEEL) FIGHTER_ACTS_BY_W[w] = fighterActsFor(FIGHTER_FEEL[w]);
-// 臂铠：重甲重拳，普攻 / 跑攻 / 疾风终结的震屏更沉重（停顿在 WTYPE_HIT），第 3、4 段与跑攻带震地气浪（数值与动作不变）
+// 臂铠：重甲重拳，普攻 / 跑攻 / 疾风终结的火花更大（停顿在 WTYPE_HIT），第 3、4 段与跑攻带震地气浪（数值与动作不变）
 { const G = FIGHTER_ACTS_BY_W.gauntlet;
   Object.assign(G.atk1.hits[0], { t0: 0.225, t1: 0.29, big: 1.15 });
   Object.assign(G.atk2.hits[0], { t0: 0.225, t1: 0.33, big: 1.15 }); G.atk2.events[0].t = 0.21;   // 官方：臂铠第 2、3 段起手明显更慢
   Object.assign(G.atk3.hits[0], { t0: 0.275, t1: 0.4, big: 1.3 }); G.atk3.events[0].t = 0.26; G.atk3.chain = [0.42, 0.72]; G.atk3.dur = 0.72;
   G.atk3.events = G.atk3.events.concat(evAt(0.28, e => fxDust(e.x + e.face * 50, e.y, 3, 12)));
-  Object.assign(G.atk4.hits[0], { shake: 4, big: 1.7 });
+  Object.assign(G.atk4.hits[0], { big: 1.7 });
   G.atk4.events = G.atk4.events.concat(evAt(0.4, e => { fxShock(e.x + e.face * 70, e.y, 90, '#c8d0e0'); fxDust(e.x + e.face * 70, e.y, 5, 18); }));
-  Object.assign(G.dash.hits[0], { shake: 4, big: 1.4 });
-  Object.assign(G.fchain4.hits[0], { shake: 5, big: 1.55 }); }
+  Object.assign(G.dash.hits[0], { big: 1.4 });
+  Object.assign(G.fchain4.hits[0], { big: 1.55 }); }
 // 拳套：出招衔接更紧凑，直拳与踢击带凌厉破风流光
 { const B = FIGHTER_ACTS_BY_W.boxing;
   B.atk1.chain = [0.265, 0.44]; B.atk2.chain = [0.32, 0.5]; B.atk3.chain = [0.36, 0.66];
@@ -238,13 +238,13 @@ function fLowWave(a, t, dmg) {
 defSkill('f_lowkick', { name: '下段踢', cls: 'fighter', lvReq: 5, mp: 10, cd: 1.8, type: 'phys', col: '#c89a2a',
   desc: '贴地的下段踢，能踢到倒地的敌人，被踢中的敌人严重硬直。命中后在敌人脚下产生冲击波，波及周围的敌人（直接被踢中的敌人不吃冲击波）。',
   pow: lv => skillDmg(1.1, 0.11, lv) + skillDmg(0.9, 0.09, lv), infoExtra: lv => [['冲击波攻击力', pct(skillDmg(0.9, 0.09, lv))]], ai: { kind: 'poke', r: [0, 100], dy: 24 },
-  act: lv => ({ name: 'f_lowkick', clip: 'atk2', dur: 0.24,
-    hits: [HB(0.083, 0.15, [0, 104, 32, 0, 42], skillDmg(1.1, 0.11, lv), { downHit: true, otgLift: 60, stun: 0.75, knock: 50, hs: 0.07, snd: 'blunt', big: 1.1, onHit: (a, t) => fLowWave(a, t, skillDmg(0.9, 0.09, lv)) })],
-    events: [fKick(0.07, { a0: 0.75, a1: -0.45, r: 66, w: 11, off: [8, 14], squash: 0.5, dur: 0.13 })] }) });
+  act: (lv, p) => { const w = p && jobOf(p) === 'grappler' ? 0.084 : 0; return { name: 'f_lowkick', clip: 'atk2', dur: 0.24 + w,   // 官方：柔道家出脚慢 5 帧
+    hits: [HB(0.083 + w, 0.15 + w, [0, 104, 32, 0, 42], skillDmg(1.1, 0.11, lv), { downHit: true, otgLift: 60, stun: 0.75, knock: 50, hs: 0.07, snd: 'blunt', big: 1.1, onHit: (a, t) => fLowWave(a, t, skillDmg(0.9, 0.09, lv)) })],
+    events: [fKick(0.07 + w, { a0: 0.75, a1: -0.45, r: 66, w: 11, off: [8, 14], squash: 0.5, dur: 0.13 })] }; } });
 // 膝击：抓取（抓住期间自己无敌，能抓霸体 / 格挡中的敌人，抓不了“不可抓取”的敌人）→ 膝撞两下 → 最后一下把敌人挑到空中；柔道家的强化（多撞一下、↑ 一起跳起 / ↓ 摔地）由 B7 包一层
 function fKneeHit(e, dmg, last) {
   const g = e.grabbed; if (!g) return;
-  e.play('knee', true); sfx.swing(last); cam.shake = Math.max(cam.shake, last ? 3 : 1.5);
+  e.play('knee', true); sfx.swing(last);
   fxBurst(g.x - e.face * 4, g.y, g.z + 46, last ? 110 : 70, '#ffd090');
   if (last) { e.invul = Math.max(e.invul, 0.3); throwGrab(e, { dmg, launch: 580, knock: 60, hs: 0.1, shake: 3, big: 1.4, snd: 'blunt' }); }
   else applyHit(e, g, { dmg, sure: true, hs: 0.06, snd: 'blunt', big: 1.1 });
@@ -254,9 +254,9 @@ defSkill('f_knee', { name: '膝击', cls: 'fighter', lvReq: 5, mp: 20, cd: 5, ty
   pow: lv => skillDmg(0.2, 0.02, lv) + skillDmg(0.36, 0.036, lv) * 2 + skillDmg(2.0, 0.2, lv), ai: { kind: 'grab', r: [0, 70], dy: 18 },
   act: lv => ({ name: 'f_knee', clip: 'grab', dur: 0.42, noCounter: true, move: [[0.02, 0.08, 120]],
     hits: [HB(0.083, 0.17, [0, 80, 32, 0, 115], skillDmg(0.2, 0.02, lv), { grab: true, grabInvul: true, stun: 0.3, hs: 0.04, snd: 'blunt' })],
-    onGrab: (e, t) => { const a = e.act; if (a.gT !== undefined) return; a.gT = e.actT; a.dur = e.actT + 0.56; a.move = null; e.vx = 0; t.heldClip = 'hit2';
-      a.events = (a.events || []).concat([0.03, 0.19, 0.35].map((dt, i) => ({ t: a.gT + dt, done: false, fn: e2 => fKneeHit(e2, i < 2 ? skillDmg(0.36, 0.036, lv) : skillDmg(2.0, 0.2, lv), i === 2) }))); },
-    hold: (e, t) => { const a = e.act, k = a.gT === undefined ? 0 : clamp((e.actT - a.gT) / 0.35, 0, 1); t.x = e.x + e.face * 30; t.y = e.y + 0.5; t.z = e.z + k * 28; t.face = -e.face; } }) });
+    onGrab: (e, t) => { const a = e.act; if (a.gT !== undefined) return; a.gT = e.actT; a.dur = e.actT + 0.32; a.move = null; e.vx = 0; t.heldClip = 'hit2';
+      a.events = (a.events || []).concat([0.02, 0.1, 0.19].map((dt, i) => ({ t: a.gT + dt, done: false, fn: e2 => fKneeHit(e2, i < 2 ? skillDmg(0.36, 0.036, lv) : skillDmg(2.0, 0.2, lv), i === 2) }))); },
+    hold: (e, t) => { const a = e.act, k = a.gT === undefined ? 0 : clamp((e.actT - a.gT) / 0.19, 0, 1); t.x = e.x + e.face * 30; t.y = e.y + 0.5; t.z = e.z + k * 28; t.face = -e.face; } }) });
 // 分身：半透明的淡蓝色分身冲到身前排开，嘲讽周围的怪物（怪物优先打分身）、挡子弹、碰到的敌人硬直（霸体除外）；分身有 HP，被打太多会消失
 function fGhostModel(o) {
   const M = CLASSES.fighter.model(), W = Object.create(M);
@@ -289,7 +289,7 @@ defSkill('f_clone', { name: '分身', cls: 'fighter', lvReq: 5, mp: 6, cd: 7, ty
         if (R) s.goalX = clamp(s.goalX, R.x0 + 24, R.x1 - 24); }
       fxBurst(e.x, e.y, e.z + 50, 90, F_COL.ghost); })] }) });
 // 疾风追击：肩撞后按 X（或技能键）追加 2 击，每击耗 MP；追加的攻击算普攻（普攻能取消的技能都能取消它）。直接按技能键 = 原地打出第一击
-defSkill('f_chain', { name: '疾风追击', cls: 'fighter', lvReq: 10, mp: F_CHAIN_MP, cd: 1.8, type: 'phys', col: '#3a6ad8', cmdNote: '跑攻中 X',
+defSkill('f_chain', { name: '疾风追击', cls: 'fighter', speed: 'aspd', lvReq: 10, mp: F_CHAIN_MP, cd: 1.8, type: 'phys', col: '#3a6ad8', cmdNote: '跑攻中 X',
   desc: '学会后跑动攻击（肩撞）不再把敌人击倒；肩撞时按 X 追加 2 次连打（学了疾风连击再多 2 次），每一击都消耗 MP。追加的攻击算普通攻击，可以被普通攻击能取消的技能取消。',
   pow: lv => (0.9 + 1.0) * (1 + 0.08 * (lv - 1)), infoExtra: () => [['每击 MP', String(F_CHAIN_MP)]], ai: { kind: 'poke', r: [0, 100], dy: 22 },
   act: (lv, p) => ({ ...fActsOf(p).fchain1 }) });

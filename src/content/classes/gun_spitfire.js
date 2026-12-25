@@ -161,7 +161,7 @@ function sfShotMod(e, o) {
   else if (mode === 'gs_burst' && !o.cannon) {
     o.pierce = false; const d = o.dmg * 0.6; if (!el) o.col = '#ff9a3a'; o.sz = 1.35;   // 爆炸弹：橙红弹体、更大的弹头 / 枪口火光
     extra.push((a, t) => { const x = t.x, y = t.y; fxSpr('explosion', x, y, t.z + 30, { w: 90, dur: 0.3, col: el ? sfElemCol(el) : undefined }); fxShock(x, y, 65, sfElemCol(el)); sfx.boom(0.25);
-      areaHit(a, x, y, 60, 0, { dmg: d, type: H.type || 'phys', elem: el || undefined, knock: 40, stun: 0.2, hs: 0.02, col: sfElemCol(el) }, { zMax: 120 }); });
+      areaHit(a, x, y, 60, 0, { basic: !!o.basic, dmg: d, type: H.type || 'phys', elem: el || undefined, knock: 40, stun: 0.2, hs: 0.02, col: sfElemCol(el) }, { zMax: 120 }); });
   }
   if (extra.length) H.onHit = (a, t, dmg) => { if (on0) on0(a, t, dmg); for (const f of extra) f(a, t, dmg); };
   return o;

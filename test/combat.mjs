@@ -248,7 +248,7 @@ async function open(q) {
     const cast = () => p.act && p.act.skill;
     T.key('up'); T.run(1); T.key('cmd'); T.run(1); out.cmdU = cast(); T.release('up'); T.release('cmd'); T.run(30); T.reset();
     T.key('up'); T.run(16); T.key('cmd'); T.run(1); out.cmdHoldU = cast(); T.release('up'); T.release('cmd'); T.run(30); T.reset();
-    T.key('jump'); T.run(1); T.release('jump'); out.groundC = p.jumpPrep > 0 ? 'jump' : p.st; T.run(10); T.key('jump'); T.run(1); T.release('jump'); out.airC = cast(); T.run(80); T.reset();
+    T.key('jump'); T.run(1); T.release('jump'); out.groundC = p.jumpPrep > 0 && p.st === 'idle' ? 'prep' : p.st; T.run(5); out.groundC += p.z; T.run(1); out.groundC += p.st; T.run(4); T.key('jump'); T.run(1); T.release('jump'); out.airC = cast(); T.run(80); T.reset();
     // 12) 跑攻中 X：跑攻动作的 keyLinks { attack: 'f_chain' }（B3 的疾风追击）：学了才派生，没学照常
     // 派生窗口从肩撞 0.16 秒起（先让肩撞打到人）；测试房间默认学了所有技能，先把 f_chain 设成没学；用完换回真的疾风追击
     const realChain = SKILLS.f_chain, lv0 = game.skillLv.f_chain; mk('f_chain', { act: () => ({ name: 'f_chainT', dur: 0.3, basic: true, hits: [] }) });
@@ -274,7 +274,7 @@ async function open(q) {
   report('throwArc：弧线飞 200、路上撞人、落地砸倒', R.arcStart.thrown && !R.arcStart.held && !R.arcStart.grabbed && Math.abs(R.arc.dx - 200) < 25 && R.arc.zMax > 50 && R.arc.otherHit && (R.arc.st === 'down' || R.arc.st === 'getup'), { start: R.arcStart, arc: R.arc });
   report('强制硬直 hold：霸体也打断、到时恢复；领主 ×0.3；stun 对霸体照旧不打断', R.hold.st === 'hit' && Math.abs(R.hold.stun - 1) < 0.02 && !R.hold.act && R.holdMid === 'hit' && R.holdEnd !== 'hit' && Math.abs(R.holdBoss - 0.3) < 0.02 && R.stunSA.st === 'act' && Math.abs(R.stunSA.t - 0.3) < 0.02,
     { hold: R.hold, mid: R.holdMid, end: R.holdEnd, boss: R.holdBoss, stunSA: R.stunSA });
-  report('指令：↑+Z / 按住↑+Z（holdu）分开；地面 C 起跳、空中 C 放空中技能', R.cmdU === '_t_up' && R.cmdHoldU === '_t_holdu' && R.groundC === 'jump' && R.airC === '_t_air', { u: R.cmdU, holdu: R.cmdHoldU, groundC: R.groundC, airC: R.airC });
+  report('指令：↑+Z / 按住↑+Z（holdu）分开；地面 C 起跳、空中 C 放空中技能', R.cmdU === '_t_up' && R.cmdHoldU === '_t_holdu' && R.groundC === 'prep0jump' && R.airC === '_t_air', { u: R.cmdU, holdu: R.cmdHoldU, groundC: R.groundC, airC: R.airC });
   report('跑攻中 X：学了疾风追击才派生', R.dashXNo === 'dash' && R.dashX === 'f_chain', { no: R.dashXNo, yes: R.dashX });
   report('蹲伏：受击盒压低（高位打不到、下段打得到），C 起身、X 派生', R.crouch.hurtH <= 20 && !R.crouch.high && R.crouch.low && R.crouchC.act !== 'f_crouch' && R.crouchC.hurtH > 90 && R.crouchX === 'dash', { crouch: R.crouch, c: R.crouchC, x: R.crouchX });
   const errs = logs.filter(l => l.type !== 'warning'); report('无报错（格斗家钩子）', errs.length === 0, errs.slice(0, 3));

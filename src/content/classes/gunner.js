@@ -39,7 +39,7 @@ function fxShell(e, z = 62) {
 }
 const weaponType = p => wtypeOf(p);
 /* ---- 普攻手感随武器（官方：地面一轮发数 左轮 4 / 自动 6 / 步枪 3 / 手炮 2 / 手弩 7；拔枪速度 自动 > 左轮 > 手弩 > 步枪 > 手炮；
-   出手后摇 自动 > 手弩 > 左轮 = 步枪 > 手炮（namu 거너：발사 후 딜레이）；射程 步枪 > 左轮 > 手弩 > 自动 > 手炮；手炮不是子弹，是前方一小块范围判定、空中命中直接打倒地）。
+   出手后摇 自动 > 手弩 > 左轮 = 步枪 > 手炮（namu 거너：발사 후 딜레이）；射程 步枪 > 左轮 > 手弩 > 自动 > 手炮；手炮不是子弹，是前方一小块范围判定，打到空中的人往上托一下）。
    n 发数、draw 拔枪前摇、gap 连射间隔、holster 收枪 / 装填后摇、life 子弹寿命（射程）、stun 硬直、knock 击退、pierce 穿透几率、dmg 每发伤害倍率（最后一发 ×1.8）、
    air 每次跳跃的射击上限（手炮官方 1 发，其余按地面发数）、bonus 空中射击 1 / 10 级增加的发数、airGap 跳射间隔、recoil 跳射后坐 —— 数值是【建议】值，见 docs/SKILLS_OFFICIAL_gun.md 第 2.2 节 ---- */
 const GUN_FEEL = {
@@ -103,10 +103,10 @@ function fireBullet(e, o = {}) {
     update(pr) { if (pr.z <= 0 && pr.vz < 0) { pr.t = pr.life; fxDust(pr.x, pr.y, 2, 4, '#a89878'); } },
     draw(c, pr) { drawSpr(c, silver ? fxTint('bullet', '#fff8d0') : o.col ? fxTint('bullet', o.col) : 'bullet', sx(pr.x), sy(pr.y, pr.z), 52 * (o.sz || 1), 8 * (o.sz || 1), { ax: 0.9, rot: Math.atan2(-pr.vz, pr.vx) }); } });
 }
-// 手炮普攻：不是子弹，是前方一小块范围判定（穿透、能穿障碍）；空中的敌人直接被砸到地上
+// 手炮普攻：不是子弹，是前方一小块范围判定（穿透、能穿障碍）
 function cannonBlast(e, dmg, o) {
   const M = CLASSES.gun.shotMod ? CLASSES.gun.shotMod(e, { basic: true, cannon: true, dmg, hit: {} }) : null; if (M) dmg = M.dmg ?? dmg;   // 同 fireBullet 的普攻子弹钩子
-  muzzle(e); sfx.cannon(0.4); cam.shake = Math.max(cam.shake, o.last ? 3 : 2);
+  muzzle(e); sfx.cannon(0.4);
   const air = o.air, low = o.low, F = GUN_FEEL.handcannon, mz = e.z + (air ? 40 : low ? 24 : 62);
   if (!air) fxDust(e.x - e.face * 14, e.y, 4, 12);
   fxShock(e.x + e.face * 52, e.y, o.last ? 115 : 85, '#ffb870');
@@ -229,7 +229,7 @@ defSkill('g_stomp', { name: '钉刺射', cls: 'gun', lvReq: 10, mp: 30, cd: 6, t
     update: e => { if (e.actT < 0.3 && Math.random() < 0.6) fxDust(e.x - e.face * 10, e.y, 1, 5); } }) });
 defSkill('g_slide', { name: '浮空铲', cls: 'gun', lvReq: 10, maxLv: 1, sp: 15, mp: 15, cd: 8, type: 'phys', forceJob: [], col: '#b8602a', icon: 'g_slide',
   desc: '贴地滑铲，把命中的敌人铲上天。滑铲（跑攻）中可以直接接出浮空铲。', pow: () => 1.6, ai: { kind: 'launch', r: [20, 150], dy: 18 },
-  act: (lv) => ({ name: 'g_slide', clip: 'slide', dur: 0.72, noCounter: true, move: [[0, 0.5, 290]],
+  act: (lv) => ({ name: 'g_slide', clip: 'gslide', dur: 0.72, noCounter: true, move: [[0.15, 0.62, 308]],
     hits: [HB(0.15, 0.5, [-10, 68, 28, 0, 50], 1.6, { launch: 620, knock: 60, hs: 0.05, snd: 'blunt', big: 1.2 })],
     events: [evAt(0.16, e => fxSlashOn(e, { a0: 1.2, a1: -1.1, r: 64, w: 15, off: [20, 26], col: '#ffc880', silent: true }))],
     update: e => { if (e.actT > 0.14 && e.actT < 0.5 && Math.random() < 0.6) fxDust(e.x - e.face * 10, e.y, 1, 5); } }) });
@@ -269,14 +269,14 @@ defSkill('g_flash', { name: '刺踢', cls: 'gun', lvReq: 15, sp: 20, mp: 18, cd:
 defSkill('g_bbq', { name: 'BBQ', cls: 'gun', lvReq: 15, sp: 20, mp: 45, cd: 8, type: 'phys', col: '#c8502a', pre: { g_gatling: 1 },
   desc: '后撩踢把敌人踢起并抓住（霸体 / 格挡中的敌人只会挨一脚），随即架起格林机枪向空中追射 10 发，最后把敌人打飞。需要 M-137 格林机枪 Lv1。', pow: lv => skillDmg(6.0, 0.6, lv), ai: { kind: 'grab', r: [0, 60], dy: 20 },
   act: (lv) => ({ name: 'g_bbq', clip: 'bbqKick', dur: 0.5, noCounter: true, superArmor: [0, 0.12], invul: [0, 1.7],   // 官方：施放和射击全程无敌
-    hits: [HB(0.2, 0.29, [0, 80, 28, 20, 135], skillDmg(1.2, 0.12, lv), { grab: true, launch: 420, knock: 30, hs: 0.08, snd: 'blunt' })],
-    onGrab: (e, t) => { const a = e.act; a.gT = e.actT; a.dur = e.actT + 1.3; t.heldClip = 'air';
-      a.update = e2 => { const k = e2.actT - a.gT; if (k > 0.25 && !a.fire) { a.fire = true; e2.play('bbq', true); }
-        if (a.fire && Math.floor((k - 0.25) / 0.08) !== a.n && (a.shots || 0) < 10) { a.n = Math.floor((k - 0.25) / 0.08); a.shots = (a.shots || 0) + 1; fireBullet(e2, { fx: true, up: true, dmg: skillDmg(0.3, 0.03, lv), lift: 120, knock: 5, vol: 0.55, quiet: a.n % 2 === 1 });
+    hits: [HB(0.3, 0.39, [0, 80, 28, 20, 135], skillDmg(1.2, 0.12, lv), { grab: true, launch: 420, knock: 30, hs: 0.08, snd: 'blunt' })],
+    onGrab: (e, t) => { const a = e.act; a.gT = e.actT; a.dur = e.actT + 1.12; t.heldClip = 'air';
+      a.update = e2 => { const k = e2.actT - a.gT; if (k > 0.085 && !a.fire) { a.fire = true; e2.play('bbq', true); }
+        if (a.fire && Math.floor((k - 0.085) / 0.08) !== a.n && (a.shots || 0) < 10) { a.n = Math.floor((k - 0.085) / 0.08); a.shots = (a.shots || 0) + 1; fireBullet(e2, { fx: true, up: true, dmg: skillDmg(0.3, 0.03, lv), lift: 120, knock: 5, vol: 0.55, quiet: a.n % 2 === 1 });
           const g = e2.grabbed; if (g) applyHit(e2, g, { dmg: skillDmg(0.3, 0.03, lv), hs: 0.01, sure: true, snd: 'stab' }, { proj: true }); }
-        if (k > 1.1 && !a.done) { a.done = true; throwGrab(e2, { dmg: skillDmg(1.0, 0.1, lv), launch: 380, knock: 120, hs: 0.1, big: 1.4 }); } }; },
-    hold: (e, t) => { const k = clamp((e.actT - e.act.gT) / 0.3, 0, 1); t.x = e.x + e.face * 46; t.y = e.y + 0.5; t.z = e.z + 30 + k * 70 + Math.sin(game.t * 40) * 2; t.face = -e.face; },
-    events: [evAt(0.18, e => { sfx.swing(true); fxSlashOn(e, { a0: 1.5, a1: -1.4, r: 58, w: 14, off: [12, 56], col: '#ff9a70', silent: true }); })] }) });
+        if (k > 0.94 && !a.done) { a.done = true; throwGrab(e2, { dmg: skillDmg(1.0, 0.1, lv), launch: 380, knock: 120, hs: 0.1, big: 1.4 }); } }; },
+    hold: (e, t) => { const k = clamp((e.actT - e.act.gT) / 0.15, 0, 1); t.x = e.x + e.face * 46; t.y = e.y + 0.5; t.z = e.z + 30 + k * 70 + Math.sin(game.t * 40) * 2; t.face = -e.face; },
+    events: [evAt(0.28, e => { sfx.swing(true); fxSlashOn(e, { a0: 1.5, a1: -1.4, r: 58, w: 14, off: [12, 56], col: '#ff9a70', silent: true }); })] }) });
 defSkill('g_grenade', { name: 'G-14 手雷', cls: 'gun', lvReq: 15, sp: 20, mp: 25, cd: 3, charges: 3, reload: 2, type: 'mag', icon: 'g_grenade', col: '#6a7a3a',
   desc: '投出 G-14 手雷，碰到敌人立刻爆炸，把周围的敌人炸飞。最多装填 3 颗，每 2 秒补 1 颗；两次投掷之间至少隔 3 秒。按住 ↑ 投得更远、按住 ↓ 投得更近。', pow: lv => skillDmg(3.0, 0.3, lv),
   infoExtra: () => [['装填', '3 颗（每 2 秒 1 颗）']], ai: { kind: 'proj', r: [100, 420], dy: 50 },

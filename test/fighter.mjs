@@ -213,7 +213,7 @@ if (MODES.includes('smoke')) {
   const moved = await page.evaluate(() => Math.round(game.player.x - __x0));
   // 走到最近的怪面前连按 X（4 段普攻）+ 跑攻 + 跳攻
   for (let r = 0; r < 4; r++) {   // 官方节奏的 4 段普攻约 1.2 秒
-    await page.evaluate(() => { const p = game.player, m = ents.filter(e => e.team === 'e' && !e.dead).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (m) { p.x = m.x - 60; p.y = m.y; p.face = 1; } });
+    await page.evaluate(() => { const p = game.player, m = ents.filter(e => e.team === 'e' && !e.dead).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; drops.length = 0; if (m) { m.hp = m.hpMax = 1e9; p.x = m.x - 60; p.y = m.y; p.face = 1; } });   // 怪打不死、脚边没掉落：X 一直是普攻
     for (let i = 0; i < 10; i++) { await page.keyboard.press('KeyX'); await page.waitForTimeout(140); }
     await page.waitForTimeout(700);
   }

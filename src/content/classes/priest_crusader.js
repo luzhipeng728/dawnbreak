@@ -372,7 +372,7 @@ function pcHolyShock(e, jup, back) {
   const x = e.x + e.face * (back ? -90 : 110), lv = skLv(e, jup ? 'pc_jupiter' : 'pc_mace') || 1, col = jup ? '#fff38a' : '#ffe8a0';
   pcHammerFx(e, e.x + e.face * (back ? -30 : 40), { s: jup ? 0.72 : 0.62, dur: 0.28, face: back ? -e.face : e.face });
   pcPillar(x, e.y, { w: 86, h: 215, dur: 0.36, col }); fxShock(x, e.y, 150, col); pcCrossFx(x, e.y, 50, 105, col, 0.32); if (jup) pcBoltFx(x, e.y, 240);
-  areaHit(e, x, e.y, 110, 0, { dmg: skillDmg(0.9, 0.06, lv), type: 'indep', elem: 'light', launch: 240, knock: 80, hs: 0.07, shake: 3, downHit: true, col: '#fff2a0' }, { zMax: 140 });
+  areaHit(e, x, e.y, 110, 0, { basic: !!(e.act && e.act.basic), dmg: skillDmg(0.9, 0.06, lv), type: 'indep', elem: 'light', launch: 240, knock: 80, hs: 0.07, shake: 3, downHit: true, col: '#fff2a0' }, { zMax: 140 });
 }
 function pcHolyLightning(e) {
   const lv = skLv(e, 'pc_jupiter') || 1; pcSpearFx(e.x + e.face * 90, e.y, e.z + 50, 160, e.face > 0 ? 0 : Math.PI, '#fff38a', 0.3);

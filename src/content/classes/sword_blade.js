@@ -43,7 +43,7 @@ function rkSegs(w) {
   const S = (clip, box, dmg, o, slash) => ({ clip, box, dmg, o, slash });
   switch (w) {
     case 'shortsword': return [S('rk1', [0, 90, 32, 10, 110], 1.43, { stun: 0.35, knock: 50 }, [-1.3, 0.5]), S('rk2', [0, 90, 32, 10, 110], 1.43, { stun: 0.35, knock: 60 }, [0.6, -1.2]), S('rk1', [0, 96, 34, 10, 110], 1.82, { stun: 0.45, knock: 140 }, [-1.5, 0.7])];   // 短剑：斩弧更平（匕首式横削，比太刀的大弧低）
-    case 'greatsword': return [S('rk2', [-40, 124, 42, 0, 120], 2.4, { stun: 0.4, knock: -120, pull: true }, [0.8, -2.6]), S('rk4', [0, 132, 42, 0, 130], 3.9, { launch: 420, knock: 200, heavy: true, shake: 4, big: 1.5 }, [-2.8, 1.2])];
+    case 'greatsword': return [S('rk2', [-40, 124, 42, 0, 120], 2.4, { stun: 0.4, knock: -120, pull: true }, [0.8, -2.6]), S('rk4', [0, 132, 42, 0, 130], 3.9, { launch: 420, knock: 200, heavy: true, big: 1.5 }, [-2.8, 1.2])];
     case 'club': return [S('rk1', [0, 100, 34, 10, 110], 1.43, { stun: 0.37, knock: 140 }, [-2.2, 0.8]), S('rk2', [0, 100, 34, 10, 110], 1.43, { stun: 0.37, knock: 140 }, [0.8, -2.2]), S('rk1', [0, 104, 36, 10, 110], 1.95, { stun: 0.37, knock: 30, rep: 0.07, max: 3 }, [-2.2, 0.8]), S('rk4', [0, 112, 36, 0, 120], 2.34, { down: true, spike: 320, downLift: -320, bounce: 0.4, knock: 120, heavy: true, downHit: true, shake: 3, big: 1.3 }, [-2.8, 1.2])];   // 钝器（namu）：第 3 刀一个动作打 3 下，最后一刀砸下去、把人轻轻弹起来
     case 'lightsaber': return [S('rk2', [-10, 98, 34, 10, 110], 1.13, { stun: 0.35, knock: 40 }, [0.8, -2.4]), S('rk1', [0, 98, 34, 10, 110], 1.13, { stun: 0.35, knock: 50 }, [-2.4, 0.6]),   // 光剑（namu）：二刀流 3 刀、每刀 2 下共 6 下，收尾下砍打得到倒地的
       S('rk4', [0, 104, 36, 0, 120], 1.88, { down: true, knock: 180, heavy: true, shake: 3, downHit: true }, [-2.8, 1.2])];
@@ -51,13 +51,13 @@ function rkSegs(w) {
       S('rk1', [0, 100, 34, 10, 110], 1.1, { stun: 0.4, knock: 30 }, [-2.4, 0.6]), S('rk3', [0, 100, 34, 0, 140], 1.4, { launch: 400, knock: 40, heavy: true, shake: 2 }, [1.4, -1.9])];
   }
 }
-// 每种武器每一刀：[命中, 最早接下一刀, 整段]（官方实测，写成 100% 攻速；docs/OFFICIAL_FRAMES.md §1）
+// 每种武器每一刀：[命中, 最早接下一刀（末刀 = 最早重新起手）, 整段]（官方实测，写成 100% 攻速；docs/OFFICIAL_FRAMES.md §1）
 const RK_T = {
-  katana: [[0.168, 0.31, 0.6], [0.168, 0.34, 0.62], [0.168, 0.26, 0.6], [0.23, 0, 0.72]],
-  lightsaber: [[0.17, 0.3, 0.58], [0.17, 0.33, 0.6], [0.17, 0, 0.66]],
-  shortsword: [[0.165, 0.32, 0.6], [0.165, 0.34, 0.62], [0.2, 0, 0.68]],
-  club: [[0.19, 0.38, 0.68], [0.19, 0.38, 0.68], [0.19, 0.46, 0.76], [0.25, 0, 0.82]],
-  greatsword: [[0.18, 0.555, 0.8], [0.255, 0, 0.86]],
+  katana: [[0.168, 0.31, 0.6], [0.168, 0.34, 0.62], [0.168, 0.26, 0.6], [0.23, 0.5, 0.72]],
+  lightsaber: [[0.17, 0.3, 0.58], [0.17, 0.33, 0.6], [0.17, 0.45, 0.66]],
+  shortsword: [[0.165, 0.32, 0.6], [0.165, 0.34, 0.62], [0.2, 0.48, 0.68]],
+  club: [[0.19, 0.38, 0.68], [0.19, 0.38, 0.68], [0.19, 0.46, 0.76], [0.25, 0.58, 0.82]],
+  greatsword: [[0.18, 0.555, 0.8], [0.255, 0.62, 0.86]],
 };
 // 里鬼按住前方向键每一刀往前跟一步，不按就原地出刀（engine/entity.js 的 atkInPlace；官方“里鬼三下按前进方向键，后跳斩才打得到”）
 const RK_STEP = 230;
@@ -68,7 +68,7 @@ function rkStage(lv, p, n) {
   const [th, tc, dur] = (RK_T[w] || RK_T.katana)[n - 1];
   const a = { name: 'rk' + n, clip: s.clip, dur, basic: true, rk: true, speed: 'aspd', move: [[th - 0.1, th, s.o.pull ? 40 : RK_STEP]],
     follow: last ? null : () => rkStage(lv, p, n + 1), followWin: [tc, dur], chain: last ? null : [tc, dur], next: last ? null : n === 1 ? 'atk2' : 'atk3',
-    hits: [HB(th, th + (n2 > 2 ? 0.18 : n2 > 1 ? 0.12 : 0.08), s.box, dmg / n2, { hs: 0.07, ...s.o, pull: undefined, ...(light ? { rep: 0.06, max: 2 } : {}) })],
+    hits: [HB(th, th + (n2 > 2 ? 0.18 : n2 > 1 ? 0.12 : 0.08), s.box, dmg / n2, { hs: light ? 0.05 : 0.07, ...s.o, pull: undefined, ...(light ? { rep: 0.02, max: 2 } : {}) })],
     events: [slashAt(th - 0.015, { a0: s.slash[0], a1: s.slash[1], r: w === 'greatsword' ? 100 : 76, w: w === 'greatsword' ? 22 : 16, off: [10, 56], squash: w === 'shortsword' ? 0.5 : undefined, heavy: !!s.o.heavy, col: w === 'lightsaber' ? '#fff0a0' : undefined })] };
   if (s.o.pull) a.events.push(evAt(th - 0.02, e => { fxSpr('vortex', e.x + e.face * 90, e.y, e.z + 50, { w: 160, dur: 0.35, alpha: 0.7, grow: [0.6, 1.1] }); for (const t of ents) if (hittable(e, t) && !t.boss && Math.abs(t.y - e.y) < 60 && (t.x - e.x) * e.face > 0 && Math.abs(t.x - e.x) < 230) t.x = lerp(t.x, e.x + e.face * 50, 0.6); }));
   if (gsCharge) { a.superArmor = true; a.charge = { at: 0.14, max: 0.8, min: 0, dmg: 4.2, clip: 'charge', update: e => { if (Math.random() < 0.5) fxCharge(e, '#cfe6ff'); } }; }

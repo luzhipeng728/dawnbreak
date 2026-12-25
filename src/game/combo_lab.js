@@ -17,10 +17,14 @@ function airInReach(p, o, s, next, wait = 0) {   // next：下一步。后跳之
   let t, top;
   if (s === 'jump') { t = 0.35; top = 170; }
   else if (SKILLS[s]) {
-    const k = p.cls + ':' + (jobOf(p) || '') + s, S = SKILLS[s]; let R = REACH_T[k];
-    if (!R) { const a = S.act ? S.act(1, p) : null, H = a && (a.hits || []).filter(h => h.box); R = REACH_T[k] = [a ? labLead(a) / 60 : 0, H && H.length ? H[0].box[4] : S.ai && S.ai.kind === 'proj' ? 55 : 95]; }
-    [t, top] = R;
-  } else { const a = p.acts.atk1, h = a && a.hits && a.hits.find(q => q.box); t = (h ? h.t0 : 0.2) / aspdOf(p); top = h ? h.box[4] : 116; }
+    const k = [p.cls, jobOf(p), wtypeOf(p), s].join(':'), S = SKILLS[s]; let R = REACH_T[k];
+    if (!R) { const a = S.act ? S.act(1, p) : null, H = a && (a.hits || []).filter(h => h.box); R = REACH_T[k] = [S.lead ?? (a ? labLead(a) / 60 : 0), H && H.length ? H[0].box[4] : S.ai && S.ai.kind === 'proj' ? 55 : 95, !!a && a.speed === 'aspd']; }
+    t = R[0] / (R[2] ? aspdOf(p) : 1); top = R[1];
+  } else {   // 按 X 出来的到底是哪一下：连段的下一刀、跑攻、跳攻的判定高度和出手都不一样
+    const q = p.st === 'act' && p.act && p.act.basic && p.act.chain ? p.act : null, nx = q && (typeof q.next === 'function' ? q.next(p) : q.next);
+    const a = (nx && p.acts[nx]) || p.acts[s === 'dashX' || p.st === 'run' ? 'dash' : p.st === 'jump' ? 'jatk' : 'atk1'], h = a && a.hits && a.hits.find(q => q.box);
+    t = (h ? h.t0 : 0.2) / aspdOf(p); top = h ? h.box[4] : 116;
+  }
   const c = p.st === 'act' ? p.act : null;   // 自己手上这一招还要多久才能接：现在按下去也要等到那时候才出手
   if (c && c.skill) t += Math.max(0, ((skillCancelAt(c, SKILLS[c.skill]) ?? c.dur) - p.actT) / (c.spd || 1));
   else if (c && c.basic && c.chain && !SKILLS[s]) t += Math.max(0, (c.chain[0] - p.actT) / (c.spd || 1));
@@ -122,7 +126,7 @@ const lab = {
     i = this.cur();
     if (i < 0) { const r = R[R.length - 1]; if (!wait && (!r.acts.includes(A.act) || f - r.start > 90)) this.done(); return; }
     const S = this.R[i], now = this.fed(i) && this.can(i, 0.25) && (!S || airInReach(duel.a, duel.b, S.s, this.R[i + 1] && this.R[i + 1].s, 0.17)); if (now !== this.now) { this.now = now; this.paint(); }
-    if (!this.okF && this.fed(i) && this.can(i)) this.okF = f;
+    if (!this.okF && this.fed(i) && this.can(i) && (!S || airInReach(duel.a, duel.b, S.s, this.R[i + 1] && this.R[i + 1].s))) this.okF = f;
     // 下一步还没出来：木桩已经能动了（或者跳起来又落地了），再等一会儿，看是按早了、按错了还是根本没按。前一步还没结果时先不判
     const pv = R[i - 1]; this.idle = this.lastHit === null && MV.includes(pv.s) && A.free && A.z <= 0 && f - pv.start > 20 ? this.idle + 1 : 0;
     if (wait || !(this.idle > 20 || (this.freeAt !== null && f - this.freeAt > 30))) return;

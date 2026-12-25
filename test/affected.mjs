@@ -60,6 +60,7 @@ const RULES = [
   [/^src\/(game\/(combo_lab|duel_tower|duel|skill_cancel|player)|content\/combos|engine\/(combat|entity))\.js$/, [nodeT('combo_lab')]],   // 连招练习（docs/COMBO_LAB.md）：示范每一套都要打得完
   [/^src\/game\/(duel_tower|fighter_style|fighter_ai|duel)\.js$|^src\/net\/arena\.js$/, [nodeT('tower')]],   // 闯塔（docs/TOWER.md）
   [/^src\/engine\/(hitfeel|fx|combat|entity)\.js$/, [nodeT('hit_feel')]],   // 打击感 / 特效上限（docs/HIT_FEEL.md）
+  [/^src\/(engine\/(combat|entity|hitfeel)|game\/(player|duel|items)|content\/classes\/[^/]+|content\/sprites)\.js$|^test\/data\/official_frames\.json$/, [nodeT('feel_rules'), T('feel_frames', 'test/feel_frames.mjs', 'all', 'basic,move,air,skill', 'check')]],   // 手感：和官方录像逐帧比（docs/OFFICIAL_FRAMES.md）
   [/^src\/engine\/(combat|entity|proj)\.js$/, [nodeT('combat'), nodeT('juggle'), nodeT('skill_sa'), nodeT('pk_combo'), nodeT('basic_official')]],
   [/^src\/engine\/juggle_core\.js$|^test\/juggle_core\.mjs$/, [nodeT('juggle_core'), nodeT('juggle'), nodeT('combat')]],   // 刷图浮空保护核心：纯逻辑单元测试（毫秒级）+ 浏览器里的浮空定量
   [/^src\/content\/classes\/common\.js$/, [T('fighter_open', 'test/fighter.mjs', 'save,switch'), T('classes_base', 'test/classes.mjs', 'sword,fighter')]],   // 职业公共件：开放开关 / 技能登记 / 指令

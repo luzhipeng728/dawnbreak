@@ -3,7 +3,7 @@
    官方现版（namu 인파이터(던전앤파이터)/남자/스킬 2026、wiki.dfo.world 各技能页、国服官网 2020 三觉专题）；逐技能对照 docs/skills/priest_infighter_final.md
    手感核心：
    - 意念驱动：巨兵插在地上（进地下城 / 换房间 / 决斗开局自动插在脚下；按住技能键收回，收回后本房间不再自动插），750px 光环里暴击伤害 / 暴击率提高、技能冷却 −10%；
-     插着巨兵时普攻变成拳击 4 连（刺拳 → 刺拳 → 直拳 → 上勾拳）+ 跑攻上段钩拳；除神圣反击外的转职技能都要先插巨兵；空斩打 / 落凤锤插着巨兵时不能用
+     插着巨兵时普攻变成拳击 5 连（刺拳 → 刺拳 → 直拳 → 上勾拳 → 下砸）+ 跑攻上段钩拳；除神圣反击外的转职技能都要先插巨兵；空斩打 / 落凤锤插着巨兵时不能用
    - 俯冲（Z）/ 摆动（↓↓+C）：0.25 秒无敌的前冲 / 后撤，互相取消；俯冲中 X / ↑X / ↓X = 俯冲直拳 / 翔拳 / 腹拳，摆动中 X = 破碎之锤（技巧精通后互通）
    - 神圣反击：祈祷架势中正面挨打 → 受到的伤害 −90%，冲上去一记腹拳反击；幻影化身：影子分身追加打击；干涸之泉（一觉）：神击技能之间互相取消（3.5 秒一次）
    动作：精灵帧用 P-art 的 pm_duck / pm_sway / pm_jab / pm_straight / pm_upper / pm_rush1~2 / pm_counter + 基础帧（docs/PRIEST_ART.md §7，PI_ANIMS）；CLIPS.priest.pi* 是矢量模型用的同名片段
@@ -196,26 +196,30 @@ const piPunchFx = (e, len = 90, heavy, col = PI_COL.fist, z = 62) => { fxStreak(
 const piImpact = (x, y, z, s = 1, col = PI_COL.fist) => { fxSpr('burst', x, y, z, { w: 90 * s, dur: 0.25, col, grow: [0.4, 1.1] }); fxSpr('shock', x, y, z, { w: 70 * s, dur: 0.2, col }); };
 
 /* =====================================================================
-   普攻：插着巨兵时换成拳击（刺拳 → 刺拳 → 直拳 → 上勾拳；跑攻 上段钩拳；跳攻 下砸拳）；技巧精通加攻击距离，百炼成钢让上勾拳 / 跑攻打得到倒地的敌人
+   普攻：插着巨兵时换成拳击（刺拳 → 刺拳 → 直拳 → 上勾拳 → 下砸；跑攻 上段钩拳；跳攻 下砸拳）；技巧精通加攻击距离，百炼成钢让上勾拳 / 跑攻打得到倒地的敌人
    ===================================================================== */
 const PI_ACTS = {};
 function piFistActs(p) {
   const tl = skLv(p, 'pi_tech'), low = skLv(p, 'pi_body') > 0, key = tl + (low ? 'L' : ''); if (PI_ACTS[key]) return PI_ACTS[key];
-  const X = tl ? 13 + 2 * tl : 0, bx = (a, b, z0 = 26, z1 = 115) => [0, a + X, 32, z0, z1];
+  const X = tl ? 13 + 2 * tl : 0, bx = (a, z0 = 26, z1 = 115) => [0, a + X, 32, z0, z1];
   // 官方逐帧：第 1 拳起手 0.17，之后每拳的起手都藏在上一拳的收势里（0.085），拳与拳命中间隔 0.21 / 0.28 / 0.28
-  const jab = (n, dmg, len) => ({ name: 'atk' + n, dur: n === 1 ? 0.42 : 0.4, basic: true, speed: 'aspd', chain: n === 1 ? [0.27, 0.42] : [0.26, 0.4], next: 'atk' + (n + 1), move: [[0.02, 0.06, 60]],
+  const jab = (n, dmg, len) => ({ name: 'atk' + n, dur: n === 1 ? 0.42 : 0.4, basic: true, speed: 'aspd', chain: n === 1 ? [0.27, 0.42] : [0.26, 0.4], next: 'atk' + (n + 1), move: [[0.02, 0.12, 120]],
     hits: [HB(n === 1 ? 0.17 : 0.085, n === 1 ? 0.27 : 0.18, bx(len), dmg, { stun: 0.32, knock: 75, hs: 0.04, snd: 'blunt', col: PI_COL.fist, airV: 80, stunX: 0.75 })], events: [...(n === 1 ? [evAt(0.01, e => e.play('piJab', true))] : []), evAt(n === 1 ? 0.155 : 0.07, e => { if (n > 1) e.play(n === 3 ? 'piStraight' : 'piJab', true); piPunchFx(e, 70 + len * 0.3, n === 3); })] });
   const A = {
-    atk1: jab(1, 0.7, 84), atk2: jab(2, 0.75, 84), atk3: { ...jab(3, 0.95, 98), dur: 0.56, chain: [0.31, 0.56], move: [[0.02, 0.1, 90]], hits: [HB(0.085, 0.2, bx(98), 0.95, { stun: 0.52, knock: 100, airV: 200,   /* 第 3 拳僵直最长（国服冠军蓝拳：“3X的僵直最高，2X 容易被反击”） */ hs: 0.05, snd: 'blunt', col: PI_COL.fist })] },
-    atk4: { name: 'atk4', dur: 0.56, basic: true, speed: 'aspd', move: [[0.035, 0.15, 70]],
-      hits: [HB(0.1, 0.2, bx(94, low ? -10 : 0, 140), 1.2, { launch: 520, knock: 50, hs: 0.07, shake: 2, downHit: low, snd: 'blunt', col: PI_COL.fist })], events: [evAt(0.065, e => { e.play('piUpper', true); piPunchFx(e, 70, true); fxSlashOn(e, { a0: 1.5, a1: -1.6, r: 60, w: 14, off: [26, 50], col: PI_COL.hot, silent: true }); })] },
+    atk1: jab(1, 0.7, 84), atk2: jab(2, 0.75, 84), atk3: { ...jab(3, 0.95, 98), dur: 0.56, chain: [0.31, 0.56], move: [[0.02, 0.12, 150]], hits: [HB(0.085, 0.2, bx(98), 0.95, { stun: 0.52, knock: 100, airV: 200,   /* 第 3 拳僵直最长（国服冠军蓝拳：“3X的僵直最高，2X 容易被反击”） */ hs: 0.05, snd: 'blunt', col: PI_COL.fist })] },
+    atk4: { name: 'atk4', dur: 0.56, basic: true, speed: 'aspd', chain: [0.29, 0.56], next: 'atk5', move: [[0.02, 0.12, 160]],
+      hits: [HB(0.1, 0.2, bx(94, low ? -10 : 0, 140), 1.0, { launch: 520, knock: 50, hs: 0.07, shake: 2, downHit: low, snd: 'blunt', col: PI_COL.fist })], events: [evAt(0.065, e => { e.play('piUpper', true); piPunchFx(e, 70, true); fxSlashOn(e, { a0: 1.5, a1: -1.6, r: 60, w: 14, off: [26, 50], col: PI_COL.hot, silent: true }); })] },
+    // 第 5 拳：抡下来把人砸到地上（官方慢放录像：蓄 6 帧、下砸后定住 22 帧）
+    atk5: { name: 'atk5', dur: 0.62, basic: true, speed: 'aspd', move: [[0.03, 0.13, 150]],
+      hits: [HB(0.128, 0.24, bx(98, low ? -10 : 0, 150), 1.5, { down: true, spike: 360, downLift: -320, bounce: 0.6, knock: 110, hs: 0.09, big: 1.3, heavy: true, downHit: low, snd: 'blunt', col: PI_COL.fist })],
+      events: [evAt(0.01, e => e.play('piLeap', true)), evAt(0.1, e => { e.play('piSlam', true); piPunchFx(e, 74, true); fxSlashOn(e, { a0: -2.4, a1: 1.0, r: 64, w: 16, off: [22, 56], col: PI_COL.hot, silent: true }); })] },
     dash: { name: 'dash', dur: 0.74, basic: true, speed: 'aspd', move: [[0, 0.34, 246]], noCounter: true, keyLinks: { attack: 'p_second' }, linkFrom: 0.18,
       hits: [HB(0.15, 0.34, bx(92, low ? -10 : 0, 120), 1.3, { stun: 0.55, knock: 70, hs: 0.07, shake: 2, downHit: low, snd: 'blunt', col: PI_COL.fist })],
       events: [evAt(0.03, e => { e.play('piHook', true); fxSlashOn(e, { a0: -2.2, a1: 0.6, r: 64, w: 16, off: [28, 56], col: PI_COL.hot, silent: true }); sfx.swing(true); })] },
-    jatk: { name: 'jatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
+    jatk: { name: 'jatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: JUMP_G,
       hits: [HB(0.17, 0.34, [0, 80 + X, 32, -40, 84], 0.9, { stun: 0.34, knock: 40, hs: 0.05, airLift: 150, snd: 'blunt', col: PI_COL.fist })], events: [evAt(0.115, e => { e.play('piSlam', true); piPunchFx(e, 60); })] },
   };
-  A.atk4.next = null;
+  A.atk5.next = null;
   return (PI_ACTS[key] = A);
 }
 PRIEST_ACT_PICK.push(p => piOn(p) && piWillOn(p) ? piFistActs(p) : null);

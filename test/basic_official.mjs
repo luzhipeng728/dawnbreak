@@ -44,8 +44,9 @@ const R = await page.evaluate(async () => {
     let n = 0; const n0 = Math.min(2, o.length - 1); place(50); const ah = applyHit; B.superArmor = 9; A.doAct(o[n0]); const g0 = B.cmb.hits; run(30); n = B.cmb.hits - g0; out.rk[w] = { L, launch: !!l.launch, down: !!l.down, bounce: !!l.bounce, real: n, want: L[n0] }; }
 
   // 里鬼真按键：一直连按技能键，每一刀的几下都要打满（不重启第一刀、不丢下数）；钝器带 1.04 攻速（帧误差最容易丢第 3 下）
-  out.rkKeys = {}; for (const [w, want] of [['katana', 8], ['lightsaber', 6], ['club', 6], ['greatsword', 2]]) { start('sword', 'blade', { w }); place(50); A.kit.bar[0] = 'rikiken'; B.superArmor = 99; B.control = () => {}; if (w === 'club') A.aspd = 1.04;
-    const names = []; let last = null; for (let i = 0; i < 200; i++) { if (i % 4 === 0 && !(A.act && A.act.rk && !A.act.follow)) A.keys.push('s0'); run(1); B.x = A.x + 50; B.z = 0; if (A.act && A.act !== last) names.push(A.act.name); if (last && last.rk && !last.follow && !A.act) break; last = A.act; } out.rkKeys[w] = { hits: B.cmb.hits, want, names }; }
+  out.rkKeys = {}; for (const [w, want] of [['katana', 8], ['lightsaber', 6], ['club', 6], ['greatsword', 2], ['shortsword', 6]]) {   // 短剑每刀带一道剑气
+    start('sword', 'blade', { w }); place(50); A.kit.bar[0] = 'rikiken'; B.superArmor = 99; B.control = () => {}; if (w === 'club') A.aspd = 1.04;
+    const names = []; let last = null; for (let i = 0; i < 300; i++) { if (i % 4 === 0) A.keys.push('s0'); run(1); B.x = A.x + 50; B.z = 0; if (A.act && A.act !== last) { if (A.act.name === 'rk1' && names.length) break; names.push(A.act.name); } last = A.act; } out.rkKeys[w] = { hits: B.cmb.hits, want, names }; }
   // 钝器末刀砸站着的人：往下砸再弹，不是先往上飞
   start('sword', 'blade', { w: 'club' }); { let a = SKILLS.rikiken.act(1, A); while (a.follow) a = a.follow(); place(); A.act = { ...a }; A.setState('act'); applyHit(A, B, { ...a.hits[0], sure: true, dmg: 0.001 }); out.clubEnd = { vz: Math.round(B.vz), st: B.st }; let up = 0; for (let i = 0; i < 40; i++) { run(1); up = Math.max(up, B.vz); } out.clubEnd.up = Math.round(up); }
   // 走着松手马上平 A：站住不滑

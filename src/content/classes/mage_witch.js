@@ -101,12 +101,12 @@ function witchAir(p, I, dt) {
 }
 CLASSES.mage.airControl = witchAir;
 /* ---- 普攻：骑扫把时空中攻击换成扫把连击（最多 6 下，低空能打到倒地的敌人，下落很慢）；扫把粉末开着时普攻变成独立攻击，附带寒冰 / 猛毒 ---- */
-const WITCH_JATK = { name: 'jatk', clip: 'brAtk', dur: 0.3, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.22,
+const WITCH_JATK = { name: 'jatk', clip: 'brAtk', dur: 0.5, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.22,
   onStart: e => { if (!e._ride) { e.play('mjatk', true); e.act.lowGrav = 0.75; return; } e.play(e.airAtk % 2 ? 'brAtk' : 'brAtkB', true); e.vz = Math.max(e.vz, -40); },
-  hits: [HB(0.07, 0.15, [0, 85, 30, -60, 80], 0.8, { stun: 0.34, knock: 50, airLift: 150, hs: 0.05, snd: 'blunt', type: 'phys', downHit: true })],
-  events: [slashAt(0.06, { a0: -1.3, a1: 1.3, r: 62, w: 10, off: [8, 30] })] };
+  hits: [HB(0.15, 0.26, [0, 85, 30, -110, 80], 0.8, { stun: 0.34, knock: 50, airV: 280, hs: 0.05, snd: 'blunt', type: 'phys', downHit: true })],
+  events: [slashAt(0.135, { a0: -1.3, a1: 1.3, r: 62, w: 10, off: [8, 30] })] };
 // 跑攻：骑扫把时是贴地滑行冲刺（拖尾 + 尘土、冲得更远），打空不再摔倒；没骑扫把保持女法的彩蛋（打空“哎哟”扑倒）
-const WITCH_DASH = { ...MAGE_ACTS.dash, dur: 0.45, move: [[0, 0.26, 420]],
+const WITCH_DASH = { ...MAGE_ACTS.dash, dur: 0.66, move: [[0, 0.36, 303]],
   onStart: e => { e._noTrip = !!e._ride; if (e._ride) { fxStreak({ x: e.x, y: e.y, z: e.z + 40, face: -e.face, len: 100, w: 10, col: '#e0c0ff', dur: 0.2 }); fxDust(e.x, e.y, 3, 4, '#d8c8f0'); } } };
 const WITCH_ACTS = { ...MAGE_ACTS, jatk: WITCH_JATK, dash: WITCH_DASH };
 // 扫把粉末：普攻类（含天击 / 龙牙）改成独立攻击、范围 +25%、硬直 ×2.14，命中附带寒冰（几率冰冻）/ 猛毒（中毒）
@@ -331,7 +331,7 @@ function swatHit(e, lv, big) {
 defSkill('wt_swatter', { name: '变异苍蝇拍', cls: 'mage', job: WT, lvReq: 17, mp: 30, cd: 6.4, type: 'indep', elem: 'dark', col: '#8a5ab0', air: true, backOk: true,
   desc: '带霸体抡起大苍蝇拍从身后拍下（地面 180°、空中向前下方 120°），能打到倒地的敌人，有几率诅咒，拍致盲的敌人伤害更高。命中时有 30% 几率召出变异怪（最多 4 只、30 秒）：成功 = 友方哥布林弓手，大成功 = 友方牛头兽，失败 = 敌方的变异哥布林。可以空中施放。',
   pow: lv => wtLv(lv, 3.2, 0.32), ai: { kind: 'poke', r: [0, 170], dy: 50 },
-  act: (lv, p) => airOr(p, { name: 'wt_swatter', clip: 'swat', dur: 0.56, superArmor: true, cancelFrom: 0.42, events: [evAt(0.2, e => swatHit(e, lv, false))] }, { clip: 'swatAir', lowGrav: 0.2 }) });
+  act: (lv, p) => airOr(p, { name: 'wt_swatter', clip: 'swat', dur: 0.56, superArmor: true, cancelFrom: 0.42, events: [evAt(0.2, e => swatHit(e, lv, false))] }, { clip: 'swatAir', lowGrav: 0.2, onStart: e => { e.vx *= 0.3; } }) });   // 后跳中出拍：收住往后退的势头
 // ---- 熔岩药瓶：扔出药瓶，地面生成 6 秒熔岩（减速、每秒灼烫）；大成功范围更大并灼伤；失败：瓶子当场炸开、主角被熏黑 ----
 defSummon('wt_lava', { kind: 'field', r: 150, tick: 1, life: 6, max: 2, col: '#ff7a2a', type: 'indep', elem: 'fire',
   onTick(s, foes) { for (const t of ents) { if (!foe(s.owner, t) || t.invul > 0 || t.z > 40 || !inGround(t, s.x, s.y, 150 * s.K)) continue; summonHit(s, t, { dmg: s.dmg, stun: 0.25, knock: 0, hs: 0.02, elem: 'fire', type: 'indep', sure: true, downHit: true }); addStatus(t, 'slow', 1.3, { src: s.owner }); if (craftBig(s.r)) addStatus(t, 'burn', 2, { src: s.owner, dps: atkOf(s.owner, 'indep') * 0.05 }); }

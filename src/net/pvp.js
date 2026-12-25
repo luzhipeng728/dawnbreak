@@ -105,7 +105,8 @@ const netDuel = {
     if (extra && extra.skill) { m.s = extra.skill; m.lv = extra.lv || 1; if (prev && prev.skill === extra.skill && prev.follow) m.fo = 1; if (typeof extra.speed === 'number') m.sp = +extra.speed.toFixed(2);
       if (def.gbStep) m.gs = 1; if (def.rk) { m.rk = +def.name.slice(2); m.sp = +p.act.spd.toFixed(2); } }   // gs：鬼步里放出来的剑术形态；rk：里鬼第几刀（影子那边可能已经收招，接不上 follow）
     else if (def === BACKSTEP || (p.acts && def === p.acts.back)) m.b = 'back';
-    else { let key = null; if (p.acts) for (const k in p.acts) if (p.acts[k] === def) { key = k; break; } if (key) { m.b = key; if (!CLASSES[p.cls].acts[key]) { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } } else { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } }
+    else { if (def.speed === 'aspd') m.sp = +aspdOf(p).toFixed(2);   // 影子不跑被动刷新，攻速以主机为准
+      let key = null; if (p.acts) for (const k in p.acts) if (p.acts[k] === def) { key = k; break; } if (key) { m.b = key; if (!CLASSES[p.cls].acts[key]) { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } } else { m.c = def.clip || def.name; m.du = +(def.dur || 0.5).toFixed(2); } }
     this.send(m);
   },
   hostSnap() {
@@ -248,7 +249,7 @@ const netDuel = {
     const V = this.view; if (!V) return;
     const g = d.w === 0 ? V.a : V.b, S = g.self;
     if (S && S.mode === 'local') {   // 自己的出招：本地已经先出过（同一招、还没对上号的）就不重播；没出过 = 本地判断和主机不一致，以主机为准现在补上
-      const now = performance.now(), key = d.s || d.b || d.c; S.log = S.log.filter(e => now - e.t < 3000);
+      const now = performance.now(), key = d.s ? d.s + (d.rk || '') : d.b || d.c; S.log = S.log.filter(e => now - e.t < 3000);
       const e = S.log.find(e => !e.ok && e.k === key); if (e) { e.ok = true; return; }
       S.adopt = true;
     }
@@ -258,6 +259,7 @@ const netDuel = {
       if (d.s && SKILLS[d.s] && SKILLS[d.s].act) { const lv = clamp(d.lv | 0, 1, 60); g.kit.lv[d.s] = lv; if (GB_SWORD.has(d.s)) g._gbStepT = d.gs ? game.t : 0; extra = { skill: d.s, lv, type: SKILLS[d.s].type || g.dmgType, speed: d.sp > 0 ? Math.min(5, d.sp) : SKILLS[d.s].cast ? 'cspd' : 1 }; def = d.s === 'rikiken' && d.rk >= 1 && d.rk <= rkSegs(swWt(g)).length ? rkStage(lv, g, d.rk | 0) : d.fo && g.act && g.act.follow ? g.act.follow(g) : SKILLS[d.s].act(lv, g); }
       else if (d.b) def = d.b === 'back' ? (g.acts && g.acts.back) || BACKSTEP : g.acts && g.acts[d.b];
       if (!def) def = { name: d.c || 'idle', clip: d.c || 'idle', dur: d.du || 0.4 };
+      if (!d.s && d.sp > 0) extra = { speed: Math.min(5, d.sp) };
       if (d.vc) extra = { ...extra, viaCancel: true };
       g.doAct(def, extra);   // 决斗里觉醒的定格 / 插图两边都要看到：这里不屏蔽 timeStop / cutin
     } catch (e) { console.error('决斗动作重放出错', e); }
@@ -329,7 +331,7 @@ const duelRowOk = r => Array.isArray(r) && r.length >= 19 && r.every((v, i) => i
 // 对方那边的影子（决斗）：位置按快照（对手插值，自己预测），动作重放
 function duelViewUpdate(dt) {
   if (this.flash > 0) this.flash -= dt;
-  if (this.hitstop > 0) { this.hitstop -= dt; return; }
+  if (this.hitstop > 0) { this.hitstop -= dt; if (this.hitstop < 0.005) this.hitstop = 0; return; }
   this.stT += dt;
   let spd = 1;
   if (this.act) { try { spd = coopActStep(this, dt); } catch (e) { this.act = null; } }
@@ -370,7 +372,7 @@ function duelSelfLocal(p) { const S = p.self; S.mode = 'local'; S.hist.length = 
 function duelSelfFollow(p) { const S = p.self; S.mode = 'follow'; S.pend = [0, 0]; p._cmdQ = null; if (p.act) p.interrupt(); p.vx = p.vy = p.vz = 0; p.setState(p.netSt || 'idle'); }
 // 出招的名字，和主机的出招事件（hostAct → da）同一套：技能 id / acts 里的键（普攻 atk1…、后跳 back）/ 片段名
 function duelActKey(p, def, extra) {
-  if (extra && extra.skill) return extra.skill;
+  if (extra && extra.skill) return extra.skill + (def.rk ? def.name.slice(2) : '');
   if (def === BACKSTEP || (p.acts && def === p.acts.back)) return 'back';
   if (p.acts) for (const k in p.acts) if (p.acts[k] === def) return k;
   return def.clip || def.name;

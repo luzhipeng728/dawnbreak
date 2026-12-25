@@ -1,5 +1,5 @@
 // 手感帧数据体检：和官方视频逐帧量出来的时序对照（docs/OFFICIAL_FRAMES.md）。量普攻每一段的出手 / 衔接 / 收招、停顿、对手僵直、跳跃、后跳、走跑、挑空高度和滞空、倒地、起身、技能的出手和收招
-// 用法：WEB=1 node test/feel_frames.mjs [职业:转职,...|all] [basic,move,air,skill]    默认全部；OUT=文件 写 JSON；CHECK=1 和 test/data/official_frames.json 比，超出容差退出码 1
+// 用法：WEB=1 node test/feel_frames.mjs [职业:转职,...|all] [basic,move,air,skill] [check]    默认全部；check = 和 test/data/official_frames.json 比，超出容差退出码 1；OUT=文件 写 JSON
 import fs from 'node:fs';
 import { launch, URL_BASE } from './lib.mjs';
 const [sel = 'all', what = 'basic,move,air,skill'] = process.argv.slice(2), W = new Set(what.split(','));
@@ -72,16 +72,16 @@ for (const R of rows) {
   if (R.air) console.log('  挑空 ' + R.air.by + ' 出手 ' + f2(R.air.startup) + ' 最高 ' + R.air.apexH + '（' + f2(R.air.apexT) + ' 秒）落地 ' + f2(R.air.airT) + ' 小弹 ' + f2(R.air.bounce) + ' 躺 ' + f2(R.air.lie) + ' 起身 ' + f2(R.air.getup));
   if (R.skill) console.log('  技能 出手/整段：' + Object.entries(R.skill).map(([k, v]) => v[0] + ' ' + f2(v[1]) + '/' + f2(v[2])).join('，'));
 }
-if (process.env.CHECK) {
+if (process.argv[4] === 'check') {
   const bad = [], T = REF.tol; let n = 0;
-  const near = (who, v, want, tol) => { n++; if (v === null || v === undefined || Math.abs(v - want) > tol + 1e-6) bad.push(`${who} ${v}（官方 ${want} ±${tol}）`); }, within = (who, v, [a, b]) => { n++; if (!(v >= a && v <= b)) bad.push(`${who} ${v}（官方 ${a}~${b}）`); };
+  const near = (who, v, want, tol) => { n++; if (!Number.isFinite(v) || Math.abs(v - want) > tol + 1e-6) bad.push(`${who} ${v}（官方 ${want} ±${tol}）`); }, within = (who, v, [a, b]) => { n++; if (!(v >= a && v <= b)) bad.push(`${who} ${v}（官方 ${a}~${b}）`); };
   for (const R of rows) {
     const B = REF.basic[R.job];
     if (B && R.chainHit) { B.hit.forEach((x, i) => near(`${R.job} 普攻${i + 1} 出手`, R.chainHit[i] && R.chainHit[i].hit, x, T.hit)); B.gap.forEach((x, i) => near(`${R.job} 普攻${i + 1}→${i + 2} 命中间隔`, R.hitGap[i], x, T.gap)); }
     if (R.move) for (const k in REF.move) if (!(k.startsWith('jump') && R.job === 'mage:battlemage')) within(`${R.job} ${k}`, R.move[k], REF.move[k]);
-    if (R.air && R.air.apexH) { for (const k in REF.air) within(`${R.job} 倒地 ${k}`, R.air[k], REF.air[k]); if (REF.apex[R.air.by]) within(`${R.job} ${R.air.by} 最高点`, R.air.apexH, REF.apex[R.air.by]); }
-    if (R.skill) for (const id in REF.skill) if (R.skill[id] && R.skill[id][2]) {   // 整段 0 = 这个转职放不出来（蓝拳插着巨兵）
-      near(`${R.job} ${id} 出手`, R.skill[id][1], REF.skill[id][0], T.startup); near(`${R.job} ${id} 整段`, R.skill[id][2], REF.skill[id][1], T.whole); }
+    if (R.air && R.job !== 'priest:monk') { for (const k in REF.air) within(`${R.job} 倒地 ${k}`, R.air[k], REF.air[k]); if (REF.apex[R.air.by]) within(`${R.job} ${R.air.by} 最高点`, R.air.apexH, REF.apex[R.air.by]); }
+    if (R.skill) for (const id in REF.skill) if (R.skill[id] && !(R.job === 'priest:monk' && id === 'p_launcher')) {   // 蓝拳插着巨兵，放不出空斩打
+      const [h, w] = (REF.jobSkill[R.job] || {})[id] || REF.skill[id]; near(`${R.job} ${id} 出手`, R.skill[id][1], h, T.startup); near(`${R.job} ${id} 整段`, R.skill[id][2], w, T.whole); }
   }
   console.log(`\n和官方录像比：${n - bad.length}/${n} 项在容差内`); for (const b of bad) console.log('✗ ' + b); if (bad.length) process.exitCode = 1;
 }

@@ -256,7 +256,7 @@ function fnTigerActsFor(F) {
       events: [evAt(0.16, e => { fnClaw(e, { big: 1.4, ox: 60, a0: -1.2, a1: 1.2 }); fnHeadFx(e, 70, 70, 80); sfx.zap(); })] },
     dash: { name: 'dash', clip: 'dash', dur: 0.76, basic: true, fnTiger: true, speed: 'aspd', move: [[0, 0.5, 202]], noCounter: true, keyLinks: { attack: 'f_chain' }, linkFrom: 0.19,
       hits: [H(0.11, 0.5, [0, 70, 32, 20, 100], 1.6, { down: true, knock: 220, hs: 0.07, shake: 2, heavy: true, onHit: fnShockOn })], events: [evAt(0.055, e => { fxAfterimage(e, NEN_COL); fnHeadFx(e, 40, 60, 60); })] },
-    jatk: { name: 'jatk', clip: 'jatk', dur: 0.9, basic: true, fnTiger: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
+    jatk: { name: 'jatk', clip: 'jatk', dur: 0.9, basic: true, fnTiger: true, speed: 'aspd', airOnly: true, lowGrav: JUMP_G,
       hits: [H(0.17, 0.36, [0, 80, 32, -30, 80], 1.4, { stun: 0.32, knock: 50, hs: 0.05, airLift: 160, onHit: fnShockOn })], events: [claw(0.14, { oz: 30, a0: -1.4, a1: 0.6, rot: 0.6 })] },
   };
 }

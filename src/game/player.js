@@ -25,7 +25,7 @@ const evAt = (t, fn) => ({ t, fn });
    弧线按官方录像逐帧量的（docs/OFFICIAL_FRAMES.md §2）：不蹲，按下当帧离地，贴地往后滑——滞空 23 帧、最高 0.25 个身高、匀速退 1.14 个身高，落地马上能动 ---- */
 const BACK_VX = 335, BACK_VZ = 292;
 const BACKSTEP = { name: 'back', clip: 'back', dur: 0.5, move: [[0, 0.5, -BACK_VX]], noCounter: true, invul: [0, 0.12],
-  onStart: e => { e.jumpRun = false; e.vz = BACK_VZ; e.z = Math.max(e.z, 0.5); e.mp = Math.max(0, e.mp - 1); sfx.jump(); e._bsEsc = !!e.act.escape; if (e._bsEsc) fxText('后跳-强化', e.x, e.y, e.z + 10, { col: '#9fe8ff', size: 11 }); },
+  onStart: e => { e.jumpRun = false; e.vy = 0; e.vz = BACK_VZ; e.z = Math.max(e.z, 0.5); e.mp = Math.max(0, e.mp - 1); sfx.jump(); e._bsEsc = !!e.act.escape; if (e._bsEsc) fxText('后跳-强化', e.x, e.y, e.z + 10, { col: '#9fe8ff', size: 11 }); },
   onLand: e => { e.vx = 0; e.endAct(); },
   // 后跳-强化：落地后 1 秒内无敌（动作可能在落地前按时长结束，所以在结束时给，还在空中就等落地再开始计时，engine/entity.js）；放别的技能时这份无敌马上解除（dropBackInvul）
   onEnd: e => { if (e._bsEsc) { e._bsEsc = false; e.bsInv = 1; e.bsFall = !e.grounded; } } };
@@ -36,11 +36,11 @@ const bsupReady = p => !game.pvp && lvOf(p, 'c_bsup') > 0 && !(p.bsCd > 0);
 // 放别的技能：解除后跳-强化给的那份落地无敌（别的来源给的更长的无敌不动）
 function dropBackInvul(p) { p._bsEsc = p.bsFall = false; p.bsInv = 0; }
 // 进新地下城 / 回城：上一场留下的指令、无敌、取消记录、后跳冷却都清掉
-function clearCombatCarry(p) { p._cmdQ = p._soft = p._gcancel = p._fsFace = null; dropBackInvul(p); p.invul = p.hitstop = p.bsCd = 0; }
+function clearCombatCarry(p) { p._cmdQ = p._soft = p._gcancel = p._fsFace = null; dropBackInvul(p); p.invul = p.hitstop = p.bsCd = p.jumpPrep = 0; }
 // 受身蹲伏（docs/COMBAT_JUGGLE.md）：冷却 地下城 5 秒 / 决斗 20 秒；按住 C 最长蹲 3 秒 / 决斗 1.5 秒（全程无敌，可以慢慢挪动）；松开起身后霸体 0.3 秒 / 决斗 0.1 秒
 const TECH_CD = 5, TECH_CD_PVP = 20, TECH_HOLD_MAX = 3, TECH_HOLD_PVP = 1.5, TECH_SA = 0.3, TECH_SA_PVP = 0.1, TECH_DRIFT = 0.35;
 // 跳跃（官方逐帧，docs/OFFICIAL_FRAMES.md §2）：按下先蹲 6 帧再离地，滞空 52 帧、最高 1.2 个身高，落地蹲 4 帧（不挡操作）；空中普攻不改变弧线
-const JUMP_V = 590, JUMP_G = 0.907, JUMP_PREP = 0.1, JUMP_LAND = 0.067;
+const JUMP_V = 590, JUMP_G = 0.907, JUMP_PREP = 0.098, JUMP_LAND = 0.065;
 /* ---- 职业基础属性（随等级成长；具体职业内容见 content/classes/*） ---- */
 const CLASSES = {
   sword: { name: '鬼剑士', hp0: 1800, hpPer: 150, mp0: 700, mpPer: 40, atk0: 480, atkPer: 58, str0: 7, strPer: 2.2, def0: 300, defPer: 28, crit: 0.08, speed: 165, runSpeed: 345, cmds: [] },
@@ -101,10 +101,10 @@ function playerControl(p, dt) {
   if (p.st === 'getup' && p.techHold) { holdTech(p, I); return; }
   // 倒地 / 起身中的派生（例：女枪 倒地时按 X = 起身上旋踢）
   if ((p.st === 'down' && p.stT > 0.1) || (p.st === 'getup' && !p.tech)) { if (tryKeyLinks(p, CLASSES[p.cls].getupLinks, I)) { p.downHits = 0; p.juggle = 0; p.invul = Math.max(p.invul, 0.15); return; } }
-  if (p.jumpPrep > 0 && p.st !== 'idle') p.jumpPrep = 0;   // 蹲着准备起跳时被打 / 出了别的招：不跳了
   if (!p.free && p.st !== 'act') return;   // 硬直 / 浮空 / 倒地 / 起身 / 被抓
   // 后跳：↓ + C（站立、普攻中随时；技能中要有后跳-强化）
   const bound = !game.pvp && hasStatus(p, 'bind');   // 束缚：走不了、跳不了、后跳不了，技能也带不动人，能转身、能出招（决斗里不算：平衡是按不算调的）
+  if (bound && p.jumpPrep > 0) p.setState('idle');   // 蹲着准备起跳时被缠住：不跳了
   if (!bound && I.buffered('jump') && I.is('down') && !downJumpCmd(p, I)) { const m = backstepMode(p); if (m) { I.consume('jump'); doBackstep(p, m); return; } }
   // 觉醒取消先于动作自己的输入处理（天雷落点、连按追加这类 onInput 会吞掉按键）
   if (p.st === 'act' && p.act && (p.act.onInput || p.act.keyLinks) && tryAwk(p)) return;
@@ -145,7 +145,7 @@ function playerControl(p, dt) {
     p.vx = p.vy = 0; if ((p.jumpPrep -= dt) > 0) { p.landT = JUMP_PREP; return; }
     p.jumpPrep = p.landT = 0; p.vz = p.jumpV; p.z = 0.5; p.airAtk = 0; p.setState('jump'); sfx.jump(); return;
   }
-  if (!bound && I.consume('jump')) { p.jumpPrep = JUMP_PREP; p.landT = JUMP_PREP; p.jumpRun = p.st === 'run'; p.vx = p.vy = 0; p.setState('idle'); return; }
+  if (!bound && I.consume('jump')) { const run = p.st === 'run'; p.setState('idle'); p.jumpPrep = p.landT = JUMP_PREP; p.jumpRun = run; p.vx = p.vy = 0; return; }
   if (I.buffered('attack') && isHuman(p) && tryPickup(p)) { I.consume('attack'); return; }
   if (I.consume('attack')) {
     if (p.st === 'run') { p.doAct(p.acts.dash); return; }
@@ -364,8 +364,8 @@ function trySkill(p) {
   // 里鬼：提前按的技能键 / Z 记在这一刀上，打完这一刀的几下再接（不会重启第一刀）；最后一刀之后再按 = 重新起手
   if (p.st === 'act' && p.act && p.act.rk && p.act.skill) {
     const a = p.act, key = 's' + bar.indexOf(a.skill);
-    if (I.buffered(key)) { I.consume(key); a.rkNext = key; }
-    if (a.follow && I.buffered('cmd')) { I.consume('cmd'); a.rkNext = 'cmd'; }
+    if (I.buffered(key)) { while (I.consume(key)); a.rkNext = key; }   // 停顿时连按攒下的几下只算一次，不然多出来的会把第一刀重新放出来
+    if (a.follow && I.buffered('cmd')) { while (I.consume('cmd')); a.rkNext = 'cmd'; }
     if (!a.follow && a.rkNext && p.actT >= a.followWin[0]) return castSkill(p, a.skill, false, a.rkNext);
   }
   // 追加段（例如三段斩的第 2、3 段）：再按同一个技能键 / Z

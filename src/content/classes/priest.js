@@ -102,7 +102,7 @@ function priestActsFor(F) {
     dash: { name: 'dash', dur: 0.78, basic: true, speed: 'aspd', move: [[0, 0.46, 226]], noCounter: true, keyLinks: { attack: 'p_second' }, linkFrom: 0.235,
       hits: [HB(0.12, 0.46, R([0, 100, 36, 10, 112]), 1.3, { stun: 0.6, knock: 70, hs: 0.07, shake: 2, snd: 'blunt' })],
       events: [evAt(0.07, e => { fxStreak({ x: e.x - e.face * 10, y: e.y, z: e.z + 58, face: e.face, len: 96, w: 12, col: P_COL.holy, dur: 0.2 }); fxDust(e.x - e.face * 12, e.y, 3, 8); sfx.swing(true); })] },
-    jatk: { name: 'jatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
+    jatk: { name: 'jatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: JUMP_G,
       hits: [HB(0.18, 0.36, R([0, 100, 36, -40, 84]), 1.0, { stun: 0.34, knock: 50, hs: 0.05, airLift: 160, snd: 'blunt' })],
       events: [slashAt(0.155, { a0: -1.6, a1: 1.3, r: 78, w: 16, off: [10, 40] })] },
   };

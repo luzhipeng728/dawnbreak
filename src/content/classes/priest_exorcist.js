@@ -97,10 +97,10 @@ pePatchBase();
 const peGather = (dx = 90, k = 0.35) => (a, t) => pePull(t, a.x + a.face * dx, a.y, k);
 // 三刀都能打到贴身背后（namu 퇴마사/스킬）
 const PE_ACTS = {
-  atk1: { name: 'atk1', clip: 'peA1', dur: 0.72, basic: true, speed: 'aspd', chain: [0.56, 0.72], next: 'atk2', superArmor: [0, 0.28], move: [[0.05, 0.25, 44]],
+  atk1: { name: 'atk1', clip: 'peA1', dur: 0.72, basic: true, speed: 'aspd', chain: [0.42, 0.72], next: 'atk2', superArmor: [0, 0.28], move: [[0.05, 0.25, 44]],
     hits: [HB(0.25, 0.36, [-24, 150, 46, 20, 125], 1.05, { stun: 0.34, knock: 20, hs: 0.06, snd: 'blunt', onHit: peGather(), airV: 270 })],
     events: [slashAt(0.225, { a0: -0.4, a1: 0.9, r: 110, w: 24, off: [16, 60], col: PE_COL.axe, heavy: true })] },
-  atk2: { name: 'atk2', clip: 'peA2', dur: 0.74, basic: true, speed: 'aspd', chain: [0.58, 0.74], next: 'atk3', superArmor: [0, 0.255], move: [[0.045, 0.175, 37]],
+  atk2: { name: 'atk2', clip: 'peA2', dur: 0.74, basic: true, speed: 'aspd', chain: [0.46, 0.74], next: 'atk3', superArmor: [0, 0.255], move: [[0.045, 0.175, 37]],
     hits: [HB(0.22, 0.36, [-24, 150, 46, 0, 110], 1.15, { launch: 430, knock: 10, hs: 0.06, snd: 'blunt', onHit: peGather(80) })],
     events: [slashAt(0.2, { a0: 1.3, a1: -1.4, r: 112, w: 24, off: [16, 44], col: PE_COL.axe, heavy: true })] },
   // 过顶重砸：按住 X 蓄力（最多 0.8 秒，伤害 +50%），砸地出冲击波
@@ -109,11 +109,11 @@ const PE_ACTS = {
     hits: [HB(0.3, 0.42, [-24, 150, 48, 0, 140], 1.4, { stun: 0.55, knock: 60, hs: 0.09, shake: 3, heavy: true, big: 1.3, snd: 'blunt', onHit: peGather(100, 0.5) })],
     events: [slashAt(0.27, { a0: -2.6, a1: 1.1, r: 120, w: 28, off: [14, 64], col: PE_COL.axe, heavy: true, squash: 0.85 }),
       evAt(0.37, e => { const x = e.x + e.face * 110, k = (e.act && e.act.chargeK) || 0; peSlamFx(x, e.y, 150 + 60 * k, PE_COL.fire, 0.8 + k);
-        blast(e, x, e.y, 120 + 50 * k, { dmg: 0.6 * (1 + k * 0.5), knock: 110, launch: 260, hs: 0.05, downHit: true, snd: 'blunt' }, { zMax: 90 }); })] },
+        blast(e, x, e.y, 120 + 50 * k, { basic: true, dmg: 0.6 * (1 + k * 0.5), knock: 110, launch: 260, hs: 0.05, downHit: true, snd: 'blunt' }, { zMax: 90 }); })] },
   dash: { name: 'dash', clip: 'peDash', dur: 0.82, basic: true, speed: 'aspd', move: [[0, 0.48, 245]], noCounter: true, superArmor: [0, 0.36],
     hits: [HB(0.15, 0.48, [0, 130, 44, 10, 120], 1.35, { stun: 0.6, knock: 90, hs: 0.07, shake: 2, snd: 'blunt', onHit: peGather(110, 0.25) })],
     events: [evAt(0.075, e => { fxStreak({ x: e.x - e.face * 10, y: e.y, z: e.z + 58, face: e.face, len: 120, w: 16, col: PE_COL.axe, dur: 0.22 }); fxDust(e.x - e.face * 12, e.y, 3, 8); sfx.swing(true); })] },
-  jatk: { name: 'jatk', clip: 'peJatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
+  jatk: { name: 'jatk', clip: 'peJatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: JUMP_G,
     hits: [HB(0.18, 0.38, [0, 125, 44, -50, 90], 1.1, { stun: 0.36, knock: 40, hs: 0.05, airLift: 150, snd: 'blunt' })],
     events: [slashAt(0.155, { a0: -1.7, a1: 1.4, r: 100, w: 22, off: [10, 40], col: PE_COL.axe, heavy: true })] },
 };

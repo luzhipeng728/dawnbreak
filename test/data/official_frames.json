@@ -1,5 +1,5 @@
 {
- "_": "官方录像逐帧量出来的时序，单位秒（来源和量法见 docs/OFFICIAL_FRAMES.md）。test/feel_frames.mjs CHECK=1 用它验收。range = [最小, 最大]；其余是中位数，按 tol 比",
+ "_": "官方录像逐帧量出来的时序，单位秒（来源和量法见 docs/OFFICIAL_FRAMES.md）。test/feel_frames.mjs 的 check 用它验收。range = [最小, 最大]；其余是中位数，按 tol 比",
  "tol": {
   "hit": 0.05,
   "gap": 0.075,
@@ -233,5 +233,13 @@
    0.167,
    0.72
   ]
+ },
+ "jobSkill": {
+  "fighter:grappler": {
+   "f_lowkick": [
+    0.167,
+    0.32
+   ]
+  }
  }
 }

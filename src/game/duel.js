@@ -79,11 +79,11 @@ const duelLying = t => t.st === 'down' || t.st === 'getup' || !!(t.cmb && t.cmb.
 const PVP_SKILL = { awaken: 0.5, grab: 0.8, summon: 0.8, burst: 0.85, aoe: 0.9 };
 // 职业（转职）整体修正：AI 循环赛（node test/pvp_balance.mjs 6 all 6）自动调出来的，1 = 不修正；数组 = [造成伤害, 受到伤害]（未转职技能太少，只加伤害追不上）
 const PVP_JOB = {
-  'sword:': [1.22, 0.6], 'sword:blade': 0.89, 'sword:berserker': 0.81, 'sword:asura': [0.28, 1.43], 'sword:soulbender': 0.6, 'sword:ghostblade': 0.98,
-  'gun:': [2.05, 0.65], 'gun:ranger': 1.48, 'gun:launcher': 1.92, 'gun:spitfire': 0.56, 'gun:mechanic': 0.67, 'gun:paramedic': 1.17,
-  'mage:': 1.7, 'mage:elemental': 1.83, 'mage:battlemage': 1.4, 'mage:summoner': 1.9, 'mage:witch': 1.74, 'mage:enchantress': 1.58,
-  'fighter:': [1.62, 0.56], 'fighter:nenmaster': [0.268, 1.18], 'fighter:striker': 0.77, 'fighter:brawler': 0.44, 'fighter:grappler': 0.82,
-  'priest:': [2.65, 0.6], 'priest:crusader': 1.5, 'priest:monk': 1.6, 'priest:exorcist': 1.2, 'priest:avenger': 1.2,
+  'sword:': [1.36, 0.6], 'sword:blade': 1.11, 'sword:berserker': 0.8, 'sword:asura': [0.28, 1.43], 'sword:soulbender': 0.79, 'sword:ghostblade': 1.11,
+  'gun:': [2.5, 0.65], 'gun:ranger': 1.55, 'gun:launcher': 1.58, 'gun:spitfire': 0.67, 'gun:mechanic': 0.69, 'gun:paramedic': 1.25,
+  'mage:': 1.51, 'mage:elemental': 1.33, 'mage:battlemage': 1.32, 'mage:summoner': 1.24, 'mage:witch': 1.85, 'mage:enchantress': 1.31,
+  'fighter:': [1.79, 0.56], 'fighter:nenmaster': [0.285, 1.18], 'fighter:striker': 0.9, 'fighter:brawler': 0.46, 'fighter:grappler': 0.94,
+  'priest:': [2.5, 0.6], 'priest:crusader': 1.9, 'priest:monk': 1.61, 'priest:exorcist': 1, 'priest:avenger': 1.31,
 };
 /* ---- 官方写明的决斗场数值（韩服第 7 季开放剑影、小魔女时的公告，原文见 docs/PVP_HITSTUN.md）：cd 决斗冷却（秒）、start 开局冷却（秒，0 = 开局可用）、noSA 决斗里没有霸体 ---- */
 const DUEL_OFFICIAL = {

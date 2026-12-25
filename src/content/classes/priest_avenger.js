@@ -176,7 +176,7 @@ const PA_ACTS_HUMAN = {
   dash: { name: 'dash', clip: 'paStab', dur: 0.76, basic: true, speed: 'aspd', type: 'mag', move: [[0, 0.44, 236]], noCounter: true,
     hits: [HB(0.12, 0.44, [0, 135, 40, 10, 120], 1.3, { type: 'mag', stun: 0.6, knock: 80, hs: 0.07, shake: 2, snd: 'slash', col: '#d0a0ff', onHit: paGainHit(4) })],
     events: [evAt(0.07, e => { fxStreak({ x: e.x - e.face * 10, y: e.y, z: e.z + 58, face: e.face, len: 130, w: 14, col: PA_COL.dark, dur: 0.2 }); sfx.swing(true); })] },
-  jatk: { name: 'jatk', clip: 'paDive', dur: 0.9, basic: true, speed: 'aspd', type: 'mag', airOnly: true, lowGrav: 0.75,
+  jatk: { name: 'jatk', clip: 'paDive', dur: 0.9, basic: true, speed: 'aspd', type: 'mag', airOnly: true, lowGrav: JUMP_G,
     hits: [HB(0.18, 0.34, [0, 120, 40, -40, 90], 1.0, { type: 'mag', stun: 0.34, knock: 40, airLift: 150, hs: 0.05, snd: 'slash', col: '#d0a0ff', onHit: paGainHit(4) })],
     events: [slashAt(0.155, { a0: -1.7, a1: 1.4, r: 104, w: 20, off: [10, 40], col: PA_COL.dark })] },
 };

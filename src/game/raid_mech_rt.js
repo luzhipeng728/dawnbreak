@@ -3,7 +3,7 @@
    领主 spec 里写 mechs: [{ use: 'raidScript', intro, loop, weak: { at, pool }, onSolve, onFail, atk, lines }]（字段见 raid_mech.js 头部）。
    这里只做“世界 ↔ 事件”的翻译，所有谜题都走同一套：
      输入：本机玩家位置 / 朝向 / 是否蹲下（按住 ↓）/ 连打攻击、领主位置、打到物件 / 物件被打碎、被领主打中
-     输出：谜题物件（msObjDef 程序画的水晶 / 心脏 / 图腾 / 墓碑）按 objs 生成和回收，地面标记（板 / 地砖 / 气泡 / 祭坛 / 光球 / 护罩圈）按 marks 画，
+     输出：谜题物件（msObjDef 的水晶 / 心脏 / 图腾 / 墓碑）按 objs 生成和回收，地面标记（板 / 地砖 / 气泡 / 祭坛 / 光球 / 护罩圈）按 marks 画，
           挨打按最大 HP 结算（普通难度 ×0.6），状态翻译成异常（定身 / 减速 / 眩晕 / 失明），读条 / 虚弱 / 灭团 / 台词 / BGM 节拍
     只在主机跑（单人实例就是自己）；同房全部玩家都是输入：本机 = 'me'、组队队员 = 他的 uid（主机上的影子位置 / 队员自己上报的蹲下·连打·受击 rmin）。
     组队：主机每 200ms 把物件 / 地面标记 / HUD 数据（netState）镜像给队员，挨打 / 状态 / 传送 / 台词用 msNetEv 发给对应的人，队员自己结算（mirror）。
@@ -81,26 +81,21 @@ function rmMarksFx(m, st) {
     const L = rmMarkList(this.st);
     const P = msSelf(), now = game.t || 0;
     for (const mk of L) {
-      const X = sx(mk.x), Y = sy(mk.y, 0), on = !!mk.on, a = on ? 0.5 + 0.2 * Math.sin(now * 6) : 0.3;
-      c.save(); c.globalCompositeOperation = 'lighter';
+      const X = sx(mk.x), Y = sy(mk.y, 0), on = !!mk.on, a = on ? 0.75 + 0.25 * Math.sin(now * 6) : 0.45;
       if (mk.shape === 'tile') {   // 地砖 / 全屏警告
-        if (mk.w >= msRoomW() * 0.9) { if (!on) { c.restore(); continue; } c.globalAlpha = 0.18 + 0.12 * Math.sin(now * 12); c.fillStyle = mk.col; c.fillRect(sx(0), sy(DEPTH, 0) - 4, sx(msRoomW()) - sx(0), sy(0, 0) - sy(DEPTH, 0) + 8); }
-        else { const w = sx(mk.x + mk.w / 2) - sx(mk.x - mk.w / 2), h = (sy(mk.y - mk.h / 2, 0) - sy(mk.y + mk.h / 2, 0)) || mk.h * 0.5; c.globalAlpha = on ? 0.35 : 0.16; c.fillStyle = mk.col; c.fillRect(X - w / 2 + 2, Y - h / 2 + 1, w - 4, h - 2); c.globalAlpha = on ? 0.8 : 0.3; c.strokeStyle = mk.col; c.lineWidth = 1.5; c.strokeRect(X - w / 2 + 2, Y - h / 2 + 1, w - 4, h - 2); }
+        if (mk.w >= msRoomW() * 0.9) { if (!on) continue; const Y0 = sy(DEPTH, 0) - 4, Y1 = sy(0, 0) + 4, x0 = sx(0), x1 = sx(msRoomW()), q = 0.3 + 0.16 * Math.sin(now * 12), G = c.createLinearGradient(0, Y0, 0, Y1); G.addColorStop(0, shade(mk.col, 0, q)); G.addColorStop(0.5, shade(mk.col, 0, q * 0.35)); G.addColorStop(1, shade(mk.col, 0, q)); c.fillStyle = G; c.fillRect(x0, Y0, x1 - x0, Y1 - Y0); for (const y of [Y0, Y1]) drawAlong(c, 'cutline', x0 - 60, y, x1 + 60, y, 34, { col: mk.col, alpha: q * 2 }); }
+        else { const w = sx(mk.x + mk.w / 2) - sx(mk.x - mk.w / 2), h = Math.abs(sy(mk.y - mk.h / 2, 0) - sy(mk.y + mk.h / 2, 0)) || mk.h * 0.5, G = c.createLinearGradient(0, Y - h / 2, 0, Y + h / 2); G.addColorStop(0, shade(mk.col, 0, a * 0.4)); G.addColorStop(0.5, shade(mk.col, 0, a * 0.18)); G.addColorStop(1, shade(mk.col, 0, a * 0.4)); c.fillStyle = G; c.fillRect(X - w / 2 + 2, Y - h / 2 + 1, w - 4, h - 2); drawSpr(c, 'runetile', X, Y, w - 2, h, { col: mk.col, alpha: on ? 0.5 + 0.12 * Math.sin(now * 6) : 0.32 }); }
       } else if (mk.shape === 'ring') {   // 护罩 / 连线的最小距离圈
-        if (!on && !mk.r) { c.restore(); continue; }
-        c.translate(X, Y); c.scale(1, GR); c.globalAlpha = on ? 0.7 : 0.35; c.strokeStyle = mk.col; c.lineWidth = 3; c.setLineDash([10, 8]); c.lineDashOffset = -now * 30; c.beginPath(); c.arc(0, 0, mk.r, 0, TAU); c.stroke();
-      } else {   // 板 / 气泡 / 祭坛 / 光球 / 剑
-        const R = mk.r || 20; c.globalCompositeOperation = 'source-over'; c.translate(X, Y); c.scale(1, GR);
-        c.globalAlpha = 0.75; c.strokeStyle = 'rgba(10,6,16,.9)'; c.lineWidth = 7; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke();   // 深色描边：亮背景上也看得清
-        c.globalAlpha = a; c.fillStyle = mk.col; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill();
-        c.globalAlpha = 1; c.strokeStyle = shade(mk.col, on ? 0.35 : 0, 1); c.lineWidth = mk.shape === 'orb' ? 5 : 3.5; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.stroke();
+        if (!on && !mk.r) continue;
+        msRing(c, X, Y, mk.r, mk.col, on ? 0.95 : 0.5, now * 0.5); msRange(c, X, Y, mk.r * 0.88, mk.col, on ? 0.7 : 0.35, -now * 0.4);
+      } else {   // 板 / 气泡 / 祭坛 / 光球 / 剑：深色底托一下，亮背景上也看得清
+        const R = mk.r || 20; teleShade(c, X, Y, R, 0, '#0a0610', 0.6); teleShade(c, X, Y, R, 0, mk.col, on ? 0.6 : 0.35); drawFlat(c, 'rune', X, Y, R * 0.97, { col: mk.col, rot: now * (on ? 0.9 : 0.25), alpha: a }); msRing(c, X, Y, R, shade(mk.col, on ? 0.35 : 0, 1), on ? 1 : 0.8, -now * 0.4);
       }
-      c.restore();
-      if (mk.shape === 'orb') { c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = shade(mk.col, 0.3, 0.8); c.beginPath(); c.arc(X, Y - 26 - 4 * Math.sin(now * 4 + mk.x), 9, 0, TAU); c.fill(); c.restore(); }
+      if (mk.shape === 'orb') { const y = Y - 26 - 4 * Math.sin(now * 4 + mk.x); drawSpr(c, 'softglow', X, y, 62, 62, { col: mk.col, alpha: 0.7 }); drawSpr(c, 'orb', X, y, 34, 34, { col: mk.col, rot: now * 2.2 }); drawSpr(c, 'spark', X, y, 22, 22, { rot: -now, alpha: 0.7 }); }
       if (mk.label) { const ly = Y - (mk.shape === 'orb' ? 42 : 4); if (mk.label.length <= 2) uiTextWorld(c, mk.label, X, ly + 10, on ? '#fff6c0' : '#e8e0f8'); else uiTextWorld2(c, mk.label, X, ly, on ? '#fff6c0' : '#d8d0e8'); }
     }
     // 连线：领主 → 本机玩家（太近变红）
-    const TT = rmTether(this.st); if (TT && P) { const near = gdistXY(P, TT) < TT.min; c.save(); c.strokeStyle = near ? '#ff4a4a' : '#7affd0'; c.lineWidth = 3; c.globalAlpha = 0.8; c.setLineDash([6, 6]); c.lineDashOffset = -now * 40; c.beginPath(); c.moveTo(sx(TT.x), sy(TT.y, 70)); c.lineTo(sx(P.x), sy(P.y, 50)); c.stroke(); c.restore(); }
+    const TT = rmTether(this.st); if (TT && P) { const near = gdistXY(P, TT) < TT.min, a = [sx(TT.x), sy(TT.y, 70)], b = [sx(P.x), sy(P.y, 50)], col = near ? '#ff4a4a' : '#7affd0'; msThread(c, a, b, 6 * Math.sin(now * 5), near ? 30 + 6 * Math.sin(now * 20) : 24, col, 0.9); drawSpr(c, 'softglow', b[0], b[1], 40, 40, { col, alpha: 0.6 }); }
   } });
 }
 function rmMarkList(st) {
@@ -287,7 +282,7 @@ function rmSyncObjs(m, st) {
   for (const key of Object.keys(st.ents)) if (!want.has(key)) { const e = st.ents[key]; e.__rmGone = true; e.remove = true; delete st.ents[key]; }
 }
 // 灵魂球从场边飞进领主身体（守门人进场）
-function rmSoulFx(m, i) { const sx0 = i % 2 ? msRoomW() * 0.9 : msRoomW() * 0.1; addFx({ x: sx0, y: 30 + i * 40, z: 80, dur: 1.2 + i * 0.25, x0: sx0, y0: 30 + i * 40, draw(c) { const k = easeOut(Math.min(1, this.t / this.dur)); this.x = this.x0 + (m.x - this.x0) * k; this.y = this.y0 + (m.y - this.y0) * k; c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(200,160,255,.85)'; c.beginPath(); c.arc(sx(this.x), sy(this.y, 80 + 30 * Math.sin(k * 3.1)), 9, 0, TAU); c.fill(); c.restore(); } }); }
+function rmSoulFx(m, i) { const sx0 = i % 2 ? msRoomW() * 0.9 : msRoomW() * 0.1; addFx({ x: sx0, y: 30 + i * 40, z: 80, dur: 1.2 + i * 0.25, x0: sx0, y0: 30 + i * 40, draw(c) { const k = easeOut(Math.min(1, this.t / this.dur)); this.x = this.x0 + (m.x - this.x0) * k; this.y = this.y0 + (m.y - this.y0) * k; const X = sx(this.x), Y = sy(this.y, 80 + 30 * Math.sin(k * 3.1)); drawSpr(c, 'softglow', X, Y, 60, 60, { col: '#c8a0ff', alpha: 0.6 }); drawSpr(c, 'soulfire', X, Y, 62, 0, { flip: m.x > this.x0, ax: 0.28, ay: 0.62, rot: Math.sin(this.t * 14) * 0.12 }); } }); }
 // 守门人：进场吸入的灵魂数 = 这扇门的击杀顺序（raid_core 的 order），约 36 秒后 BGM 换乐器提示顺序：咏叹调 = 1、钢琴 = 2、吉他 = 3、合成器 = 4 [NAMU-LAW]
 const RM_ORDER_INST = ['咏叹调', '钢琴', '吉他', '合成器'];
 function rmRaidOrder() { const C = typeof raidNet !== 'undefined' && raidNet.ctx, N = C && raidNet.S && raidNet.S.nodes[C.node]; return N && N.order || 0; }
@@ -340,8 +335,8 @@ function rmBtUse() {
   try { if (sfx.ctx && !sfx.muted && typeof MI !== 'undefined') { const t = sfx.ctx.currentTime + 0.02; MI.bell(t, 60, 0.14, 2); MI.bell(t + 0.15, 55, 0.1, 2); } } catch (e) { /* 没有音频 */ }
   addFx({ x: 0, y: 1e5, z: 0, dur: RAID_BT.dur, draw(c) {   // 全屏偏紫的冷色 + 四角暗角
     if (!rmBtOn()) { this.dur = 0; return; }
-    const k = Math.min(1, this.t / 0.3, (this.dur - this.t) / 0.4); c.save(); c.globalAlpha = 0.3 * k; c.fillStyle = '#40287a'; c.fillRect(0, 0, WW, WH);
-    const g = c.createRadialGradient(WW / 2, WH / 2, WH * 0.35, WW / 2, WH / 2, WW * 0.62); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,0,30,0.9)'); c.globalAlpha = 0.65 * k; c.fillStyle = g; c.fillRect(0, 0, WW, WH); c.restore(); } });
+    const k = Math.min(1, this.t / 0.3, (this.dur - this.t) / 0.4), g = c.createRadialGradient(WW / 2, WH / 2, WH * 0.2, WW / 2, WH / 2, WW * 0.62); g.addColorStop(0, 'rgba(64,40,122,.2)'); g.addColorStop(0.45, 'rgba(52,30,108,.36)'); g.addColorStop(1, 'rgba(16,4,48,.78)'); c.save(); c.globalAlpha = k; c.fillStyle = g; c.fillRect(0, 0, WW, WH); c.restore();
+    drawSpr(c, 'speedlines', WW / 2, WH / 2, WW * 1.1, WH * 1.25, { alpha: k * (0.14 + 0.05 * Math.sin(this.t * 3)) }); } });
   return true;
 }
 function rmBtHud(c, x, y, w) {

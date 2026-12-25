@@ -88,8 +88,8 @@ function fxBubble(m, txt, dur) {
     const k = this.t, a = Math.min(1, k / 0.1, (this.dur - k) / 0.2), pop = k < 0.12 ? 0.7 + k / 0.12 * 0.3 : 1; if (a <= 0) return;
     c.save(); c.font = '700 11px "PingFang SC","Microsoft YaHei",sans-serif'; const w = c.measureText(txt).width + 14, h = 19; let X = sx(this.x), Y = sy(this.y, this.z + top); this.lift += ((game.t - (e.warnT ?? -9) < 0.6 ? 26 : 0) - this.lift) * 0.5; X = clamp(X, w / 2 + 4, WW - w / 2 - 4); Y = Math.max(h + 8, Y - this.lift);   // 出招的感叹号要露出来
     c.globalAlpha = a; c.translate(X, Y); c.scale(pop, pop); const tx = clamp(sx(this.x) - X, -w / 2 + 9, w / 2 - 9);
-    c.beginPath(); c.moveTo(-w / 2 + 6, -h); c.lineTo(w / 2 - 6, -h); c.quadraticCurveTo(w / 2, -h, w / 2, -h + 6); c.lineTo(w / 2, -6); c.quadraticCurveTo(w / 2, 0, w / 2 - 6, 0); c.lineTo(tx + 5, 0); c.lineTo(tx, 6); c.lineTo(tx - 5, 0); c.lineTo(-w / 2 + 6, 0); c.quadraticCurveTo(-w / 2, 0, -w / 2, -6); c.lineTo(-w / 2, -h + 6); c.quadraticCurveTo(-w / 2, -h, -w / 2 + 6, -h); c.closePath();
-    c.fillStyle = 'rgba(250,244,226,.94)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = m.boss ? '#a03020' : '#4a3a26'; c.stroke(); c.fillStyle = '#2a1c10'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 0, -h / 2 + 0.5); c.restore();
+    const im = tintImg('fx/talkbubble', m.boss ? -18 : 0, 1.12, m.boss ? 0.8 : 0.55), cap = 46 * h / 104; if (im) for (const [u, uw, x, xw] of [[0, 46, -w / 2, cap], [46, 60, -w / 2 + cap - 0.3, w - 2 * cap + 0.6], [214, 46, w / 2 - cap, cap]]) c.drawImage(im, u, 0, uw, 104, x, -h, xw, h);   // 羊皮纸气泡：两头原样、中间拉长，尾巴单独贴在说话的人头上
+    if (im) c.drawImage(im, 111, 92, 38, 36, tx - 5, -3.2, 10, 9.5); c.fillStyle = '#2a1c10'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 0, -h / 2 + 0.5); c.restore();
   } });
 }
 bus.on('roomEnter', () => monVoice.reset());

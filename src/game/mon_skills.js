@@ -135,8 +135,7 @@ function msAoe(e, p) {
     for (let i = 0; i < p.n; i++) {
       const x = i ? ax + rnd(-p.scatter, p.scatter) : ax, y = clamp(i ? ay + rnd(-50, 50) : ay, 8, DEPTH - 8);
       const g = telegraph({ x, y, r: p.r, dur: p.windup, col, jump: !!p.jump, r0: p.shape === 'ring' ? p.r0 : 0, follow: !i && p.follow && p.at === 'target' ? pl : p.at === 'self' && p.follow ? e : null, fire: g => { if (e.dead) return; boom(g.x, g.y, p.r); msArea(e, g.x, g.y, p.r, p, p.shape === 'ring' ? p.r0 : 0); if (p.linger && typeof msPoolAt === 'function') msPoolAt(e, g.x, g.y, { ...MON_SKILLS.pool.defaults, ...p, zone: p.zone || 'poison' }); } });   // linger：落地后留下残留区（pool）
-      if (p.shape === 'ring') addFx({ x, y: y + 0.4, z: 0, dur: p.windup, g, draw(c) {   // 内圈安全区：白色描边
-        const X = sx(this.g.x), Y = sy(this.g.y, 0); c.save(); c.globalAlpha = 0.8; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.ellipse(X, Y, p.r0, p.r0 * GR, 0, 0, TAU); c.stroke(); c.restore(); } });
+      if (p.shape === 'ring') addFx({ x, y: y + 0.4, z: 0, dur: p.windup, g, draw(c) { msSafeRim(c, this.g.x, this.g.y, p.r0); } });   // 内圈安全区：白边
     }
     return;
   }
@@ -218,7 +217,7 @@ function msBuff(e, p) {
 }
 function msBuffShieldFx(t) {   // 怪物给同伴加的护盾（buff kind shield）；和下面领主机制的 msShieldFx 同名会被覆盖，所以单独起名
   addFx({ x: t.x, y: t.y + 0.5, z: 0, dur: 1e9, ent: t, update() { const E = this.ent; this.x = E.x; this.y = E.y + 0.5; if (E.dead || !(E.msShieldHp > 0) || game.t > E.msShieldT) { E.msShieldHp = 0; this.t = this.dur; } },
-    draw(c) { const E = this.ent, H = E.h * (E.scale || 1), X = sx(E.x), Y = sy(E.y, E.z); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3 + 0.08 * Math.sin(game.t * 5); c.strokeStyle = '#8ad8ff'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y - H * 0.5, H * 0.42, H * 0.62, 0, 0, TAU); c.stroke(); c.restore(); } });
+    draw(c) { msDome(c, this.ent, 0.42, 0.62, '#8ad8ff', 0.55 + 0.12 * Math.sin(game.t * 5)); } });
 }
 // 激光扫射：先出细线（windup 秒），再射出光束 dur 秒；sweep > 0 时光束以每秒 sweep 的速度沿纵深扫过去（跳起来能躲 zMax 以上）
 defineMonSkill('laser', { clip: 'cast', sa: true, desc: '激光扫射', defaults: { windup: 1.1, dur: 1.2, hw: 16, sweep: 0, dmg: 0.45, tick: 0.2, zMax: 34 }, range: [80, 900], dy: 70, cd: [6, 8], ranged: true,
@@ -226,8 +225,7 @@ defineMonSkill('laser', { clip: 'cast', sa: true, desc: '激光扫射', defaults
     onStart: e => { const pl = game.player; const xw = skyWall(e, e.face); e.msLz = { y: e.y, dir: pl && pl.y < e.y ? -1 : 1, tick: 0, x0: e.x + e.face * 20, x1: xw, xw }; telegraph({ x: e.msLz.x0, y: e.y, kind: 'line', len: e.msLz.x1 - e.msLz.x0, face: 1, hw: 4, dur: p.windup, col: msCol(p) }); },
     update: (e, dt) => {
       const L = e.msLz; if (!L || e.actT < p.windup || e.actT > p.windup + p.dur) return;
-      if (!L.on) { L.on = true; sfx.boom(0.5); cam.shake = Math.max(cam.shake, 4); L.fx = addFx({ x: (L.x0 + L.x1) / 2, y: L.y, z: 0, dur: p.dur, add: true, L, draw(c) { const k = this.t / this.dur, X0 = sx(Math.min(this.L.x0, this.L.x1)), X1 = sx(Math.max(this.L.x0, this.L.x1)), Y = sy(this.L.y, 34), h = p.hw * (1 - k * 0.3);
-        c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = shade(msCol(p), 0.2, 0.55); c.fillRect(X0, Y - h, X1 - X0, h * 2); c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(X0, Y - h * 0.3, X1 - X0, h * 0.6); c.restore(); } }); }
+      if (!L.on) { L.on = true; sfx.boom(0.5); cam.shake = Math.max(cam.shake, 4); L.fx = addFx({ x: (L.x0 + L.x1) / 2, y: L.y, z: 0, dur: p.dur, add: true, L, draw(c) { const k = this.t / this.dur, Y = sy(this.L.y, 34); msBeam(c, sx(this.L.x0), Y, sx(this.L.x1), Y, p.hw * (1 - k * 0.3), msCol(p), k > 0.85 ? (1 - k) / 0.15 : 1); } }); }
       if (p.sweep) L.y = clamp(L.y + L.dir * p.sweep * dt, 6, DEPTH - 6);
       if (L.fx) L.fx.y = L.y;
       L.x1 = rrBeamClip(L.x0, L.xw, L.y, p.hw);   // 被掩体挡住（地图规则 cover）
@@ -614,8 +612,8 @@ defineBossMech('shield', { defaults: { hp: 0.06, hits: 0, dur: 0, punish: 'heal'
   hud(c, m, st, x, y, w) { msBar(c, x, y, w, st.hp / st.max, st.p.col, '护盾'); return 16; } });
 function msShieldFx(m, st, p) {
   if (p.say) msSay(m, p.say, p.col, 14);
-  addFx({ x: m.x, y: m.y + 0.5, z: 0, dur: 1e9, st, update() { const e = msLive(m); this.x = e.x; this.y = e.y + 0.5; }, draw(c) { const e = msLive(m); if (this.st.done || e.dead) { this.t = this.dur; return; } if (!msShown(e)) return; const H = e.h * (e.scale || 1), X = sx(e.x), Y = sy(e.y, e.z), k = this.st.hp / this.st.max;
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.18 + 0.2 * k; c.fillStyle = p.col; c.beginPath(); c.ellipse(X, Y - H * 0.5, H * 0.5, H * 0.66, 0, 0, TAU); c.fill(); c.globalAlpha = 0.6; c.strokeStyle = p.col; c.lineWidth = 2; c.stroke(); c.restore(); } });
+  addFx({ x: m.x, y: m.y + 0.5, z: 0, dur: 1e9, st, update() { const e = msLive(m); this.x = e.x; this.y = e.y + 0.5; }, draw(c) { const e = msLive(m); if (this.st.done || e.dead) { this.t = this.dur; return; } if (!msShown(e)) return; const k = this.st.hp / this.st.max;
+    msDome(c, e, 0.5, 0.66, p.col, 0.42 + 0.33 * k); if (k < 0.75) msDome(c, e, 0.4, 0.54, null, (0.85 - k) * 0.9, msDye('cracklines', '#ffffff')); } });   // 快打破时罩子上爬满裂纹
 }
 function msShieldPunish(m, p) { if (p.punish === 'heal') msSay(m, '护盾吸收完毕，回复了体力', p.col); else skyNova(m, 200, 1.2, p.col, { dmg: 1.6 }); }
 function msShieldBreakFx(m, p) { fxText('护盾破碎！', m.x, m.y, m.z + 90, { col: p.col, size: 18, dur: 1.4 }); fxBurst(m.x, m.y, 60, 200, p.col); sfx.boom(0.7); }
@@ -640,12 +638,10 @@ function msSafezoneFx(m, st, p) {
     toastMsg(p.say, p.safeCol, 'now'); sfx.buff();
     addFx({ x: 0, y: -1, z: 0, dur: p.windup, st, draw(c) {
       const k = this.t / this.dur, Y0 = sy(0, 0), Y1 = sy(DEPTH, 0), blink = Math.floor(this.t * (4 + k * 10)) % 2;
-      c.save(); c.globalAlpha = 0.16 + 0.12 * blink; c.fillStyle = p.col; c.fillRect(0, Y0 - 10, WW, Y1 - Y0 + 20); c.globalAlpha = 1;
-      c.globalCompositeOperation = 'lighter';
-      const circ = (x, y, r) => { const X = sx(x), Y = sy(y, 0); c.fillStyle = shade(p.safeCol, 0, 0.35); c.beginPath(); c.ellipse(X, Y, r, r * GR, 0, 0, TAU); c.fill(); c.strokeStyle = p.safeCol; c.lineWidth = 3; c.stroke(); };
+      const G = c.createLinearGradient(0, Y0 - 10, 0, Y1 + 10), a = 0.26 + 0.16 * blink; G.addColorStop(0, shade(p.col, -0.2, a * 0.3)); G.addColorStop(0.3, shade(p.col, 0, a * 0.8)); G.addColorStop(1, shade(p.col, -0.1, a * 1.3)); c.fillStyle = G; c.fillRect(0, Y0 - 10, WW, Y1 - Y0 + 20);
+      const circ = (x, y, r) => { const X = sx(x), Y = sy(y, 0); teleShade(c, X, Y, r, 0, p.safeCol, 0.55); drawFlat(c, 'rune', X, Y, r * 0.97, { col: p.safeCol, rot: game.t * 0.5, alpha: 0.85 }); msRing(c, X, Y, r, p.safeCol, 0.95, -game.t * 0.4); drawSpr(c, msDye('aura', p.safeCol), X, Y + r * GR * 0.4, r * 1.5, 190, { ay: 1, alpha: 0.4 + 0.12 * Math.sin(game.t * 5) }); };
       if (p.mode === 'zone') for (const z of this.st.zones) circ(z.x, z.y, p.r);
       else if (p.mode === 'near') { const e = msLive(m); circ(e.x, e.y, p.r); }
-      c.restore();
       uiTextWorld(c, `${Math.max(0, this.dur - this.t).toFixed(1)}`, WW / 2, 120, p.safeCol);
     } });
 }
@@ -692,8 +688,10 @@ function msHazardVolley(m, p, L) {
   for (const [x, y] of L) telegraph({ x, y, r: p.r, dur: p.windup, kind: p.kind === 'debris' ? 'hex' : 'circle', col: p.col, fire: g => { if (m.dead) return; if (p.kind === 'debris') meteorImpact(g, 0.45); else { fxShock(g.x, g.y, p.r, p.col); fxBurst(g.x, g.y, 20, 90, p.col); } msArea(m, g.x, g.y, p.r, { dmg: p.dmg, status: p.kind === 'fire' ? 'burn' : null, down: p.kind === 'debris' }); } });
 }
 function msShrinkFx(m, st, p) {
-  addFx({ x: 0, y: -1, z: 0, dur: 1e9, st, draw(c) { if (this.st.done || m.dead) { this.t = this.dur; return; } const s = this.st, Y0 = sy(0, 0) - 8, Y1 = sy(DEPTH, 0) + 8, a = sx(s.cx - s.w / 2), b = sx(s.cx + s.w / 2);
-    c.save(); c.globalAlpha = 0.45; c.fillStyle = '#1a0a24'; c.fillRect(-10, Y0, a + 10, Y1 - Y0); c.fillRect(b, Y0, WW - b + 10, Y1 - Y0); c.globalAlpha = 0.9; c.fillStyle = p.col; c.fillRect(a - 2, Y0, 3, Y1 - Y0); c.fillRect(b - 1, Y0, 3, Y1 - Y0); c.restore(); } });
+  addFx({ x: 0, y: -1, z: 0, dur: 1e9, st, draw(c) { if (this.st.done || m.dead) { this.t = this.dur; return; } const s = this.st, Y0 = sy(0, 0) - 8, Y1 = sy(DEPTH, 0) + 8;
+    for (const d of [-1, 1]) { const x = sx(s.cx + d * s.w / 2), far = d < 0 ? Math.min(-10, x - 1) : Math.max(WW + 10, x + 1), G = c.createLinearGradient(x, 0, x + d * 260, 0); G.addColorStop(0, 'rgba(26,10,36,.35)'); G.addColorStop(1, 'rgba(14,4,22,.78)'); c.fillStyle = G; c.fillRect(Math.min(x, far), Y0, Math.abs(far - x), Y1 - Y0);
+      for (let i = 0; i < 5; i++) { const f = (game.t * 0.25 + i / 5) % 1; drawSpr(c, 'softglow', x + d * (18 + 40 * f), Y0 + (Y1 - Y0) * ((i * 0.37 + 0.1) % 1) - 30 * f, 110, 80, { col: '#1a0a24', add: false, alpha: Math.sin(f * Math.PI) * 0.7 }); }   // 暗雾往外翻
+      drawAlong(c, 'beam', x, Y1 + 14, x, Y0 - 14, 84, { col: p.col, alpha: 0.75 + 0.15 * Math.sin(game.t * 9), flipY: Math.floor(game.t * 12) % 2 === 1 }); drawAlong(c, 'cutline', x, Y1 + 20, x, Y0 - 20, 30, { col: p.col }); } } });
 }
 // 狂暴计时（DPS 检查）：t 秒没打倒 → 攻击 ×atk、移速 ×speed、出招间隔 ×0.6
 defineBossMech('enrage', { defaults: { t: 180, atk: 1.8, speed: 1.3, say: '狂暴了！' },
@@ -745,10 +743,8 @@ function msElemGood(m, st, p) { st.good = msElemOk(st, p, msSelf()); (m.msMul ??
 function msElemMulFor(m, pl) { const st = m.msMechs && m.msMechs.find(s => s.id === 'element' && !s.done); return st ? (msElemOk(st, st.p, pl) ? 1 : st.p.mul) : 1; }
 function msElemFx(m, st, p) {
     addFx({ x: 0, y: -1, z: 0, dur: 1e9, st, draw(c) { const e = msLive(m); if (this.st.done || e.dead) { this.t = this.dur; return; }
-      c.save(); c.globalCompositeOperation = 'lighter';
-      for (const z of this.st.zones) { const X = sx(z.x), Y = sy(z.y, 0), col = MS_ELEM_COL[z.md] || '#ffffff'; c.globalAlpha = 0.22; c.fillStyle = col; c.beginPath(); c.ellipse(X, Y, p.r, p.r * GR, 0, 0, TAU); c.fill(); c.globalAlpha = 0.8; c.strokeStyle = col; c.lineWidth = 2; c.stroke(); }
-      const col = MS_ELEM_COL[p.modes[this.st.mode]], H = e.h * (e.scale || 1); c.globalAlpha = 0.35 + 0.15 * Math.sin(game.t * 6); c.strokeStyle = col; c.lineWidth = 3; if (msShown(e)) { c.beginPath(); c.ellipse(sx(e.x), sy(e.y, e.z) - H * 0.5, H * 0.45, H * 0.62, 0, 0, TAU); c.stroke(); }
-      c.restore(); } });
+      for (const z of this.st.zones) { const X = sx(z.x), Y = sy(z.y, 0), col = MS_ELEM_COL[z.md] || '#ffffff'; teleShade(c, X, Y, p.r, 0, col, 0.45); drawFlat(c, 'hexagram', X, Y, p.r * 0.97, { col, rot: game.t * 0.35, alpha: 0.75 + 0.15 * Math.sin(game.t * 3) }); msRing(c, X, Y, p.r, col, 0.85, -game.t * 0.3); }
+      if (msShown(e)) msDome(c, e, 0.45, 0.62, MS_ELEM_COL[p.modes[this.st.mode]], 0.55 + 0.2 * Math.sin(game.t * 6)); } });
 }
 const ELEM_NAME_MS = { light: '光', dark: '暗', fire: '火', ice: '冰' };
 // 连线：召出搭档 kind（hp × 领主最大 HP），两者之间有连线
@@ -776,8 +772,7 @@ defineBossMech('tether', { defaults: { kind: '', mode: 'guard', mul: 0.35, share
 function msTetherFx(m, st, p) {
   if (p.say) toastMsg(p.say, p.col);
   addFx({ x: 0, y: -1, z: 0, dur: 1e9, st, draw(c) { const pt = this.st.pt, e = msLive(m); if (this.st.done || e.dead || !pt || pt.dead) { this.t = this.dur; return; } if (!msShown(e)) return;
-    const a = [sx(e.x), sy(e.y, e.z + e.h * 0.6)], b = [sx(pt.x), sy(pt.y, pt.z + pt.h * 0.6)], wob = Math.sin(game.t * 9) * 6;
-    c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = p.col; c.globalAlpha = 0.7; c.lineWidth = 3; c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 30 + wob, b[0], b[1]); c.stroke(); c.restore(); } });
+    const a = [sx(e.x), sy(e.y, e.z + e.h * 0.6)], b = [sx(pt.x), sy(pt.y, pt.z + pt.h * 0.6)]; msThread(c, a, b, 30 - Math.sin(game.t * 9) * 6, 34, p.col, 0.85); for (const q of [a, b]) drawSpr(c, 'softglow', q[0], q[1], 46, 46, { col: p.col, alpha: 0.6 + 0.2 * Math.sin(game.t * 9) }); } });
 }
 /* ================= 逻辑计时器（不画东西的每帧逻辑：duo 复活、物件引信、残留区结算、领主藏起来时的机制……） =================
    不挂在特效列表上：特效太多时会按 FX_CAP 从最早的删掉，挂在上面的逻辑会被一起删（领主藏起来就再也出不来）。换房间时清空（game/dungeon.js enter） */
@@ -900,9 +895,8 @@ function msStanceLook(m, st, p, i) {
   const col = md.col || '#ffe070'; if (md.say || p.say) toastMsg(md.say || p.say, col);
   fxAura(m, col, 1); sfx.buff();
   if (!st.auraFx || st.auraFx.t >= st.auraFx.dur) st.auraFx = addFx({ x: m.x, y: m.y + 0.5, z: 0, dur: 1e9, st, update() { const E = msLive(m); this.x = E.x; this.y = E.y + 0.5; if (this.st.done || E.dead) this.t = this.dur; },
-    draw(c) { const E = msLive(m), M = this.st.p.modes[this.st.i]; if (!M || !msShown(E) || M.aura === false) return; const H = E.h * (E.scale || 1), X = sx(E.x), Y = sy(E.y, E.z);
-      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (0.2 + 0.1 * Math.sin(game.t * 5)) * (M.invis ? 0.3 : 1); c.strokeStyle = M.col || '#ffe070'; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y - H * 0.5, H * 0.46, H * 0.62, 0, 0, TAU); c.stroke();
-      c.globalAlpha *= 0.6; c.fillStyle = M.col || '#ffe070'; c.beginPath(); c.ellipse(X, Y, H * 0.5, H * 0.5 * GR, 0, 0, TAU); c.fill(); c.restore(); } });
+    draw(c) { const E = msLive(m), M = this.st.p.modes[this.st.i]; if (!M || !msShown(E) || M.aura === false) return; const H = E.h * (E.scale || 1), col = M.col || '#ffe070', al = (0.45 + 0.18 * Math.sin(game.t * 5)) * (M.invis ? 0.3 : 1);
+      drawFlat(c, 'groundring', sx(E.x), sy(E.y, 0), H * 0.5 / 0.59, { col, rot: game.t * 0.9, alpha: al * 1.4 }); msDome(c, E, 0.46, 0.62, col, al); } });
 }
 // 隐身模式：模型画得很淡（包一层 model.draw；换模型 / 形态时照样生效）
 {
@@ -1004,11 +998,14 @@ function msArenaLook(m, st, p) {
   if (p.say) toastMsg(p.say, p.col);
   st.tick = 0; st.mom = 0; st.lx = null;
   if (p.kind === 'fog') st.g = msGround(null, { fogR: p.r });
-  if (p.kind === 'tiles') st.g = msGround((c, g) => { const W = msRoomW(), w = W / p.cols, Y0 = sy(0, 0), Y1 = sy(DEPTH, 0), blink = Math.floor(game.t * 8) % 2;
-    c.save(); for (let i = 0; i < p.cols; i++) { const on = st.mask && st.mask[i]; if (!on) continue; const warn = st.warnT > 0; c.globalAlpha = warn ? 0.18 + 0.2 * blink : 0.42; c.fillStyle = p.col; c.fillRect(sx(i * w) + 2, Y0, w - 4, Y1 - Y0); } c.restore(); });
-  if (p.kind === 'wind') st.g = msGround((c) => { c.save(); c.globalAlpha = 0.35; c.strokeStyle = '#e8f4ff'; c.lineWidth = 2; const Y0 = sy(0, 0), Y1 = sy(DEPTH, 0), dir = Math.sign(p.vx) || 1;
-    for (let i = 0; i < 14; i++) { const y = Y0 + ((i * 53) % (Y1 - Y0)), x = ((game.t * 420 * dir + i * 197) % WW + WW) % WW; c.beginPath(); c.moveTo(x, y - 30); c.lineTo(x - dir * 60, y - 30); c.stroke(); } c.restore(); });
-  if (p.kind === 'slide') st.g = msGround((c) => { c.save(); c.globalAlpha = 0.12; c.fillStyle = '#dff6ff'; c.fillRect(0, sy(0, 0), WW, sy(DEPTH, 0) - sy(0, 0)); c.restore(); });
+  if (p.kind === 'tiles') st.g = msGround((c, g) => { const w = msRoomW() / p.cols, Y0 = sy(0, 0), Y1 = sy(DEPTH, 0), warn = st.warnT > 0, blink = Math.floor(game.t * 8) % 2, a = warn ? 0.3 + 0.3 * blink : 0.85 + 0.12 * Math.sin(game.t * 5);
+    for (let i = 0; i < p.cols; i++) if (st.mask && st.mask[i]) { const X = sx((i + 0.5) * w), G = c.createLinearGradient(X - w / 2, 0, X + w / 2, 0); G.addColorStop(0, shade(p.col, -0.45, a * 0.75)); G.addColorStop(0.5, shade(p.col, -0.6, a * 0.45)); G.addColorStop(1, shade(p.col, -0.45, a * 0.75)); c.fillStyle = G; c.fillRect(X - w / 2 + 2, Y0, w - 4, Y1 - Y0);
+      drawSpr(c, 'hotfloor', X, (Y0 + Y1) / 2, w - 4, Y1 - Y0, { col: p.col, alpha: a }); for (const s of [-1, 1]) drawAlong(c, 'cutline', X + s * (w / 2 - 3), Y0 - 8, X + s * (w / 2 - 3), Y1 + 8, 22, { col: warn ? '#ff3424' : p.col, alpha: warn ? 0.5 + 0.5 * blink : 0.8 });
+      if (!warn) for (let j = 0; j < 4; j++) msFlame(c, X + ((j * 0.31 + i * 0.17) % 0.84 - 0.42) * w, Y0 + (Y1 - Y0) * (0.25 + j * 0.22), 26 + (j % 2) * 10, game.t + j * 0.13 + i, 0.75); } });
+  if (p.kind === 'wind') st.g = msGround(c => { const Y0 = sy(0, 0), Y1 = sy(DEPTH, 0), dir = Math.sign(p.vx) || 1;
+    for (let i = 0; i < 14; i++) { const y = Y0 + ((i * 53) % (Y1 - Y0)) - 30, L = 90 + (i * 37) % 90, x = ((game.t * (380 + (i % 4) * 60) * dir + i * 197) % (WW + 200) + WW + 200) % (WW + 200) - 100; drawAlong(c, 'cutline', x - dir * L, y, x, y, 14, { add: false, alpha: 0.55 }); if (i % 5 === 0) drawSpr(c, 'windswirl', x, y, 60, 34, { rot: game.t * 4 * dir, alpha: 0.35 }); } });
+  if (p.kind === 'slide') st.g = msGround(c => { const Y0 = sy(0, 0), Y1 = sy(DEPTH, 0), G = c.createLinearGradient(0, Y0, 0, Y1); G.addColorStop(0, 'rgba(223,246,255,.05)'); G.addColorStop(0.5, 'rgba(223,246,255,.2)'); G.addColorStop(1, 'rgba(190,230,255,.08)'); c.fillStyle = G; c.fillRect(0, Y0, WW, Y1 - Y0);
+    for (let x = 90, i = 0; x < msRoomW(); x += 190, i++) { const X = sx(x); if (X > -190 && X < WW + 190) drawFlat(c, 'pool_ice', X, sy(DEPTH * (0.25 + (i * 0.37) % 0.6), 0), 120 + (i * 31) % 50, { add: false, rot: i * 1.7, alpha: 0.34 }); } });
 }
 // 本机玩家按场地规则受影响（主机、队员各算自己）
 function msArenaSelf(m, st, p, dt) {
@@ -1026,7 +1023,8 @@ function msArenaSelf(m, st, p, dt) {
 {
   const fx0 = drawRoomFore;
   drawRoomFore = function (c, R) { fx0(c, R); const g = groundFx.find(g => g.fogR); if (!g) return; const t = msSelf(); if (!t) return; const X = sx(t.x), Y = sy(t.y, t.z + 50), r = g.fogR;
-    c.save(); const G = c.createRadialGradient(X, Y, r * 0.55, X, Y, r * 1.25); G.addColorStop(0, 'rgba(12,10,16,0)'); G.addColorStop(1, 'rgba(12,10,16,0.93)'); c.fillStyle = G; c.fillRect(0, 0, WW, WH); c.restore(); };
+    c.save(); const G = c.createRadialGradient(X, Y, r * 0.55, X, Y, r * 1.25); G.addColorStop(0, 'rgba(12,10,16,0)'); G.addColorStop(1, 'rgba(12,10,16,0.93)'); c.fillStyle = G; c.fillRect(0, 0, WW, WH); c.restore();
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + game.t * 0.12 * (i % 2 ? 1 : -1), q = r * (1.02 + 0.1 * Math.sin(game.t * 0.7 + i * 2)); drawSpr(c, 'softglow', X + Math.cos(a) * q, Y + Math.sin(a) * q * 0.9, r * 0.9, r * 0.6, { col: '#3a3644', add: false, alpha: 0.42 }); } };   // 边上翻着的雾团
 }
 // ---- protect 保护 / 护送：刷一个要保护的物件 kind（主机无敌，玩家打不动）；threat 的小怪会被它吸引，摸到就扣一条命（onTouch：heal 领主回血 | none）；
 //      escort: { to: 'boss' | x, speed } 物件自己往前走，走到了 onArrive（groggy 领主破招 | hurt 领主掉 frac 血）；命用完 onLose（enrage | heal | nova | fail 全队真实伤害） ----
@@ -1068,7 +1066,7 @@ defineBossMech('protect', { defaults: { kind: 'msHeart', lives: 5, at: 'left', t
   netState: st => ({ lives: st.lives }),
   mirror: { start(m, st, p) { st.lives = p.lives; if (p.say) toastMsg(p.say, p.col); }, ev(m, st, p, e, d) { if (e === 'tc') msProtectTouchFx({ x: d.x, y: d.y, z: 0, h: 80 }, p); if (e === 'lose' && m) msProtectLoseFx(m, st, p, true); if (e === 'arr') toastMsg(d.t, p.col); } },
   hud(c, m, st, x, y) { const p = st.p, nm = p.name || (MON[p.kind] || {}).name || '目标'; uiText(`${p.escort ? '护送' : '保护'}${nm} · 剩 ${Math.max(0, st.lives ?? p.lives)}/${p.lives}${p.threat ? `（别让${(MON[[].concat(p.threat)[0]] || {}).name || '小怪'}碰到）` : ''}`, x, y + 14, { size: 15, color: '#ffc8d8', sw: 3 }); return 18; } });
-function msProtectFx(m, st, p) { const o = st.obj; addFx({ x: o.x, y: o.y + 0.5, z: 0, dur: 1e9, update() { this.x = o.x; this.y = o.y + 0.5; if (st.done || o.dead || o.remove) this.t = this.dur; }, draw(c) { const X = sx(o.x), Y = sy(o.y, 0); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 + 0.1 * Math.sin(game.t * 4); c.strokeStyle = p.col; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, 46, 46 * GR, 0, 0, TAU); c.stroke(); c.restore(); } }); }
+function msProtectFx(m, st, p) { const o = st.obj; addFx({ x: o.x, y: o.y + 0.5, z: 0, dur: 1e9, update() { this.x = o.x; this.y = o.y + 0.5; if (st.done || o.dead || o.remove) this.t = this.dur; }, draw(c) { const X = sx(o.x), Y = sy(o.y, 0), a = 0.6 + 0.2 * Math.sin(game.t * 4); drawFlat(c, 'rune', X, Y, 45, { col: p.col, rot: game.t * 0.5, alpha: a * 0.7 }); msRing(c, X, Y, 46, p.col, a, -game.t * 0.6); } }); }
 function msProtectTouchFx(o, p) { fxBurst(o.x, o.y, 50, 140, p.col); fxText('被碰到了！', o.x, o.y, (o.h || 80) + 20, { col: p.col, size: 14 }); sfx.boom(0.5); }
 function msProtectArrive(m, st, p) {
   const txt = `${st.obj.name}到达了！`; toastMsg(txt, p.col); msNetEv(m, st, 'arr', { t: txt }); msLog('solve', m, { id: 'protect', why: 'arrive' });
@@ -1090,9 +1088,8 @@ defineBossMech('facing', { defaults: { mode: 'away', windup: 1.8, frac: 0.15, st
   mirror: { start(m, st, p) { if (m) msFacingFx(m, st, p); }, update(m, st, p) { if (!st.fired && st.t >= p.windup) { st.fired = true; if (m) msFacingResolve(m, st, p); } }, end(m, st, p) { if (!st.fired) { st.fired = true; if (m) msFacingResolve(m, st, p); } } } });
 function msFacingFx(m, st, p) {
   const txt = p.say || (p.mode === 'away' ? `${m.name}的凝视——背对它！` : `${m.name}的威压——面朝它！`); toastMsg(txt, p.col, 'now'); sfx.buff();
-  addFx({ x: m.x, y: m.y + 1, z: 0, dur: p.windup, draw(c) { const E = msLive(m), k = this.t / this.dur, H = E.h * (E.scale || 1), X = sx(E.x), Y = sy(E.y, E.z) - H * 0.55;
-    c.save(); c.globalAlpha = Math.min(1, k * 4); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + game.t * 0.8, ex = X + Math.cos(a) * H * 0.7, ey = Y + Math.sin(a) * H * 0.42, o = Math.min(1, k * 1.6);
-      c.fillStyle = '#f4ecff'; c.beginPath(); c.ellipse(ex, ey, 9, 5 * o + 0.5, 0, 0, TAU); c.fill(); c.fillStyle = p.col; c.beginPath(); c.arc(ex, ey, 3 * o, 0, TAU); c.fill(); }
+  addFx({ x: m.x, y: m.y + 1, z: 0, dur: p.windup, draw(c) { const E = msLive(m), k = this.t / this.dur, H = E.h * (E.scale || 1), X = sx(E.x), Y = sy(E.y, E.z) - H * 0.55, o = Math.min(1, k * 1.6);
+    c.save(); c.globalAlpha = Math.min(1, k * 4); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + game.t * 0.8, ex = X + Math.cos(a) * H * 0.7, ey = Y + Math.sin(a) * H * 0.42; drawSpr(c, 'softglow', ex, ey, 56, 56, { col: p.col, alpha: 0.6 * o }); drawSpr(c, 'eyeball', ex, ey, 30 + 4 * o, 34 * (0.15 + 0.85 * o) * (Math.sin(game.t * 2.3 + i * 1.9) > 0.97 ? 0.2 : 1), { add: false }); }   // 一只只睁开，偶尔眨一下
     uiTextWorld(c, `${Math.max(0, this.dur - this.t).toFixed(1)}`, X, Y - H * 0.55, p.col); c.restore(); } });
 }
 function msFacingResolve(m, st, p) {
@@ -1151,19 +1148,36 @@ function msGroupBars(c, t, y) {
   const hu0 = game.onPlayerHurt;
   game.onPlayerHurt = function (p, dmg, a) { msLog('hurt', a && a.team === 'e' ? a : null, { dmg: Math.round(dmg), src: msNetSrc || undefined, me: p === msSelf() ? 1 : 0 }); return hu0.call(this, p, dmg, a); };
 }
-// 机制用的场景物件（水晶 / 柱子）：没有动作表，程序画一块发光的水晶
-class MsCrystalModel {
-  constructor(col, h) { this.col = col; this.h = h; this.skel = { map: {} }; }
-  draw(c, pose, t = 0) {
-    const h = this.h, w = h * 0.34, bob = Math.sin(t * 2.4) * 3;
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25 + 0.1 * Math.sin(t * 4); c.fillStyle = this.col; c.beginPath(); c.ellipse(0, -h * 0.5 + bob, w * 1.5, h * 0.62, 0, 0, TAU); c.fill(); c.restore();
-    c.save(); c.translate(0, bob); c.fillStyle = shade(this.col, -0.25, 1); c.strokeStyle = '#1a1030'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(0, -h); c.lineTo(w, -h * 0.55); c.lineTo(w * 0.55, -h * 0.08); c.lineTo(-w * 0.55, -h * 0.08); c.lineTo(-w, -h * 0.55); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = shade(this.col, 0.35, 0.9); c.beginPath(); c.moveTo(0, -h * 0.95); c.lineTo(w * 0.35, -h * 0.55); c.lineTo(0, -h * 0.18); c.lineTo(-w * 0.2, -h * 0.55); c.closePath(); c.fill();
-    c.restore();
-  }
+/* ---- 机制特效共用的画法（都是贴图） ---- */
+// 发光素材按形状填成纯色：要雪白的边、或者颜色必须准的圈时用（fxTint 是转色相，转不出白色）
+function msDye(name, col) {
+  const im = artOk('fx/' + name), ck = 'fx/' + name + '|dye|' + col, had = tintCache.get(ck); if (!im) return null; if (had) { tintCache.delete(ck); tintCache.set(ck, had); return had; }
+  const [cv, x] = offCanvas(im.width, im.height); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, cv.width, cv.height); return tintKeep(ck, cv);
+}
+// 地上的圆边，半径就是 r（telering 的环在图的 0.77 处）
+const msRing = (c, X, Y, r, col, alpha, rot = 0) => { const D = msDye('telering', col); drawFlat(c, D, X, Y, r / 0.77, { add: false, rot, alpha: alpha * 0.75 }); drawFlat(c, D, X, Y, r / 0.77, { rot, alpha: alpha * 0.6 }); };
+// 细的范围圈（光环、吸力、残留区的边）：只标范围，不抢眼
+const msRange = (c, X, Y, r, col, alpha, rot = 0) => { const D = msDye('rangering', col); drawFlat(c, D, X, Y, r / RANGE_K, { add: false, rot, alpha: alpha * 0.7 }); drawFlat(c, D, X, Y, r / RANGE_K, { rot, alpha: alpha * 0.6 }); }, RANGE_K = 0.848;
+const msSafeRim = (c, x, y, r) => msRing(c, sx(x), sy(y, 0), r, '#ffffff', 0.95, -game.t * 0.6);
+// 罩在怪身上的能量罩：kx / ky = 半宽、半高 ÷ 身高
+function msDome(c, E, kx, ky, col, alpha, img) { const H = E.h * (E.scale || 1), b = (1 + 0.015 * Math.sin(game.t * 4)) * 2 / 0.81; drawSpr(c, img || 'dome', sx(E.x), sy(E.y, E.z) - H * 0.5, H * kx * b, H * ky * b, { col, alpha }); }
+// 光束：h = 半宽；里面一条实的，外面翻腾一层，两头各一团光
+function msBeam(c, x0, y0, x1, y1, h, col, alpha = 1) {
+  const f = Math.floor(game.t * 20), L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L * h * 1.4, uy = (y1 - y0) / L * h * 1.4;
+  drawAlong(c, 'laser', x0, y0, x1, y1, h * 2.4 * (0.94 + 0.06 * Math.sin(game.t * 50)), { col, alpha }); drawAlong(c, 'beam', x0 - ux, y0 - uy, x1 + ux, y1 + uy, h * 5.4, { col, alpha: alpha * 0.8, flipY: f % 2 === 1 });
+  drawSpr(c, 'softglow', x0, y0, h * 5, h * 5, { col, alpha }); drawSpr(c, 'burst', x1, y1, h * 4.2, 0, { col, rot: f, alpha: alpha * 0.8 });
+}
+// 一根光线（领主连线、傀儡线）：中点往上拱 lift，图沿着弧线一段段接过去
+function msThread(c, a, b, lift, w, col, alpha = 1, n = 14) {
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 - lift, P = []; for (let i = 0; i <= n; i++) { const k = i / n, q = 1 - k; P.push([q * q * a[0] + 2 * q * k * mx + k * k * b[0], q * q * a[1] + 2 * q * k * my + k * k * b[1]]); }
+  drawChain(c, 'soulthread', P, w, { add: true, col, alpha });
+}
+// 跳动的火苗：(x, y) 是火根
+function msFlame(c, x, y, h, t, alpha = 1, col) {
+  const im = fxImg('jv_flame', col); if (!im) return; const w = im.width / 4, f = Math.floor(t * 11) % 4, W = h * w / im.height;
+  c.save(); c.globalAlpha *= alpha; c.drawImage(im, f * w, 0, w, im.height, x - W / 2, y - h * 0.97, W, h); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= 0.4; c.drawImage(im, f * w, 0, w, im.height, x - W / 2, y - h * 0.97, W, h); c.restore();
 }
 Object.assign(MON, {
   msCrystal: { name: '封印水晶', lvl: 30, hp: 1000, atk: 1, def: 300, w: 16, d: 12, h: 92, weight: 99, speed: 0, exp: 0, gold: [0, 0], shadowR: 16, pref: 0, clips: BEAST_CLIPS, noGrab: true, attacks: [], msObj: true,
-    model: () => new MsCrystalModel('#b890ff', 92), onSpawn: msOnSpawn },
+    model: () => new MsCrystalModel('#b890ff', 92), onSpawn: (m, so) => { if (m.model instanceof MsObjModel) m.model.ent = m; msOnSpawn(m, so); } },   // 模型类在 mon_skills_ext.js
 });

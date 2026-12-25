@@ -30,7 +30,7 @@ const spy = () => {
   S.look = (o, fn, tag) => {
     const key = fn.toString(); let R = S.T.get(key); if (!R) S.T.set(key, R = { key: key.slice(0, 1500), frames: 0, best: 0, solid: 0, line: 0, glow: 0, nf: 0, ns: 0, img: 0, from: new Set(), shot: null }); if (R.frames > 400) { R.frames++; return; }
     cur = { solid: 0, line: 0, glow: 0, nf: 0, ns: 0, img: 0, imgA: 0, bb: null }; C.setTransform(1, 0, 0, 1, 0, 0); C.globalAlpha = 1; C.globalCompositeOperation = 'source-over'; C.clearRect(0, 0, WW, WH);
-    try { C.save(); fn.call(o, X); C.restore(); } catch (e) { R.err = String(e).slice(0, 80); cur = null; return; }
+    C.save(); try { fn.call(o, X, o); } catch (e) { R.err = String(e).slice(0, 160); cur = null; return; } finally { C.restore(); }
     const r = cur; cur = null; R.frames++; if (R.from.size < 6) R.from.add(tag); const sc = r.solid + r.line * 0.5;
     if (sc > R.best) { R.best = sc; Object.assign(R, { solid: Math.round(r.solid), line: Math.round(r.line), glow: Math.round(r.glow), nf: r.nf, ns: r.ns, img: r.img, imgA: Math.round(r.imgA) }); const b = r.bb;
       if (b) { const x = Math.max(0, b[0] - 12), y = Math.max(0, b[1] - 12), w = Math.min(WW, b[2] + 12) - x, h = Math.min(WH, b[3] + 12) - y; if (w > 4 && h > 4) { const s = Math.min(1.6, 200 / w, 150 / h), [q, qc] = offCanvas(200, 150); qc.fillStyle = '#4a5468'; qc.fillRect(0, 0, 200, 150); qc.drawImage(cv, x, y, w, h, 100 - w * s / 2, 75 - h * s / 2, w * s, h * s); R.shot = q.toDataURL('image/webp', 0.8); } } }
@@ -68,17 +68,18 @@ if (mode === 'skill') {
         const st = new Error().stack.split('\n').slice(3, 6).map(s => (s.match(/at (\S+)?.*?:(\d+):(\d+)\)?$/) || []).slice(1)).filter(x => x.length); const key = st.map(x => x[1] + ':' + x[2]).join('|'); let R = S.T.get(key); if (!R) S.T.set(key, R = { st, n: 0, A: 0, k, tags: new Set(), bb: null }); R.n++; if (R.tags.size < 5) R.tags.add(S.tag); if (A > R.A) { R.A = Math.round(A); R.bb = b.map(v => Math.round(v / WS)); R.tag = S.tag; } };
       W('fill', c => rec(c, 'fill', bb)); W('stroke', c => rec(c, 'stroke', bb)); W('fillRect', (c, a) => { if (a[3] <= 14 || a[2] >= WW && a[3] >= WH) return; bb = null; pt(c, a[0], a[1]); pt(c, a[0] + a[2], a[1] + a[3]); rec(c, 'rect', bb); });
     });
-    
+
     await page.evaluate(() => loadBundles([...new Set(Object.values(ASSET_BUNDLE))].filter(b => b.startsWith('fx') || b === 'world')));
     for (const id of ids) await page.evaluate(async id => { game.paused = true; const def = DUNGEONS[id]; if (!def) return; await loadBundles([...dungeonBundles(def), ...(def.bossTheme ? ['bg:' + def.bossTheme] : [])]).catch(() => {}); game.scene = 'dungeon'; const D = game.dungeon = new Dungeon(def, 0); D.start(); game.paused = true; await new Promise(r => setTimeout(r, 300));
       for (const [r, R] of D.layout.rooms.slice(0, 9).entries()) { CAP.tag = id + '#' + r; try { D.enter(R, null); const p = game.player; p.invul = 1e9; p.hp = p.hpMax = 1e8; for (let i = 0; i < 150; i++) { step(1 / 60); if (i % 50 === 49) { CAP.on = true; renderWorld(); CAP.on = false; } } } catch (e) { CAP.on = false; console.log(id, e.message); } } }, id);
-    const lines = (await (await fetch(page.url())).text()).split('\n'), R = await page.evaluate(() => [...CAP.T.values()].map(r => ({ ...r, tags: [...r.tags] })));
+    const u = new URL(page.url()), lines = (u.protocol === 'file:' ? fs.readFileSync(fileURLToPath(u.origin === 'null' ? 'file://' + u.pathname : u), 'utf8') : await (await fetch(u)).text()).split('\n'), R = await page.evaluate(() => [...CAP.T.values()].map(r => ({ ...r, tags: [...r.tags] })));
     for (const r of R) { const w = r.st.slice(1, 3).map(([, l, c]) => whereAt(lines[l - 1] || '', +c)); res.push({ key: w[0], where: w[0] + (w[1] ? ' < ' + w[1] : ''), solid: r.k === 'stroke' ? 0 : r.A, line: r.k === 'stroke' ? Math.min(r.A, 4000) : 0, frames: r.n * 5, from: r.tags, job: 'room', best: r.A }); } await page.close(); });
 }
 await Promise.all(pages.map(b => b.browser.close()));
+const errs = [...new Set(res.filter(r => r.err).map(r => where(r.key) + '  ' + r.err))]; for (const e of errs) console.log('✗ 画的时候报错 ' + e);
 const R = new Map(); for (const r of res) { if (!(r.best > 0)) continue; const w = r.where || where(r.key), o = R.get(w); if (!o || r.best > o.best) R.set(w, { ...r, where: w, frames: r.frames + (o ? o.frames : 0) }); else o.frames += r.frames; }
 const bad = [...R.values()].filter(r => (r.solid > MIN || r.line > LINE) && r.frames >= 3 && !ALLOW.some(q => q.test(r.where))).sort((a, b) => b.best - a.best);
 for (const r of bad) console.log(`✗ ${r.where}  平涂 ${r.solid} 粗线 ${r.line}  ${r.job} ${(r.from || []).slice(0, 4).join(',')}`);
 const name = (mode + '_' + rest).replace(/[^\w-]+/g, '_').slice(0, 80), pic = bad.filter(r => r.shot);
 if (pic.length) { fs.writeFileSync(OUT + name + '.json', JSON.stringify(pic.map(r => [r.shot, r.where, (r.from || []).join(',')]))); try { execFileSync('python3', ['-c', "import json,sys,io,base64\nfrom PIL import Image,ImageDraw,ImageFont\nL=json.load(open(sys.argv[1]));c=8;im=Image.new('RGB',(c*200,((len(L)+c-1)//c)*186),(20,22,28));d=ImageDraw.Draw(im)\ntry: ft=ImageFont.truetype('/System/Library/Fonts/Hiragino Sans GB.ttc',11)\nexcept Exception: ft=None\nfor i,(s,w,t) in enumerate(L):\n x,y=(i%c)*200,(i//c)*186; im.paste(Image.open(io.BytesIO(base64.b64decode(s.split(',')[1]))).convert('RGB'),(x,y)); d.text((x+3,y+152),w[-32:],fill=(255,230,120),font=ft); d.text((x+3,y+167),t[:30],fill=(190,200,220),font=ft)\nim.save(sys.argv[2])", OUT + name + '.json', OUT + name + '.png']); console.log('缩略图 test/shots/no_vector/' + name + '.png'); } catch (e) { console.log('缩略图没拼出来：' + e.message.slice(0, 120)); } }
-console.log(bad.length ? `✗ ${bad.length} 处还在用几何图形画` : '✓ 没有几何图形凑出来的东西'); process.exit(bad.length ? 1 : 0);
+console.log(bad.length ? `✗ ${bad.length} 处还在用几何图形画` : '✓ 没有几何图形凑出来的东西'); process.exit(bad.length || errs.length ? 1 : 0);

@@ -2,7 +2,7 @@
    26. 游戏流程：标题 → 城镇 ↔ 地下城
    ===================================================================== */
 // 进城 / 进地下城之前先加载所需的美术分包（网页版按需下载，离线版瞬间完成）
-const dungeonBundles = def => ['bg:' + def.theme, ...monBundles([...def.mobs.map(m => m[0]), def.boss.kind, def.elite].filter(Boolean))];
+const dungeonBundles = def => ['bg:' + def.theme, 'fx:mon', ...monBundles([...def.mobs.map(m => m[0]), def.boss.kind, def.elite].filter(Boolean))];
 function startGame(cls) {
   return withLoading(['spr:' + cls], () => startGameNow(cls), true);
 }

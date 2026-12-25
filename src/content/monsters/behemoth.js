@@ -93,7 +93,7 @@ function bhRoarWave(e) {
   }, draw(c) {
     const X = sx(this.x), Y = sy(this.y, 0);
     if (this.t < warn) { const k = this.t / warn, blink = Math.floor(this.t * (6 + k * 14)) % 2, r = 60 + 40 * k; teleShade(c, X, Y, r, 0, '#ff7828', 0.3 + 0.2 * blink); drawFlat(c, 'telering', X, Y, r / 0.77, { add: false, rot: this.t, alpha: 0.55 + 0.45 * blink }); drawFlat(c, 'groundring', X, Y, r / 0.63, { col: '#ff9a3a', rot: -this.t * 2, alpha: 0.4 + 0.4 * k }); return; }
-    const R = (this.t - warn) * spd, a = 1 - (this.t - warn) / 1.4, w = Math.min(70, 24 + R * 0.4), n = clamp(Math.round(R / 9), 12, 90);   // 贴地扩散的火浪：地上一道火线，火苗一簇簇立在浪头上
+    const R = (this.t - warn) * spd, a = 1 - (this.t - warn) / 1.4, w = 80, n = clamp(Math.round(R / 9), 12, 90);   // 贴地扩散的火浪：地上一道火线，火苗一簇簇立在浪头上
     c.save(); c.beginPath(); c.rect(0, FLOOR_TOP - 6, WW, WH); c.clip(); c.translate(X, Y); c.scale(1, GR); for (let i = 0; i < 12; i++) { const m = (i + 0.5) / 12 * TAU; if (Math.abs(X + Math.cos(m) * R - WW / 2) < WW * 0.75) drawArcBand(c, 'beam', R + w / 2, w, m - TAU / 12 * 0.56, m + TAU / 12 * 0.56, { col: '#ff7a20', alpha: a * 0.6 }); } c.restore();
     for (let i = 0; i < n; i++) { const m = i / n * TAU, px = X + Math.cos(m) * R, py = Y + Math.sin(m) * R * GR; if (px > -50 && px < WW + 50 && py > FLOOR_TOP - 20 && py < WH + 50) drawSpr(c, 'jv_flame', px, py + 8, 62, 44 + 16 * Math.sin(i * 2.3 + this.t * 20), { ay: 1, flip: i % 2 === 1, alpha: Math.min(1, a * 1.4) }); }
   } });
@@ -130,7 +130,7 @@ function bhTentacleFx(x0, y0, x1, y1, dur) {
 // 触手横扫：玩家所在的纵深先亮起一条细线（1.3 秒），然后一条触手横着扫过去
 function bhTentacleSweep(e, y) {
   const dir = e.face, x0 = e.x, x1 = skyWall(e, dir), warn = 1.3;
-  telegraph({ x: x0, y, kind: 'line', len: x1 - x0, face: 1, hw: 24, dur: warn, col: '#d070ff' });
+  telegraph({ x: x0, y, kind: 'line', len: x1 - x0, face: 1, hw: 28, dur: warn, col: '#d070ff' });
   fxText('触手横扫——上下躲开！', e.x, e.y, e.z + 150, { col: '#e0a0ff', size: 12 });
   game.after(warn, () => {
     if (e.dead || !game.player) return;

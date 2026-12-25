@@ -46,7 +46,9 @@ sh tools/deploy.sh web|server|all           # 部署到线上，见下方"部署
 
 ## 约定（改代码前必读）
 
-- **测试读构建产物**：测试默认加载 `dist/dawnbreak.html`，改了 `src/` 要先 `node build.mjs` 再跑测试。
+- **测试读构建产物**：测试默认加载网页版 `dist/web`（和线上一样），改了 `src/` 要先 `node build.mjs --web` 再跑测试；`OFFLINE=1` 才测离线单文件（250 MB，每开一次页面多占 0.75 GB 内存，别拿它批量跑）。
+- **等游戏时间用快进**：测试里要等打完一场、等机关触发，用 `test/lib.mjs` 的 `fastForward(page, 秒, 停止条件)`，不要 `waitForTimeout`——一局 10 分钟的图约 1 秒算完。
+- **内存保险**：所有测试浏览器都过 `test/memguard.mjs`：全机最多 2 个测试同时开浏览器，内存不够先排队，跑着涨过 5 GB 或整机空闲低于 22% 就自己关掉（退出码 86）。不要绕过，也不要自己另开浏览器。
 - **测试串行**：同时开多个无头浏览器时，时序敏感的测试会偶发失败。`affected.mjs` / `quick.sh` / `boss.mjs` 共用并发名额（`test/testlock.mjs`，默认 3 套），不要绕过。
 - **新增源码文件**：写进 `src/ORDER`，并放在它依赖的文件之后。
 - **新增脚本**：文件最前面写一行说明（`.py` 用模块文档字符串，`.mjs` / `.sh` 用注释），然后 `node tools/gen_scripts_index.mjs` 更新 `docs/SCRIPTS.md`。

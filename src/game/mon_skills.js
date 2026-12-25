@@ -1151,7 +1151,7 @@ function msGroupBars(c, t, y) {
 /* ---- 机制特效共用的画法（都是贴图） ---- */
 // 发光素材按形状填成纯色：要雪白的边、或者颜色必须准的圈时用（fxTint 是转色相，转不出白色）
 function msDye(name, col) {
-  const im = artOk('fx/' + name), ck = 'fx/' + name + '|dye|' + col, had = tintCache.get(ck); if (!im) return null; if (had) { tintCache.delete(ck); tintCache.set(ck, had); return had; }
+  const im = IMG['fx/' + name], ck = 'fx/' + name + '|dye|' + col, had = tintCache.get(ck); if (!im) return null; if (had) { tintCache.delete(ck); tintCache.set(ck, had); return had; }
   const [cv, x] = offCanvas(im.width, im.height); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, cv.width, cv.height); return tintKeep(ck, cv);
 }
 // 地上的圆边，半径就是 r（telering 的环在图的 0.77 处）

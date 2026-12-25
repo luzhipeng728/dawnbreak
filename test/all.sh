@@ -1,6 +1,6 @@
 #!/bin/sh
 # 全套回归（主线程合并验收用）：依次运行所有测试，逐个记录退出码，最后汇总。
-# 必须串行跑：同时开多个无头浏览器时，时序敏感的测试会偶发失败。
+# 必须串行跑：同时开多个无头浏览器时，时序敏感的测试会偶发失败，内存也扛不住（test/memguard.mjs 会拦）。
 # 用法：sh test/all.sh [quick]   —— quick 只跑核心的几项
 cd "$(dirname "$0")/.." || exit 1
 LOG=test/shots/all; mkdir -p $LOG; : > $LOG/summary.txt
@@ -103,12 +103,12 @@ run repair    node test/repair.mjs
 run classes   node test/classes.mjs sword,gun,mage,sword:blade,sword:berserker,sword:asura,sword:soulbender,sword:ghostblade,gun:ranger,gun:launcher,gun:mechanic,gun:spitfire,gun:paramedic,mage:elemental,mage:battlemage,mage:summoner,mage:witch,mage:enchantress
 run audit_mage node test/skillaudit.mjs mage,mage:elemental,mage:battlemage,mage:summoner,mage:witch,mage:enchantress --compare   # 魔法师技能对官方规格 docs/skills/mage.json
 [ "$1" = quick ] && { finish; exit $?; }
-run bestiary  env WEB=1 node test/bestiary.mjs   # 逐怪反复导航，使用分包网页版避免反复加载 220MB 离线单文件导致浏览器崩溃
+run bestiary  node test/bestiary.mjs   # 逐个怪物站着挨打 14 秒（快进，约 30 秒跑完）
 run sky       node test/sky.mjs
 run skyroute  node test/sky_route.mjs
 run behemoth  node test/behemoth.mjs
 run bhmroute  node test/behemoth_route.mjs
-run region    node test/region.mjs siroco   # 区域流水线：数据 / 技能库 / 机制库 / 怪物 / 场景 / 任务 / 机器人通关（约 25 分钟）
+run region    node test/region.mjs siroco   # 区域流水线：数据 / 技能库 / 机制库 / 怪物 / 场景 / 任务 / 机器人通关（约 1 分钟）
 run anton     node test/region.mjs anton   # 第八章安徒恩：数据 / 技能 / 场景 / 任务链 / 四张图机器人通关
 run ozmastory node test/region.mjs ozma quest   # 第九章奥兹玛的任务链
 run bossprims node test/boss_prims.mjs   # 领主差异化 P0 原语（docs/BOSS_SPEC.md）：每个技能的挨打 / 生路、机制的解开 / 失败、特性、defineBossKit、领主房
@@ -153,7 +153,7 @@ run svcapi    node test/svc_api.mjs
 run svcplay   node test/svc_play.mjs
 run svcguildapi node test/svc_guild_api.mjs
 run svcguild  node test/svc_guild.mjs
-run webflow   env WEB=1 node test/flow.mjs
+run offflow   env OFFLINE=1 node test/flow.mjs   # 离线单文件也走一遍全流程（其他测试默认都用网页版）
 # 联机（本机临时服务端 + 2~3 个无头页面，测完即关）
 run mptown    node test/mp_town.mjs
 run mpcoop    node test/mp_coop.mjs 2

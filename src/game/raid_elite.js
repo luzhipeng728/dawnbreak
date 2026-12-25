@@ -146,7 +146,7 @@ function defineRaidElite(id, spec) {
 const raidEliteSpec = s => typeof s === 'string' ? RAID_ELITES[s] || null : s && s.type ? s : null;
 
 // ---- 运行时（只在主机跑；单元测试不碰）----
-const RE_OBJ = { ball: ['rmObj_crystal', 'orb'], orb: ['rmObj_crystal', 'orb'], clone: ['rmObj_totem', 'totem'], shell: ['rmObj_pillar', 'pillar'] };
+const RE_OBJ = { ball: ['rmObj_crystal', 'crystal'], orb: ['rmObj_crystal', 'crystal'], clone: ['rmObj_totem', 'totem'], shell: ['rmObj_pillar', 'pillar'] };
 function raidEliteAttach(m, specIn, ctx) {
   const spec = raidEliteSpec(specIn); if (!m || !spec || m.guest || m.puppet) return null;
   const E = RAID_ELITE.create(spec), objs = {};

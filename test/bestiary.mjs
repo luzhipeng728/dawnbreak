@@ -2,8 +2,7 @@
 // 离线单文件包含约 220MB 内嵌素材；网页版只打开一次，随后按怪物加载分包并重置测试房，
 // 避免数百次 page.goto 的浏览器资源泄漏。有网页版构建时默认使用它，单文件仅作为回退。
 import fs from 'fs';
-if (!process.env.GAME_URL && fs.existsSync(new URL('../dist/web/index.html', import.meta.url))) process.env.WEB ||= '1';
-const { launch, URL_BASE } = await import('./lib.mjs');
+const { launch, URL_BASE, fastForward } = await import('./lib.mjs');
 const out = 'test/shots/bestiary';
 fs.mkdirSync(out, { recursive: true });
 const only = process.argv[2] ? process.argv[2].split(',') : null;
@@ -44,12 +43,9 @@ for (const kind of kinds) {
     p.setState('idle'); p.lvl = lv; p.def = 300 + 28 * (lv - 1); p.hp = p.hpMax;
     window.__hp = 1800 + 150 * (lv - 1); window.__hurt = [];
     spawnMonster(kind, 700, 100, { lvl: lv, boss });
-    game.speedMul = 5;
   }, { kind, lv, boss });
-  await page.waitForTimeout(1000);   // 5 秒游戏时间
-  await page.screenshot({ path: `${out}/${kind}-a.png` });
-  await page.waitForTimeout(1800);   // 再跑 9 秒，总计与旧测试相同的 14 秒
-  await page.screenshot({ path: `${out}/${kind}-b.png` });
+  await fastForward(page, 14, 'false', 'game.player.hp = game.player.hpMax; game.player.dead = false');   // 14 秒游戏时间
+  if (only || boss) await page.screenshot({ path: `${out}/${kind}.png` });   // 全跑时只给领主截图：几百张没人看，还占一多半时间
   const r = await page.evaluate(() => {
     const m = __G.ents.find(e => e.team === 'e');
     return { hits: __hurt.length, max: Math.max(0, ...__hurt), sum: __hurt.reduce((a, b) => a + b, 0), hp: __hp, mhp: m ? m.hpMax : 0, st: m ? m.st : 'none', ground: groundFx.length };

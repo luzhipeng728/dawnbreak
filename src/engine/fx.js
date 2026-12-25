@@ -16,7 +16,7 @@ function updateFx(dt) {
   for (let i = numList.length - 1; i >= 0; i--) { const n = numList[i]; n.t += dt; if (n.t >= n.dur) numList.splice(i, 1); }
   let lite = 0; for (const f of fxList) if (f.lite) lite++;
   if (lite > FX_LITE_CAP) fxDrop(lite - FX_LITE_CAP, f => f.lite);
-  let over = fxList.length - FX_CAP; if (over > 0 && (over = fxDrop(over, f => f.lite)) > 0) fxDrop(over, f => !(f.dur >= 100));
+  let over = fxList.length - FX_CAP; if (over > 0 && (over = fxDrop(over, f => f.lite)) > 0 && (over = fxDrop(over, f => !f.update && !(f.dur >= 100))) > 0) fxDrop(over, f => !(f.dur >= 100));   // 先丢纯画面的，带 update（可能管着伤害）的最后才丢
   if (numList.length > NUM_CAP) numList.splice(0, numList.length - NUM_CAP);
   const heavyN = fxList.length - lite * 0.7; FX_DIM = heavyN > 70 ? Math.max(0.4, 70 / heavyN) : 1;
 }
@@ -80,7 +80,7 @@ function drawFlat(c, name, X, Y, r, o = {}) { const img = fxImg(name, o.col); if
 // 刀光带：把展开成横条的刀光（左 = 刀尾，右 = 刀头，上 = 刀口）沿圆弧弯过去。在当前坐标原点画，R 外缘半径、w 往里多宽
 function drawArcBand(c, img, R, w, a0, a1, o = {}) {
   img = fxImg(img, o.col); const span = a1 - a0; if (!img || Math.abs(span) < 0.04) return;
-  const N = Math.max(4, Math.ceil(Math.abs(span) / 0.075)), d = Math.abs(span) / N, seg = 2 * R * Math.tan(d / 2), sw = img.width / N;
+  const N = Math.max(4, Math.ceil(Math.abs(span) / clamp(2 * Math.acos(1 - Math.min(1, 0.5 / R)), 0.075, 0.45))), d = Math.abs(span) / N, seg = 2 * R * Math.tan(d / 2), sw = img.width / N;
   c.save(); c.globalCompositeOperation = o.add === false ? 'source-over' : 'lighter'; c.globalAlpha *= FX_DIM * clamp(o.alpha ?? 1, 0, 1);
   for (let i = 0; i < N; i++) { c.save(); c.rotate(a0 + span * (i + 0.5) / N + Math.PI / 2); if (span < 0) c.scale(-1, 1); c.beginPath(); c.moveTo(0, 0); c.lineTo(-seg * 0.505, -R * 1.01); c.lineTo(seg * 0.505, -R * 1.01); c.clip(); c.drawImage(img, i * sw, 0, sw, img.height, -seg * 0.52, -R, seg * 1.04, w); c.restore(); }   // 每段裁成扇形：不裁的话内圈相邻两段重叠发亮，像一排鱼骨
   c.restore();
@@ -302,7 +302,7 @@ function fxSlashX(x, y, z, size = 150, col) {
 /* ---- 通用手绘特效：一张素材做出现 / 缩放 / 旋转 / 淡出（技能特效大多用它） ----
    o：{ w, h, dur, rot, spin, flip, col（换色）, grow:[起始比例, 结束比例], ax, ay, add, follow（跟随实体）, fadeIn, alpha } */
 function fxSpr(name, x, y, z, o = {}) {
-  const img = o.col ? fxTint(name, o.col) : IMG['fx/' + name];
+  const img = fxImg(name, o.col);
   const g = o.grow || [1, 1];
   return addFx({ x, y: y + 1, yy: y, z, dur: o.dur || 0.4, add: o.add !== false, img, o, draw(c) {
     const k = this.t / this.dur, O = this.o, s = lerp(g[0], g[1], easeOut(k)), fi = O.fadeIn || 0.08;

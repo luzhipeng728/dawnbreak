@@ -295,7 +295,7 @@ function paAutoAwaken(p) {
 const PA_PSV = ['pa_devil', 'pa_scythe', 'pa_echo', 'pa_nightmare', 'pa_evil', 'pa_righteous'];
 CLASSES.priest.passives.push(p => {
   if (!paOn(p)) { for (const id of PA_PSV) setPassive(p, id, false); if (p._paD) { p._paD = 0; p.scale = p._paScale0 || 1; delete p.buffs.pa_demon; } return; }
-  paPatchBase(); paAutoAwaken(p); paHudHook(); paCoopHook(); paHideHandCross(p);
+  paPatchBase(); paAutoAwaken(p); paHudHook(); paCoopHook();
   const L = id => skLv(p, id);
   // 魔化：外观、霸体；BUFF 到时间了 → 体型 / 普攻复原
   if (paDemon(p)) { p.superArmor = Math.max(p.superArmor, 0.3); paDemonFx(p); if (p.scale !== PA_SCALE) { p._paScale0 = p.scale || 1; p.scale = PA_SCALE; } p._paD = 1; }

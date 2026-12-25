@@ -4,6 +4,7 @@ import { execSync } from 'child_process';
 import { existsSync, readdirSync } from 'fs';
 import { homedir } from 'os';
 import path from 'path';
+import { guard } from './memguard.mjs';
 const require = createRequire(import.meta.url);
 
 function loadPlaywright() {
@@ -14,9 +15,11 @@ function loadPlaywright() {
   }
   throw new Error('找不到 playwright，请先 npm i -D playwright');
 }
-export const { chromium, devices } = loadPlaywright();
+const PW = loadPlaywright();
+export const chromium = guard(PW.chromium), devices = PW.devices;   // 每次开浏览器都过内存保险（test/memguard.mjs）
 
-// 默认打开本地离线单文件；WEB=1 时起一个本地 HTTP 服务测网页版（dist/web，素材按需加载，和线上一样同源）；GAME_URL 可指向线上地址
+// 默认起一个本地 HTTP 服务测网页版（dist/web，素材按需加载，和线上一样）；OFFLINE=1 测离线单文件；GAME_URL 可指向线上地址。
+// 离线单文件有 250 MB，每开一次页面多占 0.75 GB 内存、多花 2 秒，页面开得多的测试能涨到 10 GB 以上，所以不再当默认（没构建过网页版时才退回它）
 import http from 'http';
 import fsx from 'fs';
 import pathx from 'path';
@@ -26,12 +29,16 @@ function serveWeb() {
   const types = { '.html': 'text/html; charset=utf-8', '.webp': 'image/webp', '.js': 'text/javascript' };
   const srv = http.createServer((req, res) => {
     const p = pathx.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
-    fsx.readFile(p, (err, buf) => { if (err) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': types[pathx.extname(p)] || 'application/octet-stream' }); res.end(buf); });
+    fsx.readFile(p, (err, buf) => { if (err) { if (process.env.LOG404) console.log('404', req.url); res.writeHead(/favicon/.test(p) ? 204 : 404); res.end(); return; } res.writeHead(200, { 'Content-Type': types[pathx.extname(p)] || 'application/octet-stream' }); res.end(buf); });
   }).listen(0);
   srv.unref();
   return `http://127.0.0.1:${srv.address().port}/index.html`;
 }
-export const URL_BASE = process.env.GAME_URL || (process.env.WEB ? serveWeb() : new URL('../dist/dawnbreak.html', import.meta.url).href);
+const OFFLINE_FILE = new URL('../dist/dawnbreak.html', import.meta.url), useWeb = !process.env.OFFLINE && existsSync(new URL('../dist/web/index.html', import.meta.url));
+export const URL_BASE = process.env.GAME_URL || (useWeb ? serveWeb() : OFFLINE_FILE.href);
+// 快进：不画画面，直接把游戏往前推 sec 秒（一局 10 分钟的图约 1 秒算完，比 game.speedMul 快几十倍，也不受机器忙闲影响）。
+// until：页面里的条件，满足就提前停；each：每一帧之前执行的语句。都是写在页面里的代码字符串。返回实际推了多少秒
+export const fastForward = (page, sec, until = 'false', each = '') => page.evaluate(`(async () => { let i = 0; const n = ${Math.round(sec * 60)}; for (; i < n; i++) { ${each}; step(1 / 60); if (${until}) break; if (i % 600 === 599) await new Promise(r => setTimeout(r, 0)); } return i / 60; })()`);
 // 系统 Chrome 在 macOS headless 启动时会触发 HIServices/RegisterApplication，
 // 多个测试并发清理 profile 时可能直接 SIGABRT。优先使用 Playwright 自带
 // 浏览器；本机偶尔只保留相邻 revision 的 headless-shell，因此动态寻找
@@ -76,7 +83,8 @@ export async function launch({ newbie = false, width = 1280, height = 720, gpu =
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   if (!newbie) await page.addInitScript(oldHand);
   const logs = [];
-  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push({ type: m.type(), text: m.text() }); });
+  page.on('console', m => { if (/\/api\/health$/.test((m.location() || {}).url || '')) return;   // 网页版会问一下有没有联机服务端，本地没开
+    if (m.type() === 'error' || m.type() === 'warning') logs.push({ type: m.type(), text: m.text() }); });
   page.on('pageerror', e => logs.push({ type: 'pageerror', text: e.message + '\n' + (e.stack || '') }));
   page.on('requestfailed', r => logs.push({ type: 'requestfailed', text: r.url() + ' ' + (r.failure() && r.failure().errorText) }));
   if (process.env.BLOCK_NET) await page.route(u => !u.href.startsWith('file:') && !u.href.startsWith('data:') && !u.href.startsWith('blob:'), r => { logs.push({ type: 'blocked', text: r.request().url() }); r.abort(); });   // 模拟断网：只允许本地文件

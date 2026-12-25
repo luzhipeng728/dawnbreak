@@ -26,7 +26,7 @@ const prologue = {
   start(first) {
     if (!first && this.busy()) return toastMsg('现在不能看，忙完再来', '#ffb08a');
     setPref('prologue', true); const cls = save.data.cls;
-    return loadArtKeys([NPCS.seria.art]).then(() => withLoading(['spr:' + cls, 'bg:forest', ...monBundles(PR_MOBS)], () => {
+    return loadArtKeys([NPCS.seria.art, 'world/o_cage']).then(() => withLoading(['spr:' + cls, 'bg:forest', ...monBundles(PR_MOBS)], () => {
       if (!first && this.busy()) return;   // 加载的这一会儿队长开图了
       if (first) { game.player = makePlayer(cls); save.apply(); cmdLabel(cls); recalcStats(game.player); game.player.hp = game.player.hpMax; game.player.mp = game.player.mpMax; }
       this.on = true;

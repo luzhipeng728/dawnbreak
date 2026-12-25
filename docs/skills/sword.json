@@ -85,7 +85,7 @@
    "cd": 2
   },
   "silver": {
-   "official": "跳跃 / 后跳中向下急刺，越高越痛；够高时落地冲击波击倒；CD 4s",
+   "official": "跳跃 / 后跳中向下急刺，越高越痛；够高时落地冲击波击倒（本作：空中下刺、落地斩、冲击波各算一下）；CD 4s",
    "src": "https://wiki.dfo.world/view/Ashe_Fork",
    "en": "Ashe Fork",
    "conf": "高",
@@ -94,7 +94,7 @@
    "at": 40,
    "hits": [
     1,
-    2
+    3
    ],
    "down": true,
    "cd": 4

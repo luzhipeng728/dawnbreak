@@ -12,7 +12,7 @@ const IMG = BUILD_MODE === 'web' ? Object.create(new Proxy({}, { get(_, k) {
   loadArt(k); const im = artImg[k]; return b.startsWith('fx') ? undefined : !im || im.complete && !im.naturalWidth ? BLANK_IM : im;
 } })) : {};
 /* ---- 分包加载：网页版按需拉取 assets/ 下的文件；离线版素材已内嵌（data URI），加载瞬间完成 ----
-   分包名：core（标题 / 职业立绘 / 头像小件）、icon、fx（通用特效）、fx:<职业>（只有这个职业用的特效）、fx:mon（只有地图机关 / 怪物技能用的，不等）、cutin、spr:<角色或怪物>、bg:<场景主题>、npc、scene:<场景> */
+   分包名：core（标题 / 职业立绘 / 头像小件）、icon、fx（通用特效）、fx:<职业>（只有这个职业用的特效）、fx:mon（只有地图机关 / 怪物技能用的，和房间里的机关物件 world/o_*；进地下城才等）、cutin、spr:<角色或怪物>、bg:<场景主题>、npc、scene:<场景> */
 const bundleLoads = {};
 /* 下一张图（同一张只下一次）；网不好断了重试两次。
    bg：提前在后台下的，排队、最多同时 6 张，前台在等图的时候让路（不然手机网慢时，后台的几 MB 会把"进地下城"堵在后面）；排着队的忽然急用，就立刻开始 */

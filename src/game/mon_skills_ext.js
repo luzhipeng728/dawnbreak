@@ -38,7 +38,7 @@ const msObjArt = (shape, col) => (MS_OBJ_ART[shape] ? msPickArt(MS_OBJ_ART[shape
 // 受损：在图自己的轮廓里爬裂纹，一档比一档多；每张图每档只画一次
 const MS_CRACKED = new WeakMap();
 function msCracked(im, dmg) {
-  const ck = artOk('fx/cracklines'), lv = Math.min(4, Math.ceil(dmg * 4 - 0.1)); if (!ck || lv < 1) return im;
+  const ck = IMG['fx/cracklines'], lv = Math.min(4, Math.ceil(dmg * 4 - 0.1)); if (!ck || lv < 1) return im;
   let L = MS_CRACKED.get(im); if (!L) MS_CRACKED.set(im, L = []); if (L[lv]) return L[lv];
   const [cv, x] = offCanvas(im.width, im.height), R = mulberry(im.width * 31 + im.height), S = Math.min(im.width, im.height); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop';
   for (let i = 0; i < lv; i++) { const s = S * (0.75 + R() * 0.45), X = im.width * (0.28 + R() * 0.44), Y = im.height * (0.2 + R() * 0.6), a = R() * TAU; for (const [ox, oy, col, al] of [[1.6, 1.6, '#ffffff', 0.3], [0, 0, '#1c1216', 0.85], [0.8, 0, '#1c1216', 0.55]]) { x.save(); x.translate(X + ox, Y + oy); x.rotate(a); x.globalAlpha = al; x.drawImage(msDye('cracklines', col), -s / 2, -s / 2, s, s); x.restore(); } }
@@ -348,7 +348,7 @@ function msPoolAt(e, x, y, p) {
   P.g = msGround((c, g) => { const k = (game.t - P.t0) / p.linger, X = sx(P.x), Y = sy(P.y, 0), a = k > 0.85 ? Math.max(0, 1 - k) / 0.15 : 1, R = P.r * (0.6 + 0.4 * easeOut(Math.min(1, (game.t - P.t0) / 0.25)));
     if (X < -P.r * 1.2 || X > WW + P.r * 1.2) return; c.save(); if (p.r0) { c.beginPath(); c.ellipse(X, Y, P.r * 1.2, P.r * 1.2 * GR, 0, 0, TAU); c.ellipse(X, Y, p.r0, p.r0 * GR, 0, 0, TAU); c.clip('evenodd'); }
     teleShade(c, X, Y, R, p.r0 || 0, col, 0.3 * a); drawFlat(c, A.tint ? tintImg('fx/' + A.art, ...A.tint) : A.art, X, Y, R * 1.06, { add: false, rot, alpha: a * 0.95 }); c.restore();
-    msRange(c, X, Y, R, shade(col, 0.35, 1), 0.75 * a, rot + game.t * 0.15); if (p.r0) msRing(c, X, Y, p.r0, '#ffffff', 0.7 * a);
+    msRange(c, X, Y, P.r, shade(col, 0.35, 1), 0.75 * a, rot + game.t * 0.15); if (p.r0) msRing(c, X, Y, p.r0, '#ffffff', 0.7 * a);
     msPoolLife(c, P, X, Y, a, puff); },
     { dur: p.linger, fire: () => msPoolOff(P) });
   let tk = 0;

@@ -41,7 +41,7 @@ const R = await page.evaluate(async () => {
   // 补偿只给普攻：召唤物的伤害不看主人正在做什么；决斗里不补
   const one = f => { let v = 0; const a0 = addNumber; addNumber = n => { v = n; }; f(); addNumber = a0; return v; };
   const S = { owner: null, x: 540, y: 100, face: 1, mul: 1, sdef: { type: 'phys' } };
-  setup('sword', 'soulbender', 'shortsword'); S.owner = p; Math.random = () => 0.5; const idle = one(() => summonHit(S, d, { dmg: 1, sure: true })); p.doAct(p.acts.atk1); out.summon = [idle, one(() => summonHit(S, d, { dmg: 1, sure: true })), one(() => applyHit(p, d, { dmg: 1, sure: true, box: [0, 90, 30, 0, 100] }))];
+  setup('sword', 'soulbender', 'shortsword'); S.owner = p; Math.random = () => 0.5; const idle = one(() => summonHit(S, d, { dmg: 1, sure: true })); p.doAct(p.acts.atk1); out.summon = [idle, one(() => summonHit(S, d, { dmg: 1, sure: true })), one(() => applyHit(p, d, { dmg: 1, sure: true, box: [0, 90, 30, 0, 100] })), BASIC_PVE.sword / SKILL_PVE];
   // 起手技贴身打中的完整时间轴（帧，从出招第一帧数起）：[每一下命中, 第一次位移, 回到能动]
   Math.random = () => 0.5;
   const line = (cls, job, w, id, dist, asp = 0, mash = 0) => {
@@ -49,7 +49,7 @@ const R = await page.evaluate(async () => {
     for (; f < 150; f++) { if (mash && f % mash === 0) p.taps = ['s0']; run(1); if (p.act && p.act.shots) shots = p.act.shots; if (n0 === null && p.act) { n0 = f; x = p.x; } if (mv === null && Math.abs(p.x - x) > 2) mv = f - n0; if (n0 !== null && p.st !== 'act') { end = f - n0; if (!mash) break; } }
     addNumber = a0; return [[...new Set(hits.map(h => h - n0))], mv, end, shots]; };
   out.line = { ghost: line('sword', null, 'katana', 'ghost', 50), cross: line('sword', null, 'katana', 'cross', 50), upslash: line('sword', null, 'katana', 'upslash', 50), knee: line('fighter', null, 'knuckle', 'f_knee', 45), low: line('fighter', null, 'knuckle', 'f_lowkick', 50), lowG: line('fighter', 'grappler', 'gauntlet', 'f_lowkick', 50), bbq: line('gun', 'ranger', 'revolver', 'g_bbq', 45), slide: line('gun', null, 'revolver', 'g_slide', 110),
-    rkK: line('sword', 'blade', 'katana', 'rikiken', 50, 0.68, 4), rkL: line('sword', 'blade', 'lightsaber', 'rikiken', 50, 0.7, 4), rkG: line('sword', 'blade', 'greatsword', 'rikiken', 50, 0.53, 4) };
+    rkK: line('sword', 'blade', 'katana', 'rikiken', 50, 1.68 / PVE_ASPD - 1, 4), rkL: line('sword', 'blade', 'lightsaber', 'rikiken', 50, 1.7 / PVE_ASPD - 1, 4), rkG: line('sword', 'blade', 'greatsword', 'rikiken', 50, 1.53 / PVE_ASPD - 1, 4) };
   // 每秒伤害和改前（7d0378a5）比
   Math.random = (() => { let s = 5; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const BASE = { 'gun::revolver': 3553, 'gun::autopistol': 3505, 'gun::rifle': 3859, 'gun::handcannon': 2693, 'gun::bowgun': 2732, 'gun:launcher:revolver': 6351, 'sword::katana': 3661, 'sword::greatsword': 2726, 'sword::shortsword': 3200, 'fighter::knuckle': 3676, 'fighter::claw': 3661, 'fighter::gauntlet': 2900, 'priest::cross': 2514, 'priest:exorcist:battleaxe': 3753, 'priest:monk:totem': 5165, 'mage::staff': 2360, 'mage:battlemage:spear': 5933 };
@@ -66,7 +66,7 @@ ok(R.airV.every(v => v === 280), '空中命中：竖直速度直接改成这一�
 ok(Object.values(R.shake).every(v => v === 0), '普攻打中不震屏', R.shake);
 ok(Object.values(R.dash2).every(v => v === 6), '连突刺：各种武器都打满 6 下', R.dash2);
 ok(Object.values(R.gap).every(v => v === 0), '刷图：普攻连段中间对手缓不过来', R.gap);
-ok(R.summon[0] === R.summon[1] && Math.abs(R.summon[2] / R.summon[0] - 1.44) < 0.01, '刷图伤害补偿只给普攻，召唤物不跟着涨', R.summon);
+ok(R.summon[0] === R.summon[1] && Math.abs(R.summon[2] / R.summon[0] - R.summon[3]) < 0.01, '刷图的普攻补偿和技能补偿分开算，召唤物不跟着主人的普攻变', R.summon);
 ok(!Object.keys(R.chain).length, '每个转职按住 X，普攻每一段都打得到', R.chain);
 ok(Object.values(R.aircut).every(v => v === 3), '空之连刃：各种武器都打满三斩', R.aircut);
 const L = R.line, nf = (v, want, tol = 3) => v !== null && v !== undefined && Math.abs(v - want) <= tol, seq = (h, W, tol = 3) => W.every((w, i) => nf(h[i], w, tol));

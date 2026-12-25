@@ -67,8 +67,9 @@ const PVP = {
   hitCap: 0,                 // 决斗单下伤害上限（占最大 HP 的比例）。0 = 不封顶；duel.js 设成 0.09，避免一发大技能跨过两段保护
   stunDecay: 0.08, stunMin: 0.6,   // 连击硬直衰减：连续不能行动每多 1 秒，硬直 −8%，最低 60%（官方 2009-04-08：“受击时间越长，硬直恢复加得越多”——按时间，不按命中数，多段的招不吃亏）
 };
-// 普攻改成官方节奏后每一下变慢，刷图时单下伤害按比例补上，每秒伤害和原来持平（test/feel_rules.mjs 按武器对着改前的数量）；决斗不补，由 PVP_JOB 调
-const BASIC_PVE = { sword: 1.44, mage: 1.57, fighter: 1.57, 'w:gauntlet': 1.44, priest: 1.5, 'priest:monk': 1.3, 'priest:exorcist': 1.25, 'gun:paramedic': 1.44, 'w:revolver': 1.39, 'w:autopistol': 1.08, 'w:rifle': 1.4, 'w:handcannon': 1.78, 'w:bowgun': 1.07 };   // 'w:武器' = 节奏跟武器走的（枪、臂铠）
+// 普攻改成官方节奏后每一下的间隔变了，刷图时单下伤害按比例调，每秒伤害和原来持平（按 PVE_ASPD 的 130% 攻速算；test/feel_rules.mjs 按武器对着改前的数量）；决斗不调，由 PVP_JOB 调
+const BASIC_PVE = { sword: 1.13, mage: 1.24, fighter: 1.24, 'w:gauntlet': 1.13, priest: 1.18, 'priest:monk': 1.02, 'priest:exorcist': 0.98, 'gun:paramedic': 1.13, 'w:revolver': 1.09, 'w:autopistol': 0.85, 'w:rifle': 1.1, 'w:handcannon': 1.4, 'w:bowgun': 0.84 };   // 'w:武器' = 节奏跟武器走的（枪、臂铠）
+const SKILL_PVE = 1.1;   // 技能起手按官方变慢以后，同样时间里少放一两招，刷图慢一成上下；刷图的技能伤害补回来（决斗不补）。改了要用整局模拟对着改前比通关用时
 const basicPve = a => BASIC_PVE[a.cls + ':' + (jobOf(a) || '')] ?? BASIC_PVE['w:' + (wtypeOf(a) || (a.cls !== 'gun' ? '' : jobOf(a) === 'launcher' ? 'handcannon' : 'revolver'))] ?? BASIC_PVE[a.cls] ?? 1;
 const isPvp = (a, t) => !!(game.pvp && a && t && a.fighter && t.fighter && a.team !== t.team);
 // 决斗：技能直接改对方状态 / 位置（磁场吸附、钉住、拖行）之前先问一下：无敌 / 起身 / 受身落地中的不能动；对方客户端的影子也不动（以主机为准）
@@ -147,7 +148,7 @@ function hitFeel(a, h, opt) {
   if (!game.pvp && near && A.basic && A.chain) {   // 下一刀什么时候打到：判定 / 事件里开火的时刻（swingAt）；手炮下一发一出手就打到；里鬼连按技能键接的是 follow 那一刀（巨剑末刀点一下也要蓄两帧）
     const nx = a.acts && a.acts[typeof A.next === 'function' ? A.next(a) : A.next], rk = A.rk && A.follow ? A.follow(a) : null;
     const lead = Math.max(nx ? nx.hits && nx.hits[0] ? nx.hits[0].t0 : nx.swingAt ?? (/^shot/.test(nx.name) ? 0.04 : -1) : -1, rk ? rk.hits[0].t0 + (rk.charge ? 0.06 : 0) : -1);
-    if (lead >= 0) chainFloor = Math.max(0, A.chain[0] - a.actT) / (A.spd || 1) + lead / aspdOf(a) + Math.max(0, self - 1) * hs + 0.03;
+    if (lead >= 0) chainFloor = Math.max(0, A.chain[0] - a.actT) / (A.spd || 1) + lead / (A.spd || 1) + Math.max(0, self - 1) * hs + 0.03;
   }
   return { ...h, _feel: true, stunX: st, hs, selfHs: self, chainFloor };
 }
@@ -292,6 +293,7 @@ function applyHitBody(a, t, h, opt = {}, ev) {
   if (counter) dmg *= COMBAT.counterMul;
   if (pvp) dmg *= PVP.dmg * (h.pvp ?? (act && act.pvp) ?? 1);
   else if (!game.pvp && a.fighter && (h.basic ?? !!(opt.srcProj ? opt.srcProj.srcAct && opt.srcProj.srcAct.basic : !opt.proj && act && act.basic))) dmg *= basicPve(a);   // h.basic：普攻带出来的爆炸 / 冲击波自己写明；召唤物、地面阵这类（opt.proj 又不是飞行物）不看主人正在做什么
+  else if (!game.pvp && a.fighter && a.team === 'p') dmg *= SKILL_PVE;
   if (h.dmgKey) dmg *= 1 + 0.08 * Math.max(0, skLv(a, h.dmgKey) - 1);   // 普攻追加段按对应技能等级成长（里·鬼剑术、连突刺）
   dmg *= 1 + buffVal(a, 'dmg');                                      // 技能 BUFF / 被动的伤害加成
   if (a.dmgUp) dmg *= 1 + a.dmgUp;                                   // 额外伤害（装备词条）

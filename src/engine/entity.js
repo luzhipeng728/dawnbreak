@@ -65,6 +65,7 @@ function lifeSave(t) {
   return true;
 }
 // 攻速 / 施放 / 移速倍率（1 = 基准；recalcStats 写面板值，BUFF 在读取时叠加）
+const PVE_ASPD = 1.3;   // 刷图普攻的基准攻速：动作表写的是裸装 100%，本作装备给的攻速很少（各等级平均 100~107%），直接用会比官方带装备的角色（常见 130% 上下）还慢、刷图也慢两成（再往上加，通关用时也不会更短）；决斗用 duel.js DUEL_ASPD
 const aspdOf = e => clamp((e.aspd ?? 1) + buffVal(e, 'aspd'), 0.5, 2.5);
 const cspdOf = e => clamp((e.cspd ?? 1) + buffVal(e, 'cspd'), 0.5, 3);
 const mspdOf = e => clamp((e.mspd ?? 1) + buffVal(e, 'mspd'), 0.5, 2);
@@ -111,7 +112,7 @@ class Ent {
     if (this.grabbed) dropGrab(this);
     const a = this.act = { ...def, ...extra }; this.actT = 0; this.hitsDone.clear(); this.setState('act');
     if (a.events) a.events = a.events.map(ev => ({ ...ev, done: false }));
-    a.spd = a.speed === 'aspd' ? aspdOf(this) : a.speed === 'cspd' ? cspdOf(this) : typeof a.speed === 'number' ? a.speed : 1;
+    a.spd = a.speed === 'aspd' ? aspdOf(this) * (a.basic && this.fighter && !game.pvp ? PVE_ASPD : 1) : a.speed === 'cspd' ? cspdOf(this) : typeof a.speed === 'number' ? a.speed : 1;
     if (!a.evo && a.skill && (evoCur || was) && (evoCur || was).p === this && (evoCur || was).id === a.skill) a.evo = evoCur || was;   // 同一招的追加段 / 换段：还是那一次施放
     if (!a.evo && evoCur && this.summon && this.owner === evoCur.p) a.evo = evoCur;   // 召唤物：它自己那一次召唤，或主人这一招叫它做的动作
     if (a.evo) { a.spd *= a.evo.f.spd; if (a.evo.f.rec !== 1) a.recMul = (a.recMul || 1) * a.evo.f.rec; }

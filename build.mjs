@@ -22,7 +22,7 @@ const top = fs.readFileSync(path.join(SRC, 'shell_top.html'), 'utf8');
 const bottom = fs.readFileSync(path.join(SRC, 'shell_bottom.html'), 'utf8');
 
 // ---- 美术素材清单：key = art/final 下的相对路径（去掉 .webp），分包规则见 bundleOf ----
-// 特效再分包（models/imgmodel.js withLoading）：只有一个职业的技能用到的放 fx:<职业>，开打前只等本局出场的职业；只有地图机关 / 怪物技能用到的放 fx:mon，不等，后台下、用到先下。
+// 特效再分包（models/imgmodel.js withLoading）：只有一个职业的技能用到的放 fx:<职业>，开打前只等本局出场的职业；只有地图机关 / 怪物技能用到的放 fx:mon，进地下城才等（game/flow.js dungeonBundles），决斗 / 练习 / 序章不等。
 // 按源码里写到的名字找；别处也用、或名字是拼出来找不到的，留在大家都要等的 fx 包
 const FX_SUB = (() => {
   const kind = f => (f.match(/^content\/classes\/(gun|sword|mage|fighter|priest)/) || [])[1] || (/^(content\/(regions|raids)\/|content\/monsters\/(sky_castle|behemoth)|game\/(room_rules|raid_|mon_))/.test(f) ? 'mon' : '');
@@ -38,6 +38,7 @@ function bundleOf(key) {
   if (a === 'spr') return 'spr:' + b;                                  // 角色 / 怪物逐帧精灵：spr:sword、spr:goblin……
   if (a === 'bg') return 'bg:' + b.replace(/_(far|floor|edge|mid|fore)$/, '');   // 场景背景：bg:forest……
   if (a === 'npc') return 'npc';
+  if (a === 'world' && b.startsWith('o_')) return 'fx:mon';             // 房间里能打的机关物件（掩体 / 图腾 / 铁笼……）
   if (a === 'world') return 'world';                                   // 城镇建筑、地下城门、NPC 立绘
   if (a === 'scene') return 'scene:' + b;                              // 城镇 / 区域场景的专用美术
   if (a === 'job') return 'job';

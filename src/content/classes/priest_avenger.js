@@ -68,13 +68,6 @@ function paScythe(c, X, Y, r, ang, dark) {
   drawSpr(c, tintWhite('fx/pa_lightscythe', dark ? '#4a2478' : '#9a5cf0'), X, Y, 0, r * 0.95, { add: false, rot: ang });
   for (const [d, k, al] of [[0, 1.2, 1], [Math.PI, 1.05, 0.7]]) drawSpr(c, 'scythelight', X, Y, r * k, r * k, { rot: ang + d, alpha: al });
 }
-// 半魔化 / 魔化时隐藏手里的十字架巨兵（矢量模型 rarm 里前 4 个是手臂，从第 5 个开始是十字架）
-function paHideHandCross(p) {
-  const g = p && p.model && p.model.parts && p.model.parts.rarm && p.model.parts.rarm.g;
-  if (!g || g._paCross) return; g._paCross = true;
-  const off = () => paOn(p) && (paHalf(p) || paDemon(p));
-  for (let i = 4; i < g.length; i++) { const s = g[i]; if (typeof s !== 'function') g[i] = c => { if (!off()) drawElem(c, s); }; }
-}
 // 复仇之刺的暗黑尖刺：从脚下向外放射的一丛黑刺（前方长、身后短），长出来 → 停一下 → 缩回；根部一滩暗影
 function paThorns(e, s = 1) {
   const L = []; for (let i = 0; i < 16; i++) { const back = i >= 11, ang = back ? Math.PI + (i - 13) * 0.32 : (i - 5) * 0.16, len = (back ? 100 : 150 + (i % 3) * 45) * s * rnd(0.85, 1.1); L.push([ang, len, rnd(9, 15) * s]); }
@@ -102,7 +95,6 @@ function paShade(c, E, col, alpha) {
 // 魔化的外观（跟着人画，BUFF 没了自己结束；换房间清掉特效后由被动 / 组队同步补回来）：
 //   身后 = 巨大的末日审判者虚影 + 展开的恶魔翼 + 脚下旋转的紫色魔法阵；身前 = 黑色恶魔之躯（染色剪影）、恶魔角、红眼、胸口的十字疤、脚边紫黑火焰、往上飘的暗色火星
 function paDemonFx(p) {
-  paHideHandCross(p);
   if (p._paDemonFx && fxList.includes(p._paDemonFx[0])) return;
   const alive = f => { const E = f.ent; if (!E.buffs || !E.buffs.pa_demon || E.dead || E.remove) { f.dur = f.t; return false; } f.x = E.x; return true; };
   const back = addFx({ ent: p, x: p.x, y: p.y - 0.6, z: 0, dur: 1e6, update() { if (alive(this)) this.y = this.ent.y - 0.6; },
@@ -125,7 +117,6 @@ function paDemonFx(p) {
 }
 // 半魔化：全黑剪影 + 红眼 + 身上冒黑雾（巨兵不见了，攻击带爪痕）
 function paHalfFx(p) {
-  paHideHandCross(p);
   if (p._paHalfFx && fxList.includes(p._paHalfFx)) return;
   p._paHalfFx = addFx({ ent: p, x: p.x, y: p.y + 0.02, z: 0, dur: 1e6, update() { const E = this.ent; if (!E.buffs || !E.buffs.pa_half || E.dead || E.remove) { this.dur = this.t; return; } this.x = E.x; this.y = E.y + 0.02; },
     draw(c) { const E = this.ent; if (E.hidden) return; const t = this.t, X = sx(E.x); paShade(c, E, 'rgba(8,4,14,0.92)', Math.min(1, t / 0.25));

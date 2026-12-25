@@ -7,9 +7,9 @@
 //   quest    主线任务链从头做到尾，然后做本区域的支线 / 制霸链 / 每日（content/quests/regions.js）
 //   abyss    深渊派对（spec.abyss）：所有深渊的数据、进图扣票、封印之门 → 配置的几波 → 深渊领主（机制 / 循环机制）→ 保底 → 深渊宝藏翻牌
 //   bot      机器人以区域等级（Lv30 全身 +12 史诗）通关每个地下城，统计用时 / 被击 / 死亡（BOT=abyss_<id>:sword 也能跑深渊；GEAR=base 只穿稀有装备、GEAR=rare 同级稀有 +7、GEAR=epic 同级最好的一套史诗 +7（ENH 改强化）、LV=等级，用来和老区域对照难度）
-// 默认全跑；环境变量 SPEED（默认 3）、BOT=地下城:职业,...（覆盖机器人的分配）。截图在 test/shots/region_<id>/
+// 默认全跑；环境变量 SPEED（默认 3，只影响按真实时间走的界面部分；打怪都是快进）、BOT=地下城:职业,...（覆盖机器人的分配）。截图在 test/shots/region_<id>/
 // 整个测试只开一个无头浏览器（各部分用同一个页面换地址）
-import { launch, URL_BASE, openLists } from './lib.mjs';
+import { launch, URL_BASE, openLists, fastForward } from './lib.mjs';
 import { BEST_KIT_SRC } from './lib_bestkit.mjs';
 import fs from 'fs';
 const id = process.argv[2] || 'siroco';
@@ -21,7 +21,7 @@ const check = (ok, msg) => { if (!ok) { fail++; console.log('✗', msg); } retur
 const { browser, page, logs } = await launch({ width: 1280, height: 720 });
 const open = async q => { await page.goto(`${URL_BASE}?${q}`); await page.waitForFunction(() => window.__READY, null, { timeout: 30000 }); await page.evaluate(s => { game.speedMul = s; }, speed); };
 const wait = ms => page.waitForTimeout(ms);
-const simWait = s => wait(Math.round(s * 1000 / speed) + 60);
+const simWait = s => fastForward(page, s);   // 等的是游戏里的时间：直接快进
 
 await open('test&mute&mon=msLab');
 const R = await page.evaluate(id => { const R = REGIONS[id]; if (!R) return null; return { monsters: R.monsters, bosses: R.bosses, dungeons: R.dungeons, scenes: R.scenes, quests: R.quests, extra: [...(R.sides || []), ...(R.tour || []), ...(R.dailies || [])], entry: R.spec.entry, lvl: R.spec.lvl, lvlMax: R.spec.lvlMax ?? R.spec.lvl,
@@ -85,14 +85,13 @@ if (parts.includes('skills')) {
       const p = game.player; p.x = 300; p.y = 100; p.z = 0; if (p.heldBy) releaseHeld(p); if (p.act) p.endAct(); p.setState('idle'); p.face = 1; p.invul = 0; p.grabProt = 0; p.status = {};   // 上一个技能的起身无敌 / 抓取保护不能带到下一个
       let m = ents.find(e => e.kind === 'msLab' && !e.dead); if (!m) m = window.__lab = spawnMonster('msLab', 360, 100, { lvl: 30 });
       m.x = 360; m.y = 100; m.invul = 0; m.hp = m.hpMax; m.aiCd = 99; m.face = -1; groundFx.length = 0; window.__tele = 0; window.__held = 0;
-      window.__heldT = setInterval(() => { if (game.player.st === 'held') __held = 1; }, 20);
       return { before: { ...MS_STATS.cast } };
     }, i);
     await page.evaluate(i => monForceSkill(__lab, i), i);
     if (L[i] === 'guard') { await simWait(0.3); await page.evaluate(() => applyHit(game.player, __lab, { dmg: 1, sure: true, knock: 10, stun: 0.1 }, {})); }
-    await simWait(2.2);
+    await fastForward(page, 2.2, 'false', "if (game.player.st === 'held') __held = 1");
     await page.screenshot({ path: `${out}/skill-${L[i]}.png` });
-    const r = await page.evaluate(({ use, before }) => { clearInterval(__heldT); const now = MS_STATS.cast; return { cast: (now[use] || 0) - (before[use] || 0), tele: __tele, held: __held, counter: (now.aoe || 0) - (before.aoe || 0), adds: ents.filter(e => e.team === 'e' && e.kind === 'msCrystal' && !e.dead).length }; }, { use: L[i], before: r0.before });
+    const r = await page.evaluate(({ use, before }) => { const now = MS_STATS.cast; return { cast: (now[use] || 0) - (before[use] || 0), tele: __tele, held: __held, counter: (now.aoe || 0) - (before.aoe || 0), adds: ents.filter(e => e.team === 'e' && e.kind === 'msCrystal' && !e.dead).length }; }, { use: L[i], before: r0.before });
     rows.push({ skill: L[i], ...r });
     check(r.cast > 0, `技能 ${L[i]} 没有放出来`);
     if (['dash', 'aoe', 'rain', 'laser', 'explode', 'leap', 'cone', 'lanes', 'mark', 'plant', 'pool', 'pull'].includes(L[i]) && !(L[i] === 'pool' && i >= L.indexOf('pool') + 1)) check(r.tele > 0, `技能 ${L[i]} 没有地面预警`);   // 第二批技能（docs/BOSS_SPEC.md）也要有预警；pool 的轨迹变体没有落点预警
@@ -520,17 +519,18 @@ if (parts.includes('bot')) {
       enterDungeon(did, 0);
       return { epics: eq.filter(r => r === 5).length, slots: eq.length, atk: Math.round(p.atk || 0), hp: p.hpMax };
     }, { did, lv: +(process.env.LV || (DUNGEONS_LV[did] ?? R.lvl)), base: process.env.GEAR || '', enh: +(process.env.ENH || 7) });
-    const limit = +(process.env.LIMIT || (did.includes('coffin') ? 900 : 600)), t0 = Date.now(); let done = null, n = 0, last = null;
-    while (!done && (Date.now() - t0) / 1000 * speed < limit) {
-      await wait(3000); done = await page.evaluate(() => window.__botDone || null);
+    const limit = +(process.env.LIMIT || 900); let t0 = 0, done = null, n = 0, last = null;
+    while (!done && t0 < limit) {   // 机器人打图：快进，每 20 秒游戏时间看一眼
+      t0 += await fastForward(page, 20, 'window.__botDone'); done = await page.evaluate(() => window.__botDone || null);
       last = await page.evaluate(() => { const D = game.dungeon; return D ? { room: D.layout.rooms.indexOf(D.room), boss: D.room.type === 'boss', hp: Math.round(game.player.hp / game.player.hpMax * 100), bossHp: D.boss ? Math.round(D.boss.hp / D.boss.hpMax * 100) : null, phase: D.boss ? D.boss.msPhase : null, t: Math.round(D.t) } : null; });
-      if (n++ % 8 === 0) { await page.screenshot({ path: `${out}/bot-${did}-${String(n).padStart(2, '0')}.png` }); console.log(did, cls, JSON.stringify(last)); }
+      if (n++ % 10 === 0) { await page.screenshot({ path: `${out}/bot-${did}-${String(n).padStart(2, '0')}.png` }); console.log(did, cls, JSON.stringify(last)); }
     }
     await page.screenshot({ path: `${out}/bot-${did}-end.png` });
     const r = { dungeon: did, cls, ...setup, ...(done || { rank: 'TIMEOUT', last: JSON.stringify(last) }) };
     rows.push(r);
     check(!!done, `${did}（${cls}）机器人没有通关：${JSON.stringify(last)}`);
-    if (done) { check(done.time <= limit, `${did} 用时 ${done.time}s 太长`); check(done.deaths <= 2, `${did} 死了 ${done.deaths} 次`); check(done.hurt <= 160, `${did} 被击 ${done.hurt} 次太多`); }
+    // 门槛按 700 局整局模拟定的（2026-12-25，30~70 级 7 张图 × 5 职业）：装备是随机的，正常一局 300~800 秒、被打 40~240 次
+    if (done) { check(done.time <= limit, `${did} 用时 ${done.time}s 太长`); check(done.deaths <= 2, `${did} 死了 ${done.deaths} 次`); check(done.hurt <= 280, `${did} 被击 ${done.hurt} 次太多`); }
   }
   console.table(rows);
 }

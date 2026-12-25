@@ -166,7 +166,9 @@ function drawTele(c, g, X, Y, k, blink) {
   if (!r0) drawFlat(c, g.kind === 'hex' ? 'hexagram' : 'rune', X, Y, R * 0.96, { col: g.kind === 'frost' ? '#9fe4ff' : g.col, rot: spin * 1.2, alpha: (0.6 + 0.3 * blink) * in0 });
   // 边：telering 的环在图的 0.77 处；压一层深的再画亮的，最后 0.18 秒闪白
   const ring = (r, o) => drawFlat(c, 'telering', X, Y, r / 0.77, { rot: spin, add: false, ...o });
-  ring(R * 1.02, { col: g.mark ? g.col : undefined, alpha: in0 }); ring(R, { col: g.mark ? g.col : undefined, alpha: (teleLoose(g) ? 0.55 : 0.8 + 0.2 * blink) * in0 }); if (last) ring(R, { add: true, col: '#ffffff', alpha: 1 });
+  const loose = teleLoose(g);   // 还在跟着人走：外圈淡淡地闪、中间套准星；停住以后准星没了、外圈变实
+  ring(R * 1.02, { col: g.mark ? g.col : undefined, alpha: (loose ? 0.25 + 0.3 * blink : 1) * in0 }); if (!loose) ring(R, { col: g.mark ? g.col : undefined, alpha: (0.8 + 0.2 * blink) * in0 });
+  if (loose) drawFlat(c, 'reticle', X, Y, R * 0.72, { col: '#ff5a40', rot: -g.t * 2.4, alpha: 0.95 * in0 }); if (last) ring(R, { add: true, col: '#ffffff', alpha: 1 });
   if (r0) ring(r0, { alpha: 0.9 * in0 });
   if (!g.mark && k > 0.05) drawFlat(c, 'telering', X, Y, (r0 + (R - r0) * k) / 0.77, { rot: -spin, alpha: 0.7 * in0 });
 }
@@ -200,7 +202,7 @@ const GR = 0.45;   // 地面圆形在屏幕上的纵向压缩比（绘制与判�
 const inGround = (t, x, y, r) => Math.hypot(t.x - x, (t.y - y) / GR) < r * (evoCur ? evoCur.f.size : 1) + t.w;   // evoCur：技能进化的大范围形态
 function areaHit(owner, x, y, r, z, h, o = {}) {
   const fake = { x: x - owner.face * 10, y, z, face: owner.face };
-  for (const t of ents) if (t.team !== owner.team && !t.dead && t.invul <= 0 && !t.remove && !(o.skip && o.skip.has(t)) && inGround(t, x, y, r) && t.z < z + (o.zMax ?? 30) && (t.st !== 'down' || h.downHit || (game.pvp && t.fighter && pvpOtg(h)))) { applyHit(owner, t, t.st === 'down' && !h.box ? { ...h, box: [0, r, r, 0, 24] } : h, { proj: true, src: fake }); if (o.status) addStatus(t, o.status, o.sdur || 2, { dps: o.dps ? owner.atk * o.dps : 0, src: owner }); }
+  for (const t of ents) if (t.team !== owner.team && !t.dead && t.invul <= 0 && !t.remove && inGround(t, x, y, r) && t.z < z + (o.zMax ?? 30) && (t.st !== 'down' || h.downHit || (game.pvp && t.fighter && pvpOtg(h)))) { applyHit(owner, t, t.st === 'down' && !h.box ? { ...h, box: [0, r, r, 0, 24] } : h, { proj: true, src: fake }); if (o.status) addStatus(t, o.status, o.sdur || 2, { dps: o.dps ? owner.atk * o.dps : 0, src: owner }); }
 }
 function lightningStrike(g) {
   cam.shake = Math.max(cam.shake, 3); sfx.boom(0.4); sfx.hit('crit', false);

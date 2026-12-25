@@ -69,9 +69,8 @@ defSkill('silver', { name: '银光落刃', cls: 'sword', lvReq: 5, mp: 12, cd: 4
     onLand: e => {
       const h = clamp(e.act.z0 / 140, 0.4, 1.4); e.vx = 0; e.act.hits = null; e.act.dur = e.actT + 0.26; e.act.onLand = null; e.play('silverLand', true);
       cam.shake = Math.max(cam.shake, 3 + h * 3); sfx.boom(0.5 + h * 0.3); fxDust(e.x, e.y, 8, 24);
-      const wave = e.act.z0 > 60, near = new Set();   // 官方：下刺 1 下 + 落地 1 下；脚边的吃落地斩（含冲击波的伤害），远一点的只吃冲击波
-      instantHit(e, { box: [-30, 70, 34, -5, 60], dmg: skillDmg(wave ? 2.7 : 1.5, wave ? 0.27 : 0.15, lv) * h, down: true, knock: 120, hs: 0.08, downHit: true, onHit: (a, t) => near.add(t) });
-      if (wave) { fxShock(e.x, e.y, 170 * h, '#b8b0a4'); blast(e, e.x, e.y, 145 * h, { dmg: skillDmg(1.2, 0.12, lv) * h, launch: 260, knock: 120, hs: 0.05, downHit: true }, { skip: near }); }
+      instantHit(e, { box: [-30, 70, 34, -5, 60], dmg: skillDmg(1.5, 0.15, lv) * h, down: true, knock: 120, hs: 0.08, downHit: true });
+      if (e.act.z0 > 60) { fxShock(e.x, e.y, 170 * h, '#b8b0a4'); blast(e, e.x, e.y, 145 * h, { dmg: skillDmg(1.2, 0.12, lv) * h, launch: 260, knock: 120, hs: 0.05, downHit: true }); }
     } }) });
 defSkill('aircut', { name: '空之连刃', cls: 'sword', lvReq: 5, mp: 0, cd: 0, type: 'phys', passive: true, maxLv: 10, col: '#5ab0e0',
   desc: '【被动】跳跃中可以连按 X 连续斩击（最多 3 斩），第 2、3 斩按本技能的攻击力计算，第 3 斩把敌人砸向地面。', cmdNote: '跳跃中连按 X', pow: lv => (1.0 + 1.3) * (1 + 0.08 * (lv - 1)) });

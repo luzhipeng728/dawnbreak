@@ -284,7 +284,7 @@
 | 脚本 | 作用 |
 |---|---|
 | [`test/bestiary.mjs`](../test/bestiary.mjs) | 图鉴测试：逐个生成怪物，让玩家站着挨打若干秒，统计每下伤害占“同等级玩家血量”的比例，截图，收集报错。 |
-| [`test/botrun.mjs`](../test/botrun.mjs) | 机器人通关测试：?dungeon=ID&bot&lv=N，统计用时 / 评价 / 死亡次数，收集报错，定时截图 |
+| [`test/botrun.mjs`](../test/botrun.mjs) | 机器人通关测试：?dungeon=ID&bot&lv=N，统计用时 / 评价 / 死亡次数，收集报错，每分钟游戏时间截一张图 |
 | [`test/flow.mjs`](../test/flow.mjs) | 全流程测试：标题 → 角色选择 → 创建角色 → 艾尔文防线 → NPC 窗口 → 背包/技能/角色/系统 → 走出城到格兰之森 → 洛兰门口 → 机器人通关 → 结算翻牌 → 回到门口 → 刷新继续存档 |
 | [`test/guide.mjs`](../test/guide.mjs) | 任务线路指引 + 自动前往：新角色在赛丽亚的房间 → 指引到赛丽亚 → 自动前往并对话 → 接主线 → 指引切到下一个目标 → 自动跨场景前往 |
 | [`test/kbplay.mjs`](../test/kbplay.mjs) | 真实按键试玩的公共部分：像玩家一样用键盘 / 鼠标操作（只读游戏状态来“看屏幕”，不改状态） |
@@ -300,7 +300,7 @@
 | [`test/ui.mjs`](../test/ui.mjs) | 界面与操作测试：角色创建 / 选择 / 删除 / 切换（各自存档）、快捷键 → 窗口、改键生效并持久化、技能拖到技能栏、 |
 | [`test/walk.mjs`](../test/walk.mjs) | 以玩家视角把联机和新玩法走一遍（本机临时服务端，不连线上；1 个浏览器里 2 个玩家）： |
 
-### 其他（30）
+### 其他（31）
 
 | 脚本 | 作用 |
 |---|---|
@@ -323,6 +323,7 @@
 | [`test/load.mjs`](../test/load.mjs) | 第一次打开要等多久：本地 HTTP/2 服务（和线上一样 brotli、带版本号的素材长期缓存）+ 限速，量「看见东西 / 标题能点 / 选角 / 进城 / 进第一张图」各要几秒、下了多少。node test/load.mjs [线路,…]；DIR=目录 测别的构建；SHOT=目录 存每一步的截… |
 | [`test/low_bosses.mjs`](../test/low_bosses.mjs) | 1~30 级领主打法（content/monsters/low_bosses.js）：特性真的触发、只给领主、升空不发呆、格挡只反击正面、双眼结算、深渊领主死后收干净 |
 | [`test/map_identity.mjs`](../test/map_identity.mjs) | 新地图不照抄（docs/ITERATE_B.md）：新区域的每张图，房间规则全游戏独一份、小怪不和别的图共用、招式 + 特性组合和所有老怪都不一样、领主有自己的钩子。用法：node test/map_identity.mjs [区域 id,...] |
+| [`test/memguard.mjs`](../test/memguard.mjs) | 测试浏览器的内存保险（2026-12-25 用户：测试把电脑搞崩了好多次）。单个无头浏览器会从几百 MB 慢慢涨到 8~11 GB，几个一起跑就把 24 GB 内存吃光，所以光在启动前看一眼没用。 |
 | [`test/mon_traits.mjs`](../test/mon_traits.mjs) | 小怪特色 + 地图特色（docs/MONSTER_TRAITS.md）：数据体检、每种小怪每一招都能放、13 种特性和 15 类房间规则真的生效、每张图能清完房。用法：node test/mon_traits.mjs [data,natural,skills,traits,edge,rules,… |
 | [`test/newbie.mjs`](../test/newbie.mjs) | 新手头半小时：curve 从 1 级新号按主线一张张打，记下每一步的等级 / 用时 / 死亡 / 喝药，对比"什么都不会"和"照着做" |
 | [`test/no_vector.mjs`](../test/no_vector.mjs) | 查还有没有用几何图形凑出来的东西（平涂的多边形 / 椭圆 / 粗线）：真放技能、真让怪出招、真渲染每个房间，画布上每一笔都记下是哪行代码画的。渐变填充、发光叠加、文字、面积很小的不算 |

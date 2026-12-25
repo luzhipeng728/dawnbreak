@@ -9,6 +9,8 @@ tail -1 $LOG/build.log
 if [ ! -d server/node_modules ] && ! npm ci --prefix server --no-audit --no-fund > $LOG/npm-ci.log 2>&1; then cat $LOG/npm-ci.log; exit 1; fi   # 联机测试要用真实服务端（本机临时库）
 FAILS=0; TOTAL=0
 run() { name=$1; shift; printf '== %-12s ' "$name"; start=$(date +%s); "$@" > $LOG/$name.log 2>&1; code=$?
+  # 86 = 内存保险关掉的（多半是别的程序突然吃内存，test/memguard.mjs）：重跑，开浏览器前它自己会等机器空出来
+  n=0; while [ $code -eq 86 ] && [ $n -lt 3 ]; do n=$((n + 1)); sleep 60; "$@" > $LOG/$name.log 2>&1; code=$?; done
   # 输出里出现页面错误也算失败（有些测试只打印 LOGS 不设退出码）
   if [ $code -eq 0 ] && grep -qE '"type": ?"pageerror"|✗' $LOG/$name.log; then code=99; fi
   TOTAL=$((TOTAL + 1)); [ $code -eq 0 ] || FAILS=$((FAILS + 1))
@@ -113,7 +115,7 @@ run anton     node test/region.mjs anton   # 第八章安徒恩：数据 / 技�
 run ozmastory node test/region.mjs ozma quest   # 第九章奥兹玛的任务链
 run bossprims node test/boss_prims.mjs   # 领主差异化 P0 原语（docs/BOSS_SPEC.md）：每个技能的挨打 / 生路、机制的解开 / 失败、特性、defineBossKit、领主房
 run skasa     node test/skasa_s1.mjs   # S1 样板斯卡萨之巢：逐招总览图 + 实机 40 秒（test/shots/skasa_s1/）
-run boss      node test/boss.mjs all   # 领主专项：59 个领主逐阶段 / 逐招 / 逐机制 + 机器人打领主房（每图一个职业轮换，约 40 分钟；总览图 test/shots/boss/）
+run boss      node test/boss.mjs all   # 领主专项：124 个领主逐阶段 / 逐招 / 逐机制 + 机器人打领主房（每图一个职业轮换，快进，约 6 分钟；总览图 test/shots/boss/）
 run duel      node test/duel.mjs sword:gun,gun:mage,mage:sword 3
 run pvpbal    node test/pvp_balance.mjs 4 all
 run duelwake  node test/duel_wakeup.mjs   # 决斗一定站得起来：阿修罗无尽波动打倒地的人、硬控上限、23 种职业 AI 打人倒地 ≤1.6 秒 / 不能行动 ≤4 秒
@@ -140,7 +142,7 @@ run lowbosses node test/low_bosses.mjs   # 1~30 级领主的打法：特性触�
 run montraits node test/mon_traits.mjs   # 每只小怪的特色招式 / 特性、每张图的房间规则：数据、逐个触发、地图里真的出现
 run mobile    node test/mobile.mjs
 run mobilef   node test/mobile_fighter.mjs   # 格斗家手机操作：4 个转职的按键布局 / 状态键、空中 C、蹲伏、前踢、鹰踏、跑攻中 X、装填角标、风雷能量条
-run botrun    env SPEED=3 node test/botrun.mjs lorien:3:0:sword,lorien_deep:4:0:gun,dark_woods:6:0:mage,dark_woods_deep:8:0:sword,thunder_ruins:10:0:gun,venom_ruins:11:0:mage,graca:14:0:sword,blazing_graca:16:0:gun,frozen_woods:12:0:mage,dark_thunder:19:0:sword,dragon_tower:15:0:gun,puppet_hall:16:0:mage,golem_tower:17:0:sword,dark_corridor:19:0:gun,lord_palace:21:0:mage,floating_castle:22:0:sword
+run botrun    node test/botrun.mjs lorien:3:0:sword,lorien_deep:4:0:gun,dark_woods:6:0:mage,dark_woods_deep:8:0:sword,thunder_ruins:10:0:gun,venom_ruins:11:0:mage,graca:14:0:sword,blazing_graca:16:0:gun,frozen_woods:12:0:mage,dark_thunder:19:0:sword,dragon_tower:15:0:gun,puppet_hall:16:0:mage,golem_tower:17:0:sword,dark_corridor:19:0:gun,lord_palace:21:0:mage,floating_castle:22:0:sword
 run serverapi node server/test/api.mjs
 run restore   node --disable-warning=ExperimentalWarning server/test/restore.mjs
 run arenasrv  node --disable-warning=ExperimentalWarning server/test/arena.mjs

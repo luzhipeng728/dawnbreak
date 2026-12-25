@@ -123,7 +123,7 @@ const R = await page.evaluate(() => {
   out.kaigaDash = !!(p.act && p.act.kaigaDash); T.cast('sb_flash'); out.flashKaiga = p.act && p.act.skill; T.run(80); game.skillLv.sb_mastery = 1;
   // 冥炎之卡洛：普攻改为发射分身（投射物），命中附加冥炎；冥炎剑只能在卡洛中施放
   T.clear(); T.reset(); out.bladeNoKaro = T.cast('sb_karoblade') || null; T.run(10); const m9 = T.mob(420, 100);
-  T.cast('sb_karo'); T.run(30); p._psvT = 0; T.run(2); const pj0 = projs.length; T.tap('attack'); T.run(14); out.karoShot = projs.length > pj0; T.run(40); out.karoBurn = summonsOf(p, 'sb_karo_burn').some(s => s.host === m9);
+  T.cast('sb_karo'); T.run(30); p._psvT = 0; T.run(2); const pj0 = projs.length; out.karoShot = false; T.tap('attack'); for (let i = 0; i < 14; i++) { T.run(1); if (projs.length > pj0) out.karoShot = true; } T.run(40); out.karoBurn = summonsOf(p, 'sb_karo_burn').some(s => s.host === m9);
   p.cool = {}; T.cast('sb_karo'); T.run(30); out.karoPurple = !!(p.buffs.sb_karo && p.buffs.sb_karo.purple);   // 再按一次切换紫焰（卡洛还在）
   p.cool = {}; out.bladeKaro = T.cast('sb_karoblade'); T.run(90); T.clear();
   // 卡赞：鬼泣转职后变被动（不能施放）

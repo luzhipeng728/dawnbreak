@@ -5,11 +5,11 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { execFileSync } from 'child_process';
+import { execFile } from 'child_process';
 
 const MAX_GB = +(process.env.TEST_MEM_GB || 5), SLOTS = Math.max(1, +(process.env.TEST_BROWSERS || 2)), START = 40, STOP = 22, mac = process.platform === 'darwin';
-const run = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return ''; } };
-export const memFree = () => mac ? +run('sysctl', ['-n', 'kern.memorystatus_level']) || 100 : Math.round(os.freemem() / os.totalmem() * 100);   // 整机空闲内存百分比
+const run = (cmd, args) => new Promise(r => execFile(cmd, args, { encoding: 'utf8' }, (e, out) => r(e ? '' : out)));   // 必须异步：top 要 0.3~0.4 秒，联机测试的服务端就在这个进程里，同步跑会把它卡住
+const memFree = async () => mac ? +await run('sysctl', ['-n', 'kern.memorystatus_level']) || 100 : Math.round(os.freemem() / os.totalmem() * 100);   // 整机空闲内存百分比
 const slot = i => path.join(os.tmpdir(), `dawnbreak-browser.slot.${i}`), alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return false; } };
 const pidOf = f => { try { return +fs.readFileSync(f, 'utf8') || 0; } catch (e) { return 0; } };
 let mine = null, timer = null;
@@ -22,17 +22,17 @@ function takeSlot() {
   return false;
 }
 // 自己开的浏览器（连同它的子进程）：进程号和占的内存（含被系统压缩掉的部分，ps 的 rss 看不到那部分）
-function browsers() {
-  const kids = new Map(); for (const l of run('ps', ['-axo', 'pid=,ppid=,comm=']).split('\n')) { const m = l.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/); if (m) (kids.get(+m[2]) || kids.set(+m[2], []).get(+m[2])).push([+m[1], m[3]]); }
+async function browsers() {
+  const kids = new Map(); for (const l of (await run('ps', ['-axo', 'pid=,ppid=,comm='])).split('\n')) { const m = l.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/); if (m) (kids.get(+m[2]) || kids.set(+m[2], []).get(+m[2])).push([+m[1], m[3]]); }
   const out = [], go = (pid, on) => { for (const [k, c] of kids.get(pid) || []) { const o = on || /chrom/i.test(c); if (o) out.push(k); go(k, o); } }; go(process.pid, false); return out;
 }
-function usedGB(pids) {
-  if (!pids.length) return 0; const U = { K: 1 / 1048576, M: 1 / 1024, G: 1, B: 1 / 1073741824 };
-  if (!mac) return run('ps', ['-o', 'rss=', '-p', pids.join(',')]).split('\n').reduce((s, l) => s + (+l || 0) / 1048576, 0);
-  return run('top', ['-l', '1', '-stats', 'mem', ...pids.flatMap(p => ['-pid', String(p)])]).split('\n').reduce((s, l) => { const m = l.trim().match(/^(\d+)([KMGB])[+-]?$/); return s + (m ? m[1] * U[m[2]] : 0); }, 0);
+async function usedGB(pids) {
+  const U = { K: 1 / 1048576, M: 1 / 1024, G: 1, B: 1 / 1073741824 };
+  if (!mac) return (await run('ps', ['-o', 'rss=', '-p', pids.join(',')])).split('\n').reduce((s, l) => s + (+l || 0) / 1048576, 0);
+  return (await run('top', ['-l', '1', '-stats', 'mem', ...pids.flatMap(p => ['-pid', String(p)])])).split('\n').reduce((s, l) => { const m = l.trim().match(/^(\d+)([KMGB])[+-]?$/); return s + (m ? m[1] * U[m[2]] : 0); }, 0);
 }
-function check() {
-  const pids = browsers(); if (!pids.length) return; const free = memFree(), gb = usedGB(pids);
+async function check() {
+  const pids = await browsers(); if (!pids.length) return; const [free, gb] = await Promise.all([memFree(), usedGB(pids)]);
   if (process.env.TEST_MEM_LOG) console.log(`[内存] 浏览器 ${gb.toFixed(1)} GB，整机空闲 ${free}%`);
   if (gb <= MAX_GB && free >= STOP) return;
   for (const p of pids) try { process.kill(p, 'SIGKILL'); } catch (e) { /* 已经没了 */ }
@@ -41,7 +41,7 @@ function check() {
 export function guard(chromium) {
   const launch = chromium.launch.bind(chromium);
   chromium.launch = async opt => {
-    for (let said = false; !(memFree() >= START && takeSlot()); said = true) { if (!said) console.log(`内存保险：等机器空出来再开浏览器（整机空闲 ${memFree()}%，最多 ${SLOTS} 个测试同时开）……`); await new Promise(r => setTimeout(r, 4000)); }
+    for (let said = false, free; !((free = await memFree()) >= START && takeSlot()); said = true) { if (!said) console.log(`内存保险：等机器空出来再开浏览器（整机空闲 ${free}%，最多 ${SLOTS} 个测试同时开）……`); await new Promise(r => setTimeout(r, 4000)); }
     const b = await launch(opt); if (!timer) { timer = setInterval(check, 3000); timer.unref(); } return b;
   };
   return chromium;

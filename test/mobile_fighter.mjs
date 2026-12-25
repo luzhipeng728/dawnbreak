@@ -23,13 +23,15 @@ const down = async (id, x, y) => { fingers[id] = [x, y]; await send('touchStart'
 const move = async (id, x, y) => { fingers[id] = [x, y]; await send('touchMove'); };
 const up = async id => { const pt = fingers[id]; delete fingers[id]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: pt[0], y: pt[1], id: +id }] }); };   // CDP 的 touchEnd 松开的是列出来的手指（列剩下的手指会把摇杆松掉）
 const center = async sel => { const b = await page.locator(sel).first().boundingBox(); return b ? [b.x + b.width / 2, b.y + b.height / 2] : null; };
-const tap = async (sel, ms = 60, id = 5) => { const c = await center(sel); await down(id, ...c); await wait(ms); await up(id); await wait(40); };
+let mark = 0;   // 这次点按之前已经记了几个动作
+const tap = async (sel, ms = 60, id = 5) => { const c = await center(sel); mark = await ev(() => window.__acts.length); await down(id, ...c); await wait(ms); await up(id); await wait(40); };
 const P = () => ev(() => { const p = game.player; return { st: p.st, act: p.act && (p.act.skill ? p.act.skill + '/' + p.act.name : p.act.name), z: Math.round(p.z) }; });
-// 等到出现某个动作（按 game.t 的帧推进，不靠墙钟）
-const seen = async (re, ms = 1500) => { const t0 = Date.now(); const L = new Set(); while (Date.now() - t0 < ms) { const s = await P(); if (s.act) L.add(s.act); if (s.act && re.test(s.act)) return { ok: true, act: s.act }; await wait(25); } return { ok: false, seen: [...L] }; };
+// 等到上次点按之后出现某个动作（页面里逐帧记下来的，0.2 秒就放完的动作也漏不掉）
+const seen = async (re, ms = 1500) => { const t0 = Date.now(); let L = []; while (Date.now() - t0 < ms) { L = await ev(n => window.__acts.slice(n), mark); const act = L.find(a => re.test(a)); if (act) return { ok: true, act }; await wait(25); } return { ok: false, seen: L }; };
 
 await page.goto(`${URL_BASE}?dungeon=lorien&lv=30&cls=fighter&fighter=1&mute`);
 await page.waitForFunction(() => window.__READY && game.player && game.scene === 'dungeon', null, { timeout: 40000 });
+await ev(() => { window.__acts = []; let last = null; (function rec() { const a = game.player && game.player.act; if (a && a !== last) window.__acts.push(a.skill ? a.skill + '/' + a.name : a.name); last = a; requestAnimationFrame(rec); })(); });
 await wait(500);
 check(await ev(() => touch.on && game.player.cls === 'fighter'), '格斗家进地下城，手机按键自动启用');
 await ev(() => { for (const e of ents) if (e.team === 'e') { e.x += 3000; e.hitstop = 1e9; } Object.assign((save.data.flags ??= {}), { awaken: true, awaken2: true, awaken3: true }); game.player.mpMax = game.player.mp = 99999; });
@@ -65,7 +67,7 @@ for (const job of ['grappler', 'brawler', 'nenmaster', 'striker']) {
 
 // ---- 柔道家：空中 C / 蹲伏 / 前踢 / 鹰踏 / 跑攻中 X ----
 await setJob('grappler', ['f_crouch', 'f_hammer', 'f_airwalk', 'f_chain']); await wait(200);
-await tap('#touch [data-id=jump]', 60, 3); await wait(160);
+await tap('#touch [data-id=jump]', 60, 3); await wait(260);   // 起跳先蹲 6 帧（0.1 秒），再等升到半空
 await tap('#touch [data-id=jump]', 60, 3);
 const airC = await seen(/fg_airsteiner/);
 check(airC.ok, '空中 C：跳起后再点跳跃键 = 空绞锤（指令 [\'\', fg_airsteiner, \'jump\']）', airC);
@@ -84,7 +86,7 @@ await tap('#touch [data-id=k1]', 60, 4);
 const ham = await seen(/f_hammer/);
 check(ham.ok, '前踢（键盘是按住↑+Z）：手机上点技能键直接放', ham);
 await wait(700); await ev(() => { game.player.cool = {}; });
-await tap('#touch [data-id=jump]', 60, 3); await wait(160);
+await tap('#touch [data-id=jump]', 60, 3); await wait(260);   // 起跳先蹲 6 帧（0.1 秒），再等升到半空
 await tap('#touch [data-id=k2]', 60, 4);
 const aw = await seen(/f_airwalk/);
 check(aw.ok, '鹰踏：跳起后点技能键（键盘是空中 Z）', aw);

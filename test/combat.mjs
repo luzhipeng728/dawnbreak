@@ -30,6 +30,7 @@ async function open(q) {
     Object.assign(p, { atk: 1000, matk: 2000, crit: 0, mcrit: 0, dmgUp: 0, elem: { fire: 110 }, res: null });
     const m = T.mob('goblin', 900, 100); Object.assign(m, { def: 0, mdef: 1200, hp: 1e9, hpMax: 1e9, evade: 0 });
     const hit = h => { const hp = m.hp; m.setState('idle'); m.act = null; applyHit(p, m, { dmg: 1, sure: true, ...h }, { proj: true }); return hp - m.hp; };
+    out.skillPve = SKILL_PVE; out.pveAspd = PVE_ASPD;   // 刷图的技能伤害补偿、普攻基准攻速
     out.phys = Math.round(avg(() => hit({ type: 'phys' })));
     out.mag = Math.round(avg(() => hit({ type: 'mag' })));
     out.fire = Math.round(avg(() => hit({ type: 'phys', elem: 'fire' })));
@@ -86,7 +87,7 @@ async function open(q) {
     T.clear(); T.reset(); p.cool = {}; const r = T.mob('goblin', 350, 100, { set: { hp: 1e9, hpMax: 1e9 } }); r.superArmor = 5; castSkill(p, 'rip'); T.run(14); out.ripHeld = r.st; T.run(60); out.ripAfter = r.st;
     return out;
   });
-  report('物理 / 魔法伤害分别读 atk-def / matk-mdef', Math.abs(R.phys - 1000) < 40 && Math.abs(R.mag - 1000) < 40, { phys: R.phys, mag: R.mag });
+  report('物理 / 魔法伤害分别读 atk-def / matk-mdef', Math.abs(R.phys - 1000 * R.skillPve) < 44 && Math.abs(R.mag - 1000 * R.skillPve) < 44, { phys: R.phys, mag: R.mag });
   report('属性强化 110 → 伤害 ×1.5', Math.abs(R.fire / R.phys - 1.5) < 0.06, { fire: R.fire });
   report('破招伤害 ×1.25', Math.abs(R.counter / R.phys - 1.25) < 0.06, { counter: R.counter });
   report('回避 0.6 → Miss 约 60%', Math.abs(R.missRate - 0.6) < 0.08, { missRate: R.missRate });
@@ -101,7 +102,7 @@ async function open(q) {
   report('技能 → 技能：白名单外后摇也不能取消，links 里的可以', R.skillLate === 'ghost' && R.skillLinked === 'upslash', { late: R.skillLate, linked: R.skillLinked });
   report('觉醒不能被取消', R.awakenCancel === 'awaken', { got: R.awakenCancel });
   report('按住蓄力：蓄满倍率提高，点按不蓄', R.charge.held && R.charge.held.k > 0.9 && R.charge.held.mul > 1.4 && R.charge.tap && R.charge.tap.k < 0.2, R.charge);
-  report('攻速 1.5 → 普攻动作更快', R.aspd === 1.5 && R.atk1Frames <= 22, { spd: R.aspd, frames: R.atk1Frames });
+  report('攻速 1.5 → 普攻动作更快', Math.abs(R.aspd - 1.5 * R.pveAspd) < 0.001 && R.atk1Frames <= 22, { spd: R.aspd, frames: R.atk1Frames });
   report('格挡吸收正面伤害且不硬直', R.guard.st === 'act' && R.guard.act === 'guard' && R.guard.taken < R.noGuardTaken * 0.6 && R.noGuardSt === 'hit', { guard: R.guard, noGuard: R.noGuardTaken });
   report('裂波斩抓取（可抓霸体），结束后击飞', R.ripHeld === 'held' && (R.ripAfter === 'air' || R.ripAfter === 'down'), { held: R.ripHeld, after: R.ripAfter });
   const errs = logs.filter(l => l.type !== 'warning'); report('无报错（PvE）', errs.length === 0, errs.slice(0, 3));

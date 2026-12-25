@@ -86,7 +86,7 @@ export async function launch({ newbie = false, width = 1280, height = 720, gpu =
   page.on('console', m => { if (/\/api\/health$/.test((m.location() || {}).url || '')) return;   // 网页版会问一下有没有联机服务端，本地没开
     if (m.type() === 'error' || m.type() === 'warning') logs.push({ type: m.type(), text: m.text() }); });
   page.on('pageerror', e => logs.push({ type: 'pageerror', text: e.message + '\n' + (e.stack || '') }));
-  page.on('requestfailed', r => logs.push({ type: 'requestfailed', text: r.url() + ' ' + (r.failure() && r.failure().errorText) }));
+  page.on('requestfailed', r => r.failure()?.errorText !== 'net::ERR_ABORTED' && logs.push({ type: 'requestfailed', text: r.url() + ' ' + (r.failure() && r.failure().errorText) }));   // ERR_ABORTED = 换页时没下完的图片被取消，不算错
   if (process.env.BLOCK_NET) await page.route(u => !u.href.startsWith('file:') && !u.href.startsWith('data:') && !u.href.startsWith('blob:'), r => { logs.push({ type: 'blocked', text: r.request().url() }); r.abort(); });   // 模拟断网：只允许本地文件
   return { browser, page, logs };
 }

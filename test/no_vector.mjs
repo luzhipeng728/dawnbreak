@@ -48,12 +48,12 @@ const N = +(process.env.JOBS || 3);
 if (mode === 'skill') {
   const L = rest === 'all' ? await p0.evaluate(() => openClasses().flatMap(c => [c + ':', ...openJobs(c).map(j => c + ':' + j)])) : rest.split(',');
   await par(L, N, async J => { const [cls, job] = J.split(':'), page = await open('?test&mute&fresh&mobs=0&fighter=1&priest=1&cls=' + cls); let spec = {}; try { spec = JSON.parse(fs.readFileSync(ROOT + 'docs/skills/' + cls + '.json', 'utf8')).skills; } catch { /* */ }
-    await page.evaluate(pageInit); await page.evaluate(spy); await page.evaluate(() => loadBundles([...new Set(Object.values(ASSET_BUNDLE))].filter(b => b === 'fx' || b === 'cutin')));
+    await page.evaluate(pageInit); await page.evaluate(spy); await page.evaluate(() => loadBundles([...new Set(Object.values(ASSET_BUNDLE))].filter(b => b.startsWith('fx') || b === 'cutin')));
     const r = await page.evaluate(async ([cls, job, spec]) => { const ids = M.setup(cls, job || null); for (const id of ids) { SPY.tag = id; const sp = spec[id + '@' + job] || spec[id] || {}; try { M.run(id, { pre: sp.pre, at: sp.at || 90, hp: sp.hp, air: sp.air, airDelay: sp.airDelay, hold: sp.input === 'hold' ? (sp.holdT || 1) : 0 }); M.step(150); } catch (e) { console.log(id + e.message); } } return SPY.dump(); }, [cls, job, spec]);
     res.push(...r.map(x => ({ ...x, job: J }))); await page.close(); });
 } else if (mode === 'mon') {
   const all = await p0.evaluate(() => Object.keys(MON)), m = rest.match(/^(\d+)-(\d+)$/), L = rest === 'all' ? all : m ? all.slice(+m[1], +m[2]) : rest.split(','), G = []; for (let i = 0; i < L.length; i += 30) G.push(L.slice(i, i + 30));
-  await par(G, N, async ks => { const page = await open('?test&mute&mon=goblin&fighter=1&priest=1&cls=sword'); await page.evaluate(spy); await page.evaluate(() => loadBundles([...new Set(Object.values(ASSET_BUNDLE))].filter(b => b === 'fx' || b === 'world')));
+  await par(G, N, async ks => { const page = await open('?test&mute&mon=goblin&fighter=1&priest=1&cls=sword'); await page.evaluate(spy); await page.evaluate(() => loadBundles([...new Set(Object.values(ASSET_BUNDLE))].filter(b => b.startsWith('fx') || b === 'world')));
     for (const k of ks) await page.evaluate(async k => { SPY.tag = k; game.paused = true; const D = MON[k]; if (!D) return; await loadBundles(monBundles([k])).catch(() => {}); for (const e of ents) if (e !== game.player) e.remove = true; projs.length = groundFx.length = fxList.length = 0; const p = game.player; let m; try { m = spawnMonster(k, p.x + 150, p.y, { boss: !!D.bars }); } catch { return; }
       for (let i = 0; i < 1100; i++) { p.hp = p.hpMax; p.dead = false; p.invul = 0; if (p.st !== 'idle' && i % 30 === 0) { p.interrupt(); p.setState('idle'); p.z = 0; } p.x = clamp(p.x, 300, 700); if (m.acd && i % 40 === 0) m.acd = m.acd.map(() => 0); if (i % 200 === 0) m.hp = Math.max(1, m.hpMax * (1 - i / 1400)); m.aiCd = Math.min(m.aiCd || 0, 0.2); try { step(1 / 60); } catch { break; } if (m.remove || m.dead) break; if (i % 100 === 99) await new Promise(r => setTimeout(r)); } }, k);
     res.push(...(await page.evaluate(() => SPY.dump())).map(x => ({ ...x, job: 'mon' }))); await page.close(); });
@@ -69,7 +69,7 @@ if (mode === 'skill') {
       W('fill', c => rec(c, 'fill', bb)); W('stroke', c => rec(c, 'stroke', bb)); W('fillRect', (c, a) => { bb = null; pt(c, a[0], a[1]); pt(c, a[0] + a[2], a[1] + a[3]); rec(c, 'rect', bb); });
     });
     
-    await page.evaluate(() => loadBundles([...new Set(Object.values(ASSET_BUNDLE))].filter(b => b === 'fx' || b === 'world')));
+    await page.evaluate(() => loadBundles([...new Set(Object.values(ASSET_BUNDLE))].filter(b => b.startsWith('fx') || b === 'world')));
     for (const id of ids) await page.evaluate(async id => { game.paused = true; const def = DUNGEONS[id]; if (!def) return; await loadBundles([...dungeonBundles(def), ...(def.bossTheme ? ['bg:' + def.bossTheme] : [])]).catch(() => {}); game.scene = 'dungeon'; const D = game.dungeon = new Dungeon(def, 0); D.start(); game.paused = true; await new Promise(r => setTimeout(r, 300));
       for (const [r, R] of D.layout.rooms.slice(0, 9).entries()) { CAP.tag = id + '#' + r; try { D.enter(R, null); const p = game.player; p.invul = 1e9; p.hp = p.hpMax = 1e8; for (let i = 0; i < 150; i++) { step(1 / 60); if (i % 50 === 49) { CAP.on = true; renderWorld(); CAP.on = false; } } } catch (e) { CAP.on = false; console.log(id, e.message); } } }, id);
     const lines = (await (await fetch(page.url())).text()).split('\n'), R = await page.evaluate(() => [...CAP.T.values()].map(r => ({ ...r, tags: [...r.tags] })));

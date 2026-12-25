@@ -7,7 +7,7 @@ const bootBar = window.__boot && window.__boot.set ? window.__boot : { set() {},
 function prefetchArt() {
   if (BUILD_MODE !== 'web' || game.scene !== 'title') return;
   const d = save.chars[Math.max(0, save.cur)], S = d && SCENES[d.loc && d.loc.scene || START_SCENE];
-  loadBundles(d ? ['spr:' + d.cls, S && 'bg:' + S.theme] : ['spr:sword', 'bg:forest', ...monBundles(PR_MOBS)], null, true); if (S) loadArtKeys(sceneArtKeys(S), null, true); loadBundles(['fx'], null, true);
+  loadBundles(d ? ['spr:' + d.cls, S && 'bg:' + S.theme] : ['spr:sword', 'bg:forest', ...monBundles(PR_MOBS)], null, true); if (S) loadArtKeys(sceneArtKeys(S), null, true); loadBundles(['fx', 'fx:' + (d ? d.cls : 'sword')], null, true);
 }
 // 场上每个角色（自己、队友、决斗对手）的觉醒立绘：在后台下好，真放大招时不用等
 function cutinPreload() {
@@ -23,7 +23,7 @@ if (PARAMS.has('art')) { window.__js = true; loadBundles(allBundles()).then(() =
 else {
   touch.init(); gpad.init();
   window.__js = true; bootBar.set(0.8, '正在准备标题画面……');
-  loadBundles(BUILD_MODE === 'web' ? ['core'] : ['core', 'icon', 'fx', 'cutin'], p => bootBar.set(0.8 + p * 0.1)).then(() => {
+  loadBundles(BUILD_MODE === 'web' ? ['core'] : ['core', 'icon', 'cutin', ...allBundles().filter(b => b.startsWith('fx'))], p => bootBar.set(0.8 + p * 0.1)).then(() => {
     requestAnimationFrame(frame);
     return PARAMS.has('duel') ? bootDuel() : boot();   // ?duel=…：决斗场（game/duel.js）
   }).then(() => { window.__READY = true; bootBar.done(); soundPreload('battle'); prefetchArt(); }, e => { bootBar.fail(e && e.message || e); throw e; });

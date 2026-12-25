@@ -6,13 +6,13 @@
 /* 网页版的图标和觉醒立绘（一千八百多张、15 MB）不提前下，第一次用到才下：IMG 里没有这个 key 时走下面的代理，拿到的是正在下的图（画出来什么都没有），下好了自动换成真的。
    特效没下好时当作没有（undefined）：到处都有"没有这张图就不画"的写法，又常常染色后存起来，给半张图会一直错下去。下坏了等重试的给 BLANK_IM（坏图画到画布上会抛错）。
    代理挂在原型上：已经下好的图还是普通属性，读起来没有额外开销。离线版素材全在文件里，启动时一次装完，不走这套 */
-const LAZY_ART = new Set(['icon', 'cutin', 'fx']), artImg = {}, artBad = new Set(), BLANK_IM = new Image();
+const LAZY_ART = new Set(['icon', 'cutin', 'fx', 'fx:sword', 'fx:gun', 'fx:mage', 'fx:fighter', 'fx:priest']), artImg = {}, artBad = new Set(), BLANK_IM = new Image();
 const IMG = BUILD_MODE === 'web' ? Object.create(new Proxy({}, { get(_, k) {
   const b = typeof k === 'string' && ASSET_BUNDLE[k]; if (!b || !LAZY_ART.has(b) || artBad.has(k)) return undefined;
-  loadArt(k); const im = artImg[k]; return b === 'fx' ? undefined : !im || im.complete && !im.naturalWidth ? BLANK_IM : im;
+  loadArt(k); const im = artImg[k]; return b.startsWith('fx') ? undefined : !im || im.complete && !im.naturalWidth ? BLANK_IM : im;
 } })) : {};
 /* ---- 分包加载：网页版按需拉取 assets/ 下的文件；离线版素材已内嵌（data URI），加载瞬间完成 ----
-   分包名：core（标题 / 职业立绘 / 头像小件）、icon、fx、cutin、spr:<角色或怪物>、bg:<场景主题>、npc、scene:<场景> */
+   分包名：core（标题 / 职业立绘 / 头像小件）、icon、fx（通用特效）、fx:<职业>（只有这个职业用的特效）、cutin、spr:<角色或怪物>、bg:<场景主题>、npc、scene:<场景> */
 const bundleLoads = {};
 /* 下一张图（同一张只下一次）；网不好断了重试两次。
    bg：提前在后台下的，排队、最多同时 6 张，前台在等图的时候让路（不然手机网慢时，后台的几 MB 会把"进地下城"堵在后面）；排着队的忽然急用，就立刻开始 */
@@ -76,10 +76,11 @@ function loadingTip() {
   let el = null, p = 0; const t = setTimeout(() => { el = document.createElement('div'); el.id = 'loading'; show(); document.getElementById('stage').appendChild(el); }, 150), show = () => { if (el) { el.textContent = `加载中… ${Math.round(p * 100)}%`; el.style.setProperty('--p', p); } };
   return { set(v) { p = Math.max(p, v); show(); if (window.__boot && window.__boot.set) window.__boot.set(0.9 + p * 0.1, '正在准备场景……'); }, end() { clearTimeout(t); if (el) el.remove(); } };
 }
-// 开打（地下城 / 决斗 / 练习）之前特效要齐；只是进城就不等（town）
+const fxOf = names => names.flatMap(n => { const c = n && n.match(/^spr:(\w+)/); return c && CLASSES[c[1]] ? ['fx:' + c[1]] : []; });   // 出场的职业 → 它的技能特效包
+// 开打（地下城 / 决斗 / 练习）之前通用特效和出场职业的特效要齐；只是进城就不等（town）
 function withLoading(names, fn, town) {
   const L = loadingTip();
-  return loadBundles(town ? names : [...names, 'fx'], p => L.set(p)).then(() => { L.end(); return fn ? fn() : undefined; });
+  return loadBundles(town ? names : [...names, 'fx', game.player && 'fx:' + game.player.cls, ...fxOf(names)], p => L.set(p)).then(() => { L.end(); return fn ? fn() : undefined; });
 }
 const hasArt = key => !!IMG[key];
 // 逐像素调色（不依赖 ctx.filter，旧版 Safari 也能用）：色相旋转 deg、亮度 b、饱和度 s

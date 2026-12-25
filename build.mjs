@@ -22,6 +22,15 @@ const top = fs.readFileSync(path.join(SRC, 'shell_top.html'), 'utf8');
 const bottom = fs.readFileSync(path.join(SRC, 'shell_bottom.html'), 'utf8');
 
 // ---- 美术素材清单：key = art/final 下的相对路径（去掉 .webp），分包规则见 bundleOf ----
+// 只有一个职业的技能用到的特效单独成包 fx:<职业>，开打前只等本局出场的职业（models/imgmodel.js withLoading）。按源码里写到的名字找；别处也用、或名字是拼出来找不到的，留在大家都要等的 fx 包
+const FX_CLS = (() => {
+  const src = order.filter(f => f !== 'engine/fx.js').map(f => [(f.match(/^content\/classes\/(gun|sword|mage|fighter|priest)/) || [])[1] || '', fs.readFileSync(path.join(SRC, f), 'utf8')]), own = fs.readFileSync(path.join(SRC, 'engine/fx.js'), 'utf8').replace(/FX_BASE_HUE = [^;]*;/, ''), out = {};
+  for (const f of fs.existsSync(path.join(ART, 'fx')) ? fs.readdirSync(path.join(ART, 'fx')) : []) {
+    const n = f.replace('.webp', ''), re = new RegExp(`['"\`/]${n}['"\`]`), use = new Set(src.filter(([, t]) => re.test(t)).map(x => x[0]));
+    if (use.size === 1 && !use.has('') && !re.test(own)) out[n] = [...use][0];
+  }
+  return out;
+})();
 function bundleOf(key) {
   const [a, b] = key.split('/');
   if (a === 'spr') return 'spr:' + b;                                  // 角色 / 怪物逐帧精灵：spr:sword、spr:goblin……
@@ -32,6 +41,7 @@ function bundleOf(key) {
   if (a === 'job') return 'job';
   if (a === 'weapon') return 'weapon';                                 // 拿在手里的武器图：用到哪把才加载哪把（loadArtKey），不进启动包
   if (a === 'cash' || a === 'pet' || a === 'aura') return 'cash';                     // 商城图标、宠物、光环（进城后后台加载 / 打开商城时加载）                                       // 转职立绘（和导师对话 / 打开转职窗口时才加载）
+  if (a === 'fx' && FX_CLS[b]) return 'fx:' + FX_CLS[b];
   if (a === 'icon' || a === 'fx' || a === 'cutin') return a;             // 图标（用到哪个才下哪个）、特效（开打前要齐）、觉醒立绘（按职业下）
   return 'core';                                                       // 标题画面要等的：标题图、职业立绘、头像小件——越小越好，下完之前玩家只能看进度条
 }
@@ -61,7 +71,7 @@ function artModule(mode, files, sprs, id) {
   if (mode === 'web') {   // 路径和分包都能从文件名推出来：只发一份清单（按目录合并），少下 1.4 MB
     const dirs = {}, vers = {}; for (const f of files) { const k = f.replace(/\.webp$/, ''), i = k.lastIndexOf('/'), d = k.slice(0, i + 1); (dirs[d] ??= []).push(k.slice(i + 1)); if (d.startsWith('spr/')) vers[d] = verOf(f); else vers[d] = (vers[d] || '') + verOf(f); }
     const spr = JSON.stringify(sprs); if (/['\\\n]/.test(spr)) throw new Error('spr.json 里有引号或反斜杠，不能直接放进单引号字符串');
-    return `const ASSET_SRC = {}, ASSET_BUNDLE = {};\n{ const bundleOf = ${bundleOf}; const D = ${JSON.stringify(Object.fromEntries(Object.entries(dirs).map(([d, L]) => [d, L.join(' ')])))}; const V = ${JSON.stringify(vers)}; for (const d in D) D[d].split(' ').forEach((n, i) => { ASSET_SRC[d + n] = 'assets/' + d + n + '.webp?v=' + (d.startsWith('spr/') ? V[d] : V[d].substr(i * 4, 4)); ASSET_BUNDLE[d + n] = bundleOf(d + n); }); }\nconst SPR_DATA = JSON.parse('${spr}');\n` + tail;
+    return `const ASSET_SRC = {}, ASSET_BUNDLE = {};\n{ const FX_CLS = ${JSON.stringify(FX_CLS)}, bundleOf = ${bundleOf}; const D = ${JSON.stringify(Object.fromEntries(Object.entries(dirs).map(([d, L]) => [d, L.join(' ')])))}; const V = ${JSON.stringify(vers)}; for (const d in D) D[d].split(' ').forEach((n, i) => { ASSET_SRC[d + n] = 'assets/' + d + n + '.webp?v=' + (d.startsWith('spr/') ? V[d] : V[d].substr(i * 4, 4)); ASSET_BUNDLE[d + n] = bundleOf(d + n); }); }\nconst SPR_DATA = JSON.parse('${spr}');\n` + tail;
   }
   const src = {}, bundle = {};
   for (const f of files) {

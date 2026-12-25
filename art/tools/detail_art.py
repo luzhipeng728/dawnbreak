@@ -167,7 +167,7 @@ SHEETS = {
   'bg_void': ('scene', 1, 1, [('scn_void', 'a dark spirit realm: blue-black mist, drifting ghost flames, broken torii gates and a huge pale moon behind clouds', 960)]),
 }
 
-place = lambda n: 'world' if n.startswith('o_') else 'cutin' if n.startswith('scn_') else 'fx'   # 场景大图不进开打前要齐的特效包，用到再下
+place = lambda n: 'world' if n.startswith('o_') else 'cutin' if n.startswith('scn_') else 'ui' if n.startswith('ui_') else 'fx'   # 场景大图不进开打前要齐的特效包，用到再下；ui_* 是常驻界面件，和标题一起下
 
 def ref_sheet():
     """画风参考：现成的好素材拼一张白底图"""
@@ -232,14 +232,12 @@ def cut(name):
     return name + ' 切好 ' + str(len(L))
 
 def unwrap():
-    """月牙刀光 arc 沿外缘展开成一条横带 slashband（横 = 从刀尾到刀头，上 = 刀口外缘）；游戏里再按任意半径 / 角度弯回去（engine/fx.js drawArcBand）"""
-    a = np.array(Image.open(os.path.join(FINAL, 'fx', 'arc.webp')).convert('RGBA')).astype(np.float32); H, W = a.shape[:2]; al = a[..., 3]; cx, cy = W * 0.2, H * 0.5; N, M, w = 512, 112, W * 0.36
-    A = np.linspace(-1.86, 1.86, N); rs = np.arange(0, W * 1.1); X = np.clip(cx + np.cos(A)[:, None] * rs, 0, W - 1).astype(int); Y = np.clip(cy + np.sin(A)[:, None] * rs, 0, H - 1).astype(int)
-    ins = (cx + np.cos(A)[:, None] * rs < W) & (cx + np.cos(A)[:, None] * rs >= 0) & (cy + np.sin(A)[:, None] * rs < H) & (cy + np.sin(A)[:, None] * rs >= 0)
-    hot = (nd.uniform_filter(al, 5)[Y, X] > 150) & ins; R = np.array([rs[np.where(h)[0].max()] if h.any() else np.nan for h in hot]); ok = ~np.isnan(R); R = nd.gaussian_filter1d(np.interp(np.arange(N), np.where(ok)[0], R[ok]), 14)
-    r = R[None, :] + 8 - np.linspace(0, w, M)[:, None]; x, y = cx + np.cos(A) * r, cy + np.sin(A) * r
-    out = np.stack([nd.map_coordinates(a[..., k] * (al / 255 if k < 3 else 1), [y, x], order=1, cval=0) for k in range(4)], -1); f = np.maximum(out[..., 3:], 1) / 255; out[..., :3] = np.clip(out[..., :3] / f, 0, 255)
-    fade = np.clip(np.minimum(np.arange(N), N - 1 - np.arange(N)) / 40, 0, 1); out[..., 3] *= fade * np.clip((M - np.arange(M))[:, None] / 30, 0, 1); Image.fromarray(out.astype(np.uint8), 'RGBA').save(os.path.join(FINAL, 'fx', 'slashband.webp'), 'WEBP', quality=92, method=6)
+    """刀光带 slashband（原图 x_slashband.png：one slashband glow 出的一笔横向刀光）：每一列往上推，让刀刃贴住上边；
+    横 = 从刀尾到刀头，上 = 刀口外缘，游戏里再按任意半径 / 角度弯成弧（engine/fx.js drawArcBand）"""
+    a = np.array(glow_to_rgba(Image.open(os.path.join(SRC, 'x_slashband.png')).convert('RGB'), 18)); al = a[..., 3] > 90; cols = np.where(al.any(0))[0]; a = a[:, cols[0]:cols[-1] + 1]; al = al[:, cols[0]:cols[-1] + 1]
+    W = a.shape[1]; top = nd.gaussian_filter1d(np.where(al.any(0), al.argmax(0), 0).astype(float), 14); H = int(max(np.where(al.any(1))[0].max() - top.min(), 8)); yy = np.arange(H)[:, None] + top[None, :] - 3; xx = np.broadcast_to(np.arange(W), yy.shape)
+    f = a.astype(np.float32); f[..., :3] *= f[..., 3:] / 255; out = np.stack([nd.map_coordinates(f[..., k], [yy, xx], order=1, cval=0) for k in range(4)], -1); out[..., :3] = np.clip(out[..., :3] / np.maximum(out[..., 3:], 1) * 255, 0, 255)
+    Image.fromarray(out.astype(np.uint8), 'RGBA').resize((768, round(768 * H / a.shape[1])), Image.LANCZOS).save(os.path.join(FINAL, 'fx', 'slashband.webp'), 'WEBP', quality=90, method=6)
 
 def review(names, out):
     ft = ImageFont.truetype('/System/Library/Fonts/Hiragino Sans GB.ttc', 13); L = [(n, s) for s in names for n, _, _ in SHEETS[s][3] if n]; c, w, h = 9, 200, 220

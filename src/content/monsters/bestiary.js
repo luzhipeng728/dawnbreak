@@ -105,7 +105,9 @@ function updateStatus(t, dt) {
     }
     if ((k === 'root' || k === 'bind') && t.z <= 2) { t.vx = 0; t.vy = 0; }
     if ((k === 'burn' || k === 'poison' || k === 'bleed') && Math.random() < dt * 18) {
-      addFx({ x: t.x + rnd(-t.w, t.w), y: t.y + 1, z: t.z + rnd(10, t.h * 0.8), vz: k === 'bleed' ? -30 : 40, dur: 0.5, col: STATUS_COL[k], update(dt) { this.z += this.vz * dt; }, draw(cc) { const kk = this.t / this.dur; cc.fillStyle = shade(this.col, 0.2, 0.8 * (1 - kk)); cc.beginPath(); cc.arc(sx(this.x), sy(this.y, this.z), 2.2 * (1 - kk * 0.5), 0, TAU); cc.fill(); } });
+      addFx({ x: t.x + rnd(-t.w, t.w), y: t.y + 1, z: t.z + rnd(10, t.h * 0.8), vz: k === 'bleed' ? -30 : 40, dur: 0.5, k, update(dt) { this.z += this.vz * dt; }, draw(cc) {   // 灼烧冒小火苗、中毒冒毒泡、出血往下滴
+        const a = 1 - this.t / this.dur, X = sx(this.x), Y = sy(this.y, this.z), s = 0.6 + a * 0.4;
+        if (this.k === 'burn') drawSpr(cc, 'soulfire', X, Y, 0, 26 * s, { col: '#ff8a30', alpha: a }); else if (this.k === 'poison') drawSpr(cc, 'poison', X, Y, 15 * s, 0, { add: false, alpha: a * 0.9 }); else drawSpr(cc, 'softglow', X, Y, 7 * s, 16 * s, { add: false, col: '#d8142a', alpha: a }); } });
     }
     if (s.t <= 0) { delete S[k]; if (STATUS_HARD[k] && t.st === 'hit' && !Object.keys(S).some(q => STATUS_HARD[q])) t.stun = Math.min(t.stun, 0.05); }
   }
@@ -225,7 +227,7 @@ function shootStraight(e, o) {
   const p = game.player; const dir = e.face; sfx.swing(false);
   spawnProj({ owner: e, x: e.x + dir * 16, y: e.y, z: o.z || 55, vx: dir * (o.speed || 300), vy: p ? clamp((p.y - e.y) * 1.2, -60, 60) : 0, life: o.life || 1.6, w: 8, d: 10, h: 12, face: dir, pierce: !!o.pierce, shadow: 5,
     hit: { dmg: (o.dmg || 1) * (o.explode ? 0.4 : 1), stun: 0.3, knock: 80, hs: 0.05, snd: o.snd || 'blunt', onHit: o.status && !o.explode ? (a, t) => addStatus(t, o.status, 3, { src: a }) : null }, spin: 0,
-    update(pr, dt) { pr.spin += dt * 10; if (o.trail && Math.random() < 0.6) addFx({ x: pr.x, y: pr.y + 0.5, z: pr.z, dur: 0.3, col: o.col, draw(c) { const k = this.t / this.dur; c.fillStyle = shade(this.col, 0.2, 0.6 * (1 - k)); c.beginPath(); c.arc(sx(this.x), sy(this.y, this.z), 3 * (1 - k), 0, TAU); c.fill(); } }); },
+    update(pr, dt) { pr.spin += dt * 10; if (o.trail && Math.random() < 0.6) addFx({ x: pr.x, y: pr.y + 0.5, z: pr.z, dur: 0.3, col: o.col, draw(c) { const k = this.t / this.dur, r = 13 * (1 - k); drawSpr(c, 'softglow', sx(this.x), sy(this.y, this.z), r, r, { col: this.col, alpha: 0.8 * (1 - k) }); } }); },
     onEnd(pr) { if (o.explode) { areaHit(e, pr.x, pr.y, o.explode, 0, { dmg: o.dmg, down: true, knock: 150, hs: 0.06, snd: 'fire' }, { status: o.status, sdur: 3, dps: 0.12 }); meteorImpact({ x: pr.x, y: pr.y }, 0.5); } },
     spr: o.status === 'burn' || o.explode ? 'fireball' : o.status === 'slow' ? 'icespike' : o.status === 'blind' ? fxTint('orb', '#7a3aff') : 'rock',
     draw(c, pr) { const X = sx(pr.x), Y = sy(pr.y, pr.z);

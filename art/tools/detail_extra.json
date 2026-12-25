@@ -1,0 +1,12 @@
+{
+ "slashband": [
+  "glow",
+  768,
+  "one long horizontal painted sword-slash trail seen flat like a brush stroke ribbon, spanning the full width, tapering to thin sharp points at both the far left and far right ends, widest in the middle; along the TOP edge runs ONE thin crisp bright white cutting line, just below it many parallel long flowing brush streaks of saturated cyan and azure blue with clearly visible darker gaps between the streaks, breaking up into thin ragged wisps toward the bottom edge; no big white area, no circle, no sword, no sparks"
+ ],
+ "ui_orbrim": [
+  "solid",
+  320,
+  "an ornate round golden frame ring for a game HUD health orb, perfectly circular and seen straight from the front: a thick engraved antique-gold ring with small leaf filigree, four tiny rivets and a small winged crest at the top; the inside of the ring is completely empty plain white"
+ ]
+}

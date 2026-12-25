@@ -12,6 +12,7 @@ const WT = 'witch';
 const FAM = { jack: { n: '杰克', col: '#ff9a50', el: 'fire' }, snow: { n: '雪人', col: '#bfefff', el: 'ice' }, eel: { n: '光电鳗', col: '#fff38a', el: 'light' }, cat: { n: '夜猫', col: '#c79aff', el: 'dark' } };
 const CRAFT_TXT = { fail: '失败…', ok: '成功', great: '大成功！', super: '超大成功！！' };
 const CRAFT_K = { fail: 0.7, ok: 1, great: 1.3, super: 1.6 };   // 结果档位对范围 / 伤害的倍率
+const CRAFT_ART = { jack: 'jack', snow: 'snowman', eel: 'eel', cat: 'mg_shadowcat' };
 const isWitch = p => !!p && p.cls === 'mage' && jobOf(p) === WT;
 /* ---- 成功率：基础 失败 40% / 成功 45% / 大成功 15%（官方）；法米利尔亲和、幸运棒棒糖提高；成功预感的糖果让下一个技能必定成功 ---- */
 function craftOdds(p) {
@@ -32,17 +33,15 @@ function rollCraft(p, fam, o = {}) {
   return r;
 }
 const craftOk = r => r !== 'fail', craftBig = r => r === 'great' || r === 'super';
-// 头顶弹出使魔的结果表情：有图标用图标（icon/wt_fam_<使魔>_<结果>），没有就画一个带颜色的小圆牌
+// 头顶弹出使魔的结果：使魔自己的样子 + 结果（失败 = 熏黑冒烟，大成功 / 超大成功 = 身后爆出金光 / 粉光），上面是文字
 function craftPop(p, fam, r) {
-  const F = FAM[fam] || FAM.jack, key = `icon/wt_fam_${fam}_${r}`;
+  const F = FAM[fam] || FAM.jack, bad = r === 'fail', art = CRAFT_ART[fam] || CRAFT_ART.jack, glow = r === 'super' ? '#ff7ac8' : r === 'great' ? '#ffd23a' : F.col;
   if (r === 'great' || r === 'super') spark(p.x, p.y, p.z + 110, r === 'super' ? '#ff9ad0' : '#ffd23a', 6, 115, 0.28);
   addFx({ ent: p, y: p.y + 0.6, dur: 1.0, update() { this.y = this.ent.y + 0.6; }, draw(c) {
     const e = this.ent, k = this.t / this.dur, X = sx(e.x), Y = sy(e.y, e.z + 124 + easeOut(Math.min(1, k * 4)) * 14), a = k > 0.75 ? (1 - k) / 0.25 : 1, s = k < 0.1 ? 0.6 + k * 4 : 1;
-    c.save(); c.globalAlpha = a;
-    if (IMG[key]) c.drawImage(IMG[key], X - 17 * s, Y - 17 * s, 34 * s, 34 * s);
-    else { c.fillStyle = r === 'fail' ? '#555a66' : r === 'super' ? '#ff9ad0' : r === 'great' ? '#ffd23a' : F.col; c.strokeStyle = '#2a1a10'; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, 12 * s, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = '#2a1a10'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillText(r === 'fail' ? '×' : r === 'ok' ? '○' : '★', X, Y + 4); }
-    c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#1a0806'; const t = `${F.n}${CRAFT_TXT[r]}`;
+    drawSpr(c, fxTint('orb', bad ? '#6a7084' : glow), X, Y, 54 * s, 54 * s, { rot: k * 3, alpha: a * 0.7 }); if (craftBig(r)) drawSpr(c, 'burst', X, Y, 78 * s, 0, { col: glow, rot: k * 1.5, alpha: a });
+    drawSpr(c, bad ? tintImg('fx/' + art, 0, 0.4, 0.3) : art, X, Y, 0, 32 * s, { add: false, alpha: a }); if (bad) drawSpr(c, 'dust', X + 6, Y - 8 - k * 14, 20 + k * 14, 0, { add: false, alpha: a * (1 - k) });
+    c.save(); c.globalAlpha = a; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#1a0806'; const t = `${F.n}${CRAFT_TXT[r]}`;
     c.strokeText(t, X, Y - 20); c.fillStyle = r === 'fail' ? '#b0b8c8' : r === 'super' ? '#ffb0e0' : r === 'great' ? '#ffe070' : '#ffffff'; c.fillText(t, X, Y - 20); c.restore(); } });
 }
 // 失败演出：熏黑 / 摔倒（播一小段自己的帧，时装一致）；dur 秒后恢复原来的动作帧
@@ -173,8 +172,8 @@ machDef('antigrav', { name: '反重力装置', h: 64, w: 22, col: '#c79aff', lif
 // 机械被打坏：冒烟、零件四散（没有爆炸伤害）
 function machBroken(m) {
   sfx.hit('blunt', true); fxText('机械损坏！', m.x, m.y, (m.h || 100) + 10, { col: '#ffb070', size: 12, dur: 0.9 }); fxDust(m.x, m.y, 10, 40, '#6a6a6a');
-  for (let i = 0; i < 7; i++) { const vx = rnd(-160, 160), vz = rnd(160, 320), c = pick(['#8a8a9a', '#c0a070', '#5a5a6a']);
-    addFx({ x: m.x, y: m.y + 0.5, z: (m.h || 100) * 0.5, dur: 0.7, draw(cx) { const k = this.t, X = sx(this.x + vx * k), Y = sy(this.y, Math.max(0, this.z + vz * k - 500 * k * k)); cx.save(); cx.globalAlpha = 1 - k / this.dur; cx.fillStyle = c; cx.translate(X, Y); cx.rotate(k * 12); cx.fillRect(-4, -3, 8, 6); cx.restore(); } }); }
+  for (let i = 0; i < 7; i++) { const vx = rnd(-160, 160), vz = rnd(160, 320), w = rnd(12, 20);
+    addFx({ x: m.x, y: m.y + 0.5, z: (m.h || 100) * 0.5, dur: 0.7, draw(cx) { const k = this.t; drawSpr(cx, i % 2 ? 'wt_plate' : 'wt_cog', sx(this.x + vx * k), sy(this.y, Math.max(0, this.z + vz * k - 500 * k * k)), w, 0, { add: false, rot: k * 12, alpha: 1 - k / this.dur }); } }); }
 }
 /* =====================================================================
    搭乘：放出机械，自己坐上去；期间免疫异常、受到伤害 −60%；学了引爆实验按跳跃当场引爆
@@ -358,9 +357,8 @@ defSummon('wt_acid', { kind: 'field', r: 170, tick: 0.5, life: 6, max: 1, col: '
     if (s.frost) { addStatus(t, 'slow', 1, { src: s.owner }); if (Math.random() < 0.1) addStatus(t, 'freeze', 2, { src: s.owner }); fxSpr('icespike', t.x + rnd(-14, 14), t.y + 0.5, t.z + 40, { w: 26, dur: 0.25, rot: Math.PI / 2 }); }   // 冰雹和冰锥：10% 冰冻
     if (craftBig(s.r) && Math.random() < 0.15) { lightningStrike({ x: t.x, y: t.y }); summonHit(s, t, { dmg: s.dmg, stun: 0.8, knock: 0, hs: 0.04, elem: 'light', type: 'indep', sure: true }); } } },
   drawUpright(c, s) { const X = sx(s.x), Y = sy(s.y, 150), k = s.lifeT / s.life, a = k < 0.1 ? k * 10 : k > 0.9 ? (1 - k) / 0.1 : 1, W = 360 * s.K; c.save(); c.globalAlpha = a;
-    const img = IMG[s.frost ? 'fx/wt_frostcloud' : 'fx/wt_cloud'] || fxTint('poison', s.frost ? '#bfefff' : '#7a8a7a'); drawSpr(c, img, X, Y, W, W * 0.42, { add: false });
-    c.strokeStyle = s.frost ? 'rgba(200,240,255,.75)' : 'rgba(160,230,110,.7)'; c.lineWidth = 2;
-    for (let i = 0; i < 18; i++) { const x = X - W * 0.4 + ((i * 37 + game.t * 90) % (W * 0.8)), y0 = Y + 18 + ((game.t * 300 + i * 53) % 110); c.beginPath(); c.moveTo(x, y0); c.lineTo(x - 3, y0 + 12); c.stroke(); } c.restore(); } });
+    for (let i = 0; i < 18; i++) { const x = X - W * 0.4 + ((i * 37 + game.t * 90) % (W * 0.8)), y0 = Y + 18 + ((game.t * 300 + i * 53) % 110); drawAlong(c, s.frost ? 'icespike' : 'cutline', x + 5, y0 - 10, x - 5, y0 + 26, s.frost ? 13 : 17, { add: false, col: s.frost ? '#c8f0ff' : '#8cf03c' }); }
+    drawSpr(c, s.frost ? 'wt_frostcloud' : 'wt_cloud', X, Y - 40 + Math.sin(game.t * 2) * 3, W, W * 0.4, { add: false }); c.restore(); } });
 defSkill('wt_acid', { name: '魔道酸雨云', cls: 'mage', job: WT, lvReq: 18, mp: 45, cd: 20, type: 'indep', elem: 'ice', col: '#8adf6a', cast: true, air: true, backOk: true,
   desc: '在前方召出一朵下酸雨的云，持续 6 秒，不断伤害下方的敌人。大成功：云更大，并不时劈下闪电打出硬直。失败：云很小、伤害减半。可以空中施放。', pow: lv => wtLv(lv, 0.5, 0.05) * 12, ai: { kind: 'aoe', r: [60, 300], dy: 60 },
   act: (lv, p) => airOr(p, { name: 'wt_acid', clip: 'mup', dur: 0.45, cancelFrom: 0.32, events: [evAt(0.15, e => { const r = rollCraft(e, 'snow'), at = aimAhead(e, 170, 320), f = summon(e, 'wt_acid', { x: at.x, y: at.y });
@@ -567,8 +565,9 @@ function catHelperAct(lv) {
     onStart: e => { const a = e.act, R = game.room; a.cx = R ? clamp(e.x + e.face * 130, R.x0 + 30, R.x1 - 30) : e.x + e.face * 130; a.cy = e.y; a.tg = new Set(); sfx.swing(true);
       a.fx = addFx({ x: a.cx, y: a.cy + 0.5, z: 0, dur: 0.9, face: e.face, a, draw(c) { const t = this.t, A = this.a, X = sx(A.cx), Y = sy(A.cy, 0);
         if (t < 0.18) { wtFrame(c, 'helperCat', 'atk1', A.cx - this.face * 130 * (1 - easeOut(t / 0.18)), A.cy, 0, 1, this.face, { col: '#c79aff', fh: 70 }); return; }
-        if (t < 0.8) { c.save(); c.strokeStyle = '#2a1238'; c.lineWidth = 7; c.lineCap = 'round';   // 伸出去的猫腿（连到被拖住的敌人）
-          for (const m of A.tg) if (!m.dead) { const mx = sx(m.x), my = sy(m.y, m.z + 30); c.beginPath(); c.moveTo(X, Y - 46); c.quadraticCurveTo((X + mx) / 2, Math.min(Y, my) - 50, mx, my); c.stroke(); } c.restore();
+        if (t < 0.8) {   // 伸出去的猫腿（连到被拖住的敌人）：一整条腿的图沿弧线铺过去，爪子落在敌人身上
+          for (const m of A.tg) if (!m.dead) { const x0 = X, y0 = Y - 46, mx = sx(m.x), my = sy(m.y, m.z + 30), cy = Math.min(Y, my) - 50, P = Array.from({ length: 11 }, (_, i) => { const u = i / 10, v = 1 - u; return [v * v * x0 + u * v * (x0 + mx) + u * u * mx, v * v * y0 + 2 * u * v * cy + u * u * my]; }), im = IMG['fx/wt_catleg'];
+            if (im) drawChain(c, 'wt_catleg', P, P.reduce((n, p, i) => i ? n + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0, 0) * 1.01 * im.height / im.width); }
           drawSpr(c, fxTint('darkorb', '#3a1a5a'), X, Y - 50, 170 + Math.sin(game.t * 26) * 8, 130, { add: false, alpha: 0.9 }); wtFrame(c, 'helperCat', 'cast1', A.cx, A.cy, 62, 0.7, this.face, { col: '#c79aff', fh: 70 }); } } }); },
     update: (e, dt) => { const a = e.act; if (e.actT < 0.18 || e.actT > 0.72) return; const R = e.actT < 0.34 ? 130 : 300;   // 先卷住斗篷附近的，再伸腿够远处的
       for (const t of ents) if (foe(e, t) && !t.dead && t.invul <= 0 && t.z < 180 && inGround(t, a.cx, a.cy, R)) a.tg.add(t);
@@ -752,7 +751,7 @@ defSkill('wt_awaken3', { name: '糖果大作战：精怪乐园', cls: 'mage', jo
     onStart: e => { wtCutin(e, '精怪乐园', 3); const R = game.room, a = e.act; a.y = e.y; a.x0 = R ? Math.max(R.x0, cam.x) - 120 : e.x - 600; a.x1 = R ? Math.min(R.x1, cam.x + WW) + 120 : e.x + 600; if (e.face < 0) [a.x0, a.x1] = [a.x1, a.x0]; a.dir = Math.sign(a.x1 - a.x0) || 1; a.hk = -1;
       a.fx = addFx({ y: a.y - 3, dur: 5.9, a, draw(c) { const A = this.a, t = this.t, T = COASTER_T, k = clamp((t - T.lay) / 0.5, 0, 1), Y = sy(A.y, 0);
         // 轨道（夜猫铺出来的）
-        if (t > T.lay && !(t > T.crash)) { c.save(); c.strokeStyle = '#6a4a2a'; c.lineWidth = 5; c.beginPath(); c.moveTo(sx(A.x0), Y - 4); c.lineTo(sx(A.x0 + (A.x1 - A.x0) * k), Y - 4); c.stroke(); c.strokeStyle = '#c0a060'; c.lineWidth = 2; for (let x = 0; x < Math.abs(A.x1 - A.x0) * k; x += 26) { const X = sx(A.x0 + A.dir * x); c.beginPath(); c.moveTo(X, Y - 10); c.lineTo(X, Y + 2); c.stroke(); } c.restore();
+        if (t > T.lay && !(t > T.crash)) { const X0 = sx(A.x0), X1 = sx(A.x0 + (A.x1 - A.x0) * k); drawAlong(c, 'wt_track', Math.min(X0, X1), Y - 4, Math.max(X0, X1), Y - 4, 26, { tile: true, add: false });
           if (k < 1) wtFrame(c, 'helperCat', 'walk' + (1 + Math.floor(t * 12) % 4), A.x0 + (A.x1 - A.x0) * k, A.y, 0, 1, A.dir, { col: '#c79aff', fh: 60 }); }
         // 列车：横穿 → 爬升 → 俯冲 → 脱轨爆炸
         if (A.cx === undefined) return;

@@ -84,8 +84,7 @@ function aukusoBugs(s) { const t = summonTarget(s); if (!t) return; sfx.magic();
       hit: { dmg: 0.22 * s.mul, stun: 0.3, knock: 10, hs: 0.02, type: 'mag', col: '#8adf6a', onHit: (a, tt) => addStatus(tt, 'poison', 3, { dps: atkOf(s.owner, 'mag') * 0.03, src: s.owner }) },
       update(pr) { if (t.dead || t.remove) return; const dx = t.x - pr.x, dy = t.y - pr.y, L = Math.hypot(dx, dy) || 1; pr.vx = damp(pr.vx, dx / L * 230, 4, 1 / 60); pr.vy = damp(pr.vy, dy / L * 150, 4, 1 / 60); pr.face = pr.vx >= 0 ? 1 : -1; },
       onEnd(pr) { fxBurst(pr.x, pr.y, 6, 40, '#8adf6a'); },
-      draw(c, pr) { const X = sx(pr.x), Y = sy(pr.y, pr.z) - 4, w = Math.sin(game.t * 36 + pr.x) * 1.5; c.fillStyle = '#8adf6a'; c.fillRect(X - 6, Y + w, 12, 1.5); c.fillRect(X - 4, Y - w, 8, 1.5);
-        c.fillStyle = '#23331a'; c.beginPath(); c.ellipse(X, Y, 7, 4.5, 0, 0, TAU); c.fill(); c.fillStyle = '#c8ff70'; c.fillRect(X + pr.face * 5 - 1, Y - 2, 2.5, 2.5); } }); }); }
+      draw(c, pr) { drawSpr(c, 'sm_bug', sx(pr.x), sy(pr.y, pr.z) - 4, 22, 0, { add: false, flip: pr.face < 0, rot: Math.sin(game.t * 36 + pr.x) * 0.14 }); } }); }); }
 smDef('sm_aukuso', 'aukuso', { h: 110, w: 18, d: 14, speed: 0, pref: 0, sight: 480, tags: ['contract'], col: '#8adf6a', enterAt: 'front',
   onSpawn: s => { aukusoEmerge(s); s.room0 = game.room; }, update: s => { if (s.room0 !== game.room) { s.room0 = game.room; aukusoEmerge(s); } },
   attacks: [{ clip: 'atk1', range: [0, 100], dy: 26, cd: [1, 1.2], w: 2, act: { dur: 0.55, hits: [mH(0.2, 0.28, [-10, 104, 30, 0, 100], 0.4, { snd: 'stab', knock: 60 })] } },
@@ -166,15 +165,8 @@ function smCrestFx(e, ecl) {
   const col = ecl ? '#b870ff' : '#e8b8ff';
   fxShock(e.x, e.y, ecl ? 85 : 65, col);
   addFx({ ent: e, y: e.y + 1, z: 0, dur: 0.42, draw(c) {
-    const k = this.t / this.dur, a = 1 - k, X = sx(e.x), Y = sy(e.y, e.z + 92);
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * 0.9;
-    c.fillStyle = col; c.beginPath(); c.arc(X, Y, 18 * (0.7 + 0.4 * k), 0, TAU); c.fill();
-    c.globalCompositeOperation = ' destination-out';
-    c.restore();
-    c.save(); c.globalAlpha = a; c.strokeStyle = '#ffffff'; c.lineWidth = 2.5;
-    c.beginPath(); c.arc(X, Y, 16 * (0.8 + 0.3 * k), -0.8, 2.2); c.stroke();
-    c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.arc(X - 4, Y - 2, 14 * (0.8 + 0.3 * k), -0.9, 2.3); c.stroke();
-    c.restore();
+    const k = this.t / this.dur, a = 1 - k, s = 0.75 + 0.4 * k, X = sx(e.x), Y = sy(e.y, e.z + 92);   // 头顶的月牙纹章
+    drawSpr(c, fxTint('orb', col), X, Y, 60 * s, 60 * s, { rot: k * 2, alpha: a * 0.45 }); for (const add of [false, true]) drawSpr(c, 'arc', X - 3, Y, 54 * s, 54 * s, { col, rot: 0.7, add, alpha: a }); drawSpr(c, 'spark', X - 7 * s, Y - 5 * s, 24 * s, 0, { rot: k, alpha: a });
   } });
 }
 const smOrderNow = (p, key, cmd, name, arg) => {
@@ -228,7 +220,7 @@ defSkill('sm_mark', { name: '魔力印记', cls: 'mage', job: SM, lvReq: 17, mp:
 defSummon('sm_markT', { kind: 'attach', host: 'target', life: 72, max: 1, tick: 1, col: '#ff6aa0',
   onTick(s, h) { if ((s.owner.summonMode || NO_MODE).hold) return; summonHit(s, h, { dmg: s.dmg || 0.3, stun: 0.05, knock: 0, hs: 0.01, type: 'mag', sure: true, col: '#ff8ac0' }); },   // 伺机而动时印记不掉血（官方）
   onEnd(s) { const M = s.owner.summonMode; if (M && M.mark === s.host) M.mark = null; },
-  draw(c, s) { const h = s.host; if (!h) return; const X = sx(h.x), Y = sy(h.y, h.z + h.h * (h.scale || 1) + 18); c.strokeStyle = '#ff6aa0'; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, 7 + Math.sin(game.t * 6) * 1.5, 0, TAU); c.moveTo(X - 11, Y); c.lineTo(X + 11, Y); c.moveTo(X, Y - 11); c.lineTo(X, Y + 11); c.stroke(); } });
+  draw(c, s) { const h = s.host; if (!h) return; const X = sx(h.x), Y = sy(h.y, h.z + h.h * (h.scale || 1) + 18), p = Math.sin(game.t * 6), w = 34 + p * 3; drawSpr(c, fxTint('orb', '#ff6aa0'), X, Y, 26 + p * 4, 0, { rot: -game.t * 2, alpha: 0.9 }); for (const add of [false, true]) drawSpr(c, 'reticle', X, Y, w, w, { col: '#ff6aa0', rot: game.t * 1.2, add }); } });
 defSkill('sm_frenzy', { name: '召唤兽狂化', cls: 'mage', job: SM, lvReq: 18, mp: 40, cd: 5, type: 'mag', buff: true, col: '#e04a6a',
   desc: '【开关 BUFF】你的技能攻击力提高；1000px 内召唤兽的攻速、移速大幅提高。再按一次关闭。', infoExtra: lv => [['技能攻击力', '+' + pct(0.05 + 0.02 * lv)], ['召唤兽攻速', '+' + pct(0.2 + 0.017 * lv)], ['召唤兽移速', '+' + pct(0.2 + 0.014 * lv)]], ai: { kind: 'buff' },
   act: (lv) => ({ name: 'sm_frenzy', clip: 'cheer', dur: 0.4, noCounter: true, onStart: e => { if (toggleBuff(e, 'sm_frenzy', 1e9, { dmg: 0.05 + 0.02 * lv, lv })) { sfx.buff(); fxAura(e, '#ff6a8a'); } } }) });
@@ -268,7 +260,7 @@ const casAnims = () => CAS_ANIMS || (CAS_ANIMS = { ...SPR_ANIMS.monster,
   casZan: [['slash1', 0], ['slash2', 0.26], ['spin', 0.54], ['sheath', 0.95]], casThousand: [['iai1', 0], ['dash', 0.24], ['iai2', 0.52], ['sheath', 1.1]],
   casGoku: [['raise', 0], ['plunge', 0.7], ['fade', 1.3]], casThrust: [['thrust', 0]], casUp: [['upcut', 0]], casGuard: [['guard', 0]] });
 const casMul = (e, lv) => smMul(e, skLv(e, 'sm_aura') + 1) * lvMul(lv, 0.3);
-// 次元裂缝：竖直的黑紫色裂口，边缘发光（source-over 画暗芯，lighter 画亮边）
+// 次元裂缝：竖直的黑紫色裂口，边缘发光（虚空垫底，叠一圈传送门的光边）
 function casRift(x, y, dur) {
   addFx({ x, y: y - 3, z: 0, dur, draw(c) {
     const k = this.t / this.dur, o = k < 0.12 ? k / 0.12 : k > 0.8 ? (1 - k) / 0.2 : 1, H = 250 * Math.min(1, o * 1.2), W = 36 * o * (0.85 + 0.15 * Math.sin(game.t * 22)), X = sx(this.x), Y = sy(this.y, 0) - 8;
@@ -277,12 +269,11 @@ function casRift(x, y, dur) {
     c.save(); c.translate(X, Y + 6); c.scale(1, GR);
     drawSpr(c, fxTint('vortex', '#7a20d8'), 0, 0, 240 * o, 240 * o, { rot: -game.t * 5, alpha: 0.85 * o });
     drawSpr(c, fxTint('vortex', CAS_COL), 0, 0, 185 * o, 185 * o, { rot: game.t * 6.5, alpha: 0.78 * o });
-    for (let i = 0; i < 4; i++) { const a = game.t * 7 + i * TAU / 4; c.strokeStyle = i % 2 ? CAS_COL : '#d080ff'; c.lineWidth = 3 * o; c.beginPath(); c.arc(0, 0, 88 * o, a, a + 1.15); c.stroke(); }
+    for (let i = 0; i < 4; i++) { const a = game.t * 7 + i * TAU / 4; drawArcBand(c, 'slashband', 100 * o, 34 * o, a, a + 1.4, { col: i % 2 ? CAS_COL : '#d080ff', alpha: 0.9 }); }
     c.restore();
-    c.save(); c.globalCompositeOperation = 'lighter'; { const pw = 74 * o * (0.9 + 0.1 * Math.sin(game.t * 17)), g = c.createLinearGradient(0, 0, 0, Y); g.addColorStop(0, 'rgba(176,96,255,0.05)'); g.addColorStop(0.65, 'rgba(176,96,255,0.48)'); g.addColorStop(0.9, 'rgba(224,48,74,0.68)'); g.addColorStop(1, 'rgba(245,190,255,0.85)'); c.fillStyle = g; c.fillRect(X - pw / 2, 0, pw, Y); c.globalAlpha = 0.55 * o; c.fillStyle = '#ffffff'; c.fillRect(X - pw / 6, 0, pw / 3, Y); } c.restore();
-    c.save(); c.fillStyle = '#12061e'; c.beginPath(); c.ellipse(X, Y - H / 2, W, H / 2, 0, 0, TAU); c.fill();
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.9; c.strokeStyle = '#b060ff'; c.lineWidth = 4; c.stroke();
-    c.globalAlpha = 0.65; c.strokeStyle = CAS_COL; c.lineWidth = 2.4; c.beginPath(); c.ellipse(X, Y - H / 2, W * 1.4 + 4, H / 2 + 6, 0, 0, TAU); c.stroke(); c.restore(); } });
+    const pw = 74 * o * (0.9 + 0.1 * Math.sin(game.t * 17)); drawAlong(c, 'beam', X, -20, X, Y + 6, pw * 2.4, { col: '#a050ff', alpha: 0.75 * o }); drawAlong(c, 'beam', X, -20, X, Y + 6, pw, { col: CAS_COL, flipY: true, alpha: 0.6 * o });
+    drawSpr(c, 'mg_void', X, Y - H / 2, W * 2.1, H * 1.02, { add: false, alpha: 0.96 }); drawSpr(c, fxTint('vortex', '#7a20d8'), X, Y - H / 2, W * 1.8, H * 0.86, { alpha: 0.55 });
+    drawSpr(c, 'portalring', X, Y - H / 2, W * 3.4, H * 1.62, { col: '#b060ff' }); drawSpr(c, 'portalring', X, Y - H / 2, W * 4.2, H * 1.76, { col: CAS_COL, flip: true, alpha: 0.6 }); } });
 }
 // 狱冥天地：剑从天而降插满前方，最后一起爆开（伤害按主人结算：本体离场后剑阵照样生效）
 function casGokumei(o, x, y, mul) {
@@ -290,9 +281,8 @@ function casGokumei(o, x, y, mul) {
   for (let i = 0; i < 9; i++) L.push({ x: clamp(x + (i - 4) * 70 + rnd(-14, 14), R ? R.x0 + 20 : -1e9, R ? R.x1 - 20 : 1e9), y: clamp(y + rnd(-70, 70), 8, DEPTH - 8), t: 0.1 + i * 0.07 });
   for (const s of L) game.after(s.t, () => {
     addFx({ x: s.x, y: s.y + 0.4, z: 0, dur: 1.4, draw(c) { const k = this.t, fall = Math.min(1, k / 0.18), z = 420 * (1 - fall), X = sx(this.x), Y = sy(this.y, z), a = k > 1.1 ? (1.4 - k) / 0.3 : 1;
-      c.save(); c.globalAlpha = a; c.fillStyle = '#dfe6f2'; c.beginPath(); c.moveTo(X - 3, Y - 96); c.lineTo(X + 3, Y - 96); c.lineTo(X + 1, Y - 2); c.lineTo(X, Y + 4); c.lineTo(X - 1, Y - 2); c.fill();
-      c.fillStyle = '#c8a060'; c.fillRect(X - 9, Y - 100, 18, 4); c.fillStyle = CAS_COL; c.fillRect(X - 2.5, Y - 124, 5, 24);
-      if (fall < 1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5; c.fillStyle = CAS_COL; c.fillRect(X - 2, Y - 96 - 80, 4, 80); } c.restore(); } });
+      drawSpr(c, 'sm_sword', X, Y + 6, 0, 132, { add: false, ay: 1, alpha: a }); drawSpr(c, 'cutline', X, Y - 50, 116, 0, { col: CAS_COL, rot: Math.PI / 2, alpha: (0.35 + 0.25 * Math.sin(game.t * 14 + this.x)) * a });
+      if (fall < 1) drawAlong(c, 'cutline', X, Y - 250, X, Y - 60, 40, { col: CAS_COL, alpha: 0.9 }); } });
     game.after(0.18, () => { fxShock(s.x, s.y, 80, CAS_COL); applyAreaFrom(o, s.x, s.y, 70, { dmg: 1.2 * mul, stun: 0.5, knock: 20, hs: 0.04, type: 'mag', col: CAS_COL, downHit: true }); });
   });
   game.after(1.2, () => { if (!o || o.dead) return; sfx.boom(1.2); cam.shake = Math.max(cam.shake, 9); fxShock(x, y, 360, CAS_COL); fxBurst(x, y, 60, 400, CAS_COL);
@@ -324,15 +314,7 @@ defSummon('sm_casillas', { kind: 'follower', name: '征服者卡西利亚斯', b
           fxStreak({ x: x0, y: y0, z: e.z + 75, face: e.face, len: Math.abs(x1 - x0) + 50, w: 8, col: '#ffffff', dur: 0.28 });
           addFx({ x: (x0 + x1) / 2, y: y0 + 0.5, z: 0, dur: 0.8, draw(c) {
             const u = this.t / this.dur, al = u > 0.8 ? (1 - u) / 0.2 : Math.min(1, u * 5);
-            c.save(); c.globalCompositeOperation = 'lighter';
-            for (let j = 0; j < 7; j++) {
-              const px = sx(x0 + (x1 - x0) * (j + 0.5) / 7), py = sy(y0, 0), ang = (j % 2 ? 0.26 : -0.26);
-              c.save(); c.translate(px, py - 58); c.rotate(ang); c.globalAlpha = al * 0.85;
-              c.fillStyle = j % 2 ? CAS_COL : '#b060ff'; c.fillRect(-3, -64, 6, 128);
-              c.fillStyle = '#ffffff'; c.fillRect(-1.2, -58, 2.4, 116);
-              c.restore();
-            }
-            c.restore();
+            for (let j = 0; j < 7; j++) { const px = sx(x0 + (x1 - x0) * (j + 0.5) / 7), py = sy(y0, 0) - 58, dx = Math.sin(j % 2 ? 0.26 : -0.26) * 86, dy = 84; drawAlong(c, 'cutline', px + dx, py - dy, px - dx, py + dy, 46, { col: j % 2 ? CAS_COL : '#b060ff', alpha: al }); drawAlong(c, 'cutline', px + dx * 0.8, py - dy * 0.8, px - dx * 0.8, py + dy * 0.8, 20, { col: '#ffffff', alpha: al }); }
           } });
         }),
         ...[0.66, 0.76, 0.86, 0.96, 1.06].map((t, i) => evAt(t, e => { const x = e.act.x0 + (e.x - e.act.x0) * (0.15 + i * 0.18); sfx.swing(i === 4);

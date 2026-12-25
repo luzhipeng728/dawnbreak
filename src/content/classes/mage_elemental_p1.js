@@ -1,7 +1,7 @@
 /* =====================================================================
    元素师 P1（一觉之后）：元素之幕、元素震荡、元素奥义、圣灵符文、圣灵水晶、元素之门、二觉“第六元素”、
    元素之源、光与暗的交响、三觉“宇宙寂灭：冰火之歌”（docs/SKILLS_OFFICIAL_mage.md 3.1，等级按 1.1 压缩）
-   光幕 / 水晶 / 奇点 / 行星都在运行时画（source-over + lighter），动作帧见 sprites.js 的 el* 片段
+   光幕 / 水晶 / 奇点用光效素材叠，行星和掀起来的大地是画好的图（fx/el_*），星空是 cutin/scn_cosmos；动作帧见 sprites.js 的 el* 片段
    元素奥义 / 元素之源对低阶技能的改变写在 mage_elemental.js（elArc、elFrostFire、elFusionVoid、icefeastSpike）；逐项行为见 docs/skills/mage_behavior.md
    ===================================================================== */
 const ELC = ['#ff9a50', '#9fe6ff', '#fff38a', '#c79aff'];
@@ -12,10 +12,9 @@ function mgPull(e, cx, cy, r, k) { for (const t of ents) if (foe(e, t) && !t.dea
 function elCurtainFx(x, y, r, dur) {
   addFx({ x, y: y + 1, z: 0, dur, draw(c) {
     const k = this.t / this.dur, a = k < 0.08 ? k / 0.08 : k > 0.9 ? (1 - k) / 0.1 : 1, X = sx(this.x), Y = sy(this.y, 0);
-    c.save(); c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 15; i++) { const u = (i / 14 - 0.5) * 2 * r, w = 12 + 6 * Math.sin(game.t * 9 + i);
-      c.globalAlpha = 0.32 * a * (0.7 + 0.3 * Math.sin(game.t * 13 + i * 1.7)); c.fillStyle = ELC[i % 4]; c.fillRect(X + u - w / 2, Y - 290, w, 290); }
-    c.globalAlpha = 0.8 * a; drawSpr(c, fxTint('hexagram', '#ffe8ff'), X, Y - 290, r * 2.4, r * 0.7, { ground: true, rot: game.t }); c.restore(); } });
+      drawAlong(c, 'beam', X + u, Y - 290, X + u, Y + 4, w * 6, { col: ELC[i % 4], flipY: i % 2 === 1, alpha: 0.55 * a * (0.7 + 0.3 * Math.sin(game.t * 13 + i * 1.7)) }); }
+    drawSpr(c, fxTint('hexagram', '#ffe8ff'), X, Y - 290, r * 2.4, r * 0.7, { ground: true, rot: game.t, alpha: 0.8 * a }); } });
 }
 function elRingFx(x, y, r, dur, col) {
   addFx({ x, y: y - 1, z: 0, dur, draw(c) { const k = this.t / this.dur, a = k < 0.1 ? k * 10 : k > 0.85 ? (1 - k) / 0.15 : 1;
@@ -30,21 +29,18 @@ function elCrystalFx(x, y, grow, sc = 1, ringR) {
 }
 // 元素震荡：魔法阵里的地面裂缝向外蔓延（最后从裂缝里爆开）
 function elCrackFx(x, y, r, dur) {
-  const L = Array.from({ length: 9 }, (_, i) => { const a0 = i / 9 * TAU + rnd(-0.2, 0.2); return Array.from({ length: 6 }, (_, j) => [a0 + rnd(-0.35, 0.35), (j + 1) / 6]); });
+  const rot = rnd(0, TAU), L = Array.from({ length: 7 }, (_, i) => i / 7 * TAU + rnd(-0.25, 0.25));
   addFx({ x, y: y - 1, z: 0, dur, draw(c) { const k = this.t / this.dur, g = Math.min(1, k * 1.6), a = k > 0.9 ? (1 - k) / 0.1 : 1, X = sx(this.x), Y = sy(this.y, 0);
-    c.save(); c.globalAlpha = a; c.lineCap = 'round';
-    for (const [w, col] of [[4, 'rgba(20,10,30,.85)'], [1.5, 'rgba(230,200,255,.9)']]) { c.lineWidth = w; c.strokeStyle = col;
-      for (const P of L) { c.beginPath(); c.moveTo(X, Y); for (const [an, u] of P) { if (u > g) break; c.lineTo(X + Math.cos(an) * r * u, Y + Math.sin(an) * r * u * GR); } c.stroke(); } }
-    c.restore(); } });
+    drawFlat(c, 'crack1', X, Y, r * (0.2 + 0.8 * g), { rot, add: false, alpha: a }); drawFlat(c, 'crack2', X, Y, r * 0.6 * g, { rot: -rot, add: false, alpha: a });
+    L.forEach((an, i) => drawBolt(c, X, Y, X + Math.cos(an) * r * g, Y + Math.sin(an) * r * g * GR, 34, '#c08aff', i, 0.8 * a)); } });   // 裂缝里窜出来的紫电
 }
 // 元素之门：施法中的方向键 → 属性（↑ 光、↓ 暗、← / → 火，不按为冰）；跟着目标移动的门
 const elGateSel = (dx, dy, def) => dy < 0 ? 2 : dy > 0 ? 3 : dx ? 0 : def;
 function elGateFx(t, col, dur) {
   addFx({ x: t.x, y: t.y + 0.5, z: 0, dur, tg: t,
     draw(c) { const g = this.tg, k = this.t / this.dur, a = k < 0.1 ? k * 10 : k > 0.85 ? (1 - k) / 0.15 : 1; if (!g) return; this.x = g.x; this.y = g.y + 0.5;
-      const X = sx(g.x), Y = sy(g.y, g.z + g.h * (g.scale || 1) + 55); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.85 * a;
-      c.strokeStyle = col; c.lineWidth = 4; c.beginPath(); c.ellipse(X, Y, 24, 38, 0, 0, TAU); c.stroke(); c.lineWidth = 1.5; c.strokeStyle = '#ffffff'; c.beginPath(); c.ellipse(X, Y, 20, 34, 0, 0, TAU); c.stroke();   // 官方的门是头顶竖立的椭圆传送门
-      c.globalAlpha = 0.45 * a; drawSpr(c, fxTint('orb', col), X, Y, 58, 76, {}); drawSpr(c, fxTint('vortex', col), X, Y, 40, 56, { rot: game.t * 3 }); c.restore(); } });
+      const X = sx(g.x), Y = sy(g.y, g.z + g.h * (g.scale || 1) + 55);   // 官方的门是头顶竖立的椭圆传送门
+      drawSpr(c, 'mg_void', X, Y, 50, 78, { add: false, alpha: 0.9 * a }); drawSpr(c, fxTint('vortex', col), X, Y, 46, 66, { rot: game.t * 3, alpha: 0.8 * a }); drawSpr(c, 'portalring', X, Y, 82, 126, { col, alpha: a }); } });
 }
 function elShardDrop(t, col) {
   addFx({ tg: t, x: t.x, y: t.y + 0.6, z: 0, dur: 0.16, draw(c) { const g = this.tg, k = this.t / this.dur, top = g.z + g.h * (g.scale || 1) + 50, z = top - (top - g.z - g.h * 0.5) * k;
@@ -57,29 +53,24 @@ function elSingularityFx(x, y, dur, A) {
     for (let i = 0; i < 12; i++) { const a = game.t * (5 + i * 0.3) + i * TAU / 12, rr = (60 + 200 * ((i * 37 + this.t * 160) % 100) / 100) * g;
       c.globalAlpha = 0.8; drawSpr(c, fxTint('orb', ELC[i % 4]), X + Math.cos(a) * rr, Y + Math.sin(a) * rr * 0.55, 22, 22, {}); }
     c.globalAlpha = 0.9; drawSpr(c, fxTint('orb', '#ffffff'), X, Y, 40 + 50 * g + Math.sin(game.t * 20) * 6, 40 + 50 * g, {});
-    drawSpr(c, fxTint('vortex', '#e0d0ff'), X, Y, 300 * g, 170 * g, { rot: -game.t * 4 }); c.restore(); } });
+    drawSpr(c, fxTint('vortex', '#e0d0ff'), X, Y, 300 * g, 170 * g, { ground: true, rot: -game.t * 4 }); c.restore(); } });
 }
 // 宇宙寂灭：周围一块地面被掀进宇宙（画在人物后面的星空），燃烧行星和冰冻行星从两边撞过来
 const elLiftZ = (t, hit) => t < hit ? 70 * easeOut(clamp(t / 0.6, 0, 1)) : 0;   // 大地浮起的高度（相对技能开始后的秒数）
+const EL_LAND = { x: 0.5, y: 0.325, w: 0.985 };   // el_land 这张图：顶面椭圆的中心（占图宽 / 图高的比例）、顶面占图宽多少
 function elCosmosFx(cx, cy, dur, hit, R = 300) {
-  const stars = Array.from({ length: 70 }, () => [Math.random(), Math.random(), 0.5 + Math.random() * 1.5]);
-  addFx({ x: cx, y: -20, z: 0, dur, draw(c) { const k = this.t / this.dur, a = Math.min(1, this.t / 0.4) * (k > 0.92 ? (1 - k) / 0.08 : 1), W = c.canvas.width, H = c.canvas.height;
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.82 * a; c.fillStyle = '#070418'; c.fillRect(0, 0, W, H);
-    c.globalCompositeOperation = 'lighter'; c.fillStyle = '#ffffff';
-    for (const [u, v, s] of stars) { c.globalAlpha = a * (0.4 + 0.6 * Math.abs(Math.sin(game.t * 2 + u * 40))); c.fillRect(u * W, v * H * 0.8, s * 2, s * 2); }
-    c.globalAlpha = 0.35 * a; drawSpr(c, fxTint('vortex', '#6a3ab0'), W * 0.5, H * 0.3, W * 0.8, H * 0.5, { rot: game.t * 0.1 }); c.restore(); } });
+  addFx({ x: cx, y: -20, z: 0, dur, draw(c) { const k = this.t / this.dur; jlScene(c, 'scn_cosmos', 0.92 * Math.min(1, this.t / 0.4) * (k > 0.92 ? (1 - k) / 0.08 : 1), '#070418', '#2a1450'); } });
   // 被掀进宇宙的那块大地：从地面浮起（敌人站在上面一起被抬起来），行星撞上时碎开
   const rocks = Array.from({ length: 14 }, (_, i) => [rnd(-1, 1), rnd(-1, 1), rnd(0.6, 1.4), rnd(-3, 3)]);
   addFx({ x: cx, y: cy - 70, z: 0, dur, draw(c) { const t = this.t, lift = elLiftZ(t, hit), X = sx(this.x), Y = sy(cy, lift);
-    if (t < hit) { c.save(); c.fillStyle = '#2a1e18'; c.beginPath(); c.moveTo(X - R, Y); for (let i = 0; i <= 10; i++) { const u = i / 10, dx = (u - 0.5) * 2 * R; c.lineTo(X + dx * (1 - 0.5 * Math.sin(u * Math.PI)), Y + (40 + 110 * Math.sin(u * Math.PI)) * (1 + 0.15 * Math.sin(i * 7.3))); } c.lineTo(X + R, Y); c.closePath(); c.fill();
-      c.fillStyle = '#5a4636'; c.beginPath(); c.ellipse(X, Y, R, R * GR, 0, 0, TAU); c.fill(); c.strokeStyle = 'rgba(200,170,255,.6)'; c.lineWidth = 2; c.stroke(); c.restore();
+    if (t < hit) { drawSpr(c, 'el_land', X, Y, R * 2 / EL_LAND.w, 0, { add: false, ax: EL_LAND.x, ay: EL_LAND.y, alpha: clamp(t / 0.15, 0, 1) });
       for (const [u, v, s2, sp] of rocks) drawSpr(c, 'rock', X + u * R * 1.1, Y + 60 + v * 90 - Math.sin(game.t * 2 + sp) * 8, 22 * s2, 0, { add: false, rot: game.t * sp * 0.3 }); }
     else { const k = (t - hit) / 0.6; if (k < 1) for (const [u, v, s2, sp] of rocks) drawSpr(c, 'rock', X + u * R * (1 + k * 1.5), Y + v * 60 - k * 120 * (1 + v), 34 * s2, 0, { add: false, rot: k * sp * 3, alpha: 1 - k }); } } });
   addFx({ x: cx, y: cy + 3, z: 0, dur, draw(c) { const t = this.t, m = clamp((t - 0.3) / (hit - 0.3), 0, 1), e = m * m, Y = sy(this.y, 150);
     if (t > hit + 0.1) return;
-    for (const [side, col, core] of [[-1, '#ff6a2a', '#ffcf80'], [1, '#6ad0ff', '#e8faff']]) { const X = sx(this.x + side * (1000 - 900 * e)), R = 150;
-      c.save(); c.fillStyle = side < 0 ? '#5a1a08' : '#0a3a5a'; c.beginPath(); c.arc(X, Y, R * 0.8, 0, TAU); c.fill();
-      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.9; drawSpr(c, fxTint('orb', col), X, Y, R * 2.2, R * 2.2, {}); c.globalAlpha = 0.5; drawSpr(c, fxTint('orb', core), X - side * 20, Y - 20, R, R, {}); c.restore(); } } });
+    for (const [side, col, im] of [[-1, '#ff6a2a', 'el_planetf'], [1, '#6ad0ff', 'el_planeti']]) { const X = sx(this.x + side * (1000 - 900 * e)), R = 150;
+      drawAlong(c, side < 0 ? 'flame' : 'icespike', X + side * 330, Y - 40, X + side * 30, Y, R * 2, { col, alpha: 0.75 });   // 拖在后面的尾焰 / 冰屑
+      drawSpr(c, fxTint('orb', col), X, Y, R * 2.4, R * 2.4, { rot: game.t, alpha: 0.7 }); drawSpr(c, im, X, Y, R * 1.8, 0, { add: false, rot: side * -0.35 * t }); drawSpr(c, fxTint('orb', col), X, Y, R * 2, R * 2, { rot: -game.t * 1.6, alpha: 0.28 }); } } });
 }
 // ---- 一觉段 ----
 defSkill('el_curtain', { name: '元素之幕', cls: 'mage', job: EL, tier: 1, lvReq: 23, mp: 60, cd: 30, type: 'mag', elemNote: 'all', col: '#e0a0ff', cast: true,

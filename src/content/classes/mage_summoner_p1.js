@@ -82,8 +82,8 @@ defSummon('sm_eclZone', { kind: 'field', r: 250, tick: 0.2, hits: 15, life: 3.2,
   onTick(s) { const o = s.owner, x = s.x + rnd(-150, 150), y = clamp(s.y + rnd(-55, 55), 8, DEPTH - 8); sfx.boom(0.4); fxShock(x, y, 110, '#9ad0ff'); fxBurst(x, y, 30, 140, '#bfe0ff');
     summonArea(s, x, y, 155, { dmg: s.dmg || 1, stun: 0.4, knock: 20, hs: 0.03, elem: 'dark', type: 'mag', downHit: true }, { zMax: 200 });
     for (const m of summonsOf(o).filter(m => m.kind === 'follower' && inGround(m, s.x, s.y, 270))) if (Math.random() < 0.35) { fxBurst(m.x, m.y, 60, 120, '#c79aff'); summonArea(s, m.x, m.y, 95, { dmg: (s.dmg || 1) * 0.6, stun: 0.3, knock: 10, hs: 0.02, elem: 'dark', type: 'mag', downHit: true }, { zMax: 200 }); } },
-  draw(c, s) { const k = s.lifeT / s.life, a = k < 0.1 ? k * 10 : k > 0.85 ? (1 - k) / 0.15 : 1; c.save(); c.translate(sx(s.x), sy(s.y, 0)); c.scale(1, GR); c.globalAlpha = 0.7 * a; c.fillStyle = '#14081e';
-    c.beginPath(); c.arc(0, 0, 250, 0, TAU); c.fill(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.3 * a; drawSpr(c, fxTint('vortex', '#3a5ab0'), 0, 0, 520, 520, { rot: game.t * 1.2 }); c.restore(); } });
+  draw(c, s) { const k = s.lifeT / s.life, a = k < 0.1 ? k * 10 : k > 0.85 ? (1 - k) / 0.15 : 1, X = sx(s.x), Y = sy(s.y, 0);
+    drawFlat(c, 'pool_dark', X, Y, 250 / 0.92, { add: false, rot: game.t * 0.12, alpha: 0.9 * a }); drawFlat(c, 'vortex', X, Y, 250, { col: '#5a6ad8', rot: game.t * 1.2, alpha: 0.4 * a }); drawFlat(c, 'groundring', X, Y, 250 / 0.62, { col: ECL, rot: -game.t * 0.3, alpha: 0.45 * a }); } });
 defSkill('sm_shadow', { name: '传说召唤：月蚀之影', cls: 'mage', job: SM, tier: 2, lvReq: 26, mp: 100, cd: 43, type: 'mag', elem: 'dark', col: ECL, cast: true,
   desc: '在前方铺一片“蚀”，3 秒内爆炸 15 次；区域里你自己的召唤兽身上也会跟着爆炸。', pow: lv => skillDmg(22, 2.2, lv), ai: { kind: 'aoe', r: [40, 420], dy: 110 },
   act: (lv) => ({ name: 'sm_shadow', clip: 'smSac', dur: 0.6, cancelFrom: 0.45, noCounter: true, events: [evAt(0.25, e => { const at = aimAhead(e, 230, 340); sfx.charge(); const s = summon(e, 'sm_eclZone', { x: at.x, y: at.y, lv }); if (s) s.dmg = skillDmg(1.3, 0.13, lv); })] }) });
@@ -93,14 +93,13 @@ const lamAnims = () => LAM_ANIMS || (LAM_ANIMS = { ...SPR_ANIMS.monster, lamClaw
   lamRaise: [['raise', 0]], lamRise: [['rise1', 0], ['rise2', 0.3]], lamLand: [['land', 0]] });
 const HIDE_MODEL = { draw() { } };
 function lamPillar(o, x, y, mul) {
-  addFx({ x, y: y + 0.5, z: 0, dur: 1.0, draw(c) { const k = this.t / this.dur, w = 110 * (k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8), X = sx(this.x), Y = sy(this.y, 0); c.save(); c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = 0.8; c.fillStyle = '#d0b0ff'; c.fillRect(X - w / 2, 0, w, Y); c.globalAlpha = 0.5; c.fillStyle = '#ffffff'; c.fillRect(X - w / 5, 0, w / 2.5, Y); c.restore(); } });
+  addFx({ x, y: y + 0.5, z: 0, dur: 1.0, draw(c) { const k = this.t / this.dur, w = 110 * (k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8), a = k > 0.8 ? (1 - k) / 0.2 : 1, X = sx(this.x), Y = sy(this.y, 0);
+    drawAlong(c, 'beam', X, -20, X, Y + 6, w * 2.4, { col: '#a870ff', flipY: Math.floor(game.t * 16) % 2 === 1, alpha: 0.85 * a }); drawAlong(c, 'beam', X, -20, X, Y + 6, w * 1.1, { col: '#c8a0ff', alpha: 0.35 * a }); drawSpr(c, 'aura', X, Y + 6, w * 1.9, 210, { col: '#c08aff', ay: 1, alpha: a }); } });
   sfx.boom(1.0); fxShock(x, y, 190, '#d0b0ff'); applyAreaFrom(o, x, y, 190, { dmg: 6 * mul, launch: 380, knock: 60, hs: 0.1, big: 1.4, type: 'mag', col: '#d0b0ff', downHit: true });
 }
 function eclipseMoonFx(x, y, dur, fall) {
   addFx({ x, y: y + 0.4, z: 0, dur, draw(c) { const k = this.t / this.dur, z = fall ? 520 * (1 - Math.min(1, k * 1.25)) + 40 : 330, R = fall ? 95 + 75 * k : 95, X = sx(this.x), Y = sy(this.y, z), a = k > 0.85 ? (1 - k) / 0.15 : Math.min(1, k * 6);
-    c.save(); c.globalAlpha = a; c.globalCompositeOperation = 'lighter'; drawSpr(c, fxTint('orb', ECL), X, Y, R * 3, R * 3, {}); c.globalCompositeOperation = 'source-over';
-    c.fillStyle = '#0a0612'; c.beginPath(); c.arc(X, Y, R, 0, TAU); c.fill(); c.strokeStyle = '#d0b0ff'; c.lineWidth = 3; c.stroke(); c.restore(); } });
+    drawSpr(c, fxTint('orb', ECL), X, Y, R * 3, R * 3, { rot: game.t, alpha: 0.7 * a }); drawSpr(c, 'mg_void', X, Y, R * 2.06, R * 2.06, { add: false, rot: -game.t * 0.5, alpha: a }); drawSpr(c, 'eclipse', X, Y, R * 2 / 0.5, R * 2 / 0.5, { rot: game.t * 0.4, alpha: a }); } });
 }
 defSummon('sm_lamos', { kind: 'follower', name: '逆月者拉莫斯', bundle: 'lamos', model: () => summonSprite('lamos', {}, ECL, lamAnims()), clips: () => summonClipsFor(lamAnims()),
   w: 18, d: 14, h: 172, shadowR: 22, speed: 170, runSpeed: 360, pref: 70, sight: 720, life: 200, max: 1, col: ECL, tags: ['awaken'], ai: smAI,
@@ -161,52 +160,31 @@ defSkill('sm_supreme', { name: '至高精灵王', cls: 'mage', job: SM, tier: 3,
 // ---- 三觉：魔月·德拉里昂（插图式演出，官方四步：召唤阵 → 敌人被逆召唤到月面 → 德拉里昂现身、喷出蚀之波涛 → 蚀化成牙齿，张开巨口吞掉整个月亮；全程无敌） ----
 // 演出层画在所有实体后面（y = -20）：敌人和你照常画在上面，看起来就是站在月面上被波涛卷过、最后连同月亮一起被吞掉
 function delarionFx(cx, cy, dur) {
-  const stars = Array.from({ length: 60 }, () => [Math.random(), Math.random() * 0.6, 0.5 + Math.random()]);
-  const craters = Array.from({ length: 16 }, () => [Math.random(), Math.random(), 0.02 + Math.random() * 0.05]);
-  const worms = Array.from({ length: 28 }, () => [Math.random(), 0.9 + Math.random() * 0.7, rnd(0.6, 1.5), Math.random() < 0.5 ? -1 : 1]);
-  addFx({ x: cx, y: -20, z: 0, dur, draw(c) { const t = this.t, k = t / this.dur, a = Math.min(1, t / 0.35) * (k > 0.93 ? (1 - k) / 0.07 : 1), W = c.canvas.width, H = c.canvas.height;
-    const hor = H * (FLOOR_Y - 26) / WH, zoom = easeOut(clamp((t - 1.7) / 0.5, 0, 1)), bite = t >= 2.6;
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 0.92 * a; c.fillStyle = '#05030c'; c.fillRect(0, 0, W, H);
-    c.globalCompositeOperation = 'lighter'; c.fillStyle = '#ffffff'; for (const [u, v, s] of stars) { c.globalAlpha = a * (0.3 + 0.5 * Math.abs(Math.sin(game.t * 2 + u * 30))); c.fillRect(u * W, v * H, s * 2, s * 2); }
-    c.globalCompositeOperation = 'source-over';
-    // 德拉里昂：从月平线后面升起的巨大魔物，身体由“蚀”（黑紫色的虫）聚成，两只发光的眼睛；0.9 秒起张开嘴喷出蚀之波涛（先画它，月面再盖住它的下半身）
-    const rise = easeOut(clamp((t - 0.35) / 0.7, 0, 1)), headA = a * rise * (1 - clamp((t - 1.75) / 0.25, 0, 1));
-    if (headA > 0 && zoom < 1) { const S = H * 0.3, hx = W / 2, hy = hor - S * 0.5 + (1 - rise) * S * 1.4, open = clamp((t - 0.85) / 0.2, 0, 1) * (t < 1.7 ? 1 : 0);
-      c.globalAlpha = headA; c.fillStyle = '#1a0a28'; c.beginPath();
-      for (let i = 0; i < 9; i++) { const u = -1.1 + i * 0.275, bx = hx + u * S, by = hy - Math.sqrt(Math.max(0, 1 - (u / 1.3) ** 2)) * S * 0.8; c.moveTo(bx - S * 0.12, by + 10); c.lineTo(bx + u * S * 0.1, by - S * (0.3 + 0.14 * Math.abs(Math.sin(i * 2.3)))); c.lineTo(bx + S * 0.12, by + 10); } c.fill();
-      c.fillStyle = '#12061c'; c.beginPath(); c.ellipse(hx, hy, S * 1.3, S * 0.85, 0, 0, TAU); c.fill();
-      c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#8a4ad0'; c.lineWidth = 3; c.beginPath(); c.ellipse(hx, hy, S * 1.3, S * 0.85, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
-      c.fillStyle = '#e070ff'; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(hx + sd * S * 0.2, hy - S * 0.12); c.lineTo(hx + sd * S * 0.72, hy - S * 0.36); c.lineTo(hx + sd * S * 0.62, hy - S * 0.08); c.closePath(); c.fill();
-        c.globalAlpha = headA * 0.3; c.beginPath(); c.arc(hx + sd * S * 0.5, hy - S * 0.2, S * 0.24, 0, TAU); c.fill(); c.globalAlpha = headA; }
-      c.globalCompositeOperation = 'source-over';
-      if (open > 0) { const my2 = hy + S * 0.36, mw = S * 0.85 * open, mh = S * 0.26 * open; c.fillStyle = '#3a0a50'; c.beginPath(); c.ellipse(hx, my2, mw, mh, 0, 0, TAU); c.fill();
-        c.fillStyle = '#d8c8f0'; c.beginPath(); for (let i = 0; i < 8; i++) { const x = hx - mw * 0.85 + mw * 1.7 * (i + 0.5) / 8; c.moveTo(x - 7, my2 - mh * 0.75); c.lineTo(x, my2 - mh * 0.75 + 16 * open); c.lineTo(x + 7, my2 - mh * 0.75); } c.fill();
-        c.globalCompositeOperation = 'lighter'; c.globalAlpha = headA * 0.6; c.fillStyle = '#c070ff'; c.beginPath(); c.ellipse(hx, my2 + mh * 0.2, mw * 0.6, mh * 0.45, 0, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = headA; }
-      c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#7a3ab8'; c.lineWidth = 2.5; for (const [u, r, v, d] of worms) { const an = u * TAU + game.t * v * d, wx = hx + Math.cos(an) * S * 1.4 * r, wy = hy - S * 0.15 + Math.sin(an) * S * 0.75 * r;
-        c.beginPath(); c.moveTo(wx - 7, wy); c.quadraticCurveTo(wx - 2, wy - 6 * d, wx + 2, wy); c.quadraticCurveTo(wx + 6, wy + 6 * d, wx + 10, wy); c.stroke(); }
-      c.globalCompositeOperation = 'source-over'; }
-    // 月面（被逆召唤过来的地面，敌人和你站在上面）：1.7 秒后镜头拉远，月面缩成一颗月亮
-    if (zoom < 1) { c.globalAlpha = a * (1 - zoom); const g = c.createLinearGradient(0, hor, 0, H); g.addColorStop(0, '#b8b3c6'); g.addColorStop(1, '#5a566a'); c.fillStyle = g;
-      c.beginPath(); c.moveTo(0, hor + 18); c.quadraticCurveTo(W / 2, hor - 22, W, hor + 18); c.lineTo(W, H); c.lineTo(0, H); c.closePath(); c.fill();
-      c.fillStyle = 'rgba(70,64,90,0.55)'; for (const [u, v, r] of craters) { c.beginPath(); c.ellipse(u * W, hor + 30 + v * (H - hor - 40), r * W, r * W * 0.32, 0, 0, TAU); c.fill(); } }
-    const mx = W * 0.5, my = H * 0.42, mr = H * (0.2 + 0.5 * (1 - zoom));
-    if (zoom > 0 && !bite) { c.globalAlpha = a * zoom; c.fillStyle = '#e8e4f0'; c.beginPath(); c.arc(mx, my, mr, 0, TAU); c.fill();
-      c.fillStyle = '#bdb6cc'; for (const [dx, dy, r] of [[-0.3, -0.2, 0.18], [0.25, 0.1, 0.22], [-0.05, 0.35, 0.12], [0.35, -0.35, 0.1]]) { c.beginPath(); c.arc(mx + dx * mr, my + dy * mr, r * mr, 0, TAU); c.fill(); } }
+  const wisps = Array.from({ length: 9 }, () => [rnd(0, TAU), rnd(1, 1.3), rnd(0.5, 1.2), Math.random() < 0.5 ? -1 : 1]);
+  addFx({ x: cx, y: -20, z: 0, dur, draw(c) { const t = this.t, k = t / this.dur, a = Math.min(1, t / 0.35) * (k > 0.93 ? (1 - k) / 0.07 : 1);
+    const zoom = easeOut(clamp((t - 1.7) / 0.5, 0, 1)), rise = easeOut(clamp((t - 0.35) / 0.7, 0, 1)), open = clamp((t - 0.85) / 0.2, 0, 1) * (t < 1.7 ? 1 : 0);
+    c.save(); c.setTransform(c.canvas.width / WW, 0, 0, c.canvas.height / WH, 0, 0);
+    jlScene(c, 'scn_cosmos', a, '#05030c', '#1c0c34', { bright: 0.42 });   // 拉远以后的星空
+    // 月面（被逆召唤过来的地面）和天上的魔月：镜头先对着地面，再往上抬，露出德拉里昂的脸；1.7 秒后拉远，月面缩成一颗月亮
+    const cy0 = -100 + 45 * rise;
+    if (zoom < 1) { jlScene(c, 'scn_moon', a * (1 - zoom), '#120622', '#6a6480', { y: cy0 }); const M = DELARION, g = a * rise * (1 - zoom), pu = 0.7 + 0.3 * Math.sin(t * 14), R = M.r;
+      for (const [ex, ey] of M.eyes) drawSpr(c, fxTint('orb', '#ff5af0'), ex, ey + cy0, 74 * pu, 54 * pu, { alpha: 0.75 * g });
+      for (const [u, r, v, d] of wisps) { const an = u + t * v * d; drawSpr(c, 'soulfire', M.x + Math.cos(an) * R * 1.1 * r, M.y + cy0 + Math.sin(an) * R * 0.9 * r, 74, 0, { rot: an + (d > 0 ? -1.4 : 1.7), alpha: 0.7 * g }); }   // 绕着它飞的“蚀”
+      if (open) { drawSpr(c, fxTint('orb', '#c050ff'), M.x, M.mouth + cy0, R * 1.5 * open * pu, R * 0.5 * open, { alpha: 0.7 * g }); drawSpr(c, 'burst', M.x, M.mouth + cy0, R * 1.5 * open, 0, { col: '#c050ff', rot: t, alpha: 0.4 * g }); } }
+    const mx = WW * 0.5, my = WH * 0.42, mr = WH * (0.2 + 0.5 * (1 - zoom));
+    if (zoom > 0 && t < 2.6) { drawSpr(c, fxTint('orb', '#b48aff'), mx, my, mr * 3, mr * 3, { rot: t * 0.3, alpha: 0.5 * a * zoom }); drawSpr(c, 'mg_moon', mx, my, mr * 2.04, mr * 2.04, { add: false, rot: t * 0.12, alpha: a * zoom }); }
     // 蚀之波涛：从德拉里昂嘴里涌出，沿着月面从远处向镜头滚过来（伤害按波涛经过的节奏结算，见技能 update）
-    const wp = clamp((t - 0.95) / 0.75, 0, 1);
-    if (wp > 0 && wp < 1 && zoom < 1) { const wy = hor + (H - hor + 80) * easeIn(wp), th = 40 + 90 * wp; c.globalAlpha = a * (1 - zoom);
-      const g = c.createLinearGradient(0, wy - th * 2.2, 0, wy); g.addColorStop(0, 'rgba(40,8,60,0)'); g.addColorStop(0.6, 'rgba(70,16,110,0.75)'); g.addColorStop(1, 'rgba(90,24,140,0.95)'); c.fillStyle = g; c.fillRect(0, wy - th * 2.2, W, th * 2.2);
-      c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#d090ff'; c.lineWidth = 6; c.beginPath(); for (let x = 0; x <= W; x += 20) c.lineTo(x, wy - 12 * Math.abs(Math.sin(x * 0.018 + game.t * 9))); c.stroke();
-      c.strokeStyle = '#8a4ad0'; c.lineWidth = 3; c.beginPath(); for (let x = 0; x <= W; x += 20) c.lineTo(x, wy - th * 0.7 - 8 * Math.abs(Math.sin(x * 0.025 - game.t * 7))); c.stroke(); c.globalCompositeOperation = 'source-over'; }
+    const wp = clamp((t - 0.95) / 0.75, 0, 1), hor = FLOOR_Y - 26;
+    if (wp > 0 && wp < 1 && zoom < 1) { const wy = hor + (WH - hor + 80) * easeIn(wp), h = 70 + 200 * wp;
+      for (const [dx, dy, s] of [[-0.3, -0.22, 0.8], [0.3, -0.22, 0.8], [-0.46, 0, 1], [0.46, 0, 1], [0, 0.06, 1.1]]) drawSpr(c, 'sm_wave', WW * (0.5 + dx * (0.8 + 0.2 * wp)) + Math.sin(t * 7 + dx * 9) * 12, wy + dy * h + 12, WW * (0.42 + 0.2 * wp) * s, h * s * (1 + 0.08 * Math.sin(t * 11 + dx * 7)), { add: false, ay: 1, flip: dx < 0, alpha: a * (1 - zoom) * Math.min(1, wp * 6) }); }
     // 蚀化成的牙齿：上下两排从月亮两侧合拢（1.9 秒张开，2.35~2.6 秒咬合 = 技能的最后一击），咬住之后月亮消失
     const show = clamp((t - 1.85) / 0.2, 0, 1) * a, gap = show > 0 ? (t < 2.2 ? (mr * 2.4) * clamp((t - 1.85) / 0.35, 0, 1) : t < 2.35 ? mr * 2.4 : mr * 2.4 * Math.max(0, 1 - (t - 2.35) / 0.25)) : 0;
     if (show > 0 && t < 3.0) { const ja = show * (t > 2.7 ? Math.max(0, 1 - (t - 2.7) / 0.3) : 1);
-      for (const s of [-1, 1]) { const jy = my + s * gap / 2; c.globalAlpha = ja; c.fillStyle = '#2a0c3c'; c.beginPath(); c.moveTo(mx - W * 0.45, jy + s * H * 0.6); c.lineTo(mx - W * 0.45, jy);
-        for (let i = 0; i <= 12; i++) { const x = mx - W * 0.45 + (W * 0.9) * i / 12; c.lineTo(x - W * 0.0375, jy); c.lineTo(x, jy - s * 40); } c.lineTo(mx + W * 0.45, jy + s * H * 0.6); c.closePath(); c.fill();
-        c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#b060ff'; c.lineWidth = 3; c.stroke(); c.globalCompositeOperation = 'source-over'; }
-      c.globalCompositeOperation = 'lighter'; c.globalAlpha = ja; c.fillStyle = '#e070ff'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(mx + s * W * 0.2, my - gap / 2 - 70, 30, 9, s * 0.25, 0, TAU); c.fill(); } }
+      drawSpr(c, 'sm_jaw2', mx, my + gap / 2 - 34, WW * 1.06, 0, { add: false, ay: 0, alpha: ja }); drawSpr(c, 'sm_jaw', mx, my - gap / 2 + 34, WW * 1.06, 0, { add: false, ay: 1, alpha: ja });
+      if (t > 2.55) drawSpr(c, 'spikesburst', mx, my, WW * (0.5 + (t - 2.55)), 0, { col: '#c050ff', alpha: 0.6 * ja * Math.max(0, 1 - (t - 2.55) / 0.4) }); }
     c.restore(); } });
 }
+const DELARION = { x: 515, y: 45, r: 185, mouth: 150, eyes: [[445, 82], [590, 82]] };   // scn_moon（按 960×640 画）里魔月的脸：中心、半径、嘴的 y、两只眼睛
 defSkill('sm_awaken3', { name: '魔月·德拉里昂', cls: 'mage', job: SM, tier: 3, lvReq: 30, maxLv: 3, mp: 300, cd: 290, pvp: 0.45, type: 'mag', awaken: true, col: '#c050ff',
   desc: '【三次觉醒】画出巨型召唤阵，把前方的敌人逆召唤到月面；魔月德拉里昂现身，喷出蚀之波涛，最后张开巨口吞掉整个月亮。范围内的敌人全程被困住。全程无敌。', pow: lv => skillDmg(46, 12, lv), ai: { kind: 'awaken', r: [0, 640], dy: 180 },
   act: (lv) => ({ name: 'sm_awaken3', clip: 'smAwk', dur: 5.0, superArmor: true, noCounter: true, invul: true,

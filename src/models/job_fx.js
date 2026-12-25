@@ -10,7 +10,7 @@
    性能（ARCHITECTURE 绘制规范）：不用 filter / shadowBlur，混合只用 source-over / lighter；着色剪影按（帧图, 颜色）缓存（最多 JL_SIL_MAX 张帧图），
    素材都是 fxTint 缓存过的图；常驻外观每人每帧约 4~10 次 drawImage，状态全开约 20~40 次。
    ===================================================================== */
-FX_BASE_HUE.jv_flame = 22; FX_BASE_HUE.jv_wisp = 262;   // 素材本来的色相（fxTint 按它转到目标颜色）
+FX_BASE_HUE.jv_flame = 22; FX_BASE_HUE.jv_wisp = 262; FX_BASE_HUE.jl_bubble = 195; FX_BASE_HUE.jl_cross = 200;   // 素材本来的色相（fxTint 按它转到目标颜色）
 const JL_STRIP = { jv_flame: 4, jv_wisp: 3 };            // 素材条的格数（art/tools/jobvis_art.py）
 const JL_EYE = { sword: [15, 21] };                      // 眼睛相对头部锚点（帧像素，站姿朝右）
 const jlNow = () => performance.now() / 1000;
@@ -33,11 +33,9 @@ function jlImg(name, col) {
 // 在 (x, y) 画一个小东西（中心对齐，高 h）：img = 素材名 | 'dot'（光球）| 'bubble'（泡泡）| 'cross'（十字）；S.add = 叠加混合，S.glow = 身后垫一团光
 function jlSprite(c, img, col, x, y, h, S, rot = 0) {
   if (!img || img === 'dot') {
-    c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(vanityDot(col || '#ffffff'), x - h * 1.6, y - h * 1.6, h * 3.2, h * 3.2);
-    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x, y, h * 0.45, 0, TAU); c.fill(); c.restore(); return;
+    c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(vanityDot(col || '#ffffff'), x - h * 1.6, y - h * 1.6, h * 3.2, h * 3.2); c.drawImage(vanityDot('#ffffff'), x - h * 0.75, y - h * 0.75, h * 1.5, h * 1.5); c.restore(); return;
   }
-  if (img === 'bubble') { c.save(); c.strokeStyle = col; c.lineWidth = h * 0.22; c.beginPath(); c.arc(x, y, h, 0, TAU); c.stroke(); c.fillStyle = col; c.globalAlpha *= 0.35; c.fill(); c.globalAlpha /= 0.35; c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x - h * 0.35, y - h * 0.35, h * 0.25, 0, TAU); c.fill(); c.restore(); return; }
-  if (img === 'cross') { c.save(); c.globalCompositeOperation = 'lighter'; c.drawImage(vanityDot(col), x - h * 1.5, y - h * 1.5, h * 3, h * 3); c.fillStyle = col; c.fillRect(x - h * 0.9, y - h * 0.3, h * 1.8, h * 0.6); c.fillRect(x - h * 0.3, y - h * 0.9, h * 0.6, h * 1.8); c.restore(); return; }
+  if (img === 'bubble' || img === 'cross') { const s = h * (img === 'bubble' ? 2.5 : 2.8), im = fxTint('jl_' + img, col); if (im) for (const m of ['source-over', 'lighter']) { c.save(); c.globalCompositeOperation = m; c.drawImage(im, x - s / 2, y - s / 2, s, s); c.restore(); } return; }
   const im = jlImg(img, col); if (!im) return;
   const w = h * im.width / im.height;
   if (S && S.glow) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= 0.6; c.drawImage(vanityDot(col || S.glow), x - h, y - h, h * 2, h * 2); c.restore(); }
@@ -56,14 +54,13 @@ function jlSil(im, col, flat) {
   x.globalCompositeOperation = flat ? 'source-in' : 'source-atop'; x.globalAlpha = flat ? 1 : 0.7; x.fillStyle = col; x.fillRect(0, 0, im.width, im.height);
   M.set(k, c2); return c2;
 }
-// 眼睛后面拖的光带（横向渐变的细长条，缓存）
-const JL_STREAK = new Map();
-function jlStreak(col) {
-  let cv = JL_STREAK.get(col); if (cv) return cv;
-  const [c2, x] = offCanvas(64, 12), [r, g, b] = hexRgb(col), gr = x.createLinearGradient(0, 0, 64, 0);
-  gr.addColorStop(0, `rgba(${r},${g},${b},0)`); gr.addColorStop(0.7, `rgba(${r},${g},${b},0.75)`); gr.addColorStop(1, 'rgba(255,220,220,1)');
-  x.fillStyle = gr; x.beginPath(); x.moveTo(0, 6); x.quadraticCurveTo(40, 1, 64, 3.5); x.lineTo(64, 8.5); x.quadraticCurveTo(40, 11, 0, 6); x.fill();
-  JL_STREAK.set(col, c2); return c2;
+/* ---- 觉醒的整屏场景（cutin/scn_*：不在开打前要齐的包里，用到才下）：按画面宽度铺满，不跟着震屏露边；没下来之前先铺一层同色调的渐变。o：{ y 图的上沿（默认垂直居中）, bright 压暗 } ---- */
+function jlScene(c, name, al, c0, c1, o = {}) {
+  const key = 'cutin/' + name, ok = artOk(key), im = ok && (o.bright ? tintImg(key, 0, o.bright) : IMG[key]); if (!ok) loadArtKeys([key]);
+  c.save(); c.setTransform(c.canvas.width / WW, 0, 0, c.canvas.height / WH, 0, 0); c.globalAlpha *= clamp(al, 0, 1);
+  if (im) { const h = WW * im.height / im.width; c.drawImage(im, 0, o.y ?? (WH - h) / 2, WW, h); }
+  else { const G = c.createLinearGradient(0, 0, 0, WH); G.addColorStop(0, c0); G.addColorStop(1, c1); c.fillStyle = G; c.fillRect(0, 0, WW, WH); }
+  c.restore();
 }
 
 /* ---- 实体 / 转职 / 状态 ---- */
@@ -271,8 +268,8 @@ function jlPet(c, X, S) {
   const bob = S.fly ? Math.sin(t * 2.2) * S.fly * res : S.hop && moving ? -Math.abs(Math.sin(t * 9)) * 3 * res : 0;
   const x = ax + (S.x || 0) * res - (moving && !S.at ? 6 * res : 0), y = ay + (S.y || 0) * res + bob;
   if (S.strings) {   // 提线：从手拉三根线到人偶头上（人偶在下面晃）
-    c.save(); c.strokeStyle = S.strings; c.lineWidth = 1 * res; c.globalAlpha *= 0.9;
-    for (const dx of [-0.25, 0, 0.25]) { c.beginPath(); c.moveTo(ax + dx * 4 * res, ay); c.lineTo(x + dx * D.w * k * 0.7, y - D.ay * k + D.h * k * 0.12); c.stroke(); }
+    const st = jlSil(IMG['fx/jl_string'] || vanityDot(S.strings), S.strings, true); c.save(); c.globalAlpha *= 0.9;
+    for (const dx of [-0.25, 0, 0.25]) drawAlong(c, st, ax + dx * 4 * res, ay, x + dx * D.w * k * 0.7, y - D.ay * k + D.h * k * 0.12, 15 * res, { add: false });
     c.restore();
   }
   const src = S.tint ? jlSil(im, S.tint) : im;   // tint：着色成半透明的魂魄（剑影的幻鬼）
@@ -280,20 +277,18 @@ function jlPet(c, X, S) {
   if (S.tint) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= 0.35; c.drawImage(src, x - D.ax * k, y - D.ay * k, D.w * k, D.h * k); }
   c.restore();
 }
-// 地上的法阵 / 波纹：img 有 = 平躺旋转的法阵素材；没有 = 一圈圈往外扩散的椭圆波纹；upright = 竖在背后的法阵（魔法书）
+// 地上的法阵 / 波纹：img 有 = 平躺旋转的法阵素材；没有 = 一圈圈往外扩散的波纹；upright = 竖在背后的法阵（魔法书）
 //   { img, col, r 半径（游戏像素）, rLv, spin, a, n 波纹圈数, spd }
 function jlRing(c, X, S, lv) {
   const { res, t, B, e } = X, R = (S.r ?? 40) * res * (1 + (S.rLv || 0) * (lv - 1)), a = (S.a ?? 0.6) * (0.85 + 0.15 * Math.sin(t * 3)), col = jlVal(S.col, e);
   if (S.upright) { const im = jlImg(S.img, col); if (im) drawSpr(c, im, B.hx * 0.3 - 10 * res, B.hy * 0.62, R * 2, R * 2, { rot: t * (S.spin ?? 0.5), alpha: a }); return; }
   if (S.img) { const im = jlImg(S.img, col); if (im) drawSpr(c, im, 0, 0, R * 2, R * 0.7, { ground: true, rot: t * (S.spin ?? 0.6), alpha: a }); return; }
   const n = S.n || 3, A0 = c.globalAlpha;
-  c.save(); c.strokeStyle = col;
   for (let k = 0; k < n; k++) {
-    const u = (t * (S.spd || 0.8) + k / n) % 1, r = R * (0.3 + 0.7 * u);
-    c.globalCompositeOperation = 'source-over'; c.globalAlpha = A0 * a * (1 - u) * 0.6; c.lineWidth = (2.6 - 1.6 * u) * res; c.beginPath(); c.ellipse(0, 0, r, r * 0.3, 0, 0, TAU); c.stroke();
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = A0 * a * (1 - u); c.stroke();
+    const u = (t * (S.spd || 0.8) + k / n) % 1, w = R * (0.3 + 0.7 * u) * 2 / 0.82, im = fxTint('hitring', col); if (!im) return;
+    for (const add of [false, true]) { c.globalAlpha = A0; drawSpr(c, im, 0, 0, w, w * 0.3, { ground: true, rot: k * 2.1, add, alpha: a * (1 - u) * (add ? 1 : 0.6) }); }
   }
-  c.restore();
+  c.globalAlpha = A0;
 }
 // 飘动的小颗粒（花瓣、泡泡、火星、十字…）：{ img, col, n, nLv, h 大小, rise 每轮上升多少（负数 = 往下飘）, life 一轮秒数, y0 起始高度（头心高度的比例；不写 = 随机）, spread 横向范围, a, spin 旋转, grow 越飘越大 }
 function jlMotes(c, X, S, lv, back) {
@@ -312,16 +307,13 @@ function jlMotes(c, X, S, lv, back) {
 // 身上的电光：几道闪电沿身体外沿跳动（每秒换 12 次形状）：{ col, n }
 function jlArcs(c, X, S, lv) {
   const { B, res, t, e } = X, n = (S.n ?? 2) + (lv - 1), sd = Math.floor(t * 12), cx = B.hx * 0.5, cy = B.hy * 0.52, rx = B.bw * 1.6, ry = -B.hy * 0.52, A0 = c.globalAlpha, col = jlVal(S.col, e);
-  c.save(); c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round';
   for (let k = 0; k < n; k++) {
     if (jlHash(sd * 1.7 + k * 5.3) < 0.25) continue;
-    const a0 = jlHash(sd + k * 7.1) * TAU, a1 = a0 + 0.7 + jlHash(sd * 2.1 + k) * 1.1;
-    c.beginPath();
-    for (let i = 0; i <= 6; i++) { const a = a0 + (a1 - a0) * i / 6, j = (jlHash(sd * 3.3 + k * 11 + i) - 0.5) * 10 * res * (i && i < 6 ? 1 : 0), x = cx + Math.cos(a) * (rx + j), y = cy + Math.sin(a) * (ry + j); if (i) c.lineTo(x, y); else c.moveTo(x, y); }
-    c.globalAlpha = A0 * 0.75; c.strokeStyle = col; c.lineWidth = 2.6 * res; c.stroke();
-    c.globalAlpha = A0 * 0.95; c.strokeStyle = '#ffffff'; c.lineWidth = 0.9 * res; c.stroke();
+    const a0 = jlHash(sd + k * 7.1) * TAU, a1 = a0 + 0.7 + jlHash(sd * 2.1 + k) * 1.1, im = fxTint('bolt' + (1 + (sd + k) % 3), col); if (!im) return;
+    const P = Array.from({ length: 7 }, (_, i) => { const a = a0 + (a1 - a0) * i / 6; return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]; }), L = P.reduce((s, p, i) => i ? s + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0, 0);
+    c.globalAlpha = A0; drawChain(c, im, P, Math.min(26 * res, L * 1.01 * im.height / im.width), { add: true });   // 一道闪电沿弧线铺满
   }
-  c.restore();
+  c.globalAlpha = A0;
 }
 // 气场：身后一团光雾 + 一圈着色外轮廓；身前一层很淡的着色（人还看得清）：{ col, a 外轮廓, haze 光雾, r 外轮廓粗细, tint 身上的着色 }
 function jlAura(c, X, S, lv, back) {
@@ -348,16 +340,9 @@ function jlArm(c, S, x, y, res, t) {
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = A0 * S.a * 0.4; jlCell(c, 'jv_flame', S.col, i, fx, y + 5 * res, h, 1.25);
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = A0 * S.a * 0.8; jlCell(c, 'jv_flame', S.col, i, fx, y + 5 * res, h, 1.25);
   }
-  if (S.motes) {
-    c.fillStyle = S.motes;
-    for (let j = 0; j < 3; j++) { const u = (t * 0.8 + j / 3) % 1, px = x + Math.sin((t + j) * 3) * 5 * res, py = y - u * 30 * res, sz = (2.4 - 1.6 * u) * res; c.globalAlpha = A0 * (1 - u) * 0.9; c.fillRect(px - sz / 2, py - sz / 2, sz, sz); }
-  }
+  if (S.motes) for (let j = 0; j < 3; j++) { const u = (t * 0.8 + j / 3) % 1, px = x + Math.sin((t + j) * 3) * 5 * res, py = y - u * 30 * res, sz = (6.4 - 4 * u) * res; c.globalAlpha = A0 * (1 - u); c.drawImage(vanityDot(S.motes), px - sz / 2, py - sz / 2, sz, sz); }
   c.restore();
-  if (S.drip) {   // 血：两滴交替往下落（正常混合，亮背景上也看得见）
-    c.save(); c.fillStyle = S.drip;
-    for (let j = 0; j < 2; j++) { const u = (t / 1.1 + j * 0.5) % 1, px = x + (j ? 3 : -3) * res, py = y + 4 * res + u * u * 30 * res, sz = 1.7 * res; c.globalAlpha = A0 * (1 - u) * 0.95; c.beginPath(); c.ellipse(px, py, sz * 0.75, sz * (1 + u), 0, 0, TAU); c.fill(); }
-    c.restore();
-  }
+  if (S.drip) { const im = IMG['fx/blood3']; if (im) for (let j = 0; j < 2; j++) { const u = (t / 1.1 + j * 0.5) % 1, w = 4.4 * res; c.save(); c.globalAlpha = A0 * (1 - u); c.drawImage(im, x + (j ? 3 : -3) * res - w / 2, y + 4 * res + u * u * 30 * res - w * (1 + u) / 2, w, w * (1 + u)); c.restore(); } }   // 血：两滴交替往下落（正常混合，亮背景上也看得见）
 }
 // 眼睛发光（红眼）：一团光 + 亮芯；移动时往后拖一道光带
 function jlEyes(c, S, H, F, cls, e, res, t) {
@@ -367,9 +352,8 @@ function jlEyes(c, S, H, F, cls, e, res, t) {
   c.save();
   const sp = jlSpeed(e);
   if (S.trail && sp > 40 && e) {   // 往运动的反方向拖（后跳时拖向前）；先正常混合（亮背景上看得见）再叠加
-    const dir = Math.sign((e.vx || 0) * (e.face || 1)) >= 0 ? -1 : 1, len = Math.min(64, 16 + sp * 0.12) * res, st = jlStreak(S.col);
-    c.save(); c.translate(px, py); if (dir > 0) c.scale(-1, 1);
-    c.globalAlpha = A0 * 0.75; c.drawImage(st, -len, -1.8 * res, len, 3.6 * res); c.globalCompositeOperation = 'lighter'; c.globalAlpha = A0 * 0.6; c.drawImage(st, -len, -1.8 * res, len, 3.6 * res); c.restore();
+    const dir = Math.sign((e.vx || 0) * (e.face || 1)) >= 0 ? -1 : 1, len = Math.min(64, 16 + sp * 0.12) * res;
+    for (const add of [false, true]) { c.globalAlpha = A0; drawSpr(c, 'thrust', px, py, len, 5.4 * res, { col: S.col, add, flip: dir > 0, ax: 0.97, alpha: add ? 0.6 : 0.85 }); }
   }
   c.globalAlpha = A0 * 0.7 * pu; c.drawImage(vanityDot(S.col), px - R, py - R * 0.8, R * 2, R * 1.6);
   c.globalCompositeOperation = 'lighter'; c.globalAlpha = A0 * 0.8; c.drawImage(vanityDot(S.col), px - R * 1.4, py - R * 1.1, R * 2.8, R * 2.2);
@@ -446,12 +430,8 @@ function jobFxBlood(t, dir = 1) {
   if (!t || (t._jlBloodT && game.t - t._jlBloodT < 0.15)) return; t._jlBloodT = game.t;
   const x = t.x, y = t.y, z = (t.z || 0) + (t.hurtH ? t.hurtH() * 0.6 : 40), seed = Math.random() * 99;
   addFx({ x, y: y + 1, z, dur: 0.45, draw(c) {
-    const k = this.t / this.dur, X = sx(x), Y = sy(y, z); c.save();
-    c.globalAlpha = (1 - k) * 0.5; c.fillStyle = '#7a0010'; c.beginPath(); c.ellipse(X, Y, 10 + 10 * k, 7 + 6 * k, 0, 0, TAU); c.fill();
-    c.fillStyle = '#c0101c';
-    for (let i = 0; i < 7; i++) {
-      const a = -Math.PI / 2 + (jlHash(seed + i) - 0.5) * 2.4, v = 40 + 70 * jlHash(seed + i * 2.3), px = X + dir * Math.cos(a) * v * k * 0.9 + (jlHash(seed + i * 5) - 0.5) * 8, py = Y + Math.sin(a) * v * k + 90 * k * k;
-      const r = (2.4 - 1.4 * k) * (0.7 + 0.6 * jlHash(seed + i * 9)); c.globalAlpha = 1 - k * k; c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill();
-    }
-    c.restore(); } });
+    const k = this.t / this.dur, e = easeOut(k), X = sx(x), Y = sy(y, z), up = seed > 50;
+    drawSpr(c, 'blood3', X, Y, 26 + 16 * k, 0, { add: false, rot: seed, alpha: (1 - k) * 0.7 }); drawSpr(c, up ? 'blood2' : 'blood1', X - dir * 4, Y + 4, 34 + 40 * e, 0, { add: false, flip: dir < 0, ax: 0.08, ay: up ? 0.85 : 0.5, rot: dir * ((jlHash(seed) - 0.6) * 0.7 + 0.3 * k), alpha: 1 - k * k });
+    for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (jlHash(seed + i) - 0.5) * 2.4, v = 40 + 70 * jlHash(seed + i * 2.3);
+      drawSpr(c, 'blood3', X + dir * Math.cos(a) * v * k * 0.9 + (jlHash(seed + i * 5) - 0.5) * 8, Y + Math.sin(a) * v * k + 90 * k * k, (7 - 3 * k) * (0.7 + 0.6 * jlHash(seed + i * 9)), 0, { add: false, rot: i, alpha: 1 - k * k }); } } });
 }

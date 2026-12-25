@@ -347,7 +347,7 @@ defSkill('gb_awaken2', { name: '鬼隐·夜奈落', cls: 'sword', job: 'ghostbla
     onStart: e => { game.cutin = { t: 0, dur: 1.0, name: '鬼隐·夜奈落', who: cutinWho(e) }; game.timeStop = 0.9; sfx.awaken();
       const val = t => (t.boss ? 2e12 : t.elite ? 1e12 : 0) + t.hp, L = ents.filter(t => hittable(e, t) && Math.abs(t.x - e.x) < 600), T = L.sort((a, b) => val(b) - val(a))[0];
       e.act.cx = T ? T.x : e.x + e.face * 200; e.act.cy = T ? T.y : e.y;
-      addFx({ x: e.x, y: -10, z: 0, dur: 3.0, draw(c) { const k = this.t, al = Math.min(1, (k - 0.9) * 3) * Math.min(1, (3 - k) * 3); if (al <= 0) return; c.save(); c.globalAlpha = 0.62 * al; c.fillStyle = '#02030c'; c.fillRect(0, 0, WW, WH); c.restore(); } }); },
+      addFx({ x: e.x, y: -10, z: 0, dur: 3.0, draw(c) { const k = this.t, al = Math.min(1, (k - 0.9) * 3) * Math.min(1, (3 - k) * 3); if (al > 0) jlScene(c, 'scn_void', 0.88 * al, '#02030c', '#0a1024', { y: -100, bright: 0.45 }); } }); },   // 压得很暗：四周陷入黑暗
     events: [evAt(0.95, e => { const a = e.act; fxSpr('ghost', e.x, e.y, 50, { w: 90, dur: 0.4, col: GB_COL }); const s = gbPhantomDo(e, lv, { name: 'pAwk2', clip: 'pDive', dur: 1.9 }, { x: a.cx, y: a.cy, linger: 0.2 }); if (s) { s.z = 200; s.vz = -1000; } }),
       evAt(1.15, e => { const a = e.act; cam.shake = 11; sfx.boom(1.1); for (const t of ents) if (hittable(e, t) && Math.hypot(t.x - a.cx, (t.y - a.cy) * 1.4) < 230) { addStatus(t, 'root', 1.6, { src: e }); applyHit(e, t, { dmg: skillDmg(8, 2, lv), stun: 1, knock: 0, hs: 0.12, sure: true, col: '#3a88e8' }, { proj: true }); } fxShock(a.cx, a.cy, 250, '#3a88e8'); }),
       ...[1.55, 1.85].map((t, i) => evAt(t, e => { const a = e.act; e.x = a.cx - (i ? 1 : -1) * 90; e.face = i ? 1 : -1; e.play(i ? 'rk2' : 'rk1', true); const s = gbPhantom(e); if (s) s.play('pCross', true);
@@ -363,7 +363,7 @@ defSkill('gb_awaken3', { name: '灭魂极影剑·止煞', cls: 'sword', job: 'gh
   act: (lv) => ({ name: 'gb_awaken3', clip: 'hakuu', dur: 4.6, superArmor: true, noCounter: true, invul: [0, 4.6],
     onStart: e => { game.cutin = { t: 0, dur: 1.0, name: '灭魂极影剑·止煞', who: cutinWho(e) }; game.timeStop = 0.9; sfx.awaken(); e.cool.gb_awaken = Math.max(e.cool.gb_awaken || 0, e.cool.gb_awaken3 || 0);
       const a = e.act; a.cx = e.x + e.face * 180; a.cy = e.y;
-      addFx({ x: a.cx, y: -10, z: 0, dur: 4.6, draw(c) { const k = this.t, al = Math.min(1, (k - 0.9) * 3) * Math.min(1, (4.6 - k) * 3); if (al <= 0) return; c.save(); c.globalAlpha = 0.68 * al; c.fillStyle = '#030818'; c.fillRect(0, 0, WW, WH); c.restore();
+      addFx({ x: a.cx, y: -10, z: 0, dur: 4.6, draw(c) { const k = this.t, al = Math.min(1, (k - 0.9) * 3) * Math.min(1, (4.6 - k) * 3); if (al <= 0) return; jlScene(c, 'scn_void', 0.95 * al, '#030818', '#102448', { y: -100 });
         drawSpr(c, fxTint('rune', '#4a8aff'), sx(a.cx), sy(a.cy, 0), 620, 220, { ground: true, rot: k * 0.6, alpha: 0.5 * al }); } });
       gbPhantomDo(e, lv, { name: 'pAwk3', clip: 'pSpin', dur: 3.5 }, { x: a.cx + e.face * 120, y: a.cy, face: -e.face, linger: 0.2 }); },
     events: [...Array.from({ length: 15 }, (_, i) => evAt(1.0 + i * 0.16, e => { const a = e.act, s = gbPhantom(e), side = i % 2 ? 1 : -1;

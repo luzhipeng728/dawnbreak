@@ -289,38 +289,29 @@ function sbCrownMoon(lv) {
       evAt(0.38, e => { e.play(e.clipOr('atk2', 'atk3'), true); fxSlash({ x: e.x, y: e.y, z: e.z, face: e.face, a0: -0.9, a1: 0.8, r: 96, w: 26, off: [14, 70], col: '#b080ff', dur: 0.18 }); sfx.swing(true); }),
       evAt(0.44, e => { sfx.boom(0.5); cam.shake = Math.max(cam.shake, 4); fxBurst(e.x + e.face * 70, e.y, e.z + 95, 120, '#8a5ae0'); })] };
 }
-// 程序画的月亮：0~0.3 造月（淡金白的满月长出来）→ 0.3~0.58 染黑（黑影从一侧漫过去，只剩紫色的边）→ 0.58 起击碎（楔形碎片四散淡出）
+// 月亮：0~0.3 造月（淡金白的满月长出来）→ 0.3~0.58 染黑（黑影从一侧漫过去，只剩紫色的日冕）→ 0.58 起击碎（楔形碎片四散淡出）
 function sbMoonFx(e, x, y, z, dur) {
-  const R = 52, N = 10, shards = Array.from({ length: N }, (_, i) => { const a = (i + rnd(-0.3, 0.3)) * TAU / N; return { a, w: TAU / N * rnd(0.8, 1.1), v: rnd(160, 260), spin: rnd(-8, 8) }; });
+  const R = 52, N = 10, shards = Array.from({ length: N }, (_, i) => { const a = (i + rnd(-0.3, 0.3)) * TAU / N; return { a, w: TAU / N * rnd(0.8, 1.1), r: rnd(0.75, 1), v: rnd(160, 260), spin: rnd(-8, 8) }; });
+  const moon = (c, name, X, Y, r, alpha) => drawSpr(c, name, X, Y, r * 2.04, r * 2.04, { add: false, alpha });
   addFx({ x, y: y + 0.6, z, dur, face: e.face, draw(c) {
     const k = this.t / this.dur, X = sx(this.x), Y = sy(this.y, this.z);
-    c.save();
     if (k < 0.58) {
-      const g = clamp(k / 0.3, 0, 1), r = R * (0.25 + 0.75 * easeOut(g)), dk = clamp((k - 0.3) / 0.28, 0, 1);
-      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 * g;
-      const halo = c.createRadialGradient(X, Y, r * 0.6, X, Y, r * 1.8); halo.addColorStop(0, dk > 0 ? 'rgba(170,110,255,0.8)' : 'rgba(255,245,210,0.8)'); halo.addColorStop(1, 'rgba(120,80,255,0)');
-      c.fillStyle = halo; c.beginPath(); c.arc(X, Y, r * 1.8, 0, TAU); c.fill();
-      c.globalCompositeOperation = 'source-over'; c.globalAlpha = g;
-      const body = c.createRadialGradient(X - r * 0.3, Y - r * 0.3, r * 0.1, X, Y, r); body.addColorStop(0, '#fffbe8'); body.addColorStop(1, '#e8dcff');
-      c.fillStyle = body; c.beginPath(); c.arc(X, Y, r, 0, TAU); c.fill();
+      const g = clamp(k / 0.3, 0, 1), r = R * (0.25 + 0.75 * easeOut(g)), dk = clamp((k - 0.3) / 0.28, 0, 1), sw = dk * dk * (3 - 2 * dk);
+      drawSpr(c, fxTint('orb', '#ffe9b0'), X, Y, r * 3.4, r * 3.4, { alpha: 0.7 * g * (1 - dk) }); moon(c, 'mg_moon', X, Y, r, g);
       if (dk > 0) {   // 染黑：黑影从背对角色的一侧漫过整个月面
-        c.save(); c.beginPath(); c.arc(X, Y, r, 0, TAU); c.clip();
-        c.fillStyle = '#140a22'; c.beginPath(); c.arc(X + this.face * r * 2 * (1 - dk * dk * (3 - 2 * dk)), Y, r * 1.15, 0, TAU); c.fill(); c.restore();
-        c.strokeStyle = `rgba(190,140,255,${0.5 + 0.5 * dk})`; c.lineWidth = 2.5; c.beginPath(); c.arc(X, Y, r, 0, TAU); c.stroke();
+        c.save(); c.beginPath(); c.arc(X + this.face * r * 2.2 * (1 - sw), Y, r * 1.15, 0, TAU); c.clip(); moon(c, 'mg_void', X, Y, r, 1); c.restore();
+        drawSpr(c, 'eclipse', X, Y, r * 2 / 0.5, r * 2 / 0.5, { rot: this.t * 2, alpha: dk });
       }
     } else {   // 击碎
       const q = (k - 0.58) / 0.42, d = easeOut(q);
+      drawSpr(c, 'spikesburst', X, Y, R * 2.6 * (0.6 + d * 0.5), 0, { col: '#a070ff', alpha: Math.max(0, 1 - q * 2.2) * 0.7 });
       for (const s of shards) {
-        c.save(); c.translate(X + Math.cos(s.a) * s.v * d * 0.5, Y + Math.sin(s.a) * s.v * d * 0.5 + 40 * q * q); c.rotate(s.spin * q);
-        c.globalAlpha = 1 - q;
-        c.fillStyle = '#1c0e30'; c.strokeStyle = '#c09aff'; c.lineWidth = 1.5;
-        c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R * (1 - 0.3 * q), s.a - s.w / 2, s.a + s.w / 2); c.closePath(); c.fill(); c.stroke();
-        c.restore();
+        c.save(); c.translate(X + Math.cos(s.a) * s.v * d * 0.5, Y + Math.sin(s.a) * s.v * d * 0.5 + 40 * q * q); c.rotate(s.spin * q); c.scale(1 - 0.3 * q, 1 - 0.3 * q);
+        c.beginPath(); c.moveTo(0, 0); for (const [da, m] of [[-0.5, 0.9], [-0.2, 1.05], [0.15, 0.95], [0.5, 1.05]]) c.lineTo(Math.cos(s.a + s.w * da) * R * m * s.r, Math.sin(s.a + s.w * da) * R * m * s.r); c.closePath(); c.clip();   // 从月面上裁下来的一块
+        const al = Math.min(1, (1 - q) * 1.8); moon(c, 'mg_moon', 0, 0, R, al); moon(c, 'mg_void', 0, 0, R, al * 0.6); c.restore();
       }
-      c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - q) * 0.7; c.strokeStyle = '#d0b0ff'; c.lineWidth = 3;
-      c.beginPath(); c.arc(X, Y, R * (1 + q * 1.6), 0, TAU); c.stroke();
+      drawSpr(c, 'hitring', X, Y, R * 2 * (1 + q * 1.6) / 0.82, 0, { col: '#b48aff', alpha: 0.7 * (1 - q) });
     }
-    c.restore();
   } });
 }
 { const K = SKILLS.kazan, r0 = K.req; K.req = p => sbJob(p) ? '鬼泣已转为被动' : r0 ? r0(p) : true; }

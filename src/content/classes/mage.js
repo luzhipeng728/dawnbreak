@@ -48,16 +48,11 @@ function fxSigil(name, x, y, z, o = {}) {
     const a = (o.alpha ?? 1) * (k < 0.08 ? k / 0.08 : k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1);
     drawSpr(c, img, sx(this.x), sy(y, this.z), w, w * GR, { ground: true, rot: (o.rot || 0) + (o.spin ?? 1.2) * this.t, alpha: a, add: o.add !== false }); } });
 }
-/* ---- 魔法护盾：两圈蓝色轨道（原子模型）绕身体旋转，光点沿轨道跑（官方演示帧） ---- */
+/* ---- 魔法护盾：身上一层魔力薄膜 + 两组蓝色轨道（原子模型）绕身体旋转（官方演示帧） ---- */
 function fxAtom(e, col = '#4a8aff') {
   const dur = 1.1;
   return addFx({ x: e.x, y: e.y, z: e.z, dur, draw(c) { const k = this.t / dur, a = k < 0.12 ? k / 0.12 : k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1, X = sx(e.x), Y = sy(e.y, e.z + 46);
-    c.save(); c.translate(X, Y); c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = a * 0.22; c.fillStyle = col; c.beginPath(); c.arc(0, 0, 34, 0, TAU); c.fill();
-    c.lineWidth = 3; c.strokeStyle = col; c.shadowColor = col; c.shadowBlur = 10;
-    for (let i = 0; i < 2; i++) { const tilt = (i ? 1 : -1) * 0.62 + this.t * (i ? 0.66 : -0.66); c.globalAlpha = a * 0.9; c.beginPath(); c.ellipse(0, 0, 40, 15, tilt, 0, TAU); c.stroke();
-      for (let j = 0; j < 2; j++) { const th = this.t * 7 + i * 2 + j * Math.PI, ex = Math.cos(th) * 40, ey = Math.sin(th) * 15; c.globalAlpha = a; c.fillStyle = '#e8f4ff'; c.beginPath(); c.arc(ex * Math.cos(tilt) - ey * Math.sin(tilt), ex * Math.sin(tilt) + ey * Math.cos(tilt), 3.6, 0, TAU); c.fill(); } }
-    c.restore(); } });
+    drawSpr(c, 'dome', X, Y, 92, 92, { col, rot: this.t * 0.5, alpha: a * 0.45 }); drawSpr(c, 'orbit', X, Y, 92, 0, { col, rot: this.t * 1.4, alpha: a }); drawSpr(c, 'orbit', X, Y, 86, 0, { col, flip: true, rot: 0.9 - this.t * 1.8, alpha: a * 0.75 }); } });
 }
 /* ---- 蓄气：PvE 只放大范围、决斗场才加伤害（官方 2017 年以后的规则）；学了移动施法（元素师）可以边蓄边走、蓄满后按住保持、带进下一个房间；
    蓄气中双击方向可以冲刺；魔法秀 / 魔法记忆（BUFF 字段 chargeCut）缩短蓄气时间；basic = 四个基础元素技能（魔法记忆额外缩短） ---- */
@@ -193,7 +188,7 @@ defSkill('mg_eel', { name: '光电鳗', cls: 'mage', lvReq: 5, mp: 18, cd: 2, ty
 // 契约召唤：赫德尔（召唤框架 follower；地下城里敌人打不到它；素材复用哥布林十夫长）
 function hodorModel() {
   if (typeof SPR_DATA !== 'undefined' && SPR_DATA.goblinCaptain && IMG['spr/goblinCaptain/idle']) return new SpriteModel('goblinCaptain', { ...SPR_FALLBACK, cast: 'cast1', roar: 'cast2', crouch: 'low1' }, SPR_ANIMS.monster, { sat: 0.72, bright: 1.06 });
-  return buildGoblin();
+  return orbModel('#8a9a6a');
 }
 function hodorRock(s, t, n, bomb) {
   for (let i = 0; i < n; i++) game.after(i * 0.12, () => { if (s.gone) return;
@@ -265,10 +260,8 @@ defSkill('mg_cat', { name: '暗影夜猫', cls: 'mage', lvReq: 10, mp: 14, cd: 1
           else { const dx = e.x - pr.x, dy = e.y - pr.y, l = Math.hypot(dx, dy) || 1; pr.x += dx / l * 640 * dt; pr.y += dy / l * 640 * dt; pr.face = Math.sign(dx) || pr.face; if (l < 24 || e.dead) pr.t = pr.life; }
           pr.z = 24 + Math.sin(pr.t * TAU * 2) * 8;
           if (Math.random() < 0.75) addFx({ x: pr.x, y: pr.y + 0.3, z: pr.z, dur: 0.3, draw(c) { const q = this.t / this.dur; drawSpr(c, fxTint('orb', '#e050c8'), sx(this.x), sy(this.y, this.z), 28 * (1 - q), 28 * (1 - q), { alpha: 0.75 * (1 - q) }); } }); },   // 官方：洋红 / 粉白闪光 + 紫红拖尾
-        draw(c, pr) { const X = sx(pr.x), Y = sy(pr.y, pr.z); c.save(); c.translate(X, Y); c.scale(pr.face * sc, sc); c.globalCompositeOperation = 'lighter';
-          drawSpr(c, 'darkorb', -6, -4, 46, 28, { alpha: 0.78 }); c.globalCompositeOperation = 'source-over'; c.fillStyle = '#1a0a26';
-          c.beginPath(); c.ellipse(0, 0, 14, 8, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(12, -6, 7, 0, TAU); c.fill(); c.beginPath(); c.moveTo(8, -12); c.lineTo(10, -18); c.lineTo(13, -12); c.moveTo(14, -12); c.lineTo(17, -18); c.lineTo(18, -10); c.fill();
-          c.fillStyle = '#ffe070'; c.fillRect(14, -8, 2.2, 2.2); c.restore(); } }); })] }) });
+        draw(c, pr) { c.save(); c.translate(sx(pr.x), sy(pr.y, pr.z)); c.scale(pr.face * sc, sc);
+          drawSpr(c, 'darkorb', -8, -4, 58, 34, { alpha: 0.8 }); drawSpr(c, 'mg_shadowcat', 0, -5, 48, 0, { add: false, rot: Math.sin(pr.t * 14) * 0.14 }); c.restore(); } }); })] }) });
 // 鞭挞：向前挥出魔法鞭；打中敌人造成伤害，抽到自己的召唤兽让它攻击力 / 攻速 / 移速提高 20 秒（不会让召唤兽硬直）
 defSkill('mg_whip', { name: '鞭挞', cls: 'mage', lvReq: 10, mp: 8, cd: 1, type: 'mag', col: '#8a3ab0', excl: NO_BM,
   desc: '向前挥出魔法长鞭造成伤害。抽到队友时队友移速提高 20 秒；抽到自己的召唤兽时，让它 20 秒内攻击力、攻击速度和移动速度提高（不会让召唤兽硬直）。召唤师学了“绝对支配”后范围扩大、增益持续 40 秒，并可再按一次追加上挑。', pow: lv => skillDmg(1.2, 0.12, lv),
@@ -298,9 +291,7 @@ function whipBuffSummons(e, lv) {
 // 替身草人：受击 / 倒地时施放（通用组的 whenHit 钩子），瞬移一段距离（默认向后，可用方向键选方向），之后 0.5 秒无敌；原地留下草人，捡到的人获得攻速 / 移速提升
 defSummon('strawdoll', { kind: 'field', life: 10, max: 1, r: 20, tick: 0.1, keepRoom: false,
   onTick(s) { const o = s.owner; if (Math.hypot(o.x - s.x, (o.y - s.y) * 2) < 26 && o.z < 20) { o.buffs.mg_doll = { t: 20, aspd: 0.1, mspd: 0.1 }; fxText('攻速 / 移速提升', o.x, o.y, o.z + 20, { col: '#ffe070', size: 10 }); fxAura(o, '#ffe070', 0.5); dismissOne(s, 'cmd'); } },
-  draw(c, s) { const X = sx(s.x), Y = sy(s.y, 0), bob = Math.sin(game.t * 4) * 1.5, a = s.life - s.lifeT < 2 ? 0.5 + 0.5 * Math.sin(game.t * 20) : 1; c.save(); c.globalAlpha = a; c.translate(X, Y - 2 + bob);
-    c.fillStyle = '#c8a050'; c.strokeStyle = '#6a4a20'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, -14, 7, 12, 0, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.arc(0, -30, 6, 0, TAU); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(-11, -18); c.lineTo(11, -18); c.stroke(); c.fillStyle = '#e05a4a'; c.fillRect(-3, -32, 2, 2); c.fillRect(2, -32, 2, 2); c.restore(); } });
+  draw(c, s) { const a = s.life - s.lifeT < 2 ? 0.5 + 0.5 * Math.sin(game.t * 20) : 1; drawSpr(c, 'mg_doll', sx(s.x), sy(s.y, 0) + Math.sin(game.t * 4) * 1.5, 0, 38, { add: false, ay: 1, rot: Math.sin(game.t * 2.6) * 0.06, alpha: a }); } });
 defSkill('mg_phase', { noHitCheck: true, name: '替身草人', cls: 'mage', lvReq: 10, mp: 20, cd: 30, type: 'mag', col: '#b89a50', whenHit: p => !(typeof hasSkill === 'function' && hasSkill(p, 'bm_realphase')), cmdNote: '受击中 Space',
   desc: '只能在受击或倒地时施放（被抓取、冰冻、眩晕时不能用）：瞬间脱身，向后（或方向键指定的方向）瞬移一段距离，之后 0.5 秒无敌；原地留下一个草人，捡到后 20 秒内攻速、移速提高。', infoExtra: lv => [['冷却时间', Math.max(21, 31 - lv) + ' 秒'], ['加速持续', '20 秒']], ai: { kind: 'escape' },
   act: (lv) => ({ name: 'mg_phase', clip: 'jumpFall', dur: 0.3, noCounter: true, invul: [0, 0.3],

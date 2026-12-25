@@ -263,8 +263,7 @@ defSummon('as_trap', { kind: 'attach', host: 'target', tags: ['asura'], max: 12,
   onEnd: (s, why) => { if (why === 'dead' || why === 'owner') return; const h = s.host; if (!h || h.dead) return; fxBurst(h.x, h.y, h.z + 40, 125, AS_LIGHT); fxShock(h.x, h.y, 130, AS_LIGHT); sfx.boom(0.5);
     summonHit(s, h, { dmg: skillDmg(3.0, 0.3, s.lv), launch: 300, knock: 60, hs: 0.08, col: AS_LIGHT, sure: true }); addStatus(h, 'shock', 3, { src: s.owner }); },
   draw: (c, s) => { const h = s.host; if (!h || h.dead) return; drawSpr(c, fxTint('orb', AS_LIGHT), sx(h.x), sy(h.y, h.z + h.h * 0.5), 72 + Math.sin(game.t * 20) * 5, 0, { alpha: 0.65 });
-    const o = summonsOf(s.owner, 'as_trap'), i = o.indexOf(s), n = o[i + 1]; if (n && n.host && !n.host.dead) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = AS_LIGHT; c.lineWidth = 2.5; c.globalAlpha = 0.78;
-      c.beginPath(); c.moveTo(sx(h.x), sy(h.y, h.z + h.h * 0.5)); c.lineTo(sx(n.host.x), sy(n.host.y, n.host.z + n.host.h * 0.5)); c.stroke(); c.restore(); } } });
+    const o = summonsOf(s.owner, 'as_trap'), i = o.indexOf(s), n = o[i + 1]; if (n && n.host && !n.host.dead) drawBolt(c, sx(h.x), sy(h.y, h.z + h.h * 0.5), sx(n.host.x), sy(n.host.y, n.host.z + n.host.h * 0.5), 36, AS_LIGHT, i, 0.95); } });
 defSkill('as_indra', { name: '天雷·波动剑', cls: 'sword', job: 'asura', lvReq: 26, mp: 90, cd: 40, type: 'indep', elem: 'light', col: AS_LIGHT,
   desc: '发出雷电波，把前方的敌人困进雷电波动珠（至少 3 个，波动印越多困住越多），珠子之间连成雷链；持续伤害后爆炸并附加感电。再按一次技能键提前引爆。生成 1 个波动印。', pow: lv => skillDmg(15, 1.5, lv), ai: { kind: 'aoe', r: [0, 460], dy: 80 },
   recast: { ok: p => summonsOf(p, 'as_trap').length > 0, cd: 0.3, act: () => ({ name: 'as_indra2', clip: 'asBurst', dur: 0.35, noCounter: true, onStart: e => { dismissSummons(e, 'as_trap', 'cmd'); cam.shake = Math.max(cam.shake, 7); } }) },

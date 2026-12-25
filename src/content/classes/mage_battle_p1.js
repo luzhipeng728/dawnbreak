@@ -1,7 +1,7 @@
 /* =====================================================================
    战斗法师 P1（一觉之后）：闪击碎霸、煌龙天临、战灵潜能、炫纹簇、使徒之舞、二觉“一骑当千碎霸”、使徒化身、
    太古之力、炫纹之源：太古神光、太古化身、三觉“太古星河·殒灭”（docs/SKILLS_OFFICIAL_mage.md 3.3，等级按 1.1 压缩）
-   变身不出整套帧：用现有帧 + 运行时画的光环（决定见文档第 8 节）；矛、星河、星团都在运行时画
+   变身不出整套帧：用现有帧 + 光环（决定见文档第 8 节）；使徒之矛是一张图（fx/bm_spear），星河、星团用光效素材叠
    二觉：光环里凝出巨矛（举在身后长大）→ 巨矛横扫；三觉：5 连斩 → 矛刺上星河 → 掷矛插进前方地面 → 飞踢过去把矛踩进地里 → 拔矛横扫 → 星河爆炸
    ===================================================================== */
 // 跟着人物的光环（变身 / 觉醒）：id 给了就在 BUFF 消失时结束
@@ -11,19 +11,18 @@ function bmAuraFx(e, col, dur, id) {
       c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.45 * k; drawSpr(c, fxTint('orb', col), X, Y, 120, 170, {});
       c.globalAlpha = 0.6; for (let i = 0; i < 4; i++) { const u = (game.t * 0.9 + i / 4) % 1; drawSpr(c, fxTint('orb', col), X + Math.sin(i * 2.1 + game.t * 3) * 26, Y + 50 - u * 130, 8, 8, { alpha: 1 - u }); } c.restore(); } });
 }
-// 金色大矛（插在地上一会儿再消散）；fall = 从天上落下来
+// 使徒之矛插在地上一会儿再消散；fall = 从天上落下来
 function bmSpearFx(x, y, dur, col, fall) {
   addFx({ x, y: y + 0.5, z: 0, dur, draw(c) { const k = this.t / this.dur, f = fall ? Math.min(1, this.t / 0.12) : 1, z = 320 * (1 - f), X = sx(this.x), Y = sy(this.y, z), a = k > 0.75 ? (1 - k) / 0.25 : 1;
-    c.save(); c.globalAlpha = a; c.fillStyle = '#fff4d0'; c.beginPath(); c.moveTo(X, Y + 6); c.lineTo(X - 10, Y - 40); c.lineTo(X + 10, Y - 40); c.fill();
-    c.fillStyle = '#c89a3a'; c.fillRect(X - 3, Y - 170, 6, 132); c.fillRect(X - 14, Y - 44, 28, 5);
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 * a; drawSpr(c, fxTint('orb', col), X, Y - 70, 44, 180, {}); c.restore(); } });
+    if (fall && this.t < 0.24) drawAlong(c, 'cutline', X, Y - 380, X, Y - 40, 46, { col, alpha: 1 - this.t / 0.24 });
+    bmDrawSpear(c, X, Y - 151, 1, -Math.PI / 2, 157, col, a); } });
 }
-// 画一支矛：(X, Y) 屏幕坐标为握点，th = 朝向（弧度，0 = 人物前方，逆时针为正），L = 全长
+// 画一支矛：(X, Y) 屏幕坐标为握点，th = 朝向（弧度，0 = 人物前方，逆时针为正），L = 握点到矛尖
 function bmDrawSpear(c, X, Y, face, th, L, col, alpha = 1) {
-  c.save(); c.translate(X, Y); c.scale(face, 1); c.rotate(-th); c.globalAlpha = alpha;
-  c.fillStyle = '#c89a3a'; c.fillRect(-L * 0.12, -L * 0.018, L * 0.92, L * 0.036); c.fillRect(L * 0.72, -L * 0.07, L * 0.03, L * 0.14);
-  c.fillStyle = '#fff4d0'; c.beginPath(); c.moveTo(L * 0.75, -L * 0.055); c.lineTo(L, 0); c.lineTo(L * 0.75, L * 0.055); c.fill();
-  c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 * alpha; drawSpr(c, fxTint('orb', col), L * 0.45, 0, L * 1.25, L * 0.22, {}); c.restore();
+  c.save(); c.translate(X, Y); c.scale(face, 1); c.rotate(-th); const sh = 0.5 + 0.5 * Math.sin(game.t * 9);
+  drawSpr(c, fxTint('orb', col), L * 0.45, 0, L * 1.25, L * 0.24, { alpha: (0.45 + 0.15 * sh) * alpha });
+  drawSpr(c, 'bm_spear', L * 0.44, 0, L * 1.12, 0, { add: false, alpha }); drawSpr(c, 'bm_spear', L * 0.44, 0, L * 1.12, 0, { alpha: (0.15 + 0.2 * sh) * alpha });
+  drawSpr(c, fxTint('spark', col), L * 0.93, 0, L * 0.2, 0, { alpha: (0.4 + 0.4 * sh) * alpha, rot: game.t * 2 }); c.restore();
 }
 // 巨矛（二觉）：跟着人物，grow 秒内在身后举起长大，sw 秒时横扫到身前，之后淡出
 function bmBigSpearFx(e, dur, grow, sw, col) {
@@ -39,14 +38,14 @@ function bmThrowSpearFx(e, from, x, y, fly, stay, col) {
 }
 // 光柱（矛刺上星河）：从 (x0, z0) 连到 (x1, z1)
 function bmLinkFx(x0, z0, x1, z1, y, dur, col) {
-  addFx({ x: (x0 + x1) / 2, y: y + 0.5, z: 0, dur, draw(c) { const a = 1 - this.t / this.dur; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.lineCap = 'round';
-    for (const [w, al] of [[26, 0.35], [10, 0.8], [4, 1]]) { c.globalAlpha = al * a; c.lineWidth = w; c.beginPath(); c.moveTo(sx(x0), sy(this.y, z0)); c.lineTo(sx(x1), sy(this.y, z1)); c.stroke(); } c.restore(); } });
+  addFx({ x: (x0 + x1) / 2, y: y + 0.5, z: 0, dur, draw(c) { const a = 1 - this.t / this.dur, P = [sx(x0), sy(this.y, z0), sx(x1), sy(this.y, z1)];
+    drawAlong(c, 'beam', ...P, 78, { col, alpha: a }); drawAlong(c, 'cutline', ...P, 30, { col: '#ffffff', alpha: a }); } });
 }
 // 太古星河：前方上空旋转的星河
 function bmGalaxyFx(x, y, dur) {
   addFx({ x, y: y + 1, z: 0, dur, draw(c) { const k = this.t / this.dur, g = Math.min(1, this.t / 0.3), a = k > 0.85 ? (1 - k) / 0.15 : 1, X = sx(this.x), Y = sy(this.y, 180);
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.7 * a; drawSpr(c, fxTint('vortex', '#6a8aff'), X, Y, 600 * g, 240 * g, { rot: game.t * 1.5 });
-    c.globalAlpha = 0.5 * a; drawSpr(c, fxTint('vortex', '#ffd070'), X, Y, 370 * g, 150 * g, { rot: -game.t * 2 });
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.7 * a; drawSpr(c, fxTint('vortex', '#6a8aff'), X, Y, 600 * g, 240 * g, { ground: true, rot: game.t * 1.5 });
+    c.globalAlpha = 0.5 * a; drawSpr(c, fxTint('vortex', '#ffd070'), X, Y, 370 * g, 150 * g, { ground: true, rot: -game.t * 2 });
     for (let i = 0; i < 16; i++) { const an = game.t * 1.2 + i * TAU / 16, r = (80 + (i % 4) * 60) * g; c.globalAlpha = a; drawSpr(c, fxTint('orb', i % 3 ? '#dfe8ff' : '#ffe070'), X + Math.cos(an) * r, Y + Math.sin(an) * r * 0.4, 9, 9, {}); } c.restore(); } });
 }
 BM_BODY.push('bm_flashsmash', 'bm_descent');

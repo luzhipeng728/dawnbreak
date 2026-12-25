@@ -161,7 +161,7 @@ function teleShade(c, X, Y, R, r0, col, a) {
 function drawTele(c, g, X, Y, k, blink) {
   const R = g.r, r0 = g.r0 || 0, in0 = Math.min(1, g.t * 8), col = g.mark ? g.col : teleFill(g.kind === 'frost' ? '#9fe4ff' : g.col), last = g.dur - g.t < 0.18, spin = g.t * (teleLoose(g) ? 1.6 : 0.4);
   c.save(); c.globalAlpha = in0; teleShade(c, X, Y, R, r0, TELE_DARK, 0.6); teleShade(c, X, Y, R, r0, col, 0.42 + 0.1 * blink);
-  if (!g.mark) { c.globalAlpha = in0 * 0.75; teleShade(c, X, Y, Math.max(2, r0 + (R - r0) * k), r0, shade(col, -0.1), 0.6); }
+  if (!g.mark) { c.globalAlpha = in0 * 0.75; teleShade(c, X, Y, Math.max(2, r0 + (R - r0) * k), r0, col, 0.6); }
   c.restore();
   if (!r0) drawFlat(c, g.kind === 'hex' ? 'hexagram' : 'rune', X, Y, R * 0.96, { col: g.kind === 'frost' ? '#9fe4ff' : g.col, rot: spin * 1.2, alpha: (0.6 + 0.3 * blink) * in0 });
   // 边：telering 的环在图的 0.77 处；压一层深的再画亮的，最后 0.18 秒闪白
@@ -173,7 +173,7 @@ function drawTele(c, g, X, Y, k, blink) {
 function drawTeleLine(c, g, X, Y, k, blink) {   // 冲撞路线：从中线往两边涨满的光带 + 一路往前跑的箭头
   const hw = g.hw || 10, L = Math.abs(g.len), dir = Math.sign(g.len * g.face) || 1, x0 = Math.min(X, X + g.len * g.face), in0 = Math.min(1, g.t * 8), col = teleFill(g.col), last = g.dur - g.t < 0.18;
   const band = (h, cc, a) => { const G = c.createLinearGradient(0, Y - h, 0, Y + h); G.addColorStop(0, shade(cc, 0, a)); G.addColorStop(0.5, shade(cc, 0, a * 0.45)); G.addColorStop(1, shade(cc, 0, a)); c.fillStyle = G; c.fillRect(x0, Y - h, L, h * 2); };
-  c.save(); c.globalAlpha = in0; band(hw, TELE_DARK, 0.62); band(hw, col, 0.42 + 0.1 * blink); band(hw * k, shade(col, -0.1), 0.55); c.restore();
+  c.save(); c.globalAlpha = in0; band(hw, TELE_DARK, 0.62); band(hw, col, 0.42 + 0.1 * blink); band(hw * k, col, 0.55); c.restore();
   for (const s of [-1, 1]) { drawAlong(c, 'cutline', x0 - L * 0.06, Y + s * hw, x0 + L * 1.06, Y + s * hw, Math.max(22, hw * 1.6), { col: last ? '#ffffff' : TELE_RED, alpha: in0 }); drawAlong(c, 'cutline', x0 - L * 0.06, Y + s * hw, x0 + L * 1.06, Y + s * hw, Math.max(16, hw), { add: false, col: TELE_RED, alpha: in0 * 0.8 }); }
   if (hw >= 8) for (let ax = 40; ax < L - 20; ax += 70) drawSpr(c, 'telearrow', X + dir * ((ax + g.t * 160) % Math.max(60, L - 20)), Y, 0, hw * 1.5, { flip: dir < 0, add: false, alpha: (0.75 + 0.25 * blink) * in0 });
 }

@@ -548,7 +548,7 @@ function disassemble(list) {
   return { mats: total, fee, n: list.length };
 }
 /* ---------------- 图标 ---------------- */
-// 图标美术 key：物品库的 icon 字段 > 按类型的通用图 > 旧图标 > 代码绘制
+// 图标美术 key：物品库的 icon 字段 > 按类型的通用图 > 旧图标
 function itemArtKey(it) {
   const D = ITEMS[it.key] || {};
   const cands = [];
@@ -567,27 +567,7 @@ const isOldIcon = k => k && !k.startsWith('icon/item_');
 function drawItemIcon(c, it, s = 16) {
   const k = itemArtKey(it), art = k && IMG[k];
   if (art) { const z = isOldIcon(k) ? 1.24 : 1.12; c.drawImage(art, -s * z / 2, -s * z / 2, s * z, s * z); return; }
-  drawItemVector(c, it, s);
-}
-// 没有美术时的代码绘制（兜底）
-function drawItemVector(c, it, s) {
-  c.save(); c.scale(s / 32, s / 32); c.lineJoin = 'round';
-  const R = RARITY[it.rar || 0].col, metal = it.rar >= 5 ? '#ffe070' : it.rar >= 3 ? '#e8c0ff' : '#c8d0dc';
-  const ol = () => { c.lineWidth = 2; c.strokeStyle = OUTLINE; c.stroke(); };
-  if (it.kind === 'equip') {
-    switch (it.slot) {
-      case 'weapon': c.rotate(-0.7); c.fillStyle = metal; c.beginPath(); c.moveTo(-2, -16); c.lineTo(2, -16); c.lineTo(2.5, 8); c.lineTo(-2.5, 8); c.closePath(); c.fill(); ol(); c.fillStyle = '#d9b25a'; c.fillRect(-6, 8, 12, 3); c.fillStyle = '#3a2a20'; c.fillRect(-1.5, 11, 3, 7); break;
-      case 'title': c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(0, 2, 10, 0, TAU); c.fill(); ol(); c.fillStyle = R; c.fillRect(-4, -14, 8, 8); break;
-      case 'neck': case 'bracelet': case 'ring': case 'stone': case 'support': c.strokeStyle = OUTLINE; c.lineWidth = 6; c.beginPath(); c.arc(0, 3, 8, 0, TAU); c.stroke(); c.strokeStyle = metal; c.lineWidth = 3; c.stroke(); c.fillStyle = R; c.beginPath(); c.arc(0, -6, 4.5, 0, TAU); c.fill(); ol(); break;
-      default: c.fillStyle = metal; c.beginPath(); c.moveTo(-12, -10); c.lineTo(12, -10); c.lineTo(9, 12); c.lineTo(-9, 12); c.closePath(); c.fill(); ol(); c.fillStyle = R; c.fillRect(-2, -8, 4, 18);
-    }
-  } else if (it.kind === 'mat' || it.kind === 'quest') {
-    c.fillStyle = (ITEMS[it.key] || {}).col || '#dfe8f0'; c.beginPath(); c.moveTo(0, -12); c.lineTo(9, -2); c.lineTo(4, 12); c.lineTo(-6, 10); c.lineTo(-9, -3); c.closePath(); c.fill(); ol();
-  } else {
-    const col = (ITEMS[it.key] || {}).col || '#f33';
-    c.fillStyle = 'rgba(220,230,240,.6)'; c.beginPath(); c.arc(0, 3, 10, 0, TAU); c.fill(); ol(); c.fillStyle = col; c.beginPath(); c.arc(0, 5, 7, 0, TAU); c.fill(); c.fillStyle = '#8a5a30'; c.fillRect(-3, -11, 6, 5);
-  }
-  c.restore();
+  c.save(); c.fillStyle = '#fff'; c.font = `900 ${Math.round(s * 0.6)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((it.name || '?')[0], 0, s * 0.04); c.restore();   // 图没下来（断网）：先写名字的第一个字
 }
 // 带底色和品级边框的图标 URL（<img src> 用）
 const iconUrlCache = new Map(); bus.on('artBack', () => iconUrlCache.clear());

@@ -4,6 +4,16 @@
   768,
   "one long horizontal painted sword-slash trail seen flat like a brush stroke ribbon, spanning the full width, tapering to thin sharp points at both the far left and far right ends, widest in the middle; along the TOP edge runs ONE thin crisp bright white cutting line, just below it many parallel long flowing brush streaks of saturated cyan and azure blue with clearly visible darker gaps between the streaks, breaking up into thin ragged wisps toward the bottom edge; no big white area, no circle, no sword, no sparks"
  ],
+ "ui_arrow": [
+  "solid",
+  160,
+  "a chunky golden fantasy quest-marker arrow pointing straight DOWN, engraved polished gold with bevelled edges, a small amber gem in the middle and a dark brown outline"
+ ],
+ "ui_liquid": [
+  "glow",
+  320,
+  "a perfectly round glass sphere completely filled with glowing swirling magical liquid energy seen from the front: rich painterly swirls, small bubbles and brighter wisps of azure blue, darker toward the bottom and the rim; fills the whole frame edge to edge, a full disc with no frame"
+ ],
  "ui_orbrim": [
   "solid",
   320,

@@ -13,24 +13,11 @@ function skillIcon(id, size = 64) {
   c.scale(s, s);
   const g = c.createLinearGradient(0, 0, 64, 64); g.addColorStop(0, shade(S.col || '#5a5a6a', 0.35)); g.addColorStop(0.5, S.col || '#5a5a6a'); g.addColorStop(1, shade(S.col || '#5a5a6a', -0.55));
   c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-  c.strokeStyle = 'rgba(255,255,255,.95)'; c.fillStyle = '#fff'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 5;
-  const arc = (x, y, r, a0, a1, w = 6) => { c.lineWidth = w; c.beginPath(); c.arc(x, y, r, a0, a1); c.stroke(); };
+  c.fillStyle = '#fff';
   c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 4;
   const ak = skillArtKey(id), art = ak && IMG[ak];   // 自己没有图的用 S.icon 指的那一招的图（双子沁盾 → 圣光沁盾、神圣琉璃球 → 圣光球）
   if (art) { c.shadowBlur = 0; c.drawImage(art, -2, -2, 68, 68); iconCache[key] = cv; if (!artOk(ak)) loadArt(ak).then(() => { if (artOk(ak)) c.drawImage(artOk(ak), -2, -2, 68, 68); else delete iconCache[key]; delete iconGrey[id]; }); return cv; }   // 手绘技能图标；还在下就先占着格子，下好了补画在同一张画布上
-  if (S.drawIcon) S.drawIcon(c, arc); else switch (S.icon) {
-    case 'up': arc(40, 44, 26, Math.PI * 0.55, Math.PI * 1.45); c.beginPath(); c.moveTo(20, 22); c.lineTo(14, 32); c.lineTo(26, 30); c.fill(); break;
-    case 'triple': for (let i = 0; i < 3; i++) { c.lineWidth = 4; c.beginPath(); c.moveTo(10 + i * 12, 50 - i * 6); c.lineTo(34 + i * 12, 16 - i * 2); c.stroke(); } break;
-    case 'wave': for (let i = 0; i < 3; i++) { c.lineWidth = 4 - i; c.beginPath(); c.moveTo(8 + i * 14, 54); c.quadraticCurveTo(20 + i * 14, 10 + i * 6, 34 + i * 14, 54); c.stroke(); } break;
-    case 'slam': c.beginPath(); c.moveTo(32, 8); c.lineTo(32, 40); c.stroke(); c.beginPath(); c.moveTo(22, 30); c.lineTo(32, 42); c.lineTo(42, 30); c.stroke(); arc(32, 52, 20, Math.PI * 1.1, Math.PI * 1.9, 4); break;
-    case 'iai': c.lineWidth = 3; c.beginPath(); c.moveTo(6, 40); c.lineTo(58, 26); c.stroke(); c.lineWidth = 8; c.globalAlpha = 0.5; c.beginPath(); c.moveTo(6, 40); c.lineTo(58, 26); c.stroke(); c.globalAlpha = 1; break;
-    case 'flurry': for (let i = 0; i < 5; i++) { c.lineWidth = 3; c.beginPath(); c.moveTo(10, 14 + i * 9); c.lineTo(56, 18 + i * 8); c.stroke(); } break;
-    case 'spin': arc(32, 34, 20, 0, Math.PI * 1.7); c.beginPath(); c.moveTo(52, 26); c.lineTo(56, 40); c.lineTo(44, 36); c.fill(); break;
-    case 'rise': c.beginPath(); c.moveTo(32, 56); c.lineTo(32, 10); c.stroke(); c.beginPath(); c.moveTo(20, 22); c.lineTo(32, 8); c.lineTo(44, 22); c.stroke(); arc(32, 40, 14, Math.PI * 0.2, Math.PI * 0.8, 3); break;
-    case 'focus': c.beginPath(); c.arc(32, 32, 16, 0, TAU); c.stroke(); c.beginPath(); c.moveTo(32, 6); c.lineTo(32, 58); c.moveTo(6, 32); c.lineTo(58, 32); c.lineWidth = 2; c.stroke(); break;
-    case 'awaken': c.fillStyle = '#fff6c0'; c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 11 : 26, a = i / 10 * TAU - Math.PI / 2; c.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } c.closePath(); c.fill(); break;
-    default: c.font = '900 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((S.name || '?')[0], 32, 34);
-  }
+  c.font = '900 34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((S.name || '?')[0], 32, 34);
   c.shadowBlur = 0;
   c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 2; c.strokeRect(1, 1, 62, 62);
   iconCache[key] = cv; return cv;
@@ -46,7 +33,7 @@ function skillIconGrey(id) {
   return (iconGrey[id] = cv);
 }
 /* ---- Buff 图标（64×64，按来源缓存）：技能 → 技能图标；装备特效 → 来源装备的物品图标（套装取第一件）；消耗品 → 物品图标；
-   其余画矢量图标：护盾 / 燃斗 / 按增益属性（攻击 / 速度 / 暴击 / 伤害） ---- */
+   其余按增益类型用通用图标 x_buff_*（护盾 / 速度 / 暴击 / 攻击 / 其他） ---- */
 const buffIconCache = {}, buffArtSt = k => !k || artOk(k) ? 1 : artBad.has(k) ? 2 : 0;   // 图标素材：1 好了 / 2 下不来 / 0 还在下
 function buffIcon(k, b) {
   if (SKILLS[k]) return skillIcon(k, 64);
@@ -58,27 +45,22 @@ function buffIcon(k, b) {
   c.fillStyle = g; c.fillRect(0, 0, 64, 64);
   if (itemKey) { c.save(); c.translate(32, 32); drawItemIcon(c, { ...ITEMS[itemKey], key: itemKey }, 52); c.restore(); }
   else {
-    c.fillStyle = '#fff'; c.strokeStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round'; c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 4;   // 只画一次（缓存），不在每帧里
     const has = s => b[s] != null && b[s] !== 0;
-    if (k === 'gear_shield') { c.beginPath(); c.moveTo(32, 8); c.lineTo(52, 16); c.quadraticCurveTo(52, 44, 32, 57); c.quadraticCurveTo(12, 44, 12, 16); c.closePath(); c.globalAlpha = 0.35; c.fill(); c.globalAlpha = 1; c.stroke(); }
-    else if (k === 'burn_mode') { c.beginPath(); c.moveTo(32, 6); c.quadraticCurveTo(50, 26, 46, 40); c.quadraticCurveTo(42, 58, 32, 58); c.quadraticCurveTo(18, 58, 18, 42); c.quadraticCurveTo(18, 30, 28, 22); c.quadraticCurveTo(28, 34, 34, 36); c.quadraticCurveTo(38, 22, 32, 6); c.fill(); }
-    else if (has('aspd') || has('cspd') || has('mspd') || has('spd')) { for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(12 + i * 6, 18 + i * 14); c.lineTo(46 + i * 6, 18 + i * 14); c.stroke(); } c.beginPath(); c.moveTo(40, 12); c.lineTo(56, 32); c.lineTo(40, 52); c.stroke(); }
-    else if (has('crit') || has('critDmg')) { c.beginPath(); c.arc(32, 32, 17, 0, TAU); c.stroke(); c.beginPath(); c.moveTo(32, 6); c.lineTo(32, 58); c.moveTo(6, 32); c.lineTo(58, 32); c.lineWidth = 3; c.stroke(); }
-    else if (has('atk') || has('matk')) { c.beginPath(); c.moveTo(14, 50); c.lineTo(48, 16); c.stroke(); c.beginPath(); c.moveTo(20, 36); c.lineTo(28, 44); c.stroke(); c.beginPath(); c.moveTo(12, 52); c.lineTo(18, 46); c.stroke(); c.beginPath(); c.moveTo(44, 10); c.lineTo(54, 10); c.lineTo(54, 20); c.stroke(); }
-    else { c.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 11 : 25, a = i / 10 * TAU - Math.PI / 2; c.lineTo(32 + Math.cos(a) * r, 33 + Math.sin(a) * r); } c.closePath(); c.fill(); }
+    const n = 'icon/x_buff_' + (k === 'gear_shield' ? 'shield' : k === 'burn_mode' ? 'atk' : has('aspd') || has('cspd') || has('mspd') || has('spd') ? 'speed' : has('crit') || has('critDmg') ? 'crit' : has('atk') || has('matk') ? 'atk' : 'star');
+    const put = () => { if (artOk(n)) c.drawImage(artOk(n), -2, -2, 68, 68); }; if (artOk(n)) put(); else loadArt(n).then(put);
   }
-  c.shadowBlur = 0; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 2; c.strokeRect(1, 1, 62, 62);
+  c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 2; c.strokeRect(1, 1, 62, 62);
   return (buffIconCache[ck] = cv);
 }
 /* ---- 底栏布局（逻辑坐标） ---- */
 const HUD_DUEL = {                                  // 决斗：没有消耗品 / 疲劳 / 金币 / 经验，技能栏放大居中，两个球靠近，眼睛不用在左右两头来回找
   y0: 928, x0: 694, x1: 1226,
-  hp: { x: 606, y: 994, r: 78 }, mp: { x: 1314, y: 994, r: 78 },
+  hp: { x: 606, y: 984, r: 78 }, mp: { x: 1314, y: 984, r: 78 },
   skill: { x: 713, y: 940, s: 62, gap: 72, row: 70 },
 };
 const HUD = {
   y0: 940, x0: 452, x1: 1468,                      // 面板上沿 / 左右边
-  hp: { x: 372, y: 994, r: 78 }, mp: { x: 1548, y: 994, r: 78 },
+  hp: { x: 372, y: 984, r: 78 }, mp: { x: 1548, y: 984, r: 78 },
   quick: { x: 478, y: 962, s: 52, gap: 58 },       // 消耗品栏 1~6：一排
   skill: { x: 1040, y: 962, s: 52, gap: 60, row: 58 },   // 技能栏 2×7：第 1 排 s0..s5 + s12（左 Shift），第 2 排 s6..s11 + s13
   dodge: { x: 912, y: 1018, r: 30 },                    // 后跳-强化的冷却（原来的闪避位置；字段名保留，别的模块可能在读）
@@ -160,20 +142,20 @@ const ui = {
       uiText(m.msg, 30, y, { size: 19, color: m.col, sw: 3 }); y -= 30; c.globalAlpha = 1;
     }
   },
-  drawOrb(c, x, y, r, frac, colA, colB, label, val) {
-    c.save();
-    const rim = c.createLinearGradient(x - r, y - r, x + r, y + r); rim.addColorStop(0, '#d8b870'); rim.addColorStop(0.5, '#6a4a22'); rim.addColorStop(1, '#e8cf8a');
-    c.fillStyle = rim; c.beginPath(); c.arc(x, y, r + 9, 0, TAU); c.fill();
-    c.fillStyle = '#0a0608'; c.beginPath(); c.arc(x, y, r + 2, 0, TAU); c.fill();
-    c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip();
-    const top = y + r - clamp(frac, 0, 1) * 2 * r;
-    const g = c.createLinearGradient(0, y - r, 0, y + r); g.addColorStop(0, colA); g.addColorStop(1, colB);
-    c.fillStyle = g; c.beginPath(); c.moveTo(x - r, y + r);
-    for (let i = 0; i <= 20; i++) { const xx = x - r + i * r / 10; c.lineTo(xx, top + Math.sin(game.t * 3 + i * 0.7) * 2.5); }
-    c.lineTo(x + r, y + r); c.closePath(); c.fill();
+  drawOrb(c, x, y, r, frac, hue, label, val) {
+    r *= 0.93; c.save();   // 外框内圈正好压住球边
+    c.beginPath(); c.arc(x, y, r + 2, 0, TAU); c.clip(); c.fillStyle = '#0a0608'; c.fillRect(x - r - 3, y - r - 3, r * 2 + 6, r * 2 + 6);
+    const top = y + r - clamp(frac, 0, 1) * 2 * r, liq = tintImg('ui/ui_liquid', hue, 1.05, 1.1);
+    c.save(); c.beginPath(); c.moveTo(x - r - 2, y + r + 2);
+    for (let i = 0; i <= 20; i++) { const xx = x - r - 2 + i * (r + 2) / 10; c.lineTo(xx, top + Math.sin(game.t * 3 + i * 0.7) * 2.5); }
+    c.lineTo(x + r + 2, y + r + 2); c.closePath(); c.clip();
+    if (liq) for (const [sp, a, k] of [[0.12, 1, 2.14], [-0.2, 0.45, 2.5]]) { c.save(); c.globalAlpha *= a; c.translate(x, y); c.rotate(game.t * sp); c.drawImage(liq, -r * k / 2, -r * k / 2, r * k, r * k); c.restore(); }   // 两层反着转：液体在翻涌
+    const dk = c.createLinearGradient(0, y - r, 0, y + r); dk.addColorStop(0.35, 'rgba(0,0,0,0)'); dk.addColorStop(1, 'rgba(0,0,0,.5)'); c.fillStyle = dk; c.fillRect(x - r - 2, y - r - 2, r * 2 + 4, r * 2 + 4);
+    c.restore();
     const hl = c.createRadialGradient(x - r * 0.35, y - r * 0.45, 2, x - r * 0.2, y - r * 0.3, r); hl.addColorStop(0, 'rgba(255,255,255,.55)'); hl.addColorStop(0.35, 'rgba(255,255,255,.08)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
     c.fillStyle = hl; c.fillRect(x - r, y - r, r * 2, r * 2);
     c.restore();
+    const rim = IMG['ui/ui_orbrim'], s = r / 106; if (rim) c.drawImage(rim, x - 146.5 * s, y - 168 * s, rim.width * s, rim.height * s);
     uiText(val, x, y + 8, { size: 22, align: 'center', color: '#fff', sw: 5 });
     uiText(label, x, y - r * 0.35, { size: 16, align: 'center', color: 'rgba(255,255,255,.8)', sw: 4 });
   },
@@ -199,8 +181,8 @@ const ui = {
     if (!game.fate) uiText(`EXP ${(ef * 100).toFixed(1)}%`, x1 - 20, y0 - 12, { size: 18, align: 'right', color: '#ffe8a8', sw: 4 });
     }
     // HP / MP 球
-    this.drawOrb(c, L.hp.x, L.hp.y, L.hp.r, p.hp / p.hpMax, '#ff5a5a', '#8a0a14', 'HP', `${fmtNum(Math.max(0, p.hp))}`);
-    this.drawOrb(c, L.mp.x, L.mp.y, L.mp.r, p.mp / p.mpMax, '#5ab0ff', '#0a2a8a', 'MP', `${fmtNum(Math.max(0, p.mp))}`);
+    this.drawOrb(c, L.hp.x, L.hp.y, L.hp.r, p.hp / p.hpMax, 150, 'HP', `${fmtNum(Math.max(0, p.hp))}`);
+    this.drawOrb(c, L.mp.x, L.mp.y, L.mp.r, p.mp / p.mpMax, 0, 'MP', `${fmtNum(Math.max(0, p.mp))}`);
     // 消耗品栏 1~6
     if (!duelOn) for (let i = 0; i < 6; i++) {
       const R = hudQuickRect(i); this.slotBox(c, R.x, R.y, R.s, hot.kind === 'quick' && hot.i === i);

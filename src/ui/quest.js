@@ -59,10 +59,8 @@ function drawQuestMarker(c, X, Y, npcId) {
   c.save();
   if (m.col !== '#9a9a9a') {   // 光晕（灰色的进行中标记不发光）
     c.globalCompositeOperation = 'lighter';
-    const r = 17 * s + Math.sin(t * 6) * 2, g = c.createRadialGradient(X, y - 8, 1, X, y - 8, r);
-    g.addColorStop(0, 'rgba(255,220,90,.55)'); g.addColorStop(1, 'rgba(255,180,0,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(X, y - 8, r, 0, TAU); c.fill();
-    if (big) { c.translate(X, y - 8); c.rotate(t * 0.8); c.fillStyle = 'rgba(255,230,140,.22)'; for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); c.beginPath(); c.moveTo(0, 0); c.lineTo(-2.5, -24); c.lineTo(2.5, -24); c.closePath(); c.fill(); } c.setTransform(RS, 0, 0, RS, 0, 0); }
+    const r = 26 * s + Math.sin(t * 6) * 2; drawSpr(c, 'softglow', X, y - 8, r * 2, r * 2, { col: '#ffc84a', alpha: 0.6 });
+    if (big) drawSpr(c, 'burst', X, y - 8, 62, 62, { rot: t * 0.8, col: '#ffd870', alpha: 0.4 });
     c.globalCompositeOperation = 'source-over';
   }
   c.font = `900 ${Math.round(20 * s)}px "Arial Black",Impact,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';

@@ -175,15 +175,13 @@ const guide = {
     c.save();
     if (X > 60 && X < UW - 60) {   // 画面里：头顶跳动的金色箭头 + 名字
       const y = Math.max(90, headY) + bob;
-      c.fillStyle = n.lock ? '#b0a090' : '#ffd23a'; c.strokeStyle = '#3a2208'; c.lineWidth = 4;
-      c.beginPath(); c.moveTo(X, y + 26); c.lineTo(X - 20, y); c.lineTo(X - 8, y); c.lineTo(X - 8, y - 22); c.lineTo(X + 8, y - 22); c.lineTo(X + 8, y); c.lineTo(X + 20, y); c.closePath(); c.stroke(); c.fill();
+      const im = tintImg('ui/ui_arrow', 0, 1, n.lock ? 0.1 : 1); if (im) { const h = 58, w = h * im.width / im.height; c.drawImage(im, X - w / 2, y - 30, w, h); }
       const lx = clamp(X, 190, UW - 190), al = X > UW - 190 ? 'right' : X < 190 ? 'left' : 'center';   // 靠近屏幕边缘时文字往里收，不被裁掉
       if (!n.final && !(n.ex && (n.ex.side === 'left' || n.ex.side === 'right' || n.ex.side === 'down'))) uiText(`${n.label}${n.lock ? `（Lv.${n.ex.minLv}）` : ''}`, al === 'right' ? UW - 24 : al === 'left' ? 24 : lx, y - 34, { size: 22, align: al, color: '#ffe8a8', sw: 5 });
     } else {   // 画面外：屏幕边缘的方向箭头
       const left = X <= 60, ex = left ? 34 : UW - 34, y = 540;
       c.translate(ex, y); if (left) c.scale(-1, 1);
-      c.globalAlpha = 0.75 + Math.sin(t * 6) * 0.25; c.fillStyle = '#ffd23a'; c.strokeStyle = '#3a2208'; c.lineWidth = 4;
-      c.beginPath(); c.moveTo(22, 0); c.lineTo(-10, -26); c.lineTo(-10, 26); c.closePath(); c.stroke(); c.fill();
+      c.globalAlpha = 0.75 + Math.sin(t * 6) * 0.25; const im = IMG['ui/ui_arrow']; if (im) { c.rotate(-Math.PI / 2); const h = 64, w = h * im.width / im.height; c.drawImage(im, -w / 2, -h / 2, w, h); }
       c.setTransform(uiScale, 0, 0, uiScale, 0, 0); c.globalAlpha = 1;
       uiText(`${n.final ? P.T.name || '目标' : n.label}`, left ? 64 : UW - 64, y + 8, { size: 22, align: left ? 'left' : 'right', color: '#ffe8a8', sw: 5 });
     }

@@ -232,6 +232,14 @@ GUN2_ICONS = [
 for _i, _c in enumerate('abc'): ICON_SHEETS[f'gskills_{_c}'] = GUN2_ICONS[_i * 12:(_i + 1) * 12]
 if _SWA: ICON_SHEETS.update({f'sword_icons_{c}': _SWA.ICONS[i * 16:(i + 1) * 16] for i, c in enumerate('abcdefgh') if _SWA.ICONS[i * 16:(i + 1) * 16]})
 if _SWA and hasattr(_SWA, 'ICONS_P1'): ICON_SHEETS.update({f'sword_p1icons_{c}': _SWA.ICONS_P1[i * 16:(i + 1) * 16] for i, c in enumerate('ab')})
+ICON_SHEETS['fill_a'] = [   # 补缺：之前没有手绘图标、用代码画的技能和通用增益（ui/hud.js buffIcon）
+    ('as_amaterasu', 'a furious crimson eye with black flames pouring out of it'), ('as_spear', 'a long electric-blue spear of sword energy thrusting to the upper right with lightning'),
+    ('g_bl_flip', 'a gunslinger silhouette somersaulting in the air with two revolvers firing downward'), ('g_bl_dive', 'a revolver bayonet slashing steeply down to the lower right with a crimson speed trail'),
+    ('g_bl_rush', 'a crimson crescent slash from a revolver bayonet rising from the ground'), ('g_bl_up', 'a boot kicking straight upward with a crimson crescent wind trail'),
+    ('mg_gate', 'a round arcane portal with fire, ice, lightning and darkness swirling in four quarters'), ('x_buff_shield', 'a glossy blue heater shield with a bright rim and a gold emblem'),
+    ('x_buff_speed', 'a winged boot with three wind streaks on a green background'), ('x_buff_crit', 'a golden crosshair over a shattering ruby on a dark red background'),
+    ('x_buff_atk', 'an upright flaming sword with a rising golden arrow on an orange background'), ('x_buff_star', 'a radiant golden star with sparkles on a purple background'),
+]
 def icon_prompt(items):
     return (f'A sprite sheet of {len(items)} separate game icons arranged in a grid of 4 columns and {len(items) // 4} rows on a plain pure white background, '
             f'evenly spaced with generous white gaps between icons, no icon touching another, {ICON_STYLE}. In reading order (left to right, top to bottom): '

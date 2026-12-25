@@ -30,22 +30,17 @@ for (const [id, G] of Object.entries(REGIONS.ancient.spec.dungeons)) {
 }
 
 /* ---------------- 机关物件：召唤柱、路障、法阵核心、罪恶之眼（不动、不出招，由房间脚本驱动）---------------- */
+// 物件图不在开打前加载的包里：第一次用到时去要，进这两张图时提前要
+const ancArt = k => { const im = IMG['world/' + k]; if (!im) loadArtKeys(['world/' + k]); return im; };
+bus.on('dungeonEnter', e => { if (ANC.rooms[e.id]) loadArtKeys(['world/o_bpillar', 'world/o_barricade', 'world/o_crystal']); });
 class AncPillarModel {
-  constructor(col, h, kind) { this.col = col; this.h = h; this.kind = kind; this.skel = { map: {} }; }
+  constructor(col, h, kind = 'pillar') { this.col = col; this.h = h; this.kind = kind; this.skel = { map: {} }; }
   draw(c, pose, t = 0) {
-    const h = this.h, w = h * 0.2, col = this.col;
-    if (this.kind === 'barricade') {   // 木桶 + 削尖的木桩
-      for (let i = -1; i <= 1; i++) { c.fillStyle = '#6a4a2a'; c.strokeStyle = '#2a1a0a'; c.lineWidth = 3; c.beginPath(); c.moveTo(i * 26 - 6, 0); c.lineTo(i * 26 - 2, -h); c.lineTo(i * 26 + 6, -h + 10); c.lineTo(i * 26 + 6, 0); c.closePath(); c.fill(); c.stroke(); }
-      for (const [x, y] of [[-30, 0], [18, 0], [-6, -38]]) { c.fillStyle = '#8a5a2a'; c.strokeStyle = '#2a1a0a'; c.beginPath(); c.ellipse(x, y - 20, 18, 22, 0, 0, TAU); c.fill(); c.stroke(); c.strokeStyle = '#3a3a3a'; c.beginPath(); c.moveTo(x - 18, y - 28); c.lineTo(x + 18, y - 28); c.moveTo(x - 18, y - 12); c.lineTo(x + 18, y - 12); c.stroke(); }
-      c.fillStyle = `rgba(255,70,40,${0.5 + 0.4 * Math.sin(t * 6)})`; c.beginPath(); c.arc(-6, -76, 5, 0, TAU); c.fill();
-      return;
-    }
-    if (this.kind === 'core') { new MsCrystalModel(col, h).draw(c, pose, t); return; }
-    // 召唤柱：铆钉铁柱 + 发光核心
-    c.fillStyle = '#4a4440'; c.strokeStyle = '#1a1614'; c.lineWidth = 3; c.fillRect(-w, -h, w * 2, h); c.strokeRect(-w, -h, w * 2, h);
-    c.fillStyle = '#6a625a'; c.fillRect(-w - 6, -h - 10, w * 2 + 12, 14); c.fillRect(-w - 6, -14, w * 2 + 12, 14);
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 + 0.35 * Math.sin(t * 5); c.fillStyle = col; c.beginPath(); c.ellipse(0, -h * 0.55, w * 0.7, h * 0.16, 0, 0, TAU); c.fill(); c.restore();
-    c.fillStyle = '#2a2420'; for (let y = -h + 16; y < -16; y += 22) { c.beginPath(); c.arc(-w + 5, y, 2.5, 0, TAU); c.arc(w - 5, y, 2.5, 0, TAU); c.fill(); }
+    const h = this.h, col = this.col, core = this.kind === 'core', bar = this.kind === 'barricade', im = ancArt(core ? 'o_crystal' : bar ? 'o_barricade' : 'o_bpillar'), f = Math.sin(t * (core ? 4 : bar ? 6 : 5));
+    if (core) { drawFlat(c, 'rune', 0, 0, h * 0.5, { col, rot: t * 0.8, alpha: 0.7 }); drawSpr(c, 'softglow', 0, -h * 0.5, h * 1.5, h * 1.6, { col, alpha: 0.45 + 0.15 * f }); }
+    if (im) drawSpr(c, im, 0, 4, 0, h * (core ? 1.12 : 1.08), { add: false, ay: 1 });
+    if (core) drawSpr(c, 'spark', h * 0.1 * Math.sin(t * 1.7), -h * (0.5 + 0.25 * Math.sin(t * 1.1)), 26, 0, { col, rot: t, alpha: 0.5 + 0.4 * f });
+    else drawSpr(c, 'softglow', 0, -h * (bar ? 0.86 : 0.56), h * (bar ? 0.36 : 0.5), 0, { col: bar ? '#ff4628' : col, alpha: 0.55 + 0.4 * f });   // 柱心的能量 / 路障上的警示灯
   }
 }
 const ancObj = (name, model, h, o = {}) => ({ ...MON.msCrystal, name, h, w: 18, d: 14, shadowR: 22, model, noGrab: true, ...o });
@@ -53,7 +48,7 @@ Object.assign(MON, {
   bmPillar: ancObj('伊凡召唤柱', () => new AncPillarModel('#ff9a40', 150), 150),
   bmPillarB: ancObj('幼小牛头召唤柱', () => new AncPillarModel('#ffd060', 140), 140),
   bmBarricade: ancObj('路障', () => new AncPillarModel('#ff6a40', 90, 'barricade'), 90, { w: 44 }),
-  bmEye: ancObj('罪恶之眼', () => new MsCrystalModel('#ffe070', 70), 70, { scale: 0.5 }),
+  bmEye: ancObj('罪恶之眼', summonModel, 70, { scale: 0.5 }),
   wcCore: ancObj('紫色法阵核心', () => new AncPillarModel('#b870ff', 96, 'core'), 96),
 });
 if (MON.sinEye) MON_ART.bmEye = ['sinEye', { hue: 20, bright: 1.1 }];   // 罪恶之眼：天空之城的罪恶之眼，缩小 + 换色
@@ -64,11 +59,9 @@ class ApophisModel {
   constructor() { this.skel = { map: {} }; }
   draw(c, pose, t = 0) {
     const im = IMG['icon/item_ep_gs_apophis'], bob = Math.sin(t * 2.2) * 6;
-    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.35 + 0.15 * Math.sin(t * 5); c.fillStyle = '#9a3aff'; c.beginPath(); c.ellipse(0, -70 + bob, 34, 70, 0, 0, TAU); c.fill(); c.restore();
-    c.save(); c.translate(0, -70 + bob); c.rotate(-Math.PI * 0.75 + Math.sin(t * 1.5) * 0.12);
-    if (im) c.drawImage(im, -64, -64, 128, 128);
-    else { c.fillStyle = '#2a1030'; c.strokeStyle = '#d090ff'; c.lineWidth = 3; c.fillRect(-8, -60, 16, 100); c.strokeRect(-8, -60, 16, 100); c.fillRect(-24, 36, 48, 8); }
-    c.restore();
+    drawFlat(c, 'rune', 0, 0, 46, { col: '#9a3aff', rot: t * 0.8, alpha: 0.6 }); drawSpr(c, 'softglow', 0, -70 + bob, 130, 210, { col: '#9a3aff', alpha: 0.55 + 0.2 * Math.sin(t * 5) });
+    for (let i = 0; i < 3; i++) { const k = (t * 0.7 + i / 3) % 1; drawSpr(c, 'soulfire', Math.sin(i * 2.4 + t) * 22, -20 - k * 110 + bob, 34, 0, { col: '#a050ff', rot: -1.1, alpha: 0.7 * Math.sin(k * Math.PI) }); }
+    c.save(); c.translate(0, -70 + bob); c.rotate(-Math.PI * 0.75 + Math.sin(t * 1.5) * 0.12); if (im) c.drawImage(im, -64, -64, 128, 128); c.restore();
   }
 }
 MON.apophis.model = () => new ApophisModel(); MON.apophis.customModel = true;
@@ -111,10 +104,8 @@ function ancCircleUpdate(R) {
 function ancCircleDraw(c, R) {
   for (const C of R.circles) {
     if (!C.on) continue;
-    const X = sx(C.x), Y = sy(C.y, 0), rot = game.t * 0.4, img = typeof fxTint === 'function' ? fxTint('hexagram', '#a050ff') : null;
-    c.save(); c.translate(X, Y); c.scale(1, GR); c.rotate(rot); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.55 + 0.15 * Math.sin(game.t * 3);
-    if (img) c.drawImage(img, -C.r, -C.r, C.r * 2, C.r * 2); else { c.strokeStyle = '#b870ff'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, C.r, 0, TAU); c.stroke(); }
-    c.restore();
+    const X = sx(C.x), Y = sy(C.y, 0), a = 0.6 + 0.15 * Math.sin(game.t * 3);
+    teleShade(c, X, Y, C.r, 0, '#7a30c0', 0.3); drawFlat(c, 'hexagram', X, Y, C.r, { col: '#a050ff', rot: game.t * 0.4, alpha: a }); drawFlat(c, 'groundring', X, Y, C.r / 0.63, { col: '#a050ff', rot: -game.t * 0.3, alpha: a * 0.6 });
   }
 }
 // 公共：戮蛊幼虫互相吞噬 —— 两只贴在一起 1.6 秒，一只吃掉另一只；吃满两只长成戮蛊成虫
@@ -316,7 +307,7 @@ function mechKingEyes(m) {
 function mechKingEyeLaser(m, x, y, face, eye) {
   telegraph({ kind: 'line', x, y, len: 900, face, hw: 16, dur: 0.9, col: '#ffe070', fire: g => {
     if (eye) eye.remove = true; if (m.dead) return;
-    addFx({ x, y: y + 1, z: 0, dur: 0.35, face: g.face, draw(c) { const k = this.t / this.dur, X = sx(this.x), Y = sy(this.y, 50); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - k; c.fillStyle = '#fff4b0'; c.fillRect(Math.min(X, X + 900 * this.face), Y - 7, 900, 14); c.fillStyle = '#ffe070'; c.fillRect(Math.min(X, X + 900 * this.face), Y - 16, 900, 32 * (1 - k)); c.restore(); } });
+    addFx({ x, y: y + 1, z: 0, dur: 0.35, face: g.face, draw(c) { const k = this.t / this.dur, X = sx(this.x), Y = sy(this.y, 50), X1 = X + 900 * this.face; drawAlong(c, 'beam', X, Y, X1, Y, 80 * (1 - k * 0.6), { col: '#ffe070', alpha: 1 - k }); drawAlong(c, 'laser', X, Y, X1, Y, 32 * (1 - k * 0.7), { col: '#ffe070', alpha: 1 - k }); drawSpr(c, 'burst', X, Y, 110 * (1 - k * 0.4), 0, { col: '#ffe070', rot: k * 2, alpha: 1 - k }); } });
     for (const t of ancFoes()) { const dx = (t.x - x) * g.face; if (Math.abs(t.y - y) <= g.hw + 8 && dx >= -8 && dx <= g.len && t.invul <= 0) { applyHit(m, t, { dmg: 1.1, sure: true, knock: 60, stun: 0.3, hs: 0.04 }, { proj: true }); ancStat('eyeHit'); } }
     ancStat('eyeLaser');
   } });
@@ -345,8 +336,8 @@ Object.assign(MS_MIRROR, {
 function ancLinkDraw(c, pillars, cmd) {   // 统帅房：柱子 → 统帅的连线（减伤的来源）
   if (!ancAlive(cmd)) return;
   for (const p of pillars) if (ancAlive(p)) {
-    c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ffd060'; c.globalAlpha = 0.5 + 0.2 * Math.sin(game.t * 6); c.lineWidth = 3;
-    c.beginPath(); c.moveTo(sx(p.x), sy(p.y, 110)); c.lineTo(sx(cmd.x), sy(cmd.y, 80)); c.stroke(); c.restore();
+    const X0 = sx(p.x), Y0 = sy(p.y, 84), X1 = sx(cmd.x), Y1 = sy(cmd.y, 80), k = (game.t * 0.9 + p.id * 0.3) % 1;
+    drawSpr(c, 'softglow', X0, Y0, 44, 44, { col: '#ffd060', alpha: 0.7 }); drawAlong(c, 'laser', X0, Y0, X1, Y1, 7, { col: '#ffd060', alpha: 0.6 + 0.25 * Math.sin(game.t * 6) }); drawSpr(c, 'spark', X0 + (X1 - X0) * k, Y0 + (Y1 - Y0) * k, 30, 0, { col: '#ffd060', rot: game.t * 4 }); drawSpr(c, 'softglow', X1, Y1, 60, 60, { col: '#ffd060', alpha: 0.5 });
   }
 }
 
@@ -428,7 +419,7 @@ ANC.rooms.wailing_cave = {
     draw(c, dg, R) {
       if (!R.hole) return;
       const X = sx(R.hole.x), Y = sy(R.hole.y, 0);
-      c.save(); c.fillStyle = 'rgba(20,8,24,0.85)'; c.beginPath(); c.ellipse(X, Y, 96, 96 * GR, 0, 0, TAU); c.fill(); c.strokeStyle = '#b070ff'; c.lineWidth = 3; c.stroke(); c.restore();
+      drawFlat(c, 'pit_hole', X, Y, 100, { add: false }); drawFlat(c, 'groundring', X, Y, 96 / 0.63, { col: '#b070ff', rot: game.t * 0.5, alpha: 0.2 + 0.1 * Math.sin(game.t * 4) });
     } },
 };
 // 虫王戮蛊：钻地找人 → 破土而出 + 两圈旋风往外扩（跑远或者跳起来）

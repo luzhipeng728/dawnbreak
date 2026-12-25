@@ -99,14 +99,15 @@ function drawLights(c, room) {
   for (const L of room.lights) {
     const X = Math.round(L.x - (cam.x - room.x0) + cam.shx), Y = L.y + cam.shy; if (X < -80 || X > WW + 80) continue;
     const f = 0.8 + 0.2 * Math.sin(game.t * 13 + L.x) + 0.1 * Math.sin(game.t * 23 + L.x * 0.3);
-    const g = c.createRadialGradient(X, Y, 2, X, Y, 60 * f); g.addColorStop(0, shade(L.col, 0.2, 0.45)); g.addColorStop(1, shade(L.col, 0, 0)); c.fillStyle = g; c.fillRect(X - 70, Y - 70, 140, 140);
-    c.fillStyle = shade(L.col, 0, 0.9); c.beginPath(); c.moveTo(X - 4 * f, Y + 2); c.quadraticCurveTo(X - 5, Y - 6 * f, X + Math.sin(game.t * 17 + L.x) * 2, Y - 14 * f); c.quadraticCurveTo(X + 5, Y - 6 * f, X + 4 * f, Y + 2); c.fill();
-    c.fillStyle = 'rgba(255,240,200,.9)'; c.beginPath(); c.ellipse(X, Y - 2, 2, 4 * f, 0, 0, TAU); c.fill();
+    drawSpr(c, 'softglow', X, Y, 150 * f, 150 * f, { col: L.col, alpha: 0.6 });
+    drawSpr(c, 'aura', X, Y + 6, 0, 30 * f, { ay: 1, col: L.col, flip: Math.floor(game.t * 9 + L.x) % 2 === 1 });
   }
   c.restore();
 }
 // 伪随机粒子：由序号和时间决定位置，不需要保存状态
 function ambientParticles(c, n, fn) { for (let i = 0; i < n; i++) fn(i, hash2(i, 17), hash2(i, 91), hash2(i, 43)); }
+// 一颗飘着的光点 = 一团柔光 + 亮芯（要在 lighter 里画）
+function drawMote(c, col, x, y, r, a) { const g = fxTint('softglow', col), w = IMG['fx/softglow']; if (!g || a <= 0.01) return; c.globalAlpha = Math.min(1, a); c.drawImage(g, x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8); c.drawImage(w, x - r, y - r, r * 2, r * 2); }
 
 /* ---- 幽影密林：更暗、更冷，枯树与发光蘑菇，萤火虫 ---- */
 THEMES.forestDark = {
@@ -132,13 +133,11 @@ THEMES.forestDark = {
   },
   fore(c, w, R) { for (let x = -40; x < w + 40; x += 180 + R() * 200) { c.fillStyle = '#04080a'; for (let j = 0; j < 5; j++) { c.beginPath(); c.ellipse(x + j * 18 - 36, WH + 6, 22 + R() * 14, 30 + R() * 34, 0, Math.PI, 0); c.fill(); } } },
   back(c, room) {
-    if (!room.shrooms) return; c.save(); c.globalCompositeOperation = 'lighter';
-    for (const s of room.shrooms) { const X = s.x - (cam.x - room.x0) + cam.shx, a = 0.18 + 0.08 * Math.sin(game.t * 2 + s.x); if (X < -30 || X > WW + 30) continue; c.fillStyle = `rgba(80,220,200,${a})`; c.beginPath(); c.arc(X, s.y, 12, 0, TAU); c.fill(); }
-    c.restore();
+    if (room.shrooms) for (const s of room.shrooms) { const X = s.x - (cam.x - room.x0) + cam.shx; if (X > -30 && X < WW + 30) drawSpr(c, 'softglow', X, s.y, 46, 46, { col: '#50dcc8', alpha: 0.5 + 0.2 * Math.sin(game.t * 2 + s.x) }); }
   },
   ambient(c) {
     c.save(); c.globalCompositeOperation = 'lighter';
-    ambientParticles(c, 26, (i, a, b, s) => { const x = ((a * 1400 + Math.sin(game.t * 0.4 + i) * 60 - cam.x * 0.9) % 1100 + 1100) % 1100 - 70, y = FLOOR_Y - 60 + b * 220 + Math.sin(game.t * 0.9 + i * 2) * 18, al = 0.5 + 0.5 * Math.sin(game.t * (1.5 + s * 2) + i); c.fillStyle = `rgba(190,255,140,${0.55 * al})`; c.fillRect(x, y, 2, 2); c.fillStyle = `rgba(190,255,140,${0.12 * al})`; c.beginPath(); c.arc(x + 1, y + 1, 5, 0, TAU); c.fill(); });
+    ambientParticles(c, 26, (i, a, b, s) => { const x = ((a * 1400 + Math.sin(game.t * 0.4 + i) * 60 - cam.x * 0.9) % 1100 + 1100) % 1100 - 70, y = FLOOR_Y - 60 + b * 220 + Math.sin(game.t * 0.9 + i * 2) * 18, al = 0.5 + 0.5 * Math.sin(game.t * (1.5 + s * 2) + i); drawMote(c, '#beff8c', x, y, 3 + s * 1.5, 0.85 * al); });
     c.restore();
   },
 };
@@ -174,10 +173,11 @@ THEMES.ruins = {
   fore(c, w, R) { for (let x = 100; x < w; x += 420 + R() * 300) column(c, x, WH + 30, 150, 34, ['#1a1a22', '#222230', '#121218'], R, true); },
   back: (c, room) => drawLights(c, room),
   ambient(c, room) {
-    c.strokeStyle = 'rgba(170,190,230,.35)'; c.lineWidth = 1; c.beginPath();
-    ambientParticles(c, 70, (i, a, b) => { const x = ((a * 1100 + game.t * 120 - cam.x * 1.1) % 1100 + 1100) % 1100 - 70, y = ((b * 600 + game.t * 620) % 600) - 40; c.moveTo(x, y); c.lineTo(x - 5, y + 16); });
-    c.stroke();
-    const ph = game.t % 7.7; if (ph < 0.22) { c.fillStyle = `rgba(210,220,255,${(ph < 0.06 || (ph > 0.12 && ph < 0.17)) ? 0.22 : 0.06})`; c.fillRect(0, 0, WW, WH); const n = Math.floor(game.t / 7.7); if (room.bolt !== n) { room.bolt = n; sfx.boom(0.15); } }
+    const im = IMG['fx/thrust'], W1 = 34; if (im) { c.save(); c.globalAlpha = 0.4; ambientParticles(c, 70, (i, a, b, s) => { const x = ((a * 1100 + game.t * 120 - cam.x * 1.1) % 1100 + 1100) % 1100 - 70, y = ((b * 600 + game.t * 620) % 600) - 40; c.save(); c.translate(x, y); c.rotate(1.874); c.drawImage(im, -W1 / 2, -2, W1 * (0.7 + s * 0.6), 4); c.restore(); }); c.restore(); }   // 雨丝
+    const ph = game.t % 7.7; if (ph < 0.22) {   // 远处打闪：天上亮、地面暗，云里劈下一道
+      const n = Math.floor(game.t / 7.7), a = ph < 0.06 || (ph > 0.12 && ph < 0.17) ? 1 : 0.3, g = c.createLinearGradient(0, 0, 0, WH); g.addColorStop(0, `rgba(210,220,255,${0.34 * a})`); g.addColorStop(1, `rgba(210,220,255,${0.08 * a})`); c.fillStyle = g; c.fillRect(0, 0, WW, WH);
+      drawSpr(c, 'thunderbolt', WW * (0.15 + 0.7 * hash2(n, 5)), -20, 0, FLOOR_Y * 0.9, { ay: 0, alpha: a * 0.8, flip: n % 2 === 1 }); if (room.bolt !== n) { room.bolt = n; sfx.boom(0.15); }
+    }
   },
 };
 
@@ -213,7 +213,7 @@ THEMES.ruinsPoison = {
   back(c, room) { drawLights(c, room); },
   ambient(c, room) {
     c.save(); c.globalCompositeOperation = 'lighter';
-    if (room.pools) room.pools.forEach((P, j) => { for (let i = 0; i < 4; i++) { const ph = (game.t * 0.6 + i * 0.25 + j * 0.13) % 1, X = P.x - (cam.x - room.x0) + Math.sin(i * 3 + j) * P.rx * 0.6, Y = P.y - ph * 40; if (X < -20 || X > WW + 20) continue; c.strokeStyle = `rgba(160,255,100,${0.6 * (1 - ph)})`; c.lineWidth = 1; c.beginPath(); c.arc(X, Y, 2 + ph * 2, 0, TAU); c.stroke(); } });
+    if (room.pools) room.pools.forEach((P, j) => { for (let i = 0; i < 4; i++) { const ph = (game.t * 0.6 + i * 0.25 + j * 0.13) % 1, X = P.x - (cam.x - room.x0) + Math.sin(i * 3 + j) * P.rx * 0.6, Y = P.y - ph * 40; if (X > -20 && X < WW + 20) drawSpr(c, tintImg('fx/bubble1', -90), X, Y, 7 + ph * 7, 0, { alpha: 1 - ph }); } });
     const g = c.createLinearGradient(0, FLOOR_Y + 40, 0, WH); g.addColorStop(0, 'rgba(90,160,60,0)'); g.addColorStop(1, `rgba(90,160,60,${0.1 + 0.03 * Math.sin(game.t)})`); c.fillStyle = g; c.fillRect(0, FLOOR_Y + 40, WW, WH);
     c.restore();
   },
@@ -246,11 +246,11 @@ THEMES.camp = {
   },
   fore(c, w, R) { for (let x = 80; x < w; x += 360 + R() * 260) { palisade(c, x, x + 60, WH + 10, 70, '#1a100a', R); } },
   back: (c, room) => drawLights(c, room),
-  ambient: (c) => embers(c, 18, 'rgba(255,170,80,'),
+  ambient: (c) => embers(c, 18, '#ffaa50'),
 };
-function embers(c, n, rgb) {
+function embers(c, n, col) {   // 往上飘的火星
   c.save(); c.globalCompositeOperation = 'lighter';
-  ambientParticles(c, n, (i, a, b, s) => { const ph = (game.t * (0.12 + s * 0.1) + b) % 1, x = ((a * 1300 - cam.x * 0.8 + Math.sin(game.t * 2 + i) * 14) % 1100 + 1100) % 1100 - 70, y = WH - ph * (WH + 40); c.fillStyle = rgb + (0.8 * (1 - ph)) + ')'; c.fillRect(x, y, 2, 2); });
+  ambientParticles(c, n, (i, a, b, s) => { const ph = (game.t * (0.12 + s * 0.1) + b) % 1, x = ((a * 1300 - cam.x * 0.8 + Math.sin(game.t * 2 + i) * 14) % 1100 + 1100) % 1100 - 70, y = WH - ph * (WH + 40); drawMote(c, col, x, y, 1.6 + s * 1.8, 1 - ph); });
   c.restore();
 }
 
@@ -279,7 +279,7 @@ THEMES.campFire = {
   fore(c, w, R) { for (let x = 80; x < w; x += 360 + R() * 260) palisade(c, x, x + 50, WH + 10, 60, '#0e0604', R); },
   back: (c, room) => drawLights(c, room),
   ambient(c) {
-    embers(c, 44, 'rgba(255,140,50,');
+    embers(c, 44, '#ff8c32');
     c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(0, WH - 120, 0, WH); g.addColorStop(0, 'rgba(255,80,20,0)'); g.addColorStop(1, `rgba(255,80,20,${0.12 + 0.04 * Math.sin(game.t * 3)})`); c.fillStyle = g; c.fillRect(0, WH - 120, WW, 120); c.restore();
   },
 };
@@ -316,9 +316,7 @@ THEMES.ruinsDark = {
   back: (c, room) => drawLights(c, room),
   ambient(c) {
     c.save(); c.globalCompositeOperation = 'lighter';
-    ambientParticles(c, 12, (i, a, b, s) => { const x = ((a * 1300 + Math.sin(game.t * 0.5 + i) * 80 - cam.x * 0.9) % 1100 + 1100) % 1100 - 70, y = FLOOR_Y - 20 + b * 180 + Math.sin(game.t * 1.3 + i) * 14, f = 0.7 + 0.3 * Math.sin(game.t * 9 + i);
-      const g = c.createRadialGradient(x, y, 1, x, y, 12); g.addColorStop(0, `rgba(150,210,255,${0.7 * f})`); g.addColorStop(1, 'rgba(60,120,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, 12, 0, TAU); c.fill();
-      c.fillStyle = `rgba(200,235,255,${0.8 * f})`; c.beginPath(); c.moveTo(x - 3, y); c.quadraticCurveTo(x, y - 12 * f, x + 1, y - 14 * f); c.quadraticCurveTo(x + 3, y - 5, x + 3, y); c.fill(); });
+    bhWisps(c, 12, '90,180,255');
     const g = c.createLinearGradient(0, FLOOR_Y + 60, 0, WH); g.addColorStop(0, 'rgba(120,140,200,0)'); g.addColorStop(1, 'rgba(120,140,200,.12)'); c.fillStyle = g; c.fillRect(0, FLOOR_Y + 60, WW, WH);
     c.restore();
   },

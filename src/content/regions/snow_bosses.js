@@ -22,14 +22,19 @@ function snClockStart(m) {
   snClockRun(m, C);
   msNetEv(m, null, 'hook', { h: 'clock', w: C.warn, n: C.next, tx: C.tx });
 }
-// 预警：从左墙到王座前面、整条纵深闪烁（安全的只有王座后面那一段，画一条白色虚线）；地面层自己画，到点结算
+// 预警：从左墙到王座前面、整条纵深闪烁（安全的只有王座后面那一段，画一条绿线 + 往那边走的箭头）；地面层自己画，到点结算
 function snClockRun(m, C) {
   const S = C.tx - 20;
   toastMsg('洛丝的壁钟敲响了——躲到王座后面！', '#bfe6ff', 'now'); msSay(m, '时间……冻结吧。', '#bfe6ff', 15); sfx.buff();
   msGround((c, g) => {
     const k = g.t / g.dur, blink = Math.floor(g.t * (5 + k * 12)) % 2, X0 = sx(20), X1 = sx(S), Y0 = sy(0, 0), Y1 = sy(DEPTH, 0);
-    c.save(); c.globalAlpha = 0.14 + 0.18 * k + 0.1 * blink; c.fillStyle = '#bfe6ff'; c.fillRect(X0, Y0, (X1 - X0) * Math.min(1, 0.3 + k), Y1 - Y0);
-    c.globalAlpha = 0.9; c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.setLineDash([10, 8]); c.beginPath(); c.moveTo(X1, Y0 - 10); c.lineTo(X1, Y1 + 10); c.stroke(); c.restore();
+    const Xe = X0 + (X1 - X0) * Math.min(1, 0.3 + k), h = Y1 - Y0, in0 = Math.min(1, g.t * 8), G = c.createLinearGradient(X0, 0, Xe, 0), V = c.createLinearGradient(0, Y0, 0, Y1);
+    V.addColorStop(0, 'rgba(8,16,48,.62)'); V.addColorStop(0.5, 'rgba(8,16,48,.4)'); V.addColorStop(1, 'rgba(8,16,48,.62)'); G.addColorStop(0, 'rgba(110,190,255,.3)'); G.addColorStop(0.7, 'rgba(150,215,255,.45)'); G.addColorStop(1, 'rgba(235,250,255,.85)');
+    c.save(); c.beginPath(); c.rect(X0, Y0 - 2, X1 - X0, h + 4); c.clip(); c.globalAlpha = in0; c.fillStyle = V; c.fillRect(X0, Y0, X1 - X0, h); c.globalAlpha = in0 * (0.45 + 0.2 * k + 0.2 * blink); c.fillStyle = G; c.fillRect(X0, Y0, Xe - X0, h);
+    for (let i = 0; i < 11; i++) { const u = (g.t * (0.5 + 0.06 * i) + i * 0.37) % 1; drawSpr(c, 'icespike', X0 + (Xe - X0) * u, Y0 + h * ((i * 0.29 + 0.1) % 1), 120, 0, { alpha: Math.sin(u * Math.PI) }); } c.restore();   // 寒气从壁钟那边一股股涌过来
+    drawAlong(c, 'laser', Xe, Y0, Xe, Y1, 16, { alpha: 0.5 + 0.5 * k });
+    for (const y of [Y0, Y1]) { drawAlong(c, 'cutline', X0 - 40, y, X1 + 40, y, 30, { col: TELE_RED, alpha: in0 }); drawAlong(c, 'cutline', X0 - 40, y, X1 + 40, y, 20, { add: false, col: TELE_RED, alpha: in0 * 0.8 }); }
+    for (const w of [34, 18]) drawAlong(c, 'cutline', X1, Y0 - 34, X1, Y1 + 34, w, { col: '#8affc8', alpha: (0.75 + 0.25 * blink) * in0 }); for (let i = 0; i < 4; i++) drawSpr(c, 'telearrow', X1 + 20 + ((g.t * 50 + i * 7) % 34), Y0 + h * (i + 0.5) / 4, 0, 32, { col: '#5affb0', alpha: 0.95 * in0 });   // 安全线：绿的，箭头指向王座后面
   }, { dur: C.warn, kind: 'roseClock', fire: () => snClockFire(m, S) });
 }
 function snClockFire(m, S) {
@@ -42,21 +47,25 @@ function snClockFire(m, S) {
     msTrueHit(m, t, 0.22 * msPunishK()); addStatus(t, 'freeze', 1.5, { src: m, force: true }); msLog('fail', m, { id: 'roseClock' });
   }
 }
-// 左墙上的壁钟（程序画）：钟面的指针按倒数走，敲响时摆锤晃、指针飞转
+// 左墙上的壁钟：钟面的指针按倒数走，敲响时摆锤晃、指针飞转
 let snClockFxNow = null;
+// o_iceclock 图上的位置（占图高的比例）：钟面圆心 (cx 占图宽, cy)、半径 r；摆锤格子上沿 wy、高 wh、半宽 ww
+const SN_CLOCK = { h: 230, cx: 0.503, cy: 0.291, r: 0.141, wy: 0.5, wh: 0.355, ww: 0.058 };
+function snClockDraw(c, X, base, a, sw, warn) {   // X = 钟面圆心，base = 底座落地的高度
+  const im = IMG['world/o_iceclock']; if (!im) { loadArtKeys(['world/o_iceclock']); return; }
+  const K = SN_CLOCK, h = K.h, w = h * im.width / im.height, x0 = X - K.cx * w, y0 = base - h, Y = y0 + K.cy * h, r = K.r * h, f = warn && Math.floor(game.t * 6) % 2;
+  drawSpr(c, 'softglow', X, Y, r * (warn ? 6.5 + f : 4.5), 0, { col: '#8ad0ff', alpha: warn ? 0.8 : 0.35 }); c.drawImage(im, x0, y0, w, h);
+  c.save(); c.beginPath(); c.rect(X - K.ww * h, y0 + K.wy * h, K.ww * h * 2, K.wh * h); c.clip(); drawSpr(c, 'clockpend', X, y0 + K.wy * h - 4, 0, K.wh * h * 0.94, { add: false, ay: 0, rot: -sw * 0.24 }); c.restore();
+  if (f) drawSpr(c, im, x0 + w / 2, y0 + h / 2, w, h, { alpha: 0.45 });
+  drawSpr(c, 'clockhand', X, Y, 0, r * 0.62, { add: false, ay: 0.92, rot: (a + Math.PI / 2) / 12 }); drawSpr(c, 'clockhand', X, Y, 0, r * 0.92, { add: false, ay: 0.92, rot: a + Math.PI / 2 });
+}
 function snClockProp(m) {
   if (snClockFxNow) snClockFxNow.t = snClockFxNow.dur;
   const fx = snClockFxNow = addFx({ x: 80, y: 1, z: 0, dur: 1e9, draw(c) {
     const E = msLive(m); if (E.dead || snClockFxNow !== fx) { this.t = this.dur; return; }
     const C = E.clock || m.clock; if (!C) return;
-    const X = sx(80), Y = sy(1, 0) - 190, r = 30, warn = C.warn > 0, a = warn ? game.t * 9 : -Math.PI / 2 + (1 - Math.min(1, C.next / 20)) * TAU, sw = Math.sin(game.t * (warn ? 9 : 3)) * (warn ? 0.5 : 0.25);
-    c.save(); c.lineWidth = 3; c.strokeStyle = '#2a4a7a';
-    c.fillStyle = '#9ac0e0'; c.fillRect(X - 5, Y + r - 2, 10, 70); c.strokeRect(X - 5, Y + r - 2, 10, 70);
-    c.fillStyle = '#dff0ff'; c.beginPath(); c.arc(X + Math.sin(sw) * 40, Y + r + 60 + Math.cos(sw) * 6, 11, 0, TAU); c.fill(); c.stroke();
-    c.fillStyle = warn && Math.floor(game.t * 6) % 2 ? '#ffffff' : '#e8f4ff'; c.beginPath(); c.arc(X, Y, r, 0, TAU); c.fill(); c.stroke();
-    for (let i = 0; i < 12; i++) { const b = i / 12 * TAU; c.beginPath(); c.moveTo(X + Math.cos(b) * r * 0.78, Y + Math.sin(b) * r * 0.78); c.lineTo(X + Math.cos(b) * r * 0.92, Y + Math.sin(b) * r * 0.92); c.stroke(); }
-    c.strokeStyle = warn ? '#3a8aff' : '#2a4a7a'; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(a) * r * 0.75, Y + Math.sin(a) * r * 0.75); c.stroke();
-    c.restore();
-    if (warn) uiTextWorld(c, C.warn.toFixed(1), X, Y - r - 14, '#bfe6ff');
+    const X = sx(80), base = sy(1, 0) + 4, warn = C.warn > 0, a = warn ? game.t * 9 : -Math.PI / 2 + (1 - Math.min(1, C.next / 20)) * TAU, sw = Math.sin(game.t * (warn ? 9 : 3)) * (warn ? 0.5 : 0.25);
+    snClockDraw(c, X, base, a, sw, warn);
+    if (warn) uiTextWorld(c, C.warn.toFixed(1), X, base - SN_CLOCK.h - 8, '#bfe6ff');
   } });
 }

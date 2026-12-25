@@ -26,9 +26,19 @@ const FX_BASE_HUE = { orb: 300, slash: 195, thrust: 195, slashx: 200, rune: 220,
   ghost: 275, crossx: 355, swordrain: 190, bloodwave: 355, bloodhand: 355, bloodpillar: 355, lava: 25, dragonfang: 45, chaser: 50, laser: 190, flame: 25, quantum: 205, darkorb: 285, eel: 55, petal: 330, thunderbolt: 240,
   bolt1: 32, bolt2: 32, bolt3: 32, hitring: 33, groundring: 33, reticle: 200, dome: 205, orbit: 222, eclipse: 268, cutline: 208, arc: 203, slashband: 203, beam: 203, roar: 30, spikesburst: 33, embers: 20, soulfire: 275, portalring: 268, scythelight: 283, telering: 3, telearrow: 6, barrier: 205, starring: 40 };
 function hueOf(hex) { const [r, g, b] = hexRgb(hex), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return { h: 0, s: 0 }; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; return { h, s: d / mx }; }
+const FX_WHITE = new Set(['softglow', 'speedlines', 'windswirl']);   // 白色素材：转色相没有用，直接乘上颜色
+function tintWhite(key, col) {
+  const im = IMG[key]; if (im !== artOk(key)) return im;   // 还没下完：先原样给回去，别存
+  const ck = key + '|x' + col, had = tintCache.get(ck); if (had) { tintCache.delete(ck); tintCache.set(ck, had); return had; }
+  const [cv, x] = offCanvas(im.width, im.height); x.drawImage(im, 0, 0);
+  x.globalCompositeOperation = 'multiply'; x.fillStyle = col; x.fillRect(0, 0, cv.width, cv.height);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+  return tintKeep(ck, cv);
+}
 // 按目标颜色给发光素材换色（近白色 → 去饱和）
 function fxTint(name, col) {
   if (!col || !IMG['fx/' + name]) return IMG['fx/' + name];
+  if (FX_WHITE.has(name)) return tintWhite('fx/' + name, col);
   const { h, s } = hueOf(col), base = FX_BASE_HUE[name] ?? h;
   return s < 0.22 ? tintImg('fx/' + name, 0, 1.1, 0.25) : tintImg('fx/' + name, Math.round(h - base), 1, 1);
 }

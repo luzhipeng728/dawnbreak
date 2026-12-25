@@ -18,23 +18,18 @@ Object.assign(BG_GRADE, {
 });
 // 上升的气泡（第二脊椎）
 function bhBubbles(c, n) {
-  c.save();
   ambientParticles(c, n, (i, a, b, s) => {
-    const ph = (game.t * (0.06 + s * 0.06) + b) % 1, x = ((a * 1300 - cam.x * 0.85 + Math.sin(game.t * 1.5 + i) * 10) % 1100 + 1100) % 1100 - 70, y = WH + 20 - ph * (WH - 120), r = 2 + s * 4;
-    c.globalAlpha = 0.5 * Math.sin(ph * Math.PI); c.strokeStyle = '#bfe8ff'; c.lineWidth = 1; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
-    c.fillStyle = '#ffffff'; c.fillRect(x - r * 0.4, y - r * 0.5, 1.5, 1.5);
+    const ph = (game.t * (0.06 + s * 0.06) + b) % 1, x = ((a * 1300 - cam.x * 0.85 + Math.sin(game.t * 1.5 + i) * 10) % 1100 + 1100) % 1100 - 70, y = WH + 20 - ph * (WH - 120), w = 6 + s * 10;
+    drawSpr(c, 'bubble1', x, y, w * (1 + 0.06 * Math.sin(game.t * 5 + i)), w, { alpha: 0.9 * Math.sin(ph * Math.PI) });
   });
-  c.restore();
 }
-// 飘动的鬼火（天帷禁地）
+// 飘动的鬼火（天帷禁地）；rgb = 'r,g,b'
 function bhWisps(c, n, rgb) {
-  c.save(); c.globalCompositeOperation = 'lighter';
+  const col = '#' + rgb.split(',').map(v => (+v).toString(16).padStart(2, '0')).join('');
   ambientParticles(c, n, (i, a, b, s) => {
     const x = ((a * 1300 + Math.sin(game.t * 0.5 + i) * 80 - cam.x * 0.9) % 1100 + 1100) % 1100 - 70, y = FLOOR_Y - 40 + b * 200 + Math.sin(game.t * 1.3 + i) * 14, f = 0.7 + 0.3 * Math.sin(game.t * 9 + i);
-    c.fillStyle = `rgba(${rgb},${0.18 * f})`; c.beginPath(); c.arc(x, y, 11, 0, TAU); c.fill();
-    c.fillStyle = `rgba(${rgb},${0.75 * f})`; c.beginPath(); c.moveTo(x - 3, y); c.quadraticCurveTo(x, y - 12 * f, x + 1, y - 14 * f); c.quadraticCurveTo(x + 3, y - 5, x + 3, y); c.fill();
+    drawSpr(c, 'softglow', x, y, 46, 46, { col, alpha: 0.5 * f }); drawSpr(c, 'soulfire', x, y - 5, 24 + s * 10, 0, { col, rot: -1.1 + 0.12 * Math.sin(game.t * 7 + i), alpha: 0.95 * f });
   });
-  c.restore();
 }
 
 /* ---- 神殿外围 ---- */
@@ -49,12 +44,8 @@ THEMES.bhTemple = {
   wall(c, w, R) { brickWall(c, 0, w, FLOOR_Y - 28, FLOOR_Y, ['#e8e0d0', '#d4cab6'], R); c.fillStyle = '#2a8a8a'; c.fillRect(0, FLOOR_Y - 30, w, 3); },
   floor(c, w, R) { flagstones(c, w, FLOOR_Y - 4, ['#e4dccc', '#ece6d8', '#d8cfbc'], R, 'rgba(90,80,60,.35)'); },
   fore(c, w, R) { for (let x = 80; x < w; x += 380 + R() * 220) column(c, x, WH + 30, 150, 34, ['#c8beaa', '#b0a690', '#9a907a'], R, true); },
-  back(c, room) { skyClouds(c, 6, 30, FLOOR_TOP - 70, '#ffffff', 9, 0.18); },
-  ambient(c) {   // 风里飘着的沙粒与白色花瓣
-    c.save();
-    ambientParticles(c, 16, (i, a, b, s) => { const x = ((a * 1300 + game.t * (50 + s * 40) - cam.x * 1.05) % 1100 + 1100) % 1100 - 70, y = FLOOR_Y - 140 + b * 330 + Math.sin(game.t * 2 + i) * 10; c.fillStyle = i % 3 ? 'rgba(255,245,220,.7)' : 'rgba(255,255,255,.8)'; c.save(); c.translate(x, y); c.rotate(game.t * 2 + i); c.fillRect(-2, -1, 4, 2); c.restore(); });
-    c.restore();
-  },
+  back(c, room) { skyClouds(c, 6, 30, FLOOR_TOP - 70, 9, 0.18); },
+  ambient(c) { skyPetals(c, 16, tintImg('fx/petal1', 0, 1.12, 0.2), FLOOR_Y - 140, 330); },   // 风里飘着的白色花瓣
 };
 /* ---- 树精丛林 ---- */
 THEMES.bhJungle = {
@@ -65,9 +56,7 @@ THEMES.bhJungle = {
   floor(c, w, R) { THEMES.forest.floor(c, w, R); c.fillStyle = 'rgba(40,90,40,.25)'; c.fillRect(0, FLOOR_Y - 4, w, WH); },
   fore(c, w, R) { THEMES.forest.fore(c, w, R); },
   back(c, room) {   // 从树冠漏下来的光斑
-    c.save(); c.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 5; i++) { const x = ((i * 260 + 90 - (cam.x - room.x0) * 0.4) % 1300 + 1300) % 1300 - 170, a = 0.06 + 0.03 * Math.sin(game.t * 0.7 + i * 1.7); c.fillStyle = `rgba(210,255,170,${a})`; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 50, 0); c.lineTo(x + 170, FLOOR_Y + 80); c.lineTo(x + 90, FLOOR_Y + 80); c.closePath(); c.fill(); }
-    c.restore();
+    const im = IMG['fx/godray'] && sprSil(IMG['fx/godray'], '#d2ffaa'); for (let i = 0; i < 5; i++) skyShaft(c, im, ((i * 260 + 90 - (cam.x - room.x0) * 0.4) % 1300 + 1300) % 1300 - 145, 46, 105, FLOOR_Y + 80, 0.17 + 0.08 * Math.sin(game.t * 0.7 + i * 1.7));
   },
   ambient(c) { skyMotes(c, 24, '255,190,240', 16); },
 };
@@ -80,7 +69,7 @@ THEMES.bhPurgatory = {
   floor(c, w, R) { flagstones(c, w, FLOOR_Y - 4, ['#2a2020', '#342626', '#221a1a'], R, 'rgba(255,90,20,.55)'); },
   fore(c, w, R) { for (let x = 60; x < w; x += 340 + R() * 240) column(c, x, WH + 30, 150, 34, ['#120606', '#1a0a0a', '#080202'], R, true); },
   ambient(c) {
-    embers(c, 40, 'rgba(255,150,60,');
+    embers(c, 40, '#ff963c');
     c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createLinearGradient(0, WH - 110, 0, WH); g.addColorStop(0, 'rgba(255,70,20,0)'); g.addColorStop(1, `rgba(255,70,20,${0.12 + 0.04 * Math.sin(game.t * 2.6)})`); c.fillStyle = g; c.fillRect(0, WH - 110, WW, 110); c.restore();
   },
 };
@@ -92,7 +81,7 @@ THEMES.bhDay = {
   wall(c, w, R) { brickWall(c, 0, w, FLOOR_Y - 24, FLOOR_Y, ['#f8f0dc', '#ecdcc0'], R); c.fillStyle = '#e0b040'; c.fillRect(0, FLOOR_Y - 26, w, 3); },
   floor(c, w, R) { flagstones(c, w, FLOOR_Y - 4, ['#fbf6ea', '#f2e8d4', '#fffcf4'], R, 'rgba(210,170,70,.45)'); },
   fore(c, w, R) { for (let x = 80; x < w; x += 400 + R() * 200) column(c, x, WH + 30, 150, 34, ['#e8d8b0', '#d8c490', '#c8b070'], R, false); },
-  back(c, room) { c.fillStyle = 'rgba(60,40,20,.12)'; c.fillRect(0, 0, WW, WH); skyRays(c, 5, '255,244,200', 0.13); },   // 压暗一点，金白色的怪物才看得清
+  back(c, room) { skyDim(c, '60,40,20', 0.12); skyRays(c, 5, '255,244,200', 0.13); },   // 压暗一点，金白色的怪物才看得清
   ambient(c) { skyMotes(c, 22, '255,236,160', 18); },
 };
 /* ---- 第二脊椎 ---- */

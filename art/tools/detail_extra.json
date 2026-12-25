@@ -1,0 +1,92 @@
+{
+ "bubble1": [
+  "glow",
+  72,
+  "one single round translucent water bubble with a thin pale blue rim, small white highlight on the upper left and soft inner reflection"
+ ],
+ "cablestrip": [
+  "solid",
+  420,
+  "one single straight horizontal piece of thick heavy-duty black rubber power cable, uniform thickness from left to right, perfectly level, ribbed rubber texture with two thin copper bands, glossy highlight along the top, both ends cut flat"
+ ],
+ "clockhand": [
+  "solid",
+  100,
+  "a single ornate clock hand pointing straight up, slim dark blue steel needle with a small filigree heart shape near the top and a round hub at the very bottom"
+ ],
+ "clockpend": [
+  "solid",
+  170,
+  "a single clock pendulum hanging straight down, thin silver rod with a large round engraved ice-blue crystal disc at the lower end"
+ ],
+ "cloud1": [
+  "glow",
+  480,
+  "a single soft fluffy white cumulus cloud, wide and low, gentle grey-white shading, soft feathered edges fading to black"
+ ],
+ "cloud2": [
+  "glow",
+  480,
+  "a single long wispy white cloud bank, soft painterly puffs, thin trailing ends fading to black"
+ ],
+ "cultknife": [
+  "solid",
+  130,
+  "an ornate curved ritual throwing knife flying horizontally, blade tip pointing exactly to the right, bright polished steel blade with golden engraved edge, short dark wood handle with gold pommel at the left end"
+ ],
+ "godray": [
+  "glow",
+  640,
+  "one single tall vertical shaft of soft white sunlight falling from the top edge, narrow at the top and widening toward the bottom, volumetric dusty light with fine streaks, fading out completely at the bottom and at both sides"
+ ],
+ "o_iceclock": [
+  "solid",
+  380,
+  "a tall ornate wall clock of a frozen palace carved from pale blue ice and silver, big round white clock face at the top with roman tick marks but absolutely NO clock hands on the face, frozen roses and icicles around the frame, an open narrow pendulum case below that is empty with NO pendulum inside, snow on top"
+ ],
+ "petal1": [
+  "solid",
+  56,
+  "one single curled pale pink flower petal, side lit, soft shading"
+ ],
+ "pit_hole": [
+  "decal",
+  420,
+  "a round monster burrow hole in a cave floor seen directly from above, pitch black deep pit in the center, ring of broken dark violet rock, torn soil and rubble around the rim, faint purple slime and glow on the inner edge"
+ ],
+ "poisondart": [
+  "solid",
+  110,
+  "a small steel throwing dart pointing exactly to the right, horizontal, slim needle-sharp tip dripping with purple poison, dark leather grip and small purple feather fins at the left end"
+ ],
+ "pool_lava": [
+  "decal",
+  640,
+  "a wide pool of boiling molten lava, dark cooled crust plates floating on bright orange-yellow magma, bubbles, charred cracked rocky rim"
+ ],
+ "puppethand": [
+  "solid",
+  90,
+  "a broken old wooden marionette puppet forearm and hand hanging straight down, ball joints, chipped paint, a small metal ring at the very top where a string is tied"
+ ],
+ "rootspikes": [
+  "solid",
+  340,
+  "a cluster of five tall sharp twisted dark brown tree roots with green thorns and moss stabbing straight up out of the ground, pointed tips, splintered bark texture, broken soil clods and small stones at the base"
+ ],
+ "st_stone": [
+  "solid",
+  300,
+  "a rough cracked grey stone shell encasing a standing person, a tall upright human-sized petrified rock cocoon with vaguely humanoid shoulders and head silhouette, jagged chipped edges, deep cracks, small pebbles at the base, front view"
+ ],
+ "tentaclelong": [
+  "solid",
+  640,
+  "one single long straight horizontal octopus tentacle, very elongated, stretched perfectly level from left to right, thick muscular base at the left end tapering smoothly to a thin pointed tip at the right end, glossy dark purple skin with lighter violet spots, a neat row of pink suction cups along the whole bottom edge"
+ ],
+ "treefruit": [
+  "solid",
+  90,
+  "a single round glossy red magical jungle fruit with a short brown stem and two green leaves on top, orange highlights, slightly glowing speckles"
+ ]
+}

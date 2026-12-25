@@ -74,7 +74,7 @@ if (MODES.includes('mech')) {
     const W = inv.equip.weapon, w0 = W && W.wtype; if (W) W.wtype = 'gauntlet'; out.mp = { grab: CLASSES.fighter.mpMul(p, 'fg_fling'), phys: +CLASSES.fighter.mpMul(p, 'fg_tackle').toFixed(2) }; if (W) W.wtype = w0;
     // 11) 决斗场：对手刚被抓过（抓取保护）→ 抓轰炮有伤害但不给强制硬直
     GT.reset(); const q = makePlayer('sword', { team: 'e', pad: new Pad(), control: () => {}, kit: { bar: [], lv: {}, job: null, wtype: null } }); q.x = 360; q.y = 100; q.face = -1; ents.push(q); q.hp = q.hpMax = 1e6; q.grabProt = 1.5;
-    const hq = q.hp; GT.cast('fg_fling'); GT.run(12); out.pvp = { held: q.st === 'held', dmg: q.hp < hq, hold: !!(q.status && q.status.hold), cannon: !!(p.act && p.act.fgCannoned) || p.st !== 'act' }; GT.run(60);
+    const hq = q.hp; game.pvp = true; GT.cast('fg_fling'); GT.run(12); game.pvp = false; out.pvp = { held: q.st === 'held', dmg: q.hp < hq, hold: !!(q.status && q.status.hold), cannon: !!(p.act && p.act.fgCannoned) || p.st !== 'act' }; GT.run(60);
     // 12) 多目标流程：死亡旋律（吸过来抓住 3 个、领主只挨打、7 连击、终结）、疾风闪电（连续抓）、彗星冲击（拖着走）、武莲华（12 连打）、黑震旋风（倒插 → 爆炸弹出）
     const skip = n => { for (let i = 0; i < n; i++) { if (game.timeStop > 0) game.timeStop = 0; GT.run(1); } };
     GT.reset(); let L2 = [GT.mob(420), GT.mob(520, 80), GT.mob(200, 120)]; let bb = GT.mob(360, 100, { boss: true, set: { superArmor: 99 } }); GT.cast('fg_awaken'); skip(40);

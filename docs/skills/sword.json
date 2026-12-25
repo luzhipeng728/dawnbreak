@@ -54,15 +54,15 @@
    "atkCancel": true
   },
   "ghost": {
-   "official": "鬼神附剑向前大范围重斩，把敌人击飞倒地；出手快后摇长；范围不受武器影响；CD 6s",
+   "official": "鬼神附剑向前大范围重斩两下（下劈 + 上撩），第二下把敌人挑飞倒地；出手快后摇长；范围不受武器影响；CD 6s（两下和时长见 docs/OFFICIAL_FRAMES.md §4）",
    "src": "https://wiki.dfo.world/view/Ghost_Slash",
    "en": "Ghost Slash",
    "conf": "中",
    "hits": [
-    1,
-    1
+    2,
+    2
    ],
-   "launch": false,
+   "launch": true,
    "down": true,
    "behind": false,
    "cd": 6
@@ -1220,8 +1220,8 @@
    "en": "Ghost Slash",
    "conf": "高",
    "hits": [
-    2,
-    2
+    3,
+    3
    ],
    "acts": [
     2,

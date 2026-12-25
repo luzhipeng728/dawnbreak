@@ -269,7 +269,7 @@ defSkill('g_flash', { name: '刺踢', cls: 'gun', lvReq: 15, sp: 20, mp: 18, cd:
     events: [evAt(0.04, e => { sfx.swing(true); fxSlashOn(e, { a0: -0.6, a1: 0.6, r: 68, w: 16, off: [18, 58], col: '#ffd890', heavy: true, silent: true }); fxShock(e.x + e.face * 50, e.y, 65, '#ffd080'); })] }) });
 defSkill('g_bbq', { name: 'BBQ', cls: 'gun', lvReq: 15, sp: 20, mp: 45, cd: 8, type: 'phys', col: '#c8502a', pre: { g_gatling: 1 },
   desc: '后撩踢把敌人踢起并抓住（霸体 / 格挡中的敌人只会挨一脚），随即架起格林机枪向空中追射 10 发，最后把敌人打飞。需要 M-137 格林机枪 Lv1。', pow: lv => skillDmg(6.0, 0.6, lv), ai: { kind: 'grab', r: [0, 60], dy: 20 },
-  act: (lv) => ({ name: 'g_bbq', clip: 'bbqKick', dur: 0.5, noCounter: true, superArmor: [0, 0.12], invul: [0, 1.7],   // 官方：施放和射击全程无敌
+  act: (lv) => ({ name: 'g_bbq', clip: 'bbqKick', dur: 0.5, noCounter: true, superArmor: [0, 0.34], invul: [0, 1.7],   // 官方：施放和射击全程无敌
     hits: [HB(0.3, 0.39, [0, 80, 28, 20, 135], skillDmg(1.2, 0.12, lv), { grab: true, launch: 420, knock: 30, hs: 0.08, snd: 'blunt' })],
     onGrab: (e, t) => { const a = e.act; a.gT = e.actT; a.dur = e.actT + 1.18; t.heldClip = 'air';
       a.update = e2 => { const k = e2.actT - a.gT; if (k > 0.085 && !a.fire) { a.fire = true; e2.play('bbq', true); }

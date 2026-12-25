@@ -27,10 +27,10 @@ const R = await page.evaluate(() => {
   const out = {}, p = game.player; T.clear(); T.job('ranger');
   // 1) 双枪极舞刃：转职自动学会；C C = 飞燕射击；空中 Z = 俯冲斩
   out.auto = game.skillLv.g_blade;
-  T.reset(); T.tap('jump'); T.run(4); T.tap('jump'); T.run(1); out.flip = p.act && p.act.name; T.run(90);
+  T.reset(); T.tap('jump'); T.run(4); T.tap('jump'); T.run(4); out.flip = p.act && p.act.name; T.run(90);   // 起跳先蹲 6 帧：第二下 C 先缓冲，离地那一刻放出来
   T.reset(); T.tap('jump'); T.run(14); T.tap('cmd'); T.run(1); out.dive = p.act && p.act.name; T.run(90);
   // 滑铲中 Z = 起身斩，再按 Z = 挑飞；上旋踢中 Z = 翻腾攻击、X = 音速劫击
-  T.reset(); p.doAct(p.acts.dash); T.run(8); T.tap('cmd'); T.run(1); const r1 = p.act && p.act.name; T.run(12); T.tap('cmd'); T.run(1); out.rush = [r1, p.act && p.act.name]; T.run(60);
+  T.reset(); p.doAct(p.acts.dash); T.run(8); T.tap('cmd'); T.run(5); const r1 = p.act && p.act.name; T.run(12); T.tap('cmd'); T.run(1); out.rush = [r1, p.act && p.act.name]; T.run(60);
   T.reset(); castSkill(p, 'g_spin'); T.run(10); T.tap('cmd'); T.run(1); out.spinZ = T.act(); T.run(60);
   T.reset(); castSkill(p, 'g_spin'); T.run(10); T.tap('attack'); T.run(1); out.spinX = T.act(); T.run(60);
   // 2) 花式枪术：技能 → 技能 可以柔化（扣次数）；次数用完不行；上旋踢 → 刺踢 免费

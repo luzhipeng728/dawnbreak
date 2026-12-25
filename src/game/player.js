@@ -114,7 +114,7 @@ function playerControl(p, dt) {
   // 派生键 / 追加段里打了多方向指令（↓→+Z 之类）：按指令放，不当成单按 Z
   if (p.st === 'act' && p.act && (p.act.keyLinks || p.act.follow) && tryLongCmd(p)) return;
   // 动作中的派生键（例：滑铲中按 X = 起身上旋踢）
-  if (p.st === 'act' && p.act && p.act.keyLinks && p.actT >= (p.act.linkFrom || 0) && tryKeyLinks(p, p.act.keyLinks, I)) return;
+  if (p.st === 'act' && p.act && p.act.keyLinks && tryKeyLinks(p, p.act.keyLinks, I, p.actT < (p.act.linkFrom || 0))) return;
   // ---- 技能（按取消规则打断普攻 / 白名单里的技能）----
   if (trySkill(p)) return;
   // ---- 动作中：普攻连段 ----
@@ -167,10 +167,11 @@ function faceInput(p, dx) { if (dx) p.face = dx; }
 // 每次跳跃的空中攻击次数上限（职业可以按武器改：CLASSES[cls].airMaxOf）
 function airMaxOf(p) { const C = CLASSES[p.cls]; return (C.airMaxOf ? C.airMaxOf(p) : (C.airMax || 1)) + (p.airBonus || 0); }
 // 派生键表 { attack | cmd | jump | cmdB: 技能id }：学会、能用、冷却好了就放
-function tryKeyLinks(p, L, I) {
+function tryKeyLinks(p, L, I, early) {
   if (!L) return false;
   for (const k in L) {
     const id = L[k]; if (!I.buffered(k) || !skillUsable(p, id) || (p.cool[id] || 0) > 0) continue;
+    if (early) { if (k === 'cmd') return true; continue; }   // 派生窗口还没开：Z 先留着，不掉到“单按 Z”放出别的招
     I.consume(k); if (castSkill(p, id, false, k)) return true;
   }
   return false;

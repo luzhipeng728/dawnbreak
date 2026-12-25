@@ -54,7 +54,7 @@ try {
     let lv1 = -1, lv2 = -1, pre = [], cur = 0, seg = 0;   // 进一级 / 二级的时间；一级之前每次再挑后的最高点
     const r3 = J.run(m, 20, (T, i) => { if (m.st !== 'air') return; const lv = m.js ? m.js.lv : 0; if (lv1 < 0 && lv >= 1) lv1 = T; if (lv2 < 0 && lv >= 2) lv2 = T; cur = Math.max(cur, m.z);
       if (i % 6 === 0) J.hit(a, m, { dmg: 0.01, airLift: 150 }); if (i % 54 === 0) { if (i && !lv) pre.push(Math.round(cur)); cur = 0; J.hit(a, m, { dmg: 0.01, launch: 480 }); } });
-    R.ceil = JUGGLE.pveCeil; R.pveJuggle = +r3.landT.toFixed(2); R.maxZ = Math.round(r3.maxZ); R.lv1 = +lv1.toFixed(2); R.lv2 = +lv2.toFixed(2); R.prePeaks = pre;
+    R.ceil = JUGGLE.ceil; R.pveJuggle = +r3.landT.toFixed(2); R.maxZ = Math.round(r3.maxZ); R.lv1 = +lv1.toFixed(2); R.lv2 = +lv2.toFixed(2); R.prePeaks = pre;
     const PN = JUGGLE_PROT.normal, rate = 10 * JUGGLE_PROT.common.pt.hit + JUGGLE_PROT.common.pt.launch / 0.9; R.expLv1 = +(PN.p1 / rate).toFixed(2); R.expLv2 = +(PN.p2 / rate).toFixed(2);
     // 领主：同样的满连更早进保护
     fresh(1); m.boss = true; J.hit(a, m, { dmg: 0.01, launch: 520 }); let b1 = -1, b2 = -1;
@@ -77,7 +77,7 @@ try {
   ok(Math.abs(pve.lv1 - pve.expLv1) < 0.6 && Math.abs(pve.lv2 - pve.expLv2) < 0.6, '刷图满连：进一级 / 二级保护的时间点和参数表（JUGGLE_PROT）算出来的一致', { lv1: pve.lv1, lv2: pve.lv2, exp: [pve.expLv1, pve.expLv2] });
   ok(pve.prePeaks.length >= 3 && pve.prePeaks.every(v => v >= pve.prePeaks[0] * 0.95), '一级保护之前：每次再挑的最高点不递减', pve.prePeaks);
   ok(pve.pveJuggle > pve.lv2 && pve.pveJuggle < pve.lv2 + 4.5, '刷图：连招能一直打到二级保护（没有 5 秒时限），过了二级很快掉下来（不会无限浮空）', { land: pve.pveJuggle, lv2: pve.lv2 });   // 打击停顿占了一大半时间，掉下来的 1~3 秒大部分是停顿
-  ok(pve.maxZ <= JUGGLE_CEIL + 15, `满连不会把怪顶出屏幕（最高 ≤${JUGGLE_CEIL + 15} 像素，JUGGLE.pveCeil）`, pve.maxZ);
+  ok(pve.maxZ <= JUGGLE_CEIL + 15, `满连不会把怪顶出屏幕（最高 ≤${JUGGLE_CEIL + 15} 像素，JUGGLE.ceil）`, pve.maxZ);
   ok(pve.boss.lv1 > 0 && pve.boss.lv1 < pve.lv1 && pve.boss.lv2 < pve.lv2 && pve.boss.land < pve.pveJuggle, '领主：同样的满连更早进保护、更早掉下来', { boss: pve.boss, normal: [pve.lv1, pve.lv2, pve.pveJuggle] });
   ok(pve.otg >= 1 && pve.otg <= 5 && pve.otgEnd !== 'down', '倒地追击次数有限，之后强制起身', { otg: pve.otg, end: pve.otgEnd });
 

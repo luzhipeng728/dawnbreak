@@ -96,16 +96,16 @@ defSkill('sb_kaiga', { name: '残影之凯贾', cls: 'sword', job: 'soulbender',
   act: (lv) => ({ name: 'sb_kaiga', clip: 'sbSummon', dur: 0.45, noCounter: true, onStart: e => { e.buffs.sb_kaiga = { t: 9999, critDmg: 0.05, mspd: Math.min(0.33, 0.14 + 0.021 * (lv - 1)), evade: 0.05, lv }; sfx.buff(); fxAura(e, '#8a8aff', 1); fxAfterimage(e, '#8a8aff'); } }) });
 const sbHit = (t0, t1, box, dmg, o) => HB(t0, t1, box, dmg, { type: 'mag', elem: 'dark', hs: 0.07, ...o });
 const SWORD_ACTS_KAIGA = { ...SWORD_ACTS,
-  atk1: { name: 'atk1', dur: 0.32, basic: true, speed: 'aspd', chain: [0.12, 0.32], next: 'atk2', move: [[0.02, 0.08, 110]], type: 'mag',
-    hits: [sbHit(0.06, 0.12, [0, 98, 34, 10, 110], 1.0, { stun: 0.3, knock: 50 })], events: [slashAt(0.05, { a0: -2.4, a1: 0.7, r: 74, w: 15, off: [14, 58], col: '#a89aff' })] },
-  atk2: { name: 'atk2', dur: 0.32, basic: true, speed: 'aspd', chain: [0.12, 0.32], next: 'atk3', move: [[0.02, 0.08, 100]], type: 'mag',
-    hits: [sbHit(0.06, 0.12, [0, 98, 34, 10, 110], 1.05, { stun: 0.32, knock: 55 })], events: [slashAt(0.05, { a0: 1.0, a1: -2.1, r: 72, w: 15, off: [12, 56], col: '#a89aff' })] },
-  atk3: { name: 'atk3', dur: 0.4, basic: true, speed: 'aspd', chain: [0.18, 0.4], next: 'atk4', move: [[0.04, 0.12, 160]], type: 'mag',
-    hits: [sbHit(0.1, 0.16, [0, 108, 36, 0, 120], 1.3, { stun: 0.45, knock: 120 })], events: [slashAt(0.09, { a0: -2.7, a1: 1.1, r: 84, w: 20, off: [10, 56], col: '#a89aff', heavy: true })] },
-  atk4: { name: 'atk4', clip: 'rk3', dur: 0.46, basic: true, speed: 'aspd', move: [[0.04, 0.14, 180]], type: 'mag',   // 末刀是上挑（namu 소울브링어/스킬：「4, 1, 2타 모션 후 어퍼슬래시」）
-    hits: [sbHit(0.08, 0.16, [0, 110, 38, 0, 140], 1.5, { launch: 320, knock: 50, heavy: true, shake: 2 })], events: [slashAt(0.07, { a0: 1.4, a1: -1.9, r: 90, w: 22, off: [10, 52], col: '#a89aff', heavy: true })] },
-  dash: { name: 'dash', clip: 'dash', dur: 0.42, basic: true, speed: 'aspd', move: [[0, 0.24, 520]], type: 'mag', kaigaDash: true, invul: [0, 0.3], links: ['sb_flash'], noCounter: true,
-    hits: [sbHit(0.02, 0.24, [-10, 88, 34, 10, 110], 1.4, { stun: 0.5, knock: 160, heavy: true })],
+  atk1: { name: 'atk1', dur: 0.5, basic: true, speed: 'aspd', chain: [0.31, 0.5], next: 'atk2', move: [[0.065, 0.23, 40]], type: 'mag',
+    hits: [sbHit(0.2, 0.28, [0, 98, 34, 10, 110], 1.0, { stun: 0.3, knock: 110, airV: 280 })], events: [slashAt(0.165, { a0: -2.4, a1: 0.7, r: 74, w: 15, off: [14, 58], col: '#a89aff' })] },
+  atk2: { name: 'atk2', dur: 0.52, basic: true, speed: 'aspd', chain: [0.35, 0.52], next: 'atk3', move: [[0.06, 0.21, 40]], type: 'mag',
+    hits: [sbHit(0.18, 0.26, [0, 98, 34, 10, 110], 1.05, { stun: 0.32, knock: 110, airV: 285 })], events: [slashAt(0.15, { a0: 1.0, a1: -2.1, r: 72, w: 15, off: [12, 56], col: '#a89aff' })] },
+  atk3: { name: 'atk3', dur: 0.56, basic: true, speed: 'aspd', chain: [0.37, 0.56], next: 'atk4', move: [[0.07, 0.205, 95]], type: 'mag',
+    hits: [sbHit(0.18, 0.27, [0, 108, 36, 0, 120], 1.3, { stun: 0.45, knock: 120, airV: 280 })], events: [slashAt(0.16, { a0: -2.7, a1: 1.1, r: 84, w: 20, off: [10, 56], col: '#a89aff', heavy: true })] },
+  atk4: { name: 'atk4', clip: 'rk3', dur: 0.68, basic: true, speed: 'aspd', move: [[0.08, 0.25, 106]], type: 'mag',   // 末刀是上挑（namu 소울브링어/스킬：「4, 1, 2타 모션 후 어퍼슬래시」）
+    hits: [sbHit(0.2, 0.3, [0, 110, 38, 0, 140], 1.5, { launch: 320, knock: 50, heavy: true, shake: 2 })], events: [slashAt(0.185, { a0: 1.4, a1: -1.9, r: 90, w: 22, off: [10, 52], col: '#a89aff', heavy: true })] },
+  dash: { name: 'dash', clip: 'dash', dur: 0.64, basic: true, speed: 'aspd', move: [[0, 0.36, 347]], type: 'mag', kaigaDash: true, invul: [0, 0.3], links: ['sb_flash'], noCounter: true,
+    hits: [sbHit(0.1, 0.36, [-10, 88, 34, 10, 110], 1.4, { stun: 0.5, knock: 160, heavy: true })],
     events: [evAt(0.01, e => { fxAfterimage(e, '#8a8aff'); fxStreak({ x: e.x - e.face * 20, y: e.y, z: e.z + 58, face: e.face, len: 160, w: 14, col: '#a89aff', dur: 0.22 }); sfx.swing(true); })] },
 };
 // 凯贾下跳攻 / 空之连刃也是暗属性魔法：判定带 type mag + elem dark，刀光换暗紫
@@ -145,7 +145,7 @@ function sbKaroShot(e, n = 1) {
 }
 function sbKaroActs(kaiga) {   // 原来的普攻（或凯贾普攻）照常出手，出手瞬间卡洛额外发射分身
   const n = kaiga ? 3 : 1, base = kaiga ? SWORD_ACTS_KAIGA : SWORD_ACTS, out = { ...base };
-  for (const k of ['atk1', 'atk2', 'atk3', 'atk4', 'dash', 'jatk', 'jatk2', 'jatk3']) if (base[k]) out[k] = { ...base[k], events: [...(base[k].events || []), evAt(0.05, e => sbKaroShot(e, n))] };
+  for (const k of ['atk1', 'atk2', 'atk3', 'atk4', 'dash', 'jatk', 'jatk2', 'jatk3']) if (base[k]) out[k] = { ...base[k], events: [...(base[k].events || []), evAt(0.16, e => sbKaroShot(e, n))] };
   return out;
 }
 const SWORD_ACTS_KARO = sbKaroActs(false), SWORD_ACTS_KARO_K = sbKaroActs(true);
@@ -252,7 +252,7 @@ SWORD_HOOKS.beforeHurt.push((p, a, h) => { if (!p.buffs.sb_blasha || !sbJob(p) |
     const a = act0(lv, p); if (!p || !sbJob(p)) return a;
     if (sbLv(p, 'sb_devour')) {
       a.charge = { at: 0.04, max: 0.15, min: 0, dmg: 0.4, update: e => { if (Math.random() < 0.6) fxCharge(e, SB_COL); }, onRelease: (e, k) => { if (k > 0.95) { e.superArmor = Math.max(e.superArmor, 1.5); e.vx = e.face * 420; fxAfterimage(e, SB_COL); } } };
-      a.follow = () => sbGhostWave(lv, p); a.followWin = [0.3, 0.56];
+      a.follow = () => sbGhostWave(lv, p); a.followWin = [0.36, 0.6];
     }
     return a;
   };

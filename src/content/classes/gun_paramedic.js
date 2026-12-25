@@ -134,24 +134,24 @@ function pmMuzzle(e, z = 62, big = 1) {
   addFx({ x: e.x + e.face * 42, y: e.y + 1, z: e.z + z, dur: 0.08, add: true, rot: e.face < 0 ? Math.PI : 0, draw(c) { drawSpr(c, fxTint('muzzle', '#9fe8ff'), sx(this.x), sy(this.y, this.z), 40 * big, 0, { ax: 0.2, rot: this.rot, alpha: 1 - this.t / this.dur }); } });
 }
 const PM_ACTS = {
-  atk1: { name: 'atk1', clip: 'pmA1', dur: 0.34, basic: true, type: 'indep', speed: 'aspd', chain: [0.13, 0.34], next: 'atk2', move: [[0.02, 0.08, 100]],
-    hits: [HB(0.06, 0.12, [0, 80, 28, 18, 105], 1.0, { stun: 0.3, knock: 45, hs: 0.055, col: '#bff4ff' })],
-    events: [pmSlash(0.05, { a0: -2.3, a1: 0.8, r: 58, w: 14, off: [16, 62], squash: 0.7 }), evAt(0.04, () => sfx.pmBlade())] },
-  atk2: { name: 'atk2', clip: 'pmA2', dur: 0.36, basic: true, type: 'indep', speed: 'aspd', chain: [0.14, 0.36], next: 'atk3', move: [[0.02, 0.08, 90]],
-    hits: [HB(0.07, 0.13, [0, 76, 28, 18, 125], 1.05, { stun: 0.32, knock: 30, airLift: 200, hs: 0.055, col: '#bff4ff' })],
-    events: [pmSlash(0.06, { a0: 1.2, a1: -2.0, r: 56, w: 14, off: [12, 60], squash: 0.85 }), evAt(0.05, () => sfx.pmBlade())] },
-  atk3: { name: 'atk3', clip: 'pmA3', dur: 0.42, basic: true, type: 'indep', speed: 'aspd', chain: [0.2, 0.42], next: 'atk4', move: [[0.04, 0.12, 120]],
-    hits: [HB(0.09, 0.16, [-10, 84, 30, 20, 100], 1.2, { stun: 0.45, knock: 150, hs: 0.07, snd: 'blunt', shake: 2 })],
-    events: [evAt(0.07, () => sfx.swing(true))] },
-  atk4: { name: 'atk4', clip: 'pmA4', dur: 0.48, basic: true, type: 'indep', speed: 'aspd', move: [[0.02, 0.08, 60]],
-    events: [evAt(0.11, e => { pmMuzzle(e, 62, 1.4); sfx.gun(1.3); cam.shake = Math.max(cam.shake, 3);
+  atk1: { name: 'atk1', clip: 'pmA1', dur: 0.5, basic: true, type: 'indep', speed: 'aspd', chain: [0.32, 0.5], next: 'atk2', move: [[0.06, 0.205, 41]],
+    hits: [HB(0.18, 0.26, [0, 80, 28, 18, 105], 1.0, { stun: 0.3, knock: 100, hs: 0.055, col: '#bff4ff', airV: 260 })],
+    events: [pmSlash(0.15, { a0: -2.3, a1: 0.8, r: 58, w: 14, off: [16, 62], squash: 0.7 }), evAt(0.12, () => sfx.pmBlade())] },
+  atk2: { name: 'atk2', clip: 'pmA2', dur: 0.54, basic: true, type: 'indep', speed: 'aspd', chain: [0.36, 0.54], next: 'atk3', move: [[0.05, 0.185, 40]],
+    hits: [HB(0.17, 0.26, [0, 76, 28, 18, 125], 1.05, { stun: 0.32, knock: 90, hs: 0.055, col: '#bff4ff', airV: 260 })],
+    events: [pmSlash(0.145, { a0: 1.2, a1: -2.0, r: 56, w: 14, off: [12, 60], squash: 0.85 }), evAt(0.12, () => sfx.pmBlade())] },
+  atk3: { name: 'atk3', clip: 'pmA3', dur: 0.64, basic: true, type: 'indep', speed: 'aspd', chain: [0.44, 0.64], next: 'atk4', move: [[0.09, 0.245, 62]],
+    hits: [HB(0.2, 0.31, [-10, 84, 30, 20, 100], 1.2, { stun: 0.45, knock: 150, hs: 0.07, snd: 'blunt', airV: 270 })],
+    events: [evAt(0.155, () => sfx.swing(true))] },
+  atk4: { name: 'atk4', clip: 'pmA4', dur: 0.74, basic: true, swingAt: 0.26, type: 'indep', speed: 'aspd', move: [[0.045, 0.19, 25]],
+    events: [evAt(0.26, e => { pmMuzzle(e, 62, 1.4); sfx.gun(1.3); cam.shake = Math.max(cam.shake, 3);
       instantHit(e, { box: [10, 190, 28, 36, 100], dmg: 1.7, stun: 0.55, knock: 240, heavy: true, hs: 0.09, big: 1.4, snd: 'stab', col: '#bff4ff' }); })] },
-  dash: { name: 'dash', clip: 'pmDash', dur: 0.46, basic: true, type: 'indep', speed: 'aspd', move: [[0, 0.28, 440]], noCounter: true,
-    hits: [HB(0.04, 0.28, [0, 66, 26, 28, 95], 1.35, { stun: 0.45, knock: 230, hs: 0.07, shake: 2, heavy: true, col: '#bff4ff' })],
-    events: [evAt(0.03, e => { fxStreak({ x: e.x, y: e.y, z: e.z + 60, face: e.face, len: 90, w: 10, col: '#8fe8ff' }); sfx.pmBlade(); })] },
-  jatk: { name: 'jatk', clip: 'pmJatk', dur: 0.3, basic: true, type: 'indep', speed: 'aspd', airOnly: true, lowGrav: 0.6, chain: [0.15, 0.3], next: 'jatk',
-    hits: [HB(0.05, 0.14, [0, 72, 26, -40, 80], 0.9, { stun: 0.3, knock: 40, airLift: 120, hs: 0.05, col: '#bff4ff' })],
-    events: [pmSlash(0.04, { a0: -1.6, a1: 1.3, r: 50, w: 12, off: [10, 40], squash: 0.9 }), evAt(0.03, () => sfx.pmBlade())] },
+  dash: { name: 'dash', clip: 'pmDash', dur: 0.74, basic: true, type: 'indep', speed: 'aspd', move: [[0, 0.44, 280]], noCounter: true,
+    hits: [HB(0.12, 0.44, [0, 66, 26, 28, 95], 1.35, { stun: 0.45, knock: 230, hs: 0.07, shake: 2, heavy: true, col: '#bff4ff' })],
+    events: [evAt(0.09, e => { fxStreak({ x: e.x, y: e.y, z: e.z + 60, face: e.face, len: 90, w: 10, col: '#8fe8ff' }); sfx.pmBlade(); })] },
+  jatk: { name: 'jatk', clip: 'pmJatk', dur: 0.62, basic: true, type: 'indep', speed: 'aspd', airOnly: true, lowGrav: 0.6, chain: [0.42, 0.62], next: 'jatk',
+    hits: [HB(0.15, 0.28, [0, 72, 26, -40, 80], 0.9, { stun: 0.3, knock: 40, airLift: 120, hs: 0.05, col: '#bff4ff' })],
+    events: [pmSlash(0.12, { a0: -1.6, a1: 1.3, r: 50, w: 12, off: [10, 40], squash: 0.9 }), evAt(0.09, () => sfx.pmBlade())] },
   back: BACKSTEP,
 };
 // 战斗服的跳攻上限：每跳 2 次（按武器算的跳射上限只在没变身时生效）

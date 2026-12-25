@@ -67,14 +67,14 @@ defSkill('gb_resonance', { name: '双魂共鸣', cls: 'sword', job: 'ghostblade'
 
 /* ---- 鬼人化：普攻 4 段、跑攻一次 2 下、后跳中空中斩 ---- */
 const SWORD_ACTS_GB = { ...SWORD_ACTS,
-  atk1: { name: 'atk1', dur: 0.28, basic: true, speed: 'aspd', chain: [0.1, 0.28], next: 'atk2', move: [[0.02, 0.08, 120]], hits: [HB(0.05, 0.1, [0, 94, 32, 18, 100], 0.95, { stun: 0.3, knock: 45, hs: 0.07 })], events: [slashAt(0.04, { a0: -2.4, a1: 0.7, r: 72, w: 14, off: [14, 58], col: GB_COL })] },
-  atk2: { name: 'atk2', dur: 0.28, basic: true, speed: 'aspd', chain: [0.1, 0.28], next: 'atk3', move: [[0.02, 0.08, 110]], hits: [HB(0.05, 0.1, [0, 94, 32, 18, 110], 1.0, { stun: 0.32, knock: 50, hs: 0.07 })], events: [slashAt(0.04, { a0: 1.0, a1: -2.1, r: 72, w: 14, off: [12, 56], col: GB_COL })] },
-  atk3: { name: 'atk3', clip: 'rk1', dur: 0.3, basic: true, speed: 'aspd', chain: [0.12, 0.3], next: 'atk4', move: [[0.02, 0.1, 140]], hits: [HB(0.05, 0.12, [0, 100, 34, 10, 110], 1.1, { stun: 0.36, knock: 70, hs: 0.07 })], events: [slashAt(0.04, { a0: -2.6, a1: 0.5, r: 78, w: 16, off: [12, 56], col: GB_COL })] },
-  atk4: { name: 'atk4', clip: 'rk3', dur: 0.56, basic: true, speed: 'aspd', move: [[0.04, 0.14, 100]], hits: [HB(0.08, 0.16, [0, 102, 34, 0, 130], 1.4, { launch: 240, knock: 40, hs: 0.1, heavy: true })], events: [slashAt(0.07, { a0: 1.4, a1: -1.9, r: 82, w: 20, off: [10, 50], col: GB_COL, heavy: true })] },
+  atk1: { name: 'atk1', dur: 0.46, basic: true, speed: 'aspd', chain: [0.345, 0.46], next: 'atk2', move: [[0.055, 0.18, 58]], hits: [HB(0.14, 0.21, [0, 94, 32, 18, 100], 0.95, { stun: 0.3, knock: 100, hs: 0.07, airV: 260 })], events: [slashAt(0.11, { a0: -2.4, a1: 0.7, r: 72, w: 14, off: [14, 58], col: GB_COL })] },
+  atk2: { name: 'atk2', dur: 0.46, basic: true, speed: 'aspd', chain: [0.33, 0.46], next: 'atk3', move: [[0.07, 0.22, 44]], hits: [HB(0.18, 0.25, [0, 94, 32, 18, 110], 1.0, { stun: 0.32, knock: 100, hs: 0.07, airV: 200 })], events: [slashAt(0.145, { a0: 1.0, a1: -2.1, r: 72, w: 14, off: [12, 56], col: GB_COL })] },
+  atk3: { name: 'atk3', clip: 'rk1', dur: 0.44, basic: true, speed: 'aspd', chain: [0.3, 0.44], next: 'atk4', move: [[0.055, 0.195, 80]], hits: [HB(0.14, 0.22, [0, 100, 34, 10, 110], 1.1, { stun: 0.36, knock: 100, hs: 0.07, airV: 270 })], events: [slashAt(0.11, { a0: -2.6, a1: 0.5, r: 78, w: 16, off: [12, 56], col: GB_COL })] },
+  atk4: { name: 'atk4', clip: 'rk3', dur: 0.7, basic: true, speed: 'aspd', move: [[0.045, 0.21, 61]], hits: [HB(0.085, 0.16, [0, 102, 34, 0, 130], 0.6, { stun: 0.4, knock: 20, hs: 0.07, airV: 280 }), HB(0.235, 0.32, [0, 102, 34, 0, 130], 0.8, { launch: 240, knock: 40, hs: 0.1, heavy: true })], events: [slashAt(0.075, { a0: 1.4, a1: -1.9, r: 82, w: 20, off: [10, 50], col: GB_COL, heavy: true })] },
   // 官方（namu 검귀/스킬「귀인」）：대쉬 공격이 한번에 2타격 —— 一次跑攻自带两下（冲刺斩 + 回身补斩），不再要多按一次 X；跑攻后直接接技能（普攻本来就可被技能取消）；学了连突刺仍可接通用 dash2
-  dash: { ...SWORD_ACTS.dash, dur: 0.62, chain: [0.14, 0.62], next: SWORD_ACTS.dash.next, move: [[0, 0.26, 420], [0.3, 0.4, 200]],
-    hits: [HB(0.05, 0.26, [0, 74, 30, 30, 90], 0.7, { stun: 0.45, knock: 60, hs: 0.07, heavy: true }), HB(0.34, 0.42, [-10, 106, 34, 10, 110], 1.3, { knock: 200, stun: 0.5, hs: 0.07, heavy: true })],
-    events: [...SWORD_ACTS.dash.events, evAt(0.3, e => e.play('rk2', true)), slashAt(0.34, { a0: 0.8, a1: -2.4, r: 84, w: 18, off: [0, 55], col: GB_COL })] },
+  dash: { ...SWORD_ACTS.dash, dur: 0.84, chain: [0.42, 0.84], next: SWORD_ACTS.dash.next, move: [[0, 0.36, 303], [0.42, 0.54, 167]],
+    hits: [HB(0.16, 0.36, [0, 74, 30, 30, 90], 0.7, { stun: 0.45, knock: 60, hs: 0.07, heavy: true }), HB(0.46, 0.56, [-10, 106, 34, 10, 110], 1.3, { knock: 200, stun: 0.5, hs: 0.07, heavy: true })],
+    events: [...SWORD_ACTS.dash.events, evAt(0.41, e => e.play('rk2', true)), slashAt(0.45, { a0: 0.8, a1: -2.4, r: 84, w: 18, off: [0, 55], col: GB_COL })] },
   back: { ...SWORD_ACTS.back, update: e => {
     if (e.actT > 0.04 && e.pad.buffered('attack') && !(e.cool.gb_airslash > 0)) { e.pad.consume('attack'); e.cool.gb_airslash = 2; dropBackInvul(e);
       e.doAct({ name: 'gb_airslash', clip: 'backslash', dur: 0.42, noCounter: true, lowGrav: 0.7, hits: [HB(0.05, 0.16, [-10, 96, 34, -40, 100], 1.4, { spike: 300, bounce: 0.4, knock: 50, hs: 0.07 })], events: [slashAt(0.04, { a0: -2.6, a1: 1.4, r: 80, w: 18, off: [12, 50], col: GB_COL })], onLand: x => x.endAct() }); return; }
@@ -86,13 +86,13 @@ function gbEcho(t, o) {
   return [slashAt(t, { ...o, col: GB_COL, silent: true, r: o.r * 0.9, w: o.w * 0.8 }),
     evAt(t, e => fxSpr('ghost', e.x - e.face * 34, e.y, 50, { w: 70, dur: 0.22, col: GB_COL, alpha: 0.35, flip: e.face < 0 }))];
 }
-for (const [k, t, o] of [['atk1', 0.1, { a0: 0.9, a1: -1.6, off: [-10, 52], r: 70, w: 14 }], ['atk2', 0.1, { a0: -2.0, a1: 0.9, off: [-10, 52], r: 70, w: 14 }],
-  ['atk3', 0.11, { a0: 0.8, a1: -2.0, off: [-12, 52], r: 76, w: 16 }], ['atk4', 0.15, { a0: -2.4, a1: 1.0, off: [-12, 50], r: 80, w: 18 }]])
+for (const [k, t, o] of [['atk1', 0.19, { a0: 0.9, a1: -1.6, off: [-10, 52], r: 70, w: 14 }], ['atk2', 0.23, { a0: -2.0, a1: 0.9, off: [-10, 52], r: 70, w: 14 }],
+  ['atk3', 0.19, { a0: 0.8, a1: -2.0, off: [-12, 52], r: 76, w: 16 }], ['atk4', 0.22, { a0: -2.4, a1: 1.0, off: [-12, 50], r: 80, w: 18 }]])
   SWORD_ACTS_GB[k] = { ...SWORD_ACTS_GB[k], events: [...SWORD_ACTS_GB[k].events, ...gbEcho(t, o)] };
 // 决斗版（韩服 S7 决斗场开放剑影时的改动）：普攻 / 跑攻 / 跳攻范围缩小，第 2 刀打不到倒地的，第 3 刀僵直减少，跑攻后摇变长（公告只写方向，缩 8% / 僵直 −15% / 后摇 +0.12 秒是本作取值）
 const gbNarrow = (A, o = {}) => ({ ...A, hits: (A.hits || []).map(h => ({ ...h, box: [h.box[0], h.box[1] * 0.92, h.box[2] * 0.92, h.box[3], h.box[4]], ...o })) });
 const SWORD_ACTS_GB_PVP = { ...SWORD_ACTS_GB, atk1: gbNarrow(SWORD_ACTS_GB.atk1), atk2: gbNarrow(SWORD_ACTS_GB.atk2, { noPvpOtg: true }), atk3: gbNarrow(SWORD_ACTS_GB.atk3, { stunX: 0.85 }), atk4: gbNarrow(SWORD_ACTS_GB.atk4),
-  dash: { ...gbNarrow(SWORD_ACTS_GB.dash), dur: 0.74, chain: [0.14, 0.74] } };
+  dash: { ...gbNarrow(SWORD_ACTS_GB.dash), dur: 0.96, chain: [0.42, 0.96] } };
 for (const k of ['jatk', 'jatk2', 'jatk3']) if (SWORD_ACTS_GB[k] && SWORD_ACTS_GB[k].hits) SWORD_ACTS_GB_PVP[k] = gbNarrow(SWORD_ACTS_GB[k]);
 SWORD_ACT_PICK.push(p => gbJob(p) && gbLv(p, 'gb_ghostman') ? (game.pvp ? SWORD_ACTS_GB_PVP : SWORD_ACTS_GB) : null);
 

@@ -5,34 +5,34 @@
 /* ---- 普攻：三段斩击、跑攻突刺 → 连突刺、跳斩（学了空之连刃可在空中连斩 3 下）、后跳（后跳中 Z 银光落刃，剑魂可接后跳斩）----
    各转职改写普攻：狂战士狂暴之力 = 二刀流（SWORD_ACTS_BZ）；swordActs(p) 按转职 / BUFF 挑选，passives 每 0.25 秒刷新一次 p.acts */
 const SWORD_ACTS = {
-  atk1: { name: 'atk1', dur: 0.32, basic: true, speed: 'aspd', chain: [0.12, 0.32], next: 'atk2', move: [[0.02, 0.08, 110]],
-    hits: [HB(0.06, 0.11, [0, 92, 32, 18, 100], 1.0, { stun: 0.3, knock: 50, hs: 0.07 })],
-    events: [slashAt(0.05, { a0: -2.4, a1: 0.7, r: 70, w: 15, off: [14, 58], squash: 0.72 })] },
-  atk2: { name: 'atk2', dur: 0.34, basic: true, speed: 'aspd', chain: [0.12, 0.34], next: 'atk3', move: [[0.02, 0.08, 100]],
-    hits: [HB(0.06, 0.11, [0, 90, 32, 18, 110], 1.05, { stun: 0.32, knock: 55, hs: 0.07 })],
-    events: [slashAt(0.05, { a0: 1.0, a1: -2.1, r: 68, w: 15, off: [12, 56], squash: 0.8 })] },
-  // 第 3 刀：前倾上撩，把人挑起一点后放倒（官方终结击；剑影 / 阿修罗波动眼的最后一刀不一样，在各自文件里改）
-  atk3: { name: 'atk3', dur: 0.46, basic: true, speed: 'aspd', move: [[0.06, 0.15, 230]],
-    hits: [HB(0.12, 0.18, [0, 106, 34, 0, 115], 1.6, { stun: 0.5, down: true, downLift: 250, knock: 130, hs: 0.07, shake: 3, big: 1.3, heavy: true })],
-    events: [slashAt(0.11, { a0: -2.7, a1: 1.1, r: 84, w: 22, off: [10, 56], squash: 0.85, heavy: true })] },
-  dash: { name: 'dash', dur: 0.45, basic: true, speed: 'aspd', move: [[0, 0.26, 420]], noCounter: true, chain: [0.14, 0.45], next: p => hasSkill(p, 'dashthrust') ? 'dash2' : null,
-    hits: [HB(0.05, 0.26, [0, 74, 30, 30, 90], 1.35, { stun: 0.45, knock: 240, hs: 0.07, shake: 2, heavy: true })],
-    events: [evAt(0.04, e => { fxStreak({ x: e.x, y: e.y, z: e.z + 62, face: e.face, len: 100, w: 12, col: '#8fd8ff' }); sfx.swing(true); }),
-      slashAt(0.05, { a0: -0.95, a1: 0.85, r: 78, w: 14, off: [10, 56], squash: 0.5, silent: true })] },
+  atk1: { name: 'atk1', dur: 0.52, basic: true, speed: 'aspd', chain: [0.31, 0.52], next: 'atk2', move: [[0.065, 0.23, 40]],
+    hits: [HB(0.2, 0.28, [0, 92, 32, 18, 100], 1.0, { stun: 0.3, knock: 110, hs: 0.07, airV: 280 })],
+    events: [slashAt(0.165, { a0: -2.4, a1: 0.7, r: 70, w: 15, off: [14, 58], squash: 0.72 })] },
+  atk2: { name: 'atk2', dur: 0.56, basic: true, speed: 'aspd', chain: [0.37, 0.56], next: 'atk3', move: [[0.06, 0.21, 40]],
+    hits: [HB(0.18, 0.26, [0, 90, 32, 18, 110], 1.05, { stun: 0.32, knock: 110, hs: 0.07, airV: 285 })],
+    events: [slashAt(0.15, { a0: 1.0, a1: -2.1, r: 68, w: 15, off: [12, 56], squash: 0.8 })] },
+  // 第 3 刀：打中后对手还是站着的，只是硬直最长（官方低级太刀和 60 帧巨剑录像逐帧看都没有倒地），所以三刀能接上挑（docs/OFFICIAL_FRAMES.md §1；剑影 / 阿修罗波动眼的最后一刀不一样，在各自文件里改）
+  atk3: { name: 'atk3', dur: 0.62, basic: true, speed: 'aspd', move: [[0.09, 0.22, 159]],
+    hits: [HB(0.18, 0.26, [0, 106, 34, 0, 115], 1.6, { stun: 0.5, knock: 130, hs: 0.07, big: 1.3, heavy: true, airV: 280 })],
+    events: [slashAt(0.165, { a0: -2.7, a1: 1.1, r: 84, w: 22, off: [10, 56], squash: 0.85, heavy: true })] },
+  dash: { name: 'dash', dur: 0.66, basic: true, speed: 'aspd', move: [[0, 0.4, 273]], noCounter: true, chain: [0.42, 0.66], next: p => hasSkill(p, 'dashthrust') ? 'dash2' : null,
+    hits: [HB(0.15, 0.4, [0, 74, 30, 30, 90], 1.35, { stun: 0.45, knock: 240, hs: 0.07, heavy: true, airV: 300 })],
+    events: [evAt(0.12, e => { fxStreak({ x: e.x, y: e.y, z: e.z + 62, face: e.face, len: 100, w: 12, col: '#8fd8ff' }); sfx.swing(true); }),
+      slashAt(0.15, { a0: -0.95, a1: 0.85, r: 78, w: 14, off: [10, 56], squash: 0.5, silent: true })] },
   // 连突刺：跑攻中再按 X（技能）
-  dash2: { name: 'dash2', clip: 'flurry', dur: 0.55, basic: true, speed: 'aspd', move: [[0, 0.4, 60]], noCounter: true,
-    hits: [HB(0.02, 0.4, [0, 80, 30, 30, 95], 0.45, { rep: 0.08, stun: 0.3, knock: 40, hs: 0.03, snd: 'stab', dmgKey: 'dashthrust' }), HB(0.42, 0.48, [0, 88, 32, 25, 100], 1.3, { knock: 240, stun: 0.5, hs: 0.07, shake: 2, heavy: true, dmgKey: 'dashthrust' })],
-    update: e => { if (e.actT < 0.4 && Math.floor(e.actT / 0.08) !== e._fl) { e._fl = Math.floor(e.actT / 0.08); fxStreak({ x: e.x + e.face * 12, y: e.y + rnd(-4, 4), z: e.z + rnd(50, 70), face: e.face, len: rnd(58, 82), w: 5, col: '#8fd8ff', dur: 0.1 }); } } },
-  jatk: { name: 'jatk', dur: 0.34, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75, chain: [0.16, 0.34], next: p => hasSkill(p, 'aircut') ? 'jatk2' : null,
-    hits: [HB(0.07, 0.17, [0, 80, 32, -30, 80], 0.95, { stun: 0.35, knock: 50, hs: 0.07, airLift: 170 })],
-    events: [slashAt(0.06, { a0: -1.9, a1: 1.3, r: 62, w: 14, off: [12, 40] })] },
+  dash2: { name: 'dash2', clip: 'flurry', dur: 0.86, basic: true, speed: 'aspd', move: [[0, 0.6, 40]], noCounter: true,
+    hits: [HB(0.04, 0.6, [0, 80, 30, 30, 95], 0.45, { rep: 0.12, stun: 0.3, knock: 40, hs: 0.03, snd: 'stab', dmgKey: 'dashthrust' }), HB(0.64, 0.73, [0, 88, 32, 25, 100], 1.3, { knock: 240, stun: 0.5, hs: 0.07, shake: 2, heavy: true, dmgKey: 'dashthrust' })],
+    update: e => { if (e.actT < 0.6 && Math.floor(e.actT / 0.12) !== e._fl) { e._fl = Math.floor(e.actT / 0.12); fxStreak({ x: e.x + e.face * 12, y: e.y + rnd(-4, 4), z: e.z + rnd(50, 70), face: e.face, len: rnd(58, 82), w: 5, col: '#8fd8ff', dur: 0.1 }); } } },
+  jatk: { name: 'jatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75, chain: [0.5, 0.9], next: p => hasSkill(p, 'aircut') ? 'jatk2' : null,
+    hits: [HB(0.19, 0.32, [0, 80, 32, -30, 80], 0.95, { stun: 0.35, knock: 60, hs: 0.07, airV: 280 })],
+    events: [slashAt(0.165, { a0: -1.9, a1: 1.3, r: 62, w: 14, off: [12, 40] })] },
   // 空之连刃：空中第 2、3 斩（按技能等级成长），第 3 斩把敌人砸向地面
-  jatk2: { name: 'jatk2', clip: 'jatkB', dur: 0.3, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.3, chain: [0.14, 0.3], next: 'jatk3',
-    hits: [HB(0.05, 0.14, [0, 86, 34, -30, 90], 1.0, { stun: 0.35, knock: 30, hs: 0.07, airLift: 150, dmgKey: 'aircut' })],
-    events: [slashAt(0.04, { a0: 1.2, a1: -2.2, r: 66, w: 14, off: [12, 40] })] },
-  jatk3: { name: 'jatk3', clip: 'jatkC', dur: 0.36, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.5,
-    hits: [HB(0.06, 0.16, [0, 92, 34, -40, 90], 1.3, { spike: 420, bounce: 0.45, knock: 60, hs: 0.07, shake: 2, dmgKey: 'aircut' })],
-    events: [slashAt(0.05, { a0: -1.4, a1: 1.6, r: 72, w: 18, off: [14, 40], heavy: true })] },
+  jatk2: { name: 'jatk2', clip: 'jatkB', dur: 0.6, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.3, chain: [0.4, 0.6], next: 'jatk3',
+    hits: [HB(0.16, 0.28, [0, 86, 34, -30, 90], 1.0, { stun: 0.35, knock: 30, hs: 0.07, airLift: 150, dmgKey: 'aircut' })],
+    events: [slashAt(0.13, { a0: 1.2, a1: -2.2, r: 66, w: 14, off: [12, 40] })] },
+  jatk3: { name: 'jatk3', clip: 'jatkC', dur: 0.6, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.5,
+    hits: [HB(0.17, 0.3, [0, 92, 34, -40, 90], 1.3, { spike: 420, bounce: 0.45, knock: 60, hs: 0.07, shake: 2, dmgKey: 'aircut' })],
+    events: [slashAt(0.14, { a0: -1.4, a1: 1.6, r: 72, w: 18, off: [14, 40], heavy: true })] },
   back: { ...BACKSTEP, update: e => {
     if (e.actT > 0.04 && e.pad.buffered('attack') && hasSkill(e, 'backslash') && !(e.cool.backslash > 0)) { e.pad.consume('attack'); castSkill(e, 'backslash', false, 'attack'); }
     else if (e.actT > 0.06 && e.z > 2 && e.pad.buffered('cmd') && hasSkill(e, 'silver') && !(e.cool.silver > 0)) { e.pad.consume('cmd'); e.pad.consume('cmdB'); castSkill(e, 'silver', false, 'cmd'); }   // 后跳中 Z：银光落刃（官方）
@@ -43,16 +43,18 @@ const SWORD_ACTS = {
 defSkill('upslash', { name: '上挑', cls: 'sword', lvReq: 1, mp: 10, cd: 2, type: 'phys', icon: 'up', col: '#3a7fd0',
   desc: '从下向上挑斩，把敌人挑到空中。发动瞬间霸体，浮空连击的起手技。', pow: lv => skillDmg(1.8, 0.18, lv), ai: { kind: 'launch', r: [0, 95], dy: 22 },
   act: (lv, p) => { const hvy = p && (wtypeOf(p) === 'club' || wtypeOf(p) === 'greatsword');
-    return { name: 'up', clip: 'up', dur: 0.46, cancelFrom: 0.26, superArmor: [0, 0.1], move: [[0.02, 0.1, 100]],
-      hits: [HB(0.1, 0.18, [0, 100, 34, 0, 125], skillDmg(1.8, 0.18, lv), { launch: 520 + lv * 6, knock: 40, hs: hvy ? 0.095 : 0.08, shake: hvy ? 3 : 2, big: 1.25 })],
-      events: [evAt(0.08, e => fxDust(e.x + e.face * 20, e.y, 4, 14)), slashAt(0.09, { a0: 1.4, a1: -1.9, r: 82, w: 20, off: [10, 50], heavy: true })] }; } });
+    return { name: 'up', clip: 'up', dur: 0.44, cancelFrom: 0.28, superArmor: [0, 0.12], move: [[0.02, 0.12, 140]],
+      hits: [HB(0.13, 0.21, [0, 100, 34, 0, 125], skillDmg(1.8, 0.18, lv), { launch: 640 + lv * 4, knock: 40, hs: hvy ? 0.095 : 0.08, shake: hvy ? 3 : 2, big: 1.25 })],
+      events: [evAt(0.11, e => fxDust(e.x + e.face * 20, e.y, 4, 14)), slashAt(0.115, { a0: 1.4, a1: -1.9, r: 82, w: 20, off: [10, 50], heavy: true })] }; } });
 defSkill('ghost', { name: '鬼斩', cls: 'sword', lvReq: 1, mp: 18, cd: 6, type: 'mag', elem: 'dark', col: '#6a3ab0',
   desc: '左臂的鬼神之力附在剑上，斩出带暗属性的鬼气斩击，把前方的敌人击飞倒地。', pow: lv => skillDmg(2.6, 0.26, lv), ai: { kind: 'poke', r: [0, 180], dy: 26 },
-  act: (lv) => ({ name: 'ghost', clip: 'ghost', dur: 0.56, cancelFrom: 0.36, move: [[0.1, 0.18, 160]],
-    hits: [HB(0.14, 0.22, [0, 190, 40, 0, 120], skillDmg(2.6, 0.26, lv), { stun: 0.55, knock: 240, down: true, downLift: 260, airLift: 220, hs: 0.1, shake: 4, heavy: true, big: 1.4, col: '#b87aff' })],
+  act: (lv) => ({ name: 'ghost', clip: 'ghost', dur: 0.6, cancelFrom: 0.42, move: [[0.06, 0.12, 200], [0.18, 0.24, 160]],   // 官方：下劈 + 上撩两下，第二下把人挑飞（docs/OFFICIAL_FRAMES.md §4）
+    hits: [HB(0.117, 0.17, [0, 190, 40, 0, 120], skillDmg(1.0, 0.1, lv), { stun: 0.5, knock: 40, airV: 180, hs: 0.07, big: 1.2, col: '#b87aff' }),
+      HB(0.225, 0.3, [0, 190, 40, 0, 130], skillDmg(1.6, 0.16, lv), { launch: 340, knock: 200, hs: 0.1, shake: 4, heavy: true, big: 1.4, col: '#b87aff' })],
     events: [evAt(0.02, e => fxSpr('ghost', e.x - e.face * 4, e.y, e.z + 60, { w: 60, dur: 0.3, follow: e, ox: -4, oz: 58, alpha: 0.6, grow: [0.6, 1] })),
-      slashAt(0.13, { a0: -2.6, a1: 1.2, r: 112, w: 26, off: [14, 56], col: '#9a4aff', heavy: true, silent: true }),
-      evAt(0.13, e => { sfx.swing(true); sfx.iai(); fxSpr('ghost', e.x + e.face * 100, e.y, e.z + 60, { w: 230, dur: 0.38, flip: e.face < 0, grow: [0.7, 1.15] }); fxBurst(e.x + e.face * 95, e.y, e.z + 55, 110, '#8a3aff'); })] }) });
+      slashAt(0.105, { a0: -2.6, a1: 1.2, r: 100, w: 22, off: [14, 56], col: '#9a4aff', heavy: true }),
+      slashAt(0.215, { a0: 1.4, a1: -1.9, r: 112, w: 26, off: [14, 56], col: '#9a4aff', heavy: true, silent: true }),
+      evAt(0.215, e => { sfx.swing(true); sfx.iai(); fxSpr('ghost', e.x + e.face * 100, e.y, e.z + 60, { w: 230, dur: 0.38, flip: e.face < 0, grow: [0.7, 1.15] }); fxBurst(e.x + e.face * 95, e.y, e.z + 55, 110, '#8a3aff'); })] }) });
 const guardPhys = lv => Math.min(0.8, 0.4 + 0.04 * (lv - 1)), guardMag = lv => Math.min(0.6, 0.15 + 0.05 * (lv - 1));   // 官方：物理 40→80%，魔法 15→60%
 defSkill('guard', { name: '格挡', cls: 'sword', lvReq: 5, mp: 5, cd: 2, type: 'phys', col: '#4a8ac8',
   desc: '举剑挡住前方的攻击（被打会后退）。物理攻击吸收较多，魔法攻击吸收较少。按住技能键可以持续格挡。抓取攻击无法格挡。', pow: null,
@@ -136,7 +138,7 @@ function projWave(p, o) {   // 地面剑气：沿地面推进（o.vy：斜着往
 defSkill('wave', { name: '地裂·波动剑', cls: 'sword', lvReq: 15, mp: 20, cd: 3, type: 'mag', forceJob: ['asura'], icon: 'wave', col: '#5a60d8',
   desc: '以剑击地，放出沿地面推进的波动剑气，击退沿途敌人并使其倒地。', pow: lv => skillDmg(2.2, 0.22, lv), ai: { kind: 'proj', r: [0, 400], dy: 22 },
   act: (lv, p) => ({ name: 'wave', clip: 'atk3', dur: 0.52, cancelFrom: 0.32, ...(p && jobOf(p) === 'asura' ? { chain: [0.24, 0.52], next: 'atk1' } : {}),   // 阿修罗：可以用普攻取消后摇
-    events: [slashAt(0.12, { a0: -2.6, a1: 1.2, r: 60, w: 18, off: [10, 56], heavy: true }), evAt(0.15, p => { projWave(p, { life: 1.0, h: 120, hit: { dmg: skillDmg(2.2, 0.22, lv), down: true, downLift: 180 } }); cam.shake = Math.max(cam.shake, 3); sfx.boom(0.5); })] }) });
+    events: [slashAt(0.11, { a0: -2.6, a1: 1.2, r: 60, w: 18, off: [10, 56], heavy: true }), evAt(0.133, p => { projWave(p, { life: 1.0, h: 120, hit: { dmg: skillDmg(2.2, 0.22, lv), down: true, downLift: 180 } }); cam.shake = Math.max(cam.shake, 3); sfx.boom(0.5); })] }) });
 // 十字刃：交叉两斩 + 血十字；血十字出现时再按一次追加推击（击倒）。狂战士学了血气旺盛：改为耗 HP、十字变大并附出血
 defSkill('cross', { name: '十字刃', cls: 'sword', lvReq: 15, mp: 16, cd: 3, type: 'phys', forceJob: ['berserker'], col: '#c02a3a',
   desc: '交叉斩出两剑，并召唤血十字攻击前方。血十字出现时再按一次技能键，追加一击把敌人推开击倒。可以被其他技能取消。', pow: lv => skillDmg(4.0, 0.4, lv), ai: { kind: 'poke', r: [0, 180], dy: 22 },
@@ -147,12 +149,12 @@ function crossStage(lv, p, n) {
   if (n === 2) return { name: 'cross2', clip: 'atk3', dur: 0.4, cancelFrom: 0.22, move: [[0.02, 0.1, 160]],
     hits: [HB(0.06, 0.14, [0, 110, 36, 0, 120], skillDmg(1.2, 0.12, lv), { down: true, knock: 260, stun: 0.5, hs: 0.1, shake: 4, heavy: true, col: '#ff6a6a', downHit: true })],
     events: [slashAt(0.05, { a0: -2.7, a1: 1.1, r: 86, w: 22, off: [10, 56], heavy: true, col: '#ff8a8a' }), evAt(0.06, e => fxShock(e.x + e.face * 50, e.y, 120, '#ff4a4a'))] };
-  return { name: 'cross', clip: 'cross', dur: 0.52, cancelFrom: 0.3, links: swordAttackIds(), linkFrom: 0.3, move: [[0.02, 0.1, 90]], follow: () => crossStage(lv, p, 2), followWin: [0.26, 0.52],
+  return { name: 'cross', clip: 'cross', dur: 0.58, cancelFrom: 0.38, links: swordAttackIds(), linkFrom: 0.38, move: [[0.02, 0.1, 90]], follow: () => crossStage(lv, p, 2), followWin: [0.36, 0.58],
     onStart: e => { if (vig) { const c = Math.round(e.hpMax * 0.01); e.hp = Math.max(1, e.hp - c); } },
-    hits: [HB(0.05, 0.1, [0, 92, 34, 10, 110], skillDmg(0.9, 0.09, lv), { stun: 0.4, knock: 40, hs: 0.055, col: '#ff6a6a', ...lite }), HB(0.17, 0.22, [0, 92, 34, 10, 110], skillDmg(0.9, 0.09, lv), { stun: 0.45, knock: 60, hs: 0.065, col: '#ff6a6a', ...lite })],
-    events: [slashAt(0.04, { a0: -2.2, a1: 1.0, r: 74, w: 17, off: [10, 55], col: '#ff8a8a' }), slashAt(0.16, { a0: 1.0, a1: -2.2, r: 74, w: 17, off: [10, 55], col: '#ff8a8a' }),
-      evAt(0.18, e => fxSlashX(e.x + e.face * 56, e.y, e.z + 55, 95, '#ff4a4a')),
-      evAt(0.24, e => { sfx.hit('crit', false);   // 血十字：交叉斩的轨迹化成血十字，向前飞一小段（官方投射物），每个敌人只打一次
+    hits: [HB(0.083, 0.13, [0, 92, 34, 10, 110], skillDmg(0.9, 0.09, lv), { stun: 0.4, knock: 40, hs: 0.055, col: '#ff6a6a', ...lite }), HB(0.25, 0.3, [0, 92, 34, 10, 110], skillDmg(0.9, 0.09, lv), { stun: 0.45, knock: 60, hs: 0.065, col: '#ff6a6a', ...lite })],
+    events: [slashAt(0.073, { a0: -2.2, a1: 1.0, r: 74, w: 17, off: [10, 55], col: '#ff8a8a' }), slashAt(0.24, { a0: 1.0, a1: -2.2, r: 74, w: 17, off: [10, 55], col: '#ff8a8a' }),
+      evAt(0.26, e => fxSlashX(e.x + e.face * 56, e.y, e.z + 55, 95, '#ff4a4a')),
+      evAt(0.35, e => { sfx.hit('crit', false);   // 血十字：交叉斩的轨迹化成血十字，向前飞一小段（官方投射物），每个敌人只打一次
         spawnProj({ owner: e, x: e.x + e.face * 40, y: e.y, z: 20, vx: e.face * 300, face: e.face, life: 0.55, w: 50 * big, d: 34, h: 100, pierce: true,
           hit: { dmg: skillDmg(1.0, 0.1, lv) * big, stun: 0.5, knock: 90, hs: 0.075, shake: 2, col: '#ff6a6a' }, onHitT: vig ? (q, t) => addStatus(t, 'bleed', 7, { dps: e.atk * 0.05, src: e }) : undefined,
           draw(c, q) { const k = q.t / q.life; drawSpr(c, fxTint('crossx', '#ff4a4a'), sx(q.x), sy(q.y, q.z + 40), 130 * big * (0.6 + 0.5 * Math.min(1, k * 4)), 0, { alpha: k > 0.7 ? (1 - k) / 0.3 : 1 }); } }); })] };
@@ -181,11 +183,11 @@ function moonStage(lv, n) {
   if (n === 2) return { name: 'moon2', clip: 'up', dur: 0.44, cancelFrom: 0.3, move: [[0.02, 0.1, 110]],
     hits: [HB(0.08, 0.16, [0, 100, 34, 0, 140], skillDmg(1.6, 0.16, lv), { launch: 460, knock: 40, hs: 0.085, shake: 2.5, col: '#dcd0ff' })],
     events: [slashAt(0.07, { a0: 1.4, a1: -1.9, r: 84, w: 22, off: [10, 50], col: '#c8b8ff', heavy: true }), evAt(0.08, e => fxBurst(e.x + e.face * 55, e.y, e.z + 70, 75, '#c8b8ff'))] };
-  return { name: 'moon', clip: 'cross', dur: 0.46, cancelFrom: 0.3, follow: () => moonStage(lv, 2), followWin: [0.14, 0.46],
-    onStart: e => { e.act.move = [[0.02, 0.12, step(e)]]; },
-    hits: [HB(0.08, 0.16, [0, 110, 34, 10, 130], skillDmg(1.4, 0.14, lv), { stun: 0.4, knock: 60, airLift: 280, hs: 0.065, col: '#dcd0ff' })],
-    events: [slashAt(0.06, { a0: -2.5, a1: 1.1, r: 84, w: 20, off: [14, 56], col: '#dcd0ff', heavy: true, silent: true }),
-      evAt(0.07, e => { fxSpr('slash', e.x + e.face * 52, e.y, e.z + 62, { w: 150, dur: 0.25, flip: e.face < 0, col: '#b8a8ff', grow: [0.7, 1.1] }); sfx.swing(true); })] };
+  return { name: 'moon', clip: 'moon', dur: 0.5, cancelFrom: 0.34, follow: () => moonStage(lv, 2), followWin: [0.18, 0.5],
+    onStart: e => { e.act.move = [[0.04, 0.14, step(e)]]; },
+    hits: [HB(0.133, 0.2, [0, 110, 34, 10, 130], skillDmg(1.4, 0.14, lv), { stun: 0.4, knock: 60, airLift: 280, hs: 0.065, col: '#dcd0ff' })],
+    events: [slashAt(0.12, { a0: -2.5, a1: 1.1, r: 84, w: 20, off: [14, 56], col: '#dcd0ff', heavy: true, silent: true }),
+      evAt(0.12, e => { fxSpr('slash', e.x + e.face * 52, e.y, e.z + 62, { w: 150, dur: 0.25, flip: e.face < 0, col: '#b8a8ff', grow: [0.7, 1.1] }); sfx.swing(true); })] };
 }
 // 嗜魂之手（男鬼剑通用，现版）：带吸附的抓取 → 吸取能量（多段）→ 喷发打飞（身后的敌人也吃伤害）。抓到时无敌；抓不动的敌人改为向前喷血；
 // 对出血的敌人增伤。狂战士：饥渴满蓄时吸取次数 +3，学血气旺盛附出血，汲血之力（二觉被动）全程霸体，血气界限（三觉被动）血气向四个方向喷发、没抓到也会凝成血块爆炸

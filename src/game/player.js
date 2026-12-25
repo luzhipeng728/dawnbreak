@@ -21,10 +21,12 @@ const DEG = Math.PI / 180;
 const slashAt = (t, o) => ({ t, fn: e => { e._sw = [o.a0 < o.a1 ? 1 : -1, game.t]; feelSwing(e, o.heavy); fxSlash({ x: e.x, y: e.y, z: e.z, face: e.face, col: e.slashCol || '#8fd8ff', hold: e, holdK: 0.3, ...(e.fighter && e.act && e.act.basic ? { thin: true } : null), ...o }); if (!o.silent) sfx.swing(o.heavy); } });
 const evAt = (t, fn) => ({ t, fn });
 
-/* ---- 通用动作：后跳（↓+C，耗 1 MP，无冷却）。官方基础后跳靠位移躲攻击，只在起跳给一小段无敌；后跳过程算“空中”，可以接空中技能 ---- */
-const BACKSTEP = { name: 'back', clip: 'back', dur: 0.36, move: [[0, 0.3, -340, 250]], noCounter: true, invul: [0, 0.12],
-  onStart: e => { e.jumpRun = false; e.mp = Math.max(0, e.mp - 1); sfx.jump(); e._bsEsc = !!e.act.escape; if (e._bsEsc) fxText('后跳-强化', e.x, e.y, e.z + 10, { col: '#9fe8ff', size: 11 }); },
-  onLand: e => { e.vx *= 0.3; e.endAct(); },
+/* ---- 通用动作：后跳（↓+C，耗 1 MP，无冷却）。官方基础后跳靠位移躲攻击，只在起跳给一小段无敌；后跳过程算“空中”，可以接空中技能
+   弧线按官方录像逐帧量的（docs/OFFICIAL_FRAMES.md §2）：不蹲，按下当帧离地，贴地往后滑——滞空 23 帧、最高 0.25 个身高、匀速退 1.14 个身高，落地马上能动 ---- */
+const BACK_VX = 335, BACK_VZ = 292;
+const BACKSTEP = { name: 'back', clip: 'back', dur: 0.5, move: [[0, 0.5, -BACK_VX]], noCounter: true, invul: [0, 0.12],
+  onStart: e => { e.jumpRun = false; e.vz = BACK_VZ; e.z = Math.max(e.z, 0.5); e.mp = Math.max(0, e.mp - 1); sfx.jump(); e._bsEsc = !!e.act.escape; if (e._bsEsc) fxText('后跳-强化', e.x, e.y, e.z + 10, { col: '#9fe8ff', size: 11 }); },
+  onLand: e => { e.vx = 0; e.endAct(); },
   // 后跳-强化：落地后 1 秒内无敌（动作可能在落地前按时长结束，所以在结束时给，还在空中就等落地再开始计时，engine/entity.js）；放别的技能时这份无敌马上解除（dropBackInvul）
   onEnd: e => { if (e._bsEsc) { e._bsEsc = false; e.bsInv = 1; e.bsFall = !e.grounded; } } };
 /* ---- 后跳-强化（通用被动 c_bsup，Lv10）：技能中 ↓+C 强制后跳（冷却 40 秒，空中技能也行，跳得太高的除外）；受击 / 倒地中 ↓+C 脱身（冷却 30 秒）；两种共用冷却，不受冷却缩减影响
@@ -37,9 +39,11 @@ function dropBackInvul(p) { p._bsEsc = p.bsFall = false; p.bsInv = 0; }
 function clearCombatCarry(p) { p._cmdQ = p._soft = p._gcancel = p._fsFace = null; dropBackInvul(p); p.invul = p.hitstop = p.bsCd = 0; }
 // 受身蹲伏（docs/COMBAT_JUGGLE.md）：冷却 地下城 5 秒 / 决斗 20 秒；按住 C 最长蹲 3 秒 / 决斗 1.5 秒（全程无敌，可以慢慢挪动）；松开起身后霸体 0.3 秒 / 决斗 0.1 秒
 const TECH_CD = 5, TECH_CD_PVP = 20, TECH_HOLD_MAX = 3, TECH_HOLD_PVP = 1.5, TECH_SA = 0.3, TECH_SA_PVP = 0.1, TECH_DRIFT = 0.35;
+// 跳跃（官方逐帧，docs/OFFICIAL_FRAMES.md §2）：按下先蹲 6 帧再离地，滞空 52 帧、最高 1.2 个身高，落地蹲 4 帧（不挡操作）；空中普攻不改变弧线
+const JUMP_V = 590, JUMP_G = 0.907, JUMP_PREP = 0.1, JUMP_LAND = 0.067;
 /* ---- 职业基础属性（随等级成长；具体职业内容见 content/classes/*） ---- */
 const CLASSES = {
-  sword: { name: '鬼剑士', hp0: 1800, hpPer: 150, mp0: 700, mpPer: 40, atk0: 480, atkPer: 58, str0: 7, strPer: 2.2, def0: 300, defPer: 28, crit: 0.08, speed: 165, runSpeed: 300, cmds: [] },
+  sword: { name: '鬼剑士', hp0: 1800, hpPer: 150, mp0: 700, mpPer: 40, atk0: 480, atkPer: 58, str0: 7, strPer: 2.2, def0: 300, defPer: 28, crit: 0.08, speed: 165, runSpeed: 345, cmds: [] },
 };
 // 技能栏 / 技能等级 / 转职：键盘玩家用全局存档数据，其他格斗者用自己的 kit
 const barOf = p => p.kit ? p.kit.bar : game.skillBar;
@@ -55,7 +59,7 @@ const SKILL_SLOTS = 14;   // 技能栏格数：两排各 7 格（ASDFGH + Alt、
 function makePlayer(cls = 'sword', o = {}) {
   const C = CLASSES[cls];
   const p = new Ent({ team: 'p', name: C.name, model: C.model ? C.model() : buildSwordsman(), clips: CLIPS[cls] || CLIPS.sword, x: 200, y: 100, w: 13, d: 12, h: 104, hp: 2000, mpMax: 700, mp: 700,
-    atk: 520, def: 300, crit: 0.1, speed: 165, runSpeed: 300, jumpV: 480, shadowR: 19, weight: 1, cls, slashCol: C.slashCol || '#8fd8ff',
+    atk: 520, def: 300, crit: 0.1, speed: 165, runSpeed: 345, jumpV: JUMP_V, shadowR: 19, weight: 1, cls, slashCol: C.slashCol || '#8fd8ff',
     fighter: true, dmgType: C.dmgType || 'phys', ...o });
   p.acts = C.acts; p.cool = {}; p.buffs = {}; p.reboundCd = 0; p.bsCd = 0; p.airAtk = 0; p.charges = {};
   p.pad = o.pad || input; p.control = o.control || playerControl;
@@ -97,6 +101,7 @@ function playerControl(p, dt) {
   if (p.st === 'getup' && p.techHold) { holdTech(p, I); return; }
   // 倒地 / 起身中的派生（例：女枪 倒地时按 X = 起身上旋踢）
   if ((p.st === 'down' && p.stT > 0.1) || (p.st === 'getup' && !p.tech)) { if (tryKeyLinks(p, CLASSES[p.cls].getupLinks, I)) { p.downHits = 0; p.juggle = 0; p.invul = Math.max(p.invul, 0.15); return; } }
+  if (p.jumpPrep > 0 && p.st !== 'idle') p.jumpPrep = 0;   // 蹲着准备起跳时被打 / 出了别的招：不跳了
   if (!p.free && p.st !== 'act') return;   // 硬直 / 浮空 / 倒地 / 起身 / 被抓
   // 后跳：↓ + C（站立、普攻中随时；技能中要有后跳-强化）
   const bound = !game.pvp && hasStatus(p, 'bind');   // 束缚：走不了、跳不了、后跳不了，技能也带不动人，能转身、能出招（决斗里不算：平衡是按不算调的）
@@ -117,7 +122,7 @@ function playerControl(p, dt) {
     const a = p.act;
     if (a.airOnly && Cc.airControl && Cc.airControl(p, I, dt)) return;   // 空中动作（跳攻 / 空中技能）中也交给职业的空中钩子（魔道学者扫把、弹药专家急降）；自己看 p.act
     const nx = typeof a.next === 'function' ? a.next(p) : a.next;
-    if (a.chain && nx && !p._cmdQ && p.actT >= a.chain[0] && (I.buffered('attack') || (a.hold !== false && a.basic && I.is('attack') && p.actT >= a.chain[0] + 0.04))) {
+    if (a.chain && nx && !p._cmdQ && p.actT >= a.chain[0] && (I.buffered('attack') || (a.hold !== false && a.basic && I.is('attack')))) {
       if (!a.airOnly || p.airAtk < airMaxOf(p)) { I.consume('attack'); faceInput(p, dx); if (a.airOnly) p.airAtk++; p.doAct(p.acts[nx]); return; }
     }
     // 空中攻击期间允许轻微的空中移动
@@ -136,7 +141,11 @@ function playerControl(p, dt) {
     return;
   }
   // ---- 地面 ----
-  if (!bound && I.consume('jump')) { p.vz = p.jumpV; p.z = 0.5; p.jumpRun = p.st === 'run'; p.airAtk = 0; p.setState('jump'); sfx.jump(); return; }
+  if (p.jumpPrep > 0) {   // 起跳前的下蹲：这几帧只等离地（中途被打断由上面的状态判断清掉）
+    p.vx = p.vy = 0; if ((p.jumpPrep -= dt) > 0) { p.landT = JUMP_PREP; return; }
+    p.jumpPrep = p.landT = 0; p.vz = p.jumpV; p.z = 0.5; p.airAtk = 0; p.setState('jump'); sfx.jump(); return;
+  }
+  if (!bound && I.consume('jump')) { p.jumpPrep = JUMP_PREP; p.landT = JUMP_PREP; p.jumpRun = p.st === 'run'; p.vx = p.vy = 0; p.setState('idle'); return; }
   if (I.buffered('attack') && isHuman(p) && tryPickup(p)) { I.consume('attack'); return; }
   if (I.consume('attack')) {
     if (p.st === 'run') { p.doAct(p.acts.dash); return; }
@@ -310,7 +319,7 @@ function castSkill(p, id, viaCmd, key) {
   if (S.elem) extra.elem = S.elem;
   if (S.pvp) extra.pvp = S.pvp;
   if (S.speed || S.cast) extra.speed = S.speed || 'cspd';
-  else if (!S.awaken && extra.type !== 'mag') extra.speed = 1 + (aspdOf(p) - 1) * 0.5;   // 物理技能：攻速一半生效（施法类技能看施放速度）
+  else if (!S.awaken && extra.type !== 'mag') extra.speed = 1 + (aspdOf(p) - (p.aspd0 || 1)) * 0.5;   // 物理技能：攻速一半生效（施法类技能看施放速度）；决斗里技能动作本来就按决斗攻速写的，只算武器和 BUFF 多出来的
   const prev = p.act, soft = p._soft, gc = p._gcancel; p._soft = null; p._gcancel = null; dropBackInvul(p);
   const q = evoCur; evoCur = ev || null;
   if (typeof S.instant === 'function') S.instant(lv, p, extra);
@@ -373,7 +382,7 @@ function trySkill(p) {
   for (let i = 0; i < SKILL_SLOTS; i++) {
     const key = 's' + i, id = bar[i];
     if (!id || !I.buffered(key) || !canCancelInto(p, id) || skillSoon(p, id)) continue;
-    I.consume(key);
+    while (I.consume(key));   // 等上一招收招时连按了几下：只放这一招，不把追加段也带出来
     if (castSkill(p, id, false, key)) return true;
   }
   // 指令：方向 + Z（cmd）/ Space（cmdB，Buff 类）/ X / C。同一指令只生效一个技能（千海天规则：基础冷却长的优先，一样长时学习等级高的优先）

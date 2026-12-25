@@ -430,7 +430,7 @@ const coop = {
     if (m.invul > 0 || (m.st === 'down' && !h.downHit)) return;
     const P = game.player; game.player = g;
     try { react(g, m, h, { x: +r.x || g.x, y: m.y, z: +r.z || 0, face: r.f < 0 ? -1 : 1 }, !!r.co, false, h.ik ? uid + ':' + h.ik : null); } finally { game.player = P; }
-    feelStruck(g, m, { dir: r.f < 0 ? -1 : 1, heavy: !!h.heavy, crit: !!r.cr, launch: !!h.launch, spike: !!h.spike });
+    feelStruck(g, m, { dir: r.f < 0 ? -1 : 1, heavy: !!h.heavy, crit: !!r.cr, launch: !!h.launch, spike: !!h.spike, shake: h.shake });
     if (m.onHurt) { try { m.onHurt(g, h); } catch (e) { /* */ } }
   },
   // 队员抓住 / 放开了怪：主机把怪挂到这个队员的影子上（被抓状态照样同步给其他人）；抓取规则（领主、体重、刚被抓过、倒地）在主机上再判一次
@@ -789,7 +789,7 @@ function coopRefund(list) {
 const coopTakenMul = t => (t.dmgTaken ?? 1) * (t.dmgTakenMul || 1) * (1 + buffVal(t, 'taken'));
 const COOP_RELIABLE = new Set(['spawn', 'kill', 'room', 'clear', 'go', 'drop']);
 const COOP_LOGGED = new Set(['spawn', 'kill', 'room', 'clear']);   // 带序号、主机保留最近的记录，给重连的队员补发
-const COOP_HIT_KEYS = ['stun', 'knock', 'launch', 'airLift', 'down', 'downHit', 'spike', 'bounce', 'heavy', 'hs', 'radial', 'pull', 'otgLift', 'downLift', 'throwHit', 'rep', 'jp', 'ik', 'stunX'];   // rep / jp：浮空点数；ik：第几招（倒地追击按招算）
+const COOP_HIT_KEYS = ['stun', 'knock', 'launch', 'airLift', 'down', 'downHit', 'spike', 'bounce', 'heavy', 'hs', 'radial', 'pull', 'otgLift', 'downLift', 'throwHit', 'rep', 'jp', 'ik', 'stunX', 'airV'];   // rep / jp：浮空点数；ik：第几招（倒地追击按招算）
 function coopCleanHit(H) {
   const h = {}; if (!H || typeof H !== 'object') return h;
   for (const k of COOP_HIT_KEYS) { const v = H[k]; if (typeof v === 'number' && Number.isFinite(v)) h[k] = clamp(v, -2000, 2000); }

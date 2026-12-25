@@ -28,6 +28,15 @@ function duelBlocked(e, v, body) {
 }
 // 官方（2026 千海天：“所有职业普通攻击都将在原地，按方向键才会向前移动”）：地面普攻（atkN / 里·鬼剑术 rkN）不按住前方向就站着出，按住前才往前蹭
 const atkInPlace = (e, a) => !!(a.basic && e.fighter && /^(atk|rk)\d/.test(a.name) && !(e.pad && e.pad.dx() * e.face > 0));
+// 普攻的画面跟着判定走（官方节奏：抬手停住 → 挥出 → 收势定格，docs/OFFICIAL_FRAMES.md §1）：抬手帧一直停到命中前 0.06 秒，命中后 0.06 秒换收势帧并停住。
+// 片段还是用原来的帧，只换每帧停多久；换武器、换攻速、换判定时刻都不用再改动画表。没有判定的普攻（开枪那种）写 swingAt
+const SWING_LEAD = 0.06, SWING_HOLD = 0.06;
+function basicClipT(e, t) {
+  const a = e.act, M = e.model && e.model.anims; if (!a || !a.basic || !M || e.clipName !== (a.clip || a.name)) return t;
+  const A = M[e.clipName], h = a.hits && a.hits[0], s = a.swingAt ?? (h && h.t0); if (!Array.isArray(A) || A.length < 2 || s === undefined) return t;
+  if (t < Math.max(0.02, s - SWING_LEAD)) return 0;
+  return A.length < 3 || t < s + SWING_HOLD ? A[1][1] : A[2][1] + t - s - SWING_HOLD;
+}
 const ents = [];
 let entSeq = 1;
 // 时间窗口：true = 整个动作；[t0,t1]；[[t0,t1],...]
@@ -124,7 +133,7 @@ class Ent {
   updateBody(dt) {
     if (this.flash > 0) this.flash -= dt;
     if (this.st === 'air' && this.fighter && game.pvp) this.cmb.airT = (this.cmb.airT || 0) + dt;   // 决斗：本轮浮空时长（含打击停顿，DUEL_JUG.airT 时间保护）。刷图不计时，没有浮空时限
-    if (this.hitstop > 0) { this.hitstop -= dt; return; }
+    if (this.hitstop > 0) { this.hitstop -= dt; if (this.hitstop < 0.005) this.hitstop = 0; return; }   // 0.07 秒 = 4 帧，不要因为零头多停一帧
     this.stT += dt;
     if (this._inv > 0) this._inv -= dt;
     if (this.bsInv > 0) { if (this.bsFall && this.grounded) this.bsFall = false; if (!this.bsFall) this.bsInv -= dt; }   // 落地后才开始计时
@@ -167,6 +176,7 @@ class Ent {
     if (inAir) {
       let g = GRAV;
       if (this.st === 'air') g *= airGravity(this);
+      else if (this.st === 'jump' && this.fighter) g *= JUMP_G;
       else if (this.act && this.act.lowGrav) g *= this.act.lowGrav;
       this.vz -= g * dt; this.z += this.vz * dt;
       if (this.z <= 0) { this.z = 0; this.land(); }
@@ -214,7 +224,7 @@ class Ent {
       }   // 决斗浮空保护：强制受身落地
       const dj = this.fighter && game.pvp ? DUEL_JUG : null; if (dj && this._pvpDrop) this.bounceNext = 0;   // 决斗：轻一点的落地也弹一下（落地瞬间接得上），保护二段之后不弹
       if (!this.dead && ((!this.bounced && imp > (dj ? dj.bounceImp : JUGGLE.bounceImp) && !(dj && this._pvpDrop)) || this.bounceNext)) {
-        const forced = this.bounceNext || 0; this.bounced = true; this.bounceNext = 0; this.vz = forced ? Math.max(imp * forced, 260) : dj ? clamp(imp * dj.bounceK, dj.bounceMin, dj.bounceMax) : imp * JUGGLE.bounceK; this.z = 0.01;
+        const forced = this.bounceNext || 0; this.bounced = true; this.bounceNext = 0; this.vz = forced ? Math.max(imp * forced, JUGGLE.bounceMin) : dj ? dj.bounceV : imp * JUGGLE.bounceK; this.z = 0.01;
         fxDust(this.x, this.y, 5, 14); sfx.thud(0.6); this.cmb.bounce = (this.cmb.bounce || 0) + 1; this.bouncing = true; this.play(this.clipOr('bounceUp', 'air'), true); return;
       }
       if (this.js) JUGGLE_CORE.land(this.js);   // 刷图连招会话进入倒地阶段
@@ -226,11 +236,11 @@ class Ent {
     this.vz = 0;
     if (this.st === 'act' && this.act && this.act.onLand) { this.act.onLand(this); return; }
     if (this.st === 'act' && this.act && this.act.airOnly) this.endAct();
-    if (this.st === 'jump') { this.setState('idle'); this.play('land', true); this.landT = 0.1; this.airAtk = 0; fxDust(this.x, this.y, 3, 8); }
+    if (this.st === 'jump') { this.setState('idle'); this.play('land', true); this.landT = this.fighter ? JUMP_LAND : 0.1; this.airAtk = 0; fxDust(this.x, this.y, 3, 8); }
   }
   startGetup(tech) {
     this.setState('getup'); this.tech = !!tech; this.play(this.clipOr(tech ? 'tech' : 'getup', 'getup'), true);
-    this.getupDur = tech ? 0.34 : 0.4; this.bounced = false; this.rot = 0;
+    this.getupDur = tech ? 0.34 : this.fighter ? 0.2 : 0.4; this.bounced = false; this.rot = 0;
     this.invul = Math.max(this.invul, getupInvulOf(this, tech));
   }
   animate(dt) {
@@ -251,7 +261,7 @@ class Ent {
     if (this.landT > 0) this.landT -= dt;
     if (clip !== this.clipName) this.play(clip);
     const c = this.clips[this.clipName] || this.clips.idle;
-    samplePose(c, this.animT, this.pose);
+    samplePose(c, basicClipT(this, this.animT), this.pose);
   }
   // 先画进离屏精灵，再整体合成：受击闪白、霸体红描边只需处理一次（逐部件加滤镜又慢又会把内部线条也描红）
   draw(c) {

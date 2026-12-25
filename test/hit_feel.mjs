@@ -22,9 +22,9 @@ const R = await page.evaluate(async () => {
   const hs = () => [+A.hitstop.toFixed(3), +B.hitstop.toFixed(3)];
   place(); hit(); out.stop = { n: hs() }; place(); hit({ heavy: true }); out.stop.h = hs(); A.hitstop = B.hitstop = 0; hit({ heavy: true }); out.stop.h2 = hs(); place(); hit({ heavy: true, max: 3 }); out.stop.multi = hs(); place(); hit({ heavy: true }, { proj: true, srcProj: {} }); out.stop.proj = hs();
   // 4. 伤害数字：连打 5 下，彼此不重叠
-  place(); numList.length = 0; for (let i = 0; i < 5; i++) { B.hitstop = A.hitstop = 0; hit({ dmg: 1 }); run(5); } out.num = numList.map(n => Math.round(n.z + n.top + easeOut(Math.min(1, n.t / 0.5)) * 18));
+  place(); numList.length = 0; for (let i = 0; i < 5; i++) { B.hitstop = A.hitstop = 0; hit({ dmg: 1 }); run(5); } out.num = numList.map(n => Math.round(n.z + n.top + numRise(n.t)));
   // 5. 镜头：重击会顶、会推近，1 秒内回正
-  place(); hit({ heavy: true, launch: 300 }); out.cam = { kx: !!cam.kx, zoom: cam.zoom > 1 }; run(60); out.cam.back = [cam.kx || 0, cam.kz || 0, cam.zoom]; out.body = B._bd;
+  place(); hit({ heavy: true, launch: 300, shake: 4 }); out.cam = { kx: !!cam.kx, zoom: cam.zoom > 1 }; run(60); out.cam.back = [cam.kx || 0, cam.kz || 0, cam.zoom]; out.body = B._bd;
   // 6. K.O.：推近 + 闪一下，3 秒内回正
   place(); B.hp = 1; hit({ dmg: 50 }); run(2); out.ko = { dead: B.hp <= 0, zoom: +(cam.zoom || 1).toFixed(2) }; run(180); out.ko.back = cam.zoom;
   // 7. 特效再多也不挤掉挂在场景里的（房间机制脚本就是一个 dur 很长的特效）

@@ -194,7 +194,7 @@ if (MODES.includes('base')) {
     const p = game.player, out = {};
     // 空斩打：身前挑空、身后砸倒，全程霸体
     T.clear(); T.reset(); let m = T.mob(360), b = T.mob(250); castSkill(p, 'p_launcher'); let sa = true;
-    for (let i = 0; i < 26; i++) { T.run(1); if (p.act && p.act.skill === 'p_launcher' && !(p.superArmor > 0)) sa = false; }
+    for (let i = 0; i < 36; i++) { T.run(1); if (p.act && p.act.skill === 'p_launcher' && !(p.superArmor > 0)) sa = false; }
     out.launcher = { frontAir: m.st === 'air' && m.z > 30, backDown: b.st === 'air' || b.st === 'down', sa }; T.idle();
     // 虎袭：抓住（霸体也能抓）、抓住期间无敌、推着冲刺撞到别的敌人、扔出去；冲刺中按 X 立即扔出；领主抓不住（只挨一下）
     T.clear(); T.reset(); m = T.mob(360, 100, { superArmor: 99 }); const o = T.mob(560, 100); const x0 = p.x, mh = m.hp, oh = o.hp; castSkill(p, 'p_smasher'); let held = false, inv = false;

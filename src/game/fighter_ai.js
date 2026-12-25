@@ -191,6 +191,7 @@ class FighterBrain {
     if (!inAir && this.t > 6 && openAwk && o.hp > o.hpMax * 0.2 && Math.random() < L.awaken * 0.5) { const a = this.pickSkill(['awaken'], adx, ady, false); if (a && this.cast(a, dir)) return; }
     if (!inAir && this.armored(o, adx, ady, dir)) { if (p.act && p.act.skill) return; this.move(o, dx, dy, adx, ady, dir); return; }
     if (this.planTry(o, dx, dy, adx, ady, dir, inAir)) return;
+    if (!inAir && o.st === 'air' && o.lastHitBy === p && adx < 170 && !airInReach(p, o, 'X')) { if (adx > 40) P.hold(dir > 0 ? 'right' : 'left'); if (ady > 6) P.hold(dy > 0 ? 'down' : 'up'); return; }   // 刚挑上天：走到底下等它落下来
     if (p.cls === 'fighter' && this.fAttack(o, adx, ady, dir, inAir)) return;
     const oAir = o.st === 'air' || o.z > 6, oStun = o.st === 'hit' || o.st === 'held', oDown = o.st === 'down' || o.st === 'getup';
     const melee = adx < 90 && ady < 22;

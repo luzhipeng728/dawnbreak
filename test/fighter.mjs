@@ -121,7 +121,7 @@ if (MODES.includes('feel')) {
   const R = await page.evaluate(() => {
     game.paused = true; const p = game.player, run = n => { for (let i = 0; i < n; i++) step(1 / 60); };
     const wear = key => { inv.equip.weapon = makeItem(key); recalcStats(p); run(20); };
-    const stunX = () => { const act0 = p.act; p.act = p.acts.atk1; const s = hitFeel(p, p.acts.atk1.hits[0], {}).stunX; p.act = act0; return s; };   // 武器给对方的僵直倍率
+    const stunX = () => { const act0 = p.act; p.act = p.acts.atk1; const s = hitFeel(p, p.acts.atk1.hits[0], {}).stunX / (p.acts.atk1.hits[0].stunX || 1); p.act = act0; return s; };   // 武器给对方的僵直倍率
     const out = { res: p.res, str: classBase4('fighter', 1, null).str };
     wear('knuckle_1_0'); out.knuckle = { reach: p.acts.atk1.hits[0].box[1], aspd: +p.aspd.toFixed(2), cspd: +p.cspd.toFixed(2) };
     wear('claw_1_0'); out.claw = { reach: p.acts.atk1.hits[0].box[1], stun: stunX(), aspd: +p.aspd.toFixed(2), cspd: +p.cspd.toFixed(2) };
@@ -142,7 +142,7 @@ if (MODES.includes('feel')) {
     return out;
   });
   report('光抗 +20 / 暗抗 -20、初始力量 7', R.res.light === 20 && R.res.dark === -20 && R.str === 7, { res: R.res, str: R.str });
-  report('武器手感：爪的判定更远、斩击僵直短（学爪精通才变长）、附暴击 +3%；臂铠僵直最长；手套攻速 / 施放最快', R.claw.reach > R.knuckle.reach * 1.25 && R.claw.stun < 1 && R.gStun > 1.1 && R.clawCrit === 0.03 && Math.abs(R.knuckle.aspd - R.claw.aspd - 0.14) < 0.005 && Math.abs(R.knuckle.cspd - R.claw.cspd - 0.05) < 0.005, { knuckle: R.knuckle, claw: R.claw, gStun: R.gStun, clawCrit: R.clawCrit });
+  report('武器手感：爪的判定更远、斩击僵直短（学爪精通才变长）、附暴击 +3%；臂铠僵直最长；手套攻速 / 施放最快', R.claw.reach > R.knuckle.reach * 1.25 && R.claw.stun < 1 && R.gStun > 1.1 && R.clawCrit === 0.03 && Math.abs(R.knuckle.aspd - R.claw.aspd - 0.1) < 0.005 && Math.abs(R.knuckle.cspd - R.claw.cspd - 0.05) < 0.005, { knuckle: R.knuckle, claw: R.claw, gStun: R.gStun, clawCrit: R.clawCrit });
   report('东方棍附带物防 +5%', Math.abs(R.tonfaDef - 1.05) < 0.01, { ratio: R.tonfaDef });
   report('臂铠：物理技能 MP ×1.2 / 冷却 ×1.1，抓取不受影响；手套不变', R.gPhys.mp === 120 && Math.abs(R.gPhys.cd - 11) < 0.01 && R.gGrab.mp === 100 && Math.abs(R.gGrab.cd - 10) < 0.01 && R.kPhys.mp === 100 && Math.abs(R.kPhys.cd - 10) < 0.01, { g: R.gPhys, grab: R.gGrab, k: R.kPhys });
   report('拳套只有散打能装', !R.boxNone && !R.boxGrap && R.boxStr && R.tip === '散打', { none: R.boxNone, grappler: R.boxGrap, striker: R.boxStr, tip: R.tip });
@@ -212,14 +212,14 @@ if (MODES.includes('smoke')) {
   await page.keyboard.down('ArrowRight'); await page.waitForTimeout(700); await page.keyboard.up('ArrowRight');
   const moved = await page.evaluate(() => Math.round(game.player.x - __x0));
   // 走到最近的怪面前连按 X（4 段普攻）+ 跑攻 + 跳攻
-  for (let r = 0; r < 4; r++) {
+  for (let r = 0; r < 4; r++) {   // 官方节奏的 4 段普攻约 1.2 秒
     await page.evaluate(() => { const p = game.player, m = ents.filter(e => e.team === 'e' && !e.dead).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (m) { p.x = m.x - 60; p.y = m.y; p.face = 1; } });
-    for (let i = 0; i < 6; i++) { await page.keyboard.press('KeyX'); await page.waitForTimeout(120); }
-    await page.waitForTimeout(300);
+    for (let i = 0; i < 10; i++) { await page.keyboard.press('KeyX'); await page.waitForTimeout(140); }
+    await page.waitForTimeout(700);
   }
-  await page.evaluate(() => { game.player.invul = 1e9; });   // 跑攻 / 跳攻时别被怪打断（以前 8 次里有 2 次因此失败）
-  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(40); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(250); await page.keyboard.press('KeyX'); await page.keyboard.up('ArrowRight'); await page.waitForTimeout(500);
-  await page.keyboard.press('KeyC'); await page.waitForTimeout(120); await page.keyboard.press('KeyX'); await page.waitForTimeout(800);
+  await page.evaluate(() => { game.player.invul = 1e9; drops.length = 0; });   // 脚边有掉落时 X 是捡东西；跑攻 / 跳攻时别被怪打断（以前 8 次里有 2 次因此失败）
+  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(40); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(250); await page.keyboard.press('KeyX'); await page.keyboard.up('ArrowRight'); await page.waitForTimeout(900);
+  await page.keyboard.press('KeyC'); await page.waitForTimeout(250); await page.keyboard.press('KeyX'); await page.waitForTimeout(800);
   const R = await page.evaluate(() => ({ acts: [...__acts], hits: __hits, scene: game.scene, frameErrs: typeof frameErrs !== 'undefined' ? frameErrs.length : 0 }));
   report('?fighter=1 从创建界面建格斗家进城（有原装帧 = 精灵模型，没有 = 矢量占位模型）；技能 / 背包 / 属性窗口能开；Lv15 风振转职窗口 4 个方向', town.cls === 'fighter' && town.name === '风拳小子' && (town.model === 'SpriteModel') === town.spr && town.avail && town.cards === 4, town);
   report('地下城里走动 / 4 段普攻 / 跑攻 / 跳攻都能放、打得到怪', moved > 60 && ['atk1', 'atk2', 'atk3', 'atk4', 'dash', 'jatk'].every(a => R.acts.includes(a)) && R.hits > 3 && R.scene === 'dungeon' && !R.frameErrs, { moved, ...R });
@@ -299,7 +299,7 @@ if (MODES.includes('base')) {
     T.clear(); T.reset(); const b = T.mob(360, 100, { boss: true }); const hb = b.hp; castSkill(p, 'f_knee'); let bh = false; for (let i = 0; i < 60; i++) { T.run(1); if (b.st === 'held') bh = true; }
     out.boss = { held: bh, dmg: b.hp < hb, dur: +(p.act ? p.act.dur : 0).toFixed(2) }; T.idle();
     // 拖抓：普攻第 2 段（下段踢）之后按住→+Z 直接接膝击
-    T.clear(); T.reset(); T.mob(360); T.tap('attack'); T.run(10); T.tap('attack'); T.run(4); const a2 = p.act && p.act.name; T.hold('right'); T.tap('cmd'); T.until(() => p.act && p.act.skill, 8); T.release('right'); out.drag = [a2, p.act && (p.act.skill || p.act.name)]; T.run(90); T.idle();
+    T.clear(); T.reset(); T.mob(360); T.tap('attack'); T.run(16); T.tap('attack'); T.run(8); const a2 = p.act && p.act.name; T.hold('right'); T.tap('cmd'); T.until(() => p.act && p.act.skill, 8); T.release('right'); out.drag = [a2, p.act && (p.act.skill || p.act.name)]; T.run(90); T.idle();
     return out;
   });
   report('膝击：抓住霸体的敌人、抓住期间无敌、两下膝撞后挑空；领主抓不住；普攻②后接膝击（拖抓）', R3.grab.held && R3.grab.inv && R3.grab.launched && R3.grab.dmg && !R3.boss.held && R3.boss.dmg && R3.drag[0] === 'atk2' && R3.drag[1] === 'f_knee', R3);

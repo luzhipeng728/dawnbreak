@@ -210,7 +210,7 @@ defSkill('g_moving', { name: '移动射击', cls: 'gun', job: 'ranger', lvReq: 1
       if (I.buffered('cmd')) { I.consume('cmd'); e.face = -e.face; }
       if (I.buffered('jump') && e.actT > 0.1) { I.consume('jump'); a.dur = Math.min(a.dur, e.actT + 0.05); }
       if ((I.buffered('attack') || I.is('attack') || (a.key && a.key[0] === 's' && I.is(a.key))) && !(a.cdT > e.actT) && a.ammo > 0) {
-        I.consume('attack'); a.cdT = e.actT + 0.12 / aspdOf(e); a.ammo--; const pve = !game.pvp;
+        I.consume('attack'); a.cdT = e.actT + 0.12 * (e.aspd0 || 1) / aspdOf(e); a.ammo--; const pve = !game.pvp;
         fireBullet(e, { dmg: skillDmg(0.4, 0.04, lv) * shotDmgOf(e), pierce: pve, col: pve ? '#ffd890' : undefined, sz: pve ? 1.2 : 1,
           hit: pve ? { onHit: (a2, t) => { fxSpr('spark', t.x, t.y, t.z + 45, { w: 68, dur: 0.16, col: '#ffb870' }); fxBurst(t.x, t.y, t.z + 45, 36, '#ffd080'); } } : undefined });
         if (a.ammo <= 0) a.dur = Math.min(a.dur, e.actT + 0.25); }

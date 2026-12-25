@@ -202,17 +202,18 @@ const PI_ACTS = {};
 function piFistActs(p) {
   const tl = skLv(p, 'pi_tech'), low = skLv(p, 'pi_body') > 0, key = tl + (low ? 'L' : ''); if (PI_ACTS[key]) return PI_ACTS[key];
   const X = tl ? 13 + 2 * tl : 0, bx = (a, b, z0 = 26, z1 = 115) => [0, a + X, 32, z0, z1];
-  const jab = (n, dmg, len) => ({ name: 'atk' + n, dur: 0.24, basic: true, speed: 'aspd', chain: [0.1, 0.24], next: 'atk' + (n + 1), move: [[0.02, 0.06, 60]],
-    hits: [HB(0.04, 0.1, bx(len), dmg, { stun: 0.32, knock: 30, hs: 0.04, snd: 'blunt', col: PI_COL.fist })], events: [evAt(0.03, e => { e.play(n === 3 ? 'piStraight' : 'piJab', true); piPunchFx(e, 70 + len * 0.3, n === 3); })] });
+  // 官方逐帧：第 1 拳起手 0.17，之后每拳的起手都藏在上一拳的收势里（0.085），拳与拳命中间隔 0.21 / 0.28 / 0.28
+  const jab = (n, dmg, len) => ({ name: 'atk' + n, dur: n === 1 ? 0.42 : 0.4, basic: true, speed: 'aspd', chain: n === 1 ? [0.27, 0.42] : [0.26, 0.4], next: 'atk' + (n + 1), move: [[0.02, 0.06, 60]],
+    hits: [HB(n === 1 ? 0.17 : 0.085, n === 1 ? 0.27 : 0.18, bx(len), dmg, { stun: 0.32, knock: 75, hs: 0.04, snd: 'blunt', col: PI_COL.fist, airV: 80, stunX: 0.75 })], events: [...(n === 1 ? [evAt(0.01, e => e.play('piJab', true))] : []), evAt(n === 1 ? 0.155 : 0.07, e => { if (n > 1) e.play(n === 3 ? 'piStraight' : 'piJab', true); piPunchFx(e, 70 + len * 0.3, n === 3); })] });
   const A = {
-    atk1: jab(1, 0.7, 84), atk2: jab(2, 0.75, 84), atk3: { ...jab(3, 0.95, 98), dur: 0.3, chain: [0.12, 0.3], move: [[0.02, 0.1, 90]], hits: [HB(0.05, 0.12, bx(98), 0.95, { stun: 0.52, knock: 50,   /* 第 3 拳僵直最长（国服冠军蓝拳：“3X的僵直最高，2X 容易被反击”） */ hs: 0.05, snd: 'blunt', col: PI_COL.fist })] },
-    atk4: { name: 'atk4', dur: 0.42, basic: true, speed: 'aspd', move: [[0.02, 0.1, 100]],
-      hits: [HB(0.06, 0.14, bx(94, low ? -10 : 0, 140), 1.2, { launch: 520, knock: 50, hs: 0.07, shake: 2, downHit: low, snd: 'blunt', col: PI_COL.fist })], events: [evAt(0.04, e => { e.play('piUpper', true); piPunchFx(e, 70, true); fxSlashOn(e, { a0: 1.5, a1: -1.6, r: 60, w: 14, off: [26, 50], col: PI_COL.hot, silent: true }); })] },
-    dash: { name: 'dash', dur: 0.44, basic: true, speed: 'aspd', move: [[0, 0.22, 380]], noCounter: true, keyLinks: { attack: 'p_second' }, linkFrom: 0.12,
-      hits: [HB(0.1, 0.22, bx(92, low ? -10 : 0, 120), 1.3, { stun: 0.55, knock: 70, hs: 0.07, shake: 2, downHit: low, snd: 'blunt', col: PI_COL.fist })],
-      events: [evAt(0.02, e => { e.play('piHook', true); fxSlashOn(e, { a0: -2.2, a1: 0.6, r: 64, w: 16, off: [28, 56], col: PI_COL.hot, silent: true }); sfx.swing(true); })] },
-    jatk: { name: 'jatk', dur: 0.34, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
-      hits: [HB(0.06, 0.16, [0, 80 + X, 32, -40, 84], 0.9, { stun: 0.34, knock: 40, hs: 0.05, airLift: 150, snd: 'blunt', col: PI_COL.fist })], events: [evAt(0.04, e => { e.play('piSlam', true); piPunchFx(e, 60); })] },
+    atk1: jab(1, 0.7, 84), atk2: jab(2, 0.75, 84), atk3: { ...jab(3, 0.95, 98), dur: 0.56, chain: [0.31, 0.56], move: [[0.02, 0.1, 90]], hits: [HB(0.085, 0.2, bx(98), 0.95, { stun: 0.52, knock: 100, airV: 200,   /* 第 3 拳僵直最长（国服冠军蓝拳：“3X的僵直最高，2X 容易被反击”） */ hs: 0.05, snd: 'blunt', col: PI_COL.fist })] },
+    atk4: { name: 'atk4', dur: 0.56, basic: true, speed: 'aspd', move: [[0.035, 0.15, 70]],
+      hits: [HB(0.1, 0.2, bx(94, low ? -10 : 0, 140), 1.2, { launch: 520, knock: 50, hs: 0.07, shake: 2, downHit: low, snd: 'blunt', col: PI_COL.fist })], events: [evAt(0.065, e => { e.play('piUpper', true); piPunchFx(e, 70, true); fxSlashOn(e, { a0: 1.5, a1: -1.6, r: 60, w: 14, off: [26, 50], col: PI_COL.hot, silent: true }); })] },
+    dash: { name: 'dash', dur: 0.74, basic: true, speed: 'aspd', move: [[0, 0.34, 246]], noCounter: true, keyLinks: { attack: 'p_second' }, linkFrom: 0.18,
+      hits: [HB(0.15, 0.34, bx(92, low ? -10 : 0, 120), 1.3, { stun: 0.55, knock: 70, hs: 0.07, shake: 2, downHit: low, snd: 'blunt', col: PI_COL.fist })],
+      events: [evAt(0.03, e => { e.play('piHook', true); fxSlashOn(e, { a0: -2.2, a1: 0.6, r: 64, w: 16, off: [28, 56], col: PI_COL.hot, silent: true }); sfx.swing(true); })] },
+    jatk: { name: 'jatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
+      hits: [HB(0.17, 0.34, [0, 80 + X, 32, -40, 84], 0.9, { stun: 0.34, knock: 40, hs: 0.05, airLift: 150, snd: 'blunt', col: PI_COL.fist })], events: [evAt(0.115, e => { e.play('piSlam', true); piPunchFx(e, 60); })] },
   };
   A.atk4.next = null;
   return (PI_ACTS[key] = A);
@@ -284,7 +285,7 @@ defSkill('pi_sway', { name: '摆动', cls: 'priest', job: PIJ, lvReq: 15, maxLv:
 const piFromDuck = p => !!(p.act && (p.act.name === 'pi_duck' || p.act.name === 'pi_sway'));
 const piDuckDmg = lv => skillDmg(1.9, 0.19, lv);
 function piDuckAct(id, lv, p, o) {
-  const pre = piFromDuck(p) ? 0 : 0.12, t = pre + (o.t || 0.05);
+  const pre = piFromDuck(p) ? 0 : 0.12, t = pre + (o.t || (pre ? 0.05 : 0.117));
   return { name: id, clip: o.clip, dur: pre + o.dur, noCounter: true, superArmor: o.sa ? [pre, pre + 0.2] : undefined, move: pre ? [[0, pre, 480]] : [[0, 0.06, 150]],
     invul: pre ? [0, pre] : undefined, hurtH: pre ? 55 : undefined, links: o.links, linkFrom: o.links ? pre + o.dur - 0.16 : undefined, hitCancel: !!o.links,
     onStart: e => { if (pre) { e.play('piDuck', true); fxAfterimage(e, PI_COL.fist); } },

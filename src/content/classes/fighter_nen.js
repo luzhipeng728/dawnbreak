@@ -242,22 +242,22 @@ function fnTigerActsFor(F) {
   const claw = (t, o) => evAt(t, e => { flip = -flip; const a0 = o.a0 ?? -1.1, a1 = o.a1 ?? 0.9, v = rnd(-0.12, 0.12);
     fnClaw(e, { ...o, a0: flip > 0 ? a0 : -a0, a1: flip > 0 ? a1 : -a1, rot: (o.rot || 0) * flip + v, big: (o.big || 1) * rnd(0.95, 1.12), oz: (o.oz ?? 66) + rnd(-6, 8) }); if (Math.random() < 0.5) sfx.zap(); });
   return {
-    atk1: { name: 'atk1', clip: 'atk1', dur: 0.26, basic: true, fnTiger: true, speed: 'aspd', chain: [0.1, 0.26], next: 'atk2', move: [[0.02, 0.06, 90]],
-      hits: [H(0.05, 0.09, [0, 80, 30, 30, 110], 1.0, { stun: 0.28, knock: 40, hs: 0.05 })], events: [claw(0.04, { a0: -1.0, a1: 0.8 })] },
-    atk2: { name: 'atk2', clip: 'atk2', dur: 0.28, basic: true, fnTiger: true, speed: 'aspd', chain: [0.1, 0.28], next: 'atk3', move: [[0.02, 0.06, 80]],
-      hits: [H(0.04, 0.08, [0, 86, 30, 0, 60], 1.1, { stun: 0.3, knock: 40, hs: 0.05 })], events: [claw(0.03, { oz: 26, a0: 0.9, a1: -0.7, rot: 0.3 })] },
-    atk3: { name: 'atk3', clip: 'atk3', dur: 0.32, basic: true, fnTiger: true, speed: 'aspd', chain: [0.12, 0.32], next: 'atk4', move: [[0.03, 0.08, 110]],
-      hits: [H(0.07, 0.12, [0, 92, 32, 20, 100], 1.2, { stun: 0.34, knock: 60, hs: 0.06 })], events: [claw(0.06, { a0: -0.6, a1: 1.1 })] },
-    atk4: { name: 'atk4', clip: 'atk4', dur: 0.36, basic: true, fnTiger: true, speed: 'aspd', chain: [0.14, 0.36], next: 'atk5', move: [[0.03, 0.1, 110]],
-      hits: [H(0.12, 0.17, [0, 90, 32, 0, 120], 1.3, { stun: 0.36, knock: 70, hs: 0.06, downHit: true })], events: [claw(0.1, { a0: -1.6, a1: 0.4, rot: 0.2 })] },
+    atk1: { name: 'atk1', clip: 'atk1', dur: 0.44, basic: true, fnTiger: true, speed: 'aspd', chain: [0.28, 0.44], next: 'atk2', move: [[0.08, 0.22, 26]],
+      hits: [H(0.2, 0.27, [0, 80, 30, 30, 110], 1.0, { stun: 0.28, knock: 75, hs: 0.05, airV: 80, stunX: 0.75 })], events: [claw(0.16, { a0: -1.0, a1: 0.8 })] },
+    atk2: { name: 'atk2', clip: 'atk2', dur: 0.5, basic: true, fnTiger: true, speed: 'aspd', chain: [0.335, 0.5], next: 'atk3', move: [[0.07, 0.215, 22]],
+      hits: [H(0.145, 0.28, [0, 86, 30, 0, 60], 1.1, { stun: 0.3, knock: 110, hs: 0.05, airV: 120, stunX: 0.9 })], events: [claw(0.11, { oz: 26, a0: 0.9, a1: -0.7, rot: 0.3 })] },
+    atk3: { name: 'atk3', clip: 'atk3', dur: 0.6, basic: true, fnTiger: true, speed: 'aspd', chain: [0.37, 0.6], next: 'atk4', move: [[0.075, 0.2, 110]],
+      hits: [H(0.17, 0.32, [0, 92, 32, 20, 100], 1.2, { stun: 0.34, knock: 110, hs: 0.06, airV: 250 })], events: [claw(0.145, { a0: -0.6, a1: 1.1 })] },
+    atk4: { name: 'atk4', clip: 'atk4', dur: 0.66, basic: true, fnTiger: true, speed: 'aspd', chain: [0.52, 0.66], next: 'atk5', move: [[0.085, 0.275, 90]],
+      hits: [H(0.33, 0.43, [0, 90, 32, 0, 120], 1.3, { stun: 0.36, knock: 70, hs: 0.06, downHit: true, airV: 250 })], events: [claw(0.275, { a0: -1.6, a1: 0.4, rot: 0.2 })] },
     // 第 5 段：双掌推出虎头念气，感电
-    atk5: { name: 'atk5', clip: 'fnPalm2', dur: 0.46, basic: true, fnTiger: true, speed: 'aspd', move: [[0.03, 0.1, 140]],
-      hits: [H(0.1, 0.16, [0, 110, 36, 10, 130], 1.6, { stun: 0.5, knock: 160, hs: 0.09, shake: 3, big: 1.3, heavy: true, onHit: fnShockOn })],
-      events: [evAt(0.08, e => { fnClaw(e, { big: 1.4, ox: 60, a0: -1.2, a1: 1.2 }); fnHeadFx(e, 70, 70, 80); sfx.zap(); })] },
-    dash: { name: 'dash', clip: 'dash', dur: 0.42, basic: true, fnTiger: true, speed: 'aspd', move: [[0, 0.24, 420]], noCounter: true, keyLinks: { attack: 'f_chain' }, linkFrom: 0.08,
-      hits: [H(0.04, 0.24, [0, 70, 32, 20, 100], 1.6, { down: true, knock: 220, hs: 0.07, shake: 2, heavy: true, onHit: fnShockOn })], events: [evAt(0.02, e => { fxAfterimage(e, NEN_COL); fnHeadFx(e, 40, 60, 60); })] },
-    jatk: { name: 'jatk', clip: 'jatk', dur: 0.34, basic: true, fnTiger: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
-      hits: [H(0.06, 0.16, [0, 80, 32, -30, 80], 1.4, { stun: 0.32, knock: 50, hs: 0.05, airLift: 160, onHit: fnShockOn })], events: [claw(0.05, { oz: 30, a0: -1.4, a1: 0.6, rot: 0.6 })] },
+    atk5: { name: 'atk5', clip: 'fnPalm2', dur: 0.76, basic: true, fnTiger: true, speed: 'aspd', move: [[0.06, 0.2, 110]],
+      hits: [H(0.2, 0.32, [0, 110, 36, 10, 130], 1.6, { stun: 0.5, knock: 160, hs: 0.09, big: 1.3, heavy: true, onHit: fnShockOn, airV: 280 })],
+      events: [evAt(0.16, e => { fnClaw(e, { big: 1.4, ox: 60, a0: -1.2, a1: 1.2 }); fnHeadFx(e, 70, 70, 80); sfx.zap(); })] },
+    dash: { name: 'dash', clip: 'dash', dur: 0.76, basic: true, fnTiger: true, speed: 'aspd', move: [[0, 0.5, 202]], noCounter: true, keyLinks: { attack: 'f_chain' }, linkFrom: 0.19,
+      hits: [H(0.11, 0.5, [0, 70, 32, 20, 100], 1.6, { down: true, knock: 220, hs: 0.07, shake: 2, heavy: true, onHit: fnShockOn })], events: [evAt(0.055, e => { fxAfterimage(e, NEN_COL); fnHeadFx(e, 40, 60, 60); })] },
+    jatk: { name: 'jatk', clip: 'jatk', dur: 0.9, basic: true, fnTiger: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
+      hits: [H(0.17, 0.36, [0, 80, 32, -30, 80], 1.4, { stun: 0.32, knock: 50, hs: 0.05, airLift: 160, onHit: fnShockOn })], events: [claw(0.14, { oz: 30, a0: -1.4, a1: 0.6, rot: 0.6 })] },
   };
 }
 // 虎头念气（一闪而过的兽头，龙虎啸第 5 段 / 跑攻）

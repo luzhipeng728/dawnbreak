@@ -147,7 +147,7 @@ const netDuel = {
     feelStruck(a, t, { ...o, dir: o.dir || o.face, kind: o.snd });
     if (!o.proj && a) a.hitstop = Math.max(a.hitstop || 0, o.hs * (o.selfHs || 1) + (o.hsX || 0));
     t.hitstop = Math.max(t.hitstop || 0, (o.hs + 0.01) / (1 + airProtLv(t)) + (o.hsX || 0));   // 和主机一样：浮空保护里顿帧越来越短
-    const shk = o.shake || (o.heavy ? 2.2 : o.crit || o.counter ? 1.3 : 0); if (shk) cam.shake = Math.max(cam.shake, shk * (o.crit ? 1.35 : 1) * (o.counter ? 1.15 : 1));
+    const shk = o.shake >= SHAKE_MIN ? o.shake : 0; if (shk) cam.shake = Math.max(cam.shake, shk * (o.crit ? 1.35 : 1) * (o.counter ? 1.15 : 1));
     sfx.hit(o.snd, !!o.crit, !!o.heavy, !!o.launch);
   },
   // 主机的命中事件：伤害数字一定播；本地已经先播过火花的（preds 按先后对上号）不重播
@@ -159,7 +159,7 @@ const netDuel = {
       const t = w ? V.b : V.a, a = w ? V.a : V.b, crit = !!(fl & 1), counter = !!(fl & 2);
       const pi = w ? -1 : this.preds.findIndex(p => p.p === !!(fl & 32)), seen = pi >= 0; if (seen) this.preds.splice(pi, 1);
       if (counter || fl & 4) fxHitLabel(t, counter);
-      addNumber(dmg, t.x, t.y, t.z, { crit, player: !!w, top: numTop(t) + hitLabTop(t), vx: f * 26 });
+      addNumber(dmg, t.x, t.y, t.z, { crit, player: !!w, top: numTop(t) + hitLabTop(t) });
       if (!seen) this.hitFx(a, t, { hx: w ? x : t.x + clamp(x - t.x, -t.w, t.w), y: t.y, hz: w ? z : clamp(z, t.z + 10, t.z + t.hurtH() - 8), face: f, snd, col: col || (w ? '#ffd0a0' : '#bfe8ff'), big, crit, counter, heavy: !!(fl & 16), shake, hs, hsX, selfHs, guard: !!(fl & 8), launch: !!(fl & 64), spike: !!(fl & 128), proj: !!(fl & 32) || (!w && a.self.mode === 'local') });   // 没预测到的：自己的动作不补顿帧（已经过去了）
       else if (crit || counter) fxHit(t.x, t.y, clamp(z, t.z + 10, t.z + t.hurtH() - 8), f, { col: col || '#bfe8ff', big, crit, kind: snd, counter });
       if (fl & 8) fxGuard(t);

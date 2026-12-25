@@ -4,9 +4,9 @@
    入口：feelStruck（单机 / 主机 combat.js applyHit，联机 net/pvp.js hitFx，组队 net/coop.js）、feelSwing（出刀）、feelKO（决斗分胜负）
    ===================================================================== */
 const FEEL = {
-  flash: 0.05, flashHeavy: 0.066, flashA: 0.5,          // 闪白：只亮 3~4 帧，而且是“提亮”不是盖一层白，看得见受击动作
+  flash: 0.05, flashHeavy: 0.066, flashA: 0.12,         // 闪白：官方打中时目标本身不变白（亮的是身上的火花），只留一点点提亮
   k: 430, d: 19,                                        // 身体弹簧（角频率约 21/秒，打歪后约 0.2 秒弹回、略微过头）
-  lean: 0.13, leanHeavy: 0.24, leanAir: 0.3, leanAirHeavy: 0.5, sq: 0.05, sqHeavy: 0.1,
+  lean: 0.06, leanHeavy: 0.12, leanAir: 0.12, leanAirHeavy: 0.22, sq: 0.02, sqHeavy: 0.04,   // 官方只换受击姿势、不变形：只留一点点
   airPose: 0.17,                                        // 空中挨打后，受击姿势停留多久再回到飘落姿势
   camK: 820, camD: 30, zoomOut: 8,                      // 镜头：弹簧回正、推近后每秒收回的速度
 };
@@ -67,7 +67,8 @@ function feelStruck(a, t, o) {
   else if (o.kind !== 'ice' && o.kind !== 'elec' || H) feelBlood(x, t.y + 1, z, dir, n, H ? 1.3 : 1, o.launch ? 1 : o.spike ? -1 : 0);
   if (o.launch && hurt && fresh) { feelRing(t.x, t.y, 2, 64, '#e8f4ff', 0.22, true); fxDust(t.x, t.y, 5, 16); }
   if (o.spike && hurt) feelRing(x, t.y, z, 46, '#ffe0b0', 0.16);
-  // 镜头：顺着打的方向顶一下；重击 / 挑空 / 暴击再推近一点
+  // 镜头：只有大技能（震屏 ≥ SHAKE_MIN）才顺着打的方向顶一下、推近一点；普攻和小技能镜头不动（官方）
+  if (!(o.shake >= SHAKE_MIN)) return;
   if (game.t - (cam.kickT ?? -9) > 0.05) { cam.kickT = game.t; cam.kx = clamp((cam.kx || 0) + dir * (H ? 6 : 2.2) * w, -9, 9); cam.kz = clamp((cam.kz || 0) + (o.launch ? 5 : o.spike || o.down ? -5 : H ? -2 : 0) * w, -8, 8); }
   const zm = ((o.launch ? 0.03 : 0) + (H ? 0.034 : 0) + (o.crit ? 0.016 : 0)) * w; if (zm > 0.008) feelZoom(1 + Math.min(0.06, zm), t, 0.03);
 }

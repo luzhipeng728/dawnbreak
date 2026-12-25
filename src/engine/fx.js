@@ -121,11 +121,12 @@ function fxDust(x, y, n = 4, spread = 10, col = '#b8a48a') {
   }
 }
 /* ---- 伤害数字（原作风格：黄橙渐变 + 深色描边，暴击更大更红；连续命中向上叠） ---- */
+const numRise = t => easeOut(Math.min(1, t / 0.2)) * 4;   // 官方：数字弹出来以后几乎不动；先白 12 帧，再黄 37 帧，最后 4 帧淡出
 const numTop = t => clamp(t.hurtH() + 4, 46, 130);
-function addNumber(n, x, y, z, { crit = false, player = false, heal = false, col, top = 70, vx = 0 } = {}) {
+function addNumber(n, x, y, z, { crit = false, player = false, heal = false, col, top = 70 } = {}) {
   let lv = z + top + 15, k = 0;   // 新数字出来，同一个目标头上的旧数字往上让，不叠在一起
-  for (let i = numList.length - 1; i >= 0 && k < 6; i--) { const m = numList[i]; if (Math.abs(m.x - x) > 40 || Math.abs(m.y - y) > 14) continue; const now = m.z + m.top + easeOut(Math.min(1, m.t / 0.5)) * 18; if (now < lv) m.z += lv - now; else lv = now; lv += 15; k++; }
-  numList.push({ n: Math.round(n), x: x + rnd(-6, 6), y, z, t: 0, dur: 0.85, crit, player, heal, col, top, vx });
+  for (let i = numList.length - 1; i >= 0 && k < 6; i--) { const m = numList[i]; if (Math.abs(m.x - x) > 40 || Math.abs(m.y - y) > 14) continue; const now = m.z + m.top + numRise(m.t); if (now < lv) m.z += lv - now; else lv = now; lv += 15; k++; }
+  numList.push({ n: Math.round(n), x: x + rnd(-6, 6), y, z, t: 0, dur: 0.88, crit, player, heal, col, top });
 }
 // 伤害数字的字形图集：每种（字号 × 描边色 × 填充）一张，0-9、逗号、负号；上一行是描边层、下一行是填充层（渐变按字高，和整串画时一样）。
 // 画一串数字 = 先把每个字的描边层贴上去，再贴填充层，效果同 strokeText + fillText；大范围技能一次几十上百个数字时不用每帧重新排版、描边、建渐变（docs/PERF.md）
@@ -149,12 +150,12 @@ function numAtlas(size, stroke, fill) {
 function drawNumbers(c) {
   if (typeof uiPref === 'function' && !uiPref('dmgNum')) return;   // 设置里关闭了伤害数字
   for (const d of numList) {
-    const k = d.t / d.dur, pop = d.t < 0.08 ? 1.7 - d.t / 0.08 * 0.7 : 1, rise = easeOut(Math.min(1, d.t / 0.5)) * 18;
-    const X = sx(d.x + d.vx * easeOut(k)), Y = sy(d.y, d.z + rise + d.top);
-    const txt = d.txt || (d.txt = fmtNum(d.n)), A = numAtlas(d.crit ? 21 : 15, d.player ? '#3a0008' : '#2a1400', d.col || (d.heal ? 'heal' : d.player ? 'player' : d.crit ? 'crit' : 'norm'));
+    const pop = d.t < 0.08 ? 1.7 - d.t / 0.08 * 0.7 : 1, rise = numRise(d.t);
+    const X = sx(d.x), Y = sy(d.y, d.z + rise + d.top);
+    const txt = d.txt || (d.txt = fmtNum(d.n)), A = numAtlas(d.crit ? 21 : 15, d.player ? '#3a0008' : '#2a1400', d.col || (d.heal ? 'heal' : d.player ? 'player' : d.t < 0.2 ? '#ffffff' : d.crit ? 'crit' : 'norm'));
     let w = 0; for (const g of txt) { const G = A.G[g]; if (!G) { w = -1; break; } w += G.adv; }
     if (w < 0) continue;
-    c.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
+    c.globalAlpha = Math.min(1, (d.dur - d.t) / 0.067);
     const y = Y - A.ch / 2 * pop, h = A.ch * pop, x0 = X - w * pop / 2;
     for (let row = 0; row < 2; row++) {
       let x = x0;

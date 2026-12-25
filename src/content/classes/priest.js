@@ -84,43 +84,43 @@ function pPrayFx(e, col) { fxSpr('crossx', e.x, e.y, e.z + 120, { w: 46, dur: 0.
 function priestActsFor(F) {
   const R = b => [b[0], Math.round(b[1] * F.reach), b[2], b[3], b[4]];
   return {
-    atk1: { name: 'atk1', clip: 'jab', dur: 0.3, basic: true, speed: 'aspd', chain: [0.12, 0.3], next: 'atk2', move: [[0.02, 0.08, 80]],
-      hits: [HB(0.05, 0.11, [0, 100, 36, 25, 115], 0.65, { stun: 0.3, knock: 30, hs: 0.045, snd: 'blunt' })],
-      events: [evAt(0.04, e => pPunch(e, 70))] },
-    atk2: { name: 'atk2', clip: 'jab', dur: 0.32, basic: true, speed: 'aspd', chain: [0.13, 0.32], next: 'atk3', move: [[0.02, 0.08, 80]],
-      hits: [HB(0.05, 0.11, [0, 104, 36, 25, 115], 0.7, { stun: 0.32, knock: 35, hs: 0.045, snd: 'blunt' })],
-      events: [evAt(0.04, e => pPunch(e, 74))] },
-    atk3: { name: 'atk3', clip: 'straight', dur: 0.36, basic: true, speed: 'aspd', chain: [0.15, 0.36], next: 'atk4', move: [[0.02, 0.1, 90]],
-      hits: [HB(0.07, 0.14, [0, 112, 36, 25, 115], 0.8, { stun: 0.36, knock: 55, hs: 0.055, snd: 'blunt' })],
-      events: [evAt(0.06, e => pPunch(e, 96, true))] },
+    atk1: { name: 'atk1', clip: 'jab', dur: 0.4, basic: true, speed: 'aspd', chain: [0.25, 0.4], next: 'atk2', move: [[0.05, 0.16, 44]],
+      hits: [HB(0.12, 0.2, [0, 100, 36, 25, 115], 0.65, { stun: 0.3, knock: 75, hs: 0.045, snd: 'blunt', airV: 80, stunX: 0.75 })],
+      events: [evAt(0.095, e => pPunch(e, 70))] },
+    atk2: { name: 'atk2', clip: 'jab', dur: 0.5, basic: true, speed: 'aspd', chain: [0.36, 0.5], next: 'atk3', move: [[0.06, 0.195, 36]],
+      hits: [HB(0.15, 0.24, [0, 104, 36, 25, 115], 0.7, { stun: 0.32, knock: 80, hs: 0.045, snd: 'blunt', airV: 120, stunX: 0.8 })],
+      events: [evAt(0.12, e => pPunch(e, 74))] },
+    atk3: { name: 'atk3', clip: 'straight', dur: 0.56, basic: true, speed: 'aspd', chain: [0.4, 0.56], next: 'atk4', move: [[0.04, 0.185, 50]],
+      hits: [HB(0.14, 0.24, [0, 112, 36, 25, 115], 0.8, { stun: 0.36, knock: 110, hs: 0.055, snd: 'blunt', airV: 180 })],
+      events: [evAt(0.12, e => pPunch(e, 96, true))] },
     // 막타：巨兵从头顶砸下，击退（四段里唯一挥巨兵的一下，武器距离只在这一下起作用）
-    atk4: { name: 'atk4', clip: 'atk3', dur: 0.56, basic: true, speed: 'aspd', move: [[0.04, 0.16, 150]],
-      hits: [HB(0.16, 0.24, R([0, 126, 40, 0, 135]), 1.55, { stun: 0.55, knock: 220, hs: 0.095, shake: 4, heavy: true, big: 1.35, snd: 'blunt' })],
-      events: [slashAt(0.14, { a0: -2.7, a1: 1.1, r: 98, w: 26, off: [12, 60], squash: 0.85, heavy: true }),
-        evAt(0.2, e => { const x = e.x + e.face * 84; fxDust(x, e.y, 6, 18); fxShock(x, e.y, 110, P_COL.holy); fxSpr('wave', x, e.y, 16, { h: 72, dur: 0.24, col: P_COL.holy }); })] },
+    atk4: { name: 'atk4', clip: 'atk3', dur: 0.82, basic: true, speed: 'aspd', move: [[0.085, 0.33, 73]],
+      hits: [HB(0.33, 0.44, R([0, 126, 40, 0, 135]), 1.55, { stun: 0.55, knock: 220, hs: 0.095, heavy: true, big: 1.35, snd: 'blunt', airV: 510 })],
+      events: [slashAt(0.29, { a0: -2.7, a1: 1.1, r: 98, w: 26, off: [12, 60], squash: 0.85, heavy: true }),
+        evAt(0.385, e => { const x = e.x + e.face * 84; fxDust(x, e.y, 6, 18); fxShock(x, e.y, 110, P_COL.holy); fxSpr('wave', x, e.y, 16, { h: 72, dur: 0.24, col: P_COL.holy }); })] },
     // 跑攻 滑步猛击：不击倒（官方接勾拳追击），后半段按 X 派生勾拳追击（keyLinks）
-    dash: { name: 'dash', dur: 0.46, basic: true, speed: 'aspd', move: [[0, 0.26, 400]], noCounter: true, keyLinks: { attack: 'p_second' }, linkFrom: 0.12,
-      hits: [HB(0.05, 0.26, R([0, 100, 36, 10, 112]), 1.3, { stun: 0.6, knock: 70, hs: 0.07, shake: 2, snd: 'blunt' })],
-      events: [evAt(0.03, e => { fxStreak({ x: e.x - e.face * 10, y: e.y, z: e.z + 58, face: e.face, len: 96, w: 12, col: P_COL.holy, dur: 0.2 }); fxDust(e.x - e.face * 12, e.y, 3, 8); sfx.swing(true); })] },
-    jatk: { name: 'jatk', dur: 0.36, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
-      hits: [HB(0.07, 0.18, R([0, 100, 36, -40, 84]), 1.0, { stun: 0.34, knock: 50, hs: 0.05, airLift: 160, snd: 'blunt' })],
-      events: [slashAt(0.06, { a0: -1.6, a1: 1.3, r: 78, w: 16, off: [10, 40] })] },
+    dash: { name: 'dash', dur: 0.78, basic: true, speed: 'aspd', move: [[0, 0.46, 226]], noCounter: true, keyLinks: { attack: 'p_second' }, linkFrom: 0.235,
+      hits: [HB(0.12, 0.46, R([0, 100, 36, 10, 112]), 1.3, { stun: 0.6, knock: 70, hs: 0.07, shake: 2, snd: 'blunt' })],
+      events: [evAt(0.07, e => { fxStreak({ x: e.x - e.face * 10, y: e.y, z: e.z + 58, face: e.face, len: 96, w: 12, col: P_COL.holy, dur: 0.2 }); fxDust(e.x - e.face * 12, e.y, 3, 8); sfx.swing(true); })] },
+    jatk: { name: 'jatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
+      hits: [HB(0.18, 0.36, R([0, 100, 36, -40, 84]), 1.0, { stun: 0.34, knock: 50, hs: 0.05, airLift: 160, snd: 'blunt' })],
+      events: [slashAt(0.155, { a0: -1.6, a1: 1.3, r: 78, w: 16, off: [10, 40] })] },
   };
 }
 // 巨兵 3 连击版（圣骑士施放 성령의 메이스 / 썬더 해머 后：namu “평타 모션이 퇴마사와 유사하게 바뀐다” = 3 段全挥巨兵）：横扫 → 回扫 → 重砸（击退）；跑攻 / 跳攻同基础表
 function priestSwingActsFor(F) {
   const R = b => [b[0], Math.round(b[1] * F.reach), b[2], b[3], b[4]], B = priestActsFor(F);
   return { ...B, atk4: undefined,
-    atk1: { name: 'atk1', dur: 0.36, basic: true, speed: 'aspd', chain: [0.14, 0.36], next: 'atk2', move: [[0.02, 0.08, 90]],
-      hits: [HB(0.08, 0.14, R([0, 112, 36, 20, 115]), 1.0, { stun: 0.32, knock: 50, hs: 0.055, snd: 'blunt' })],
-      events: [slashAt(0.07, { a0: -2.2, a1: 0.9, r: 82, w: 18, off: [12, 56] })] },
-    atk2: { name: 'atk2', dur: 0.38, basic: true, speed: 'aspd', chain: [0.15, 0.38], next: 'atk3', move: [[0.02, 0.08, 90]],
-      hits: [HB(0.08, 0.15, R([0, 116, 36, 16, 115]), 1.1, { stun: 0.34, knock: 55, hs: 0.055, snd: 'blunt' })],
-      events: [slashAt(0.07, { a0: 0.9, a1: -2.2, r: 84, w: 18, off: [12, 54] })] },
-    atk3: { name: 'atk3', dur: 0.56, basic: true, speed: 'aspd', move: [[0.04, 0.16, 150]],
-      hits: [HB(0.16, 0.24, R([0, 126, 40, 0, 135]), 1.6, { stun: 0.55, knock: 220, hs: 0.095, shake: 4, heavy: true, big: 1.35, snd: 'blunt' })],
-      events: [slashAt(0.14, { a0: -2.7, a1: 1.1, r: 98, w: 26, off: [12, 60], squash: 0.85, heavy: true }),
-        evAt(0.2, e => { const x = e.x + e.face * 84; fxDust(x, e.y, 6, 18); fxShock(x, e.y, 110, P_COL.holy); })] } };
+    atk1: { name: 'atk1', dur: 0.44, basic: true, speed: 'aspd', chain: [0.29, 0.44], next: 'atk2', move: [[0.03, 0.11, 67]],
+      hits: [HB(0.11, 0.22, R([0, 112, 36, 20, 115]), 1.0, { stun: 0.32, knock: 100, hs: 0.055, snd: 'blunt', airV: 80 })],
+      events: [slashAt(0.095, { a0: -2.2, a1: 0.9, r: 82, w: 18, off: [12, 56] })] },
+    atk2: { name: 'atk2', dur: 0.6, basic: true, speed: 'aspd', chain: [0.48, 0.6], next: 'atk3', move: [[0.03, 0.12, 60]],
+      hits: [HB(0.12, 0.24, R([0, 116, 36, 16, 115]), 1.1, { stun: 0.34, knock: 110, hs: 0.055, snd: 'blunt', airV: 120 })],
+      events: [slashAt(0.105, { a0: 0.9, a1: -2.2, r: 84, w: 18, off: [12, 54] })] },
+    atk3: { name: 'atk3', dur: 0.8, basic: true, speed: 'aspd', move: [[0.065, 0.25, 97]],
+      hits: [HB(0.25, 0.36, R([0, 126, 40, 0, 135]), 1.6, { stun: 0.55, knock: 220, hs: 0.095, heavy: true, big: 1.35, snd: 'blunt', airV: 510 })],
+      events: [slashAt(0.22, { a0: -2.7, a1: 1.1, r: 98, w: 26, off: [12, 60], squash: 0.85, heavy: true }),
+        evAt(0.305, e => { const x = e.x + e.face * 84; fxDust(x, e.y, 6, 18); fxShock(x, e.y, 110, P_COL.holy); })] } };
 }
 // 转职手写的普攻表也按武器手感缩放：前沿 × reach（身后框 / 前沿 0 的不动）；按武器缓存（cache / key 由调用方给），返回新表不改原表
 function pFeelActs(A, F, cache, key) {
@@ -146,13 +146,13 @@ defSkill('p_launcher', { name: '空斩打', cls: 'priest', lvReq: 1, lvStep: 3, 
   desc: '用巨兵从下往上猛挑，把身前的敌人挑到空中；随后顺势回扫，把身后的敌人砸倒在地。整个动作霸体。可以在普攻中取消施放。',
   pow: lv => skillDmg(1.8, 0.18, lv), infoExtra: lv => [['身后攻击力', pct(skillDmg(0.9, 0.09, lv))], ['霸体', '整个动作']], ai: { kind: 'launch', r: [0, 110], dy: 24 },
   act: (lv, p) => { const M = pMod(p, 'p_launcher'), F = pFeelOf(p);
-    return { name: 'p_launcher', clip: 'up', dur: 0.62, cancelFrom: 0.4, superArmor: [0, 0.62], move: [[0.02, 0.1, 110]], type: M.type,
-      hits: [HB(0.1, 0.19, [0, Math.round(118 * F.reach * M.range), 38, 0, 140], skillDmg(1.8, 0.18, lv) * M.dmg, { launch: 580 + lv * 6, knock: 40, hs: 0.09, shake: 3, big: 1.25, snd: 'blunt' }),
-        HB(0.3, 0.38, [-Math.round(96 * M.range), 0, 36, 0, 120], skillDmg(0.9, 0.09, lv) * M.dmg, { radial: true, down: true, downLift: 120, knock: 60, hs: 0.07, shake: 2, snd: 'blunt' })],
-      events: [slashAt(0.09, { a0: 1.5, a1: -1.9, r: 96, w: 24, off: [10, 52], heavy: true }),
-        evAt(0.1, e => { fxDust(e.x - e.face * 30, e.y, 4, 12); fxShock(e.x + e.face * 48, e.y, 90, P_COL.holy); }),
-        // 前挑之后回扫身后：先前后判定（0.10 前挑 → 0.30 回扫），不再同时出现
-        evAt(0.29, e => { fxSlash({ x: e.x, y: e.y, z: e.z, face: -e.face, col: e.slashCol || '#8fd8ff', a0: -1.9, a1: 1.3, r: 86, w: 20, off: [10, 52], heavy: true }); sfx.swing(true); fxDust(e.x - e.face * 50, e.y, 4, 12); })] }; } });
+    return { name: 'p_launcher', clip: 'up', dur: 0.66, cancelFrom: 0.46, superArmor: [0, 0.66], move: [[0.04, 0.2, 55]], type: M.type,
+      hits: [HB(0.23, 0.32, [0, Math.round(118 * F.reach * M.range), 38, 0, 140], skillDmg(1.8, 0.18, lv) * M.dmg, { launch: 655 + lv * 4, knock: 40, hs: 0.09, shake: 3, big: 1.25, snd: 'blunt' }),
+        HB(0.4, 0.48, [-Math.round(96 * M.range), 0, 36, 0, 120], skillDmg(0.9, 0.09, lv) * M.dmg, { radial: true, down: true, downLift: 120, knock: 60, hs: 0.07, shake: 2, snd: 'blunt' })],
+      events: [slashAt(0.215, { a0: 1.5, a1: -1.9, r: 96, w: 24, off: [10, 52], heavy: true }),
+        evAt(0.23, e => { fxDust(e.x - e.face * 30, e.y, 4, 12); fxShock(e.x + e.face * 48, e.y, 90, P_COL.holy); }),
+        // 前挑之后回扫身后：先前后判定（0.23 前挑 → 0.40 回扫），不再同时出现
+        evAt(0.39, e => { fxSlash({ x: e.x, y: e.y, z: e.z, face: -e.face, col: e.slashCol || '#8fd8ff', a0: -1.9, a1: 1.3, r: 86, w: 20, off: [10, 52], heavy: true }); sfx.swing(true); fxDust(e.x - e.face * 50, e.y, 4, 12); })] }; } });
 // 虎袭：抓住身前的敌人推着冲刺，沿路撞到的敌人多段伤害，最后把抓住的敌人扔出去（扔出去的敌人砸到沿路的敌人）；冲刺中按 X 立即扔出、伤害 +20%
 const P_SMASH_R = 130;
 function pSmashThrow(e, lv, M, quick) {
@@ -288,7 +288,7 @@ defSkill('p_emblem', { name: '升天阵', cls: 'priest', lvReq: 16, sp: 20, mp: 
           blast(e, x, e.y, R, { dmg: skillDmg(2.9, 0.29, lv) * M.dmg, type: M.type || 'mag', elem: 'light', launch: 400, knock: M.pull ? -140 : 20, hs: 0.08, shake: 3, downHit: true, col: P_COL.light, big: 1.25 }, { zMax: 90 }); })] }; } });
 
 /* ---- 职业定义 ---- */
-CLASSES.priest = { name: '圣职者', ready: true, hp0: 1900, hpPer: 155, mp0: 760, mpPer: 44, atk0: 480, atkPer: 58, def0: 320, defPer: 30, crit: 0.07, speed: 155, runSpeed: 285,
+CLASSES.priest = { name: '圣职者', ready: true, hp0: 1900, hpPer: 155, mp0: 760, mpPer: 44, atk0: 480, atkPer: 58, def0: 320, defPer: 30, crit: 0.07, speed: 150, runSpeed: 315,
   desc: '侍奉神明、挥舞巨兵的男圣职者：以十字架、念珠、图腾、镰刀、战斧为武器，基础技能兼顾近战挑空、抓取冲撞与治疗净化。转职后可以成为圣骑士、蓝拳圣使、驱魔师或复仇者。',
   model: () => buildSwordsman(PAL_PRIEST, { weapon: 'cross', hair: 'short', hat: null, scarf: false, pauldron: true, coatTail: true }),
   acts: PRIEST_ACTS, slashCol: '#ffe3a0', dmgType: 'phys', airMax: 1,

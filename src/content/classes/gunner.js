@@ -43,11 +43,11 @@ const weaponType = p => wtypeOf(p);
    n 发数、draw 拔枪前摇、gap 连射间隔、holster 收枪 / 装填后摇、life 子弹寿命（射程）、stun 硬直、knock 击退、pierce 穿透几率、dmg 每发伤害倍率（最后一发 ×1.8）、
    air 每次跳跃的射击上限（手炮官方 1 发，其余按地面发数）、bonus 空中射击 1 / 10 级增加的发数、airGap 跳射间隔、recoil 跳射后坐 —— 数值是【建议】值，见 docs/SKILLS_OFFICIAL_gun.md 第 2.2 节 ---- */
 const GUN_FEEL = {
-  revolver: { n: 4, draw: 0.08, gap: 0.2, holster: 0.24, life: 0.8, stun: 0.25, knock: 25, pierce: 0.1, dmg: 0.6, air: 4, bonus: [4, 8], airGap: 0.2, recoil: 'none', rx: 45 },
-  autopistol: { n: 6, draw: 0.05, gap: 0.115, holster: 0.2, life: 0.62, stun: 0.18, knock: 16, pierce: 0, dmg: 0.41, air: 6, bonus: [6, 12], airGap: 0.12, recoil: 'hover', rx: 25 },
-  rifle: { n: 3, draw: 0.14, gap: 0.2, holster: 0.3, life: 0.92, stun: 0.32, knock: 40, pierce: 0.3, dmg: 0.86, air: 3, bonus: [3, 7], airGap: 0.2, recoil: 'none', rx: 90 },
-  handcannon: { n: 2, draw: 0.2, gap: 0.3, holster: 0.34, life: 0, stun: 0.42, knock: 90, pierce: 1, dmg: 1.15, air: 1, bonus: [2, 4], airGap: 0.3, recoil: 'back', rx: 130, area: 170 },
-  bowgun: { n: 7, draw: 0.1, gap: 0.12, holster: 0.24, life: 0.7, stun: 0.2, knock: 12, pierce: 0, dmg: 0.4, air: 7, bonus: [5, 14], airGap: 0.13, recoil: 'sink', rx: 30 },
+  revolver: { n: 4, draw: 0.31, gap: 0.23, holster: 0.2, life: 0.8, stun: 0.25, knock: 25, pierce: 0.1, dmg: 0.6, air: 4, bonus: [4, 8], airGap: 0.2, recoil: 'none', rx: 45 },
+  autopistol: { n: 6, draw: 0.16, gap: 0.15, holster: 0.18, life: 0.62, stun: 0.18, knock: 16, pierce: 0, dmg: 0.41, air: 6, bonus: [6, 12], airGap: 0.12, recoil: 'hover', rx: 25 },
+  rifle: { n: 3, draw: 0.28, gap: 0.27, holster: 0.24, life: 0.92, stun: 0.32, knock: 40, pierce: 0.3, dmg: 0.86, air: 3, bonus: [3, 7], airGap: 0.2, recoil: 'none', rx: 90 },
+  handcannon: { n: 2, draw: 0.22, gap: 0.68, holster: 0.24, life: 0, stun: 0.42, knock: 90, pierce: 1, dmg: 1.15, air: 1, bonus: [2, 4], airGap: 0.3, recoil: 'back', rx: 130, area: 170 },
+  bowgun: { n: 7, draw: 0.24, gap: 0.155, holster: 0.2, life: 0.7, stun: 0.2, knock: 12, pierce: 0, dmg: 0.4, air: 7, bonus: [5, 14], airGap: 0.13, recoil: 'sink', rx: 30 },
 };
 // 枪炮师（launcher）的默认手感偏手炮：没装备武器 = 手炮手感（跳射 2 发）；装了别的枪 = 和其他职业一样按武器走（官方没有枪炮师专属普攻，见 docs/BASIC_ATTACK_SOURCES_gun.md）（缓存，避免每次分配）
 const _lcFeel = new Map();
@@ -112,7 +112,7 @@ function cannonBlast(e, dmg, o) {
   fxShock(e.x + e.face * 52, e.y, o.last ? 115 : 85, '#ffb870');
   fxBurst(e.x + e.face * 48, e.y, mz, o.last ? 70 : 48, '#ffb060');
   addFx({ x: e.x + e.face * 40, y: e.y + 1, z: mz, dur: 0.1, add: true, face: e.face, draw(c) { drawSpr(c, 'muzzle', sx(this.x), sy(this.y, this.z), 100, 0, { ax: 0.15, rot: (air ? 0.7 : 0) * this.face + (this.face < 0 ? Math.PI : 0), alpha: 1 - this.t / this.dur }); } });
-  instantHit(e, { box: air ? [0, 130, 30, -70, 40] : [14, F.area, 30, low ? -10 : 10, low ? 50 : 100], dmg, stun: F.stun + (o.last ? 0.12 : 0), knock: o.last ? 200 : F.knock, spike: 320, hs: 0.06, snd: 'blunt',
+  instantHit(e, { box: air ? [0, 130, 30, -70, 40] : [14, F.area, 30, low ? -10 : 10, low ? 50 : 100], dmg, stun: F.stun + (o.last ? 0.12 : 0), knock: o.last ? 200 : F.knock, airV: 260, hs: 0.06, snd: 'blunt',
     downHit: low || air, heavy: o.last, big: 1.2, col: '#ffd090', ...((M && M.hit) || {}) });
 }
 // 普攻的一发（地面 / 空中共用）
@@ -127,7 +127,8 @@ const airShotMul = e => { const b = e.buffs && e.buffs.g_aerial; return b ? 1 + 
 // 普攻：按 X 先拔枪，然后按武器连射 N 发（按住 X 自动连射），打完一轮收枪 / 装填，再按（或一直按着）开下一轮。↓ 低射（能打倒地）；官方普攻没有 ↑ 斜上射
 const gunShot = i => ({ name: 'shot' + i, clip: 'gshot', dur: 0.2, basic: true, speed: 'aspd', chain: [0.1, 0.2], hold: true,
   next: p => i < feelOf(p).n ? 'atk' + (i + 1) : 'holster',
-  onStart: e => { const F = feelOf(e), a = e.act, d = i === 1 ? F.draw / (1 + 0.08 * skLv(e, 'g_quickdraw')) : 0; a.fireT = d; a.dur = d + F.gap; a.chain = [d + F.gap * 0.5, a.dur]; a.counterEnd = a.dur;
+  onStart: e => { const F = feelOf(e), a = e.act, d = i === 1 ? F.draw / (1 + 0.08 * skLv(e, 'g_quickdraw')) : 0; a.fireT = d; a.dur = d + F.gap + 0.05; a.chain = [d + F.gap - 0.04, a.dur];   // 射速写死：连按和按住一样快（官方）
+    a.counterEnd = a.dur;
     const dy = e.pad ? e.pad.dy() : 0; a.aim = dy > 0 ? 'low' : ''; if (d > 0) e.play('gaim', true); },
   update: e => { const a = e.act; if (!a.fired && e.actT >= a.fireT) { a.fired = true; if (a.fireT > 0) e.play('gshot', true); gunFire(e, i, a.aim, false); } } });
 const GUN_ACTS = {
@@ -136,13 +137,13 @@ const GUN_ACTS = {
   holster: { name: 'holster', clip: 'holster', dur: 0.24, basic: true, speed: 'aspd', chain: [0.17, 0.24], next: 'atk1', hold: true,
     onStart: e => { const F = feelOf(e), a = e.act, H = F.holster / (1 + 0.1 * skLv(e, 'g_revmaster') * (wtypeOf(e) === 'revolver' || !wtypeOf(e) ? 1 : 0)); a.dur = H; a.chain = [H * 0.7, H]; a.counterEnd = 0; } },
   // 跑攻：滑铲（不再自带浮空，浮空铲是单独的主动技能）；滑铲中按 X = 起身上旋踢（学了上旋踢）
-  dash: { name: 'dash', clip: 'slide', dur: 0.46, basic: true, speed: 'aspd', move: [[0, 0.3, 430]], noCounter: true, keyLinks: { attack: 'g_spin', cmd: 'g_bl_rush' }, links: ['g_slide'], linkFrom: 0.08,   // 滑铲中 X = 起身上旋踢，Z = 起身斩（女漫游）
-    hits: [HB(0.02, 0.3, [-10, 50, 24, 0, 50], 1.1, { knock: 180, stun: 0.45, hs: 0.05, snd: 'blunt', heavy: true })],
-    update: e => { if (e.actT < 0.3 && Math.random() < 0.5) fxDust(e.x - e.face * 10, e.y, 1, 4); } },
+  dash: { name: 'dash', clip: 'slide', dur: 1.1, basic: true, speed: 'aspd', move: [[0, 0.8, 200]], noCounter: true, keyLinks: { attack: 'g_spin', cmd: 'g_bl_rush' }, links: ['g_slide'], linkFrom: 0.2,   // 滑铲中 X = 起身上旋踢，Z = 起身斩（女漫游）
+    hits: [HB(0.2, 0.8, [-10, 50, 24, 0, 50], 1.1, { knock: 180, stun: 0.45, hs: 0.05, snd: 'blunt', heavy: true })],
+    update: e => { if (e.actT > 0.2 && e.actT < 0.8 && Math.random() < 0.4) fxDust(e.x - e.face * 10, e.y, 1, 4); } },
   // 跳射：斜向下射击，每次跳跃有发数上限（airMaxOf），后坐随武器（手炮向后飘、步枪向上、手弩下坠、自动几乎停在空中）
   jatk: { name: 'jatk', clip: 'gdown', dur: 0.22, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.55, chain: [0.11, 0.22], next: 'jatk', hold: true,
     onStart: e => { const F = feelOf(e), a = e.act, hang = e.buffs && e.buffs.g_aerial ? 0.6 : 1;
-      a.dur = F.airGap; a.chain = [F.airGap * 0.5, F.airGap]; a.counterEnd = a.dur; a.lowGrav = (F.recoil === 'hover' ? 0.35 : F.recoil === 'sink' ? 0.8 : 0.55) * hang;
+      a.dur = F.airGap + 0.05; a.chain = [F.airGap - 0.04, a.dur]; a.counterEnd = a.dur; a.lowGrav = (F.recoil === 'hover' ? 0.35 : F.recoil === 'sink' ? 0.8 : 0.55) * hang;
       if (F.recoil === 'up') e.vz = Math.max(e.vz, 150); else if (F.recoil === 'sink') e.vz = Math.min(e.vz, 0) - 60; else e.vz = Math.max(e.vz, F.recoil === 'hover' ? 50 : 30);
       // 官方：空中普攻按住反方向键会被反冲向后飘，距离 手炮 > 步枪 > 其余（手炮不按键也有一点反冲）
       { const back = e.pad && e.pad.is(e.face > 0 ? 'left' : 'right'); if (back) e.vx = -e.face * F.rx; else if (F.recoil === 'back') e.vx = -e.face * F.rx * 0.5; } },
@@ -152,10 +153,10 @@ const GUN_ACTS = {
 /* ---- 基础技能（国服女枪；等级 / 指令 / 冷却按官方，见 docs/SKILLS_OFFICIAL_gun.md 第 3 节）---- */
 defSkill('g_knee', { name: '后撩踢', cls: 'gun', lvReq: 1, lvStep: 3, sp: 20, mp: 10, cd: 2.1, type: 'phys', col: '#3a7fd0',
   desc: '抬腿向上猛踢，把敌人踢到空中。发动瞬间霸体；按住前方向键会向前滑出半个身位。', pow: lv => skillDmg(1.7, 0.17, lv), ai: { kind: 'launch', r: [0, 60], dy: 20 },
-  act: (lv, p) => ({ name: 'g_knee', clip: 'kick', dur: 0.45, superArmor: [0, 0.1],
-    move: p && p.pad && p.pad.is(p.face > 0 ? 'right' : 'left') ? [[0, 0.14, 210]] : null,
-    hits: [HB(0.08, 0.18, [0, 85, 30, 20, 135], skillDmg(1.7, 0.17, lv), { launch: 470 + lv * 5, knock: 30, hs: 0.08, snd: 'blunt', shake: 2, big: 1.2 })],
-    events: [evAt(0.06, e => { sfx.swing(true); fxSlashOn(e, { a0: 1.5, a1: -1.4, r: 58, w: 14, off: [12, 56], col: '#9fd0ff', silent: true }); })] }) });
+  act: (lv, p) => ({ name: 'g_knee', clip: 'kick', dur: 0.4, superArmor: [0, 0.15],
+    move: p && p.pad && p.pad.is(p.face > 0 ? 'right' : 'left') ? [[0, 0.16, 210]] : null,
+    hits: [HB(0.15, 0.32, [0, 85, 30, 20, 135], skillDmg(1.7, 0.17, lv), { launch: 585 + lv * 4, knock: 30, hs: 0.08, snd: 'blunt', shake: 2, big: 1.2 })],
+    events: [evAt(0.13, e => { sfx.swing(true); fxSlashOn(e, { a0: 1.5, a1: -1.4, r: 58, w: 14, off: [12, 56], col: '#9fd0ff', silent: true }); })] }) });
 defSkill('g_launch', { name: '浮空弹', cls: 'gun', lvReq: 1, sp: 15, mp: 12, cd: 3.8, type: 'phys', col: '#4a90d8',
   desc: '射出一发特制子弹，命中的敌人被高高打上天（浮空高度比其他浮空技能都高）。按住 ↓ 施放会贴地射出，能把倒地的敌人打起来。', pow: lv => skillDmg(1.8, 0.18, lv), ai: { kind: 'launch', r: [0, 560], dy: 14 },
   act: (lv) => ({ name: 'g_launch', clip: 'gshot', dur: 0.36,
@@ -206,13 +207,13 @@ defSkill('g_rx78', { name: 'RX-78 追击者', cls: 'gun', lvReq: 5, sp: 15, mp: 
 defSkill('g_spin', { name: '上旋踢', cls: 'gun', lvReq: 10, sp: 15, mp: 20, cd: 4.5, type: 'phys', icon: 'g_spin', col: '#3aa060',
   desc: '旋转着向上连踢 3 下，攻击身体两侧的敌人并把它们踢上天。滑铲（跑攻）中或倒地时按 X，起身的同时放出上旋踢（起身上旋踢）。', cmdNote: '↓↓+X（滑铲中 / 倒地时 X）',
   pow: lv => skillDmg(0.8, 0.08, lv) * 3, ai: { kind: 'aoe', r: [0, 90], dy: 30 },
-  act: (lv, p) => ({ name: 'g_spin', clip: 'spinkick', dur: 0.5, superArmor: [0, 0.12], move: p && skLv(p, 'g_stylish') ? null : [[0, 0.36, 40]],
+  act: (lv, p) => ({ name: 'g_spin', clip: 'spinkick', dur: 0.4, superArmor: [0, 0.12], move: p && skLv(p, 'g_stylish') ? null : [[0, 0.36, 40]],
     // 女漫游：上旋踢中 X = 音速劫击、Z = 翻腾攻击，能接鲜血劫击；学了花式枪术可以边踢边移动
     keyLinks: { attack: 'g_sonic', cmd: 'g_bl_up' }, linkFrom: 0.1, links: ['g_bloodspike'],
     onInput: (e, I) => { if (skLv(e, 'g_stylish')) { e.vx = I.dx() * 240 * mspdOf(e); e.vy = I.dy() * 120; } return false; },
     onEnd: e => { e.drawFlip = false; e.vy = 0; },
     update: e => { const n = Math.floor(e.actT / 0.08); if (n !== e._sp && e.actT < 0.4) { e._sp = n; e.drawFlip = n % 2 === 1; if (n % 2) sfx.swing(false); fxSlashOn(e, { a0: n % 2 ? 2.4 : -0.8, a1: n % 2 ? -0.8 : 2.4, r: 66, w: 12, off: [0, 54], col: '#a8e8ff', squash: 0.45, silent: true }); } },
-    hits: [HB(0.04, 0.4, [-95, 95, 36, 0, 110], skillDmg(0.8, 0.08, lv), { rep: 0.12, max: 3, launch: 300, airLift: 240, knock: 40, hs: 0.04, snd: 'blunt' })] }) });
+    hits: [HB(0.083, 0.36, [-95, 95, 36, 0, 110], skillDmg(0.8, 0.08, lv), { rep: 0.1, max: 3, launch: 300, airLift: 240, knock: 40, hs: 0.04, snd: 'blunt' })] }) });
 defSkill('g_stomp', { name: '钉刺射', cls: 'gun', lvReq: 10, mp: 30, cd: 6, type: 'phys', col: '#8a5a2a',
   desc: '滑铲把敌人铲倒（抓取判定，能抓住霸体敌人），踩住后向下连续射击，枪弹冲击波波及周围。', pow: lv => skillDmg(4.4, 0.44, lv), ai: { kind: 'grab', r: [0, 140], dy: 20 },
   act: (lv) => ({ name: 'g_stomp', clip: 'slide', dur: 0.5, noCounter: true, move: [[0, 0.3, 520]],
@@ -228,10 +229,10 @@ defSkill('g_stomp', { name: '钉刺射', cls: 'gun', lvReq: 10, mp: 30, cd: 6, t
     update: e => { if (e.actT < 0.3 && Math.random() < 0.6) fxDust(e.x - e.face * 10, e.y, 1, 5); } }) });
 defSkill('g_slide', { name: '浮空铲', cls: 'gun', lvReq: 10, maxLv: 1, sp: 15, mp: 15, cd: 8, type: 'phys', forceJob: [], col: '#b8602a', icon: 'g_slide',
   desc: '贴地滑铲，把命中的敌人铲上天。滑铲（跑攻）中可以直接接出浮空铲。', pow: () => 1.6, ai: { kind: 'launch', r: [20, 150], dy: 18 },
-  act: (lv) => ({ name: 'g_slide', clip: 'slide', dur: 0.5, noCounter: true, move: [[0, 0.3, 460]],
-    hits: [HB(0.02, 0.3, [-10, 68, 28, 0, 50], 1.6, { launch: 480, knock: 60, hs: 0.05, snd: 'blunt', big: 1.2 })],
-    events: [evAt(0.04, e => fxSlashOn(e, { a0: 1.2, a1: -1.1, r: 64, w: 15, off: [20, 26], col: '#ffc880', silent: true }))],
-    update: e => { if (e.actT < 0.3 && Math.random() < 0.6) fxDust(e.x - e.face * 10, e.y, 1, 5); } }) });
+  act: (lv) => ({ name: 'g_slide', clip: 'slide', dur: 0.72, noCounter: true, move: [[0, 0.5, 290]],
+    hits: [HB(0.15, 0.5, [-10, 68, 28, 0, 50], 1.6, { launch: 620, knock: 60, hs: 0.05, snd: 'blunt', big: 1.2 })],
+    events: [evAt(0.16, e => fxSlashOn(e, { a0: 1.2, a1: -1.1, r: 64, w: 15, off: [20, 26], col: '#ffc880', silent: true }))],
+    update: e => { if (e.actT > 0.14 && e.actT < 0.5 && Math.random() < 0.6) fxDust(e.x - e.face * 10, e.y, 1, 5); } }) });
 defSkill('g_m3', { name: 'M-3 喷火器', cls: 'gun', lvReq: 10, sp: 20, mp: 40, cd: 7, type: 'phys', forceJob: ['launcher'], elem: 'fire', col: '#e0602a',
   desc: '按住技能键持续向前喷火（最长 2 秒），每 0.16 秒一段并灼烧敌人；火焰贴地，能烧到倒地的敌人。喷射越久，结束后的收招越长；等级越高，敌人被烧得越僵。', pow: lv => skillDmg(4.0, 0.4, lv), ai: { kind: 'poke', r: [0, 240], dy: 26 },
   act: (lv, p) => ({ name: 'g_m3', clip: 'flame', dur: 2.3, noCounter: true, superArmor: p && skLv(p, 'gl_pandora') ? true : undefined,   // 枪炮师三觉被动 Pandora_01：施放时霸体
@@ -267,15 +268,15 @@ defSkill('g_flash', { name: '刺踢', cls: 'gun', lvReq: 15, sp: 20, mp: 18, cd:
     events: [evAt(0.04, e => { sfx.swing(true); fxSlashOn(e, { a0: -0.6, a1: 0.6, r: 68, w: 16, off: [18, 58], col: '#ffd890', heavy: true, silent: true }); fxShock(e.x + e.face * 50, e.y, 65, '#ffd080'); })] }) });
 defSkill('g_bbq', { name: 'BBQ', cls: 'gun', lvReq: 15, sp: 20, mp: 45, cd: 8, type: 'phys', col: '#c8502a', pre: { g_gatling: 1 },
   desc: '后撩踢把敌人踢起并抓住（霸体 / 格挡中的敌人只会挨一脚），随即架起格林机枪向空中追射 10 发，最后把敌人打飞。需要 M-137 格林机枪 Lv1。', pow: lv => skillDmg(6.0, 0.6, lv), ai: { kind: 'grab', r: [0, 60], dy: 20 },
-  act: (lv) => ({ name: 'g_bbq', clip: 'kick', dur: 0.5, noCounter: true, superArmor: [0, 0.12], invul: [0, 1.7],   // 官方：施放和射击全程无敌
-    hits: [HB(0.08, 0.18, [0, 80, 28, 20, 135], skillDmg(1.2, 0.12, lv), { grab: true, launch: 420, knock: 30, hs: 0.08, snd: 'blunt' })],
+  act: (lv) => ({ name: 'g_bbq', clip: 'bbqKick', dur: 0.5, noCounter: true, superArmor: [0, 0.12], invul: [0, 1.7],   // 官方：施放和射击全程无敌
+    hits: [HB(0.2, 0.29, [0, 80, 28, 20, 135], skillDmg(1.2, 0.12, lv), { grab: true, launch: 420, knock: 30, hs: 0.08, snd: 'blunt' })],
     onGrab: (e, t) => { const a = e.act; a.gT = e.actT; a.dur = e.actT + 1.3; t.heldClip = 'air';
       a.update = e2 => { const k = e2.actT - a.gT; if (k > 0.25 && !a.fire) { a.fire = true; e2.play('bbq', true); }
         if (a.fire && Math.floor((k - 0.25) / 0.08) !== a.n && (a.shots || 0) < 10) { a.n = Math.floor((k - 0.25) / 0.08); a.shots = (a.shots || 0) + 1; fireBullet(e2, { fx: true, up: true, dmg: skillDmg(0.3, 0.03, lv), lift: 120, knock: 5, vol: 0.55, quiet: a.n % 2 === 1 });
           const g = e2.grabbed; if (g) applyHit(e2, g, { dmg: skillDmg(0.3, 0.03, lv), hs: 0.01, sure: true, snd: 'stab' }, { proj: true }); }
         if (k > 1.1 && !a.done) { a.done = true; throwGrab(e2, { dmg: skillDmg(1.0, 0.1, lv), launch: 380, knock: 120, hs: 0.1, big: 1.4 }); } }; },
     hold: (e, t) => { const k = clamp((e.actT - e.act.gT) / 0.3, 0, 1); t.x = e.x + e.face * 46; t.y = e.y + 0.5; t.z = e.z + 30 + k * 70 + Math.sin(game.t * 40) * 2; t.face = -e.face; },
-    events: [evAt(0.06, e => { sfx.swing(true); fxSlashOn(e, { a0: 1.5, a1: -1.4, r: 58, w: 14, off: [12, 56], col: '#ff9a70', silent: true }); })] }) });
+    events: [evAt(0.18, e => { sfx.swing(true); fxSlashOn(e, { a0: 1.5, a1: -1.4, r: 58, w: 14, off: [12, 56], col: '#ff9a70', silent: true }); })] }) });
 defSkill('g_grenade', { name: 'G-14 手雷', cls: 'gun', lvReq: 15, sp: 20, mp: 25, cd: 3, charges: 3, reload: 2, type: 'mag', icon: 'g_grenade', col: '#6a7a3a',
   desc: '投出 G-14 手雷，碰到敌人立刻爆炸，把周围的敌人炸飞。最多装填 3 颗，每 2 秒补 1 颗；两次投掷之间至少隔 3 秒。按住 ↑ 投得更远、按住 ↓ 投得更近。', pow: lv => skillDmg(3.0, 0.3, lv),
   infoExtra: () => [['装填', '3 颗（每 2 秒 1 颗）']], ai: { kind: 'proj', r: [100, 420], dy: 50 },
@@ -285,7 +286,7 @@ defSkill('g_grenade', { name: 'G-14 手雷', cls: 'gun', lvReq: 15, sp: 20, mp: 
       const boom = pr => { if (pr.boomed) return; pr.boomed = true; meteorImpact(pr, 0.85); blast(e, pr.x, pr.y, 150, { dmg: skillDmg(3.0, 0.3, lv) * (CLASSES.gun.skillMul ? CLASSES.gun.skillMul(e, 'g_grenade') : 1), launch: 360, knock: 100, hs: 0.08, snd: 'fire', col: '#ffb060', type: 'mag' }); };
       lobProj(e, tx, at.t ? at.y : e.y, 0.5, { img: 'grenade', h: 16, onLand: boom,
         update: pr => { if (pr.boomed) return; for (const t of ents) if (foe(e, t) && !t.dead && Math.abs(t.x - pr.x) < t.w + 8 && Math.abs(t.y - pr.y) < 16 && pr.z < t.z + t.hurtH()) { boom(pr); pr.t = pr.life; break; } } }); })] }) });
-CLASSES.gun = { name: '神枪手', hp0: 1650, hpPer: 135, mp0: 800, mpPer: 45, atk0: 470, atkPer: 56, str0: 6, strPer: 2, def0: 260, defPer: 25, crit: 0.1, speed: 172, runSpeed: 305,
+CLASSES.gun = { name: '神枪手', hp0: 1650, hpPer: 135, mp0: 800, mpPer: 45, atk0: 470, atkPer: 56, str0: 6, strPer: 2, def0: 260, defPer: 25, crit: 0.1, speed: 160, runSpeed: 335,
   desc: '单手持枪的远程射手，子弹能把敌人一直托在空中，踢技与重火器补足近身。', model: () => buildSwordsman(PAL_GUN, { weapon: 'gun', hair: 'long', hat: 'cap', scarf: true, pauldron: false, coatTail: true }),
   acts: GUN_ACTS, slashCol: '#ffd070', dmgType: 'phys',
   // 每次跳跃的射击上限：按武器（手炮 1 发……）+ 空中射击的加成

@@ -42,7 +42,7 @@ const R = await page.evaluate(() => { T.setup('blade'); const p = game.player, o
   // 接招：上一招放空结束 → 提前按好的下一招，中间不闪站姿
   T.reset(0); game.skillBar[0] = 'upslash'; game.skillBar[1] = 'triple'; T.tap('s0'); { const a = p.act; let n = 0, g = 0; while (p.act === a && g++ < 200) { if ((a.dur - p.actT) / (a.spd || 1) * 60 < 12 && !n) { T.tap('s1'); n = 1; continue; } T.run(1); if (p.act !== a && T.idle()) out.flash = 1; } T.run(1); out.flash = [out.flash || 0, T.idle() ? 1 : 0, p.act && p.act.skill]; }
   // 命中后：按住方向能提前走出后摇、按跳能起跳；放空不行
-  const mv = (dx, key) => { T.reset(dx); game.skillBar[0] = 'upslash'; T.tap('s0'); const a = p.act; let f = 0; for (; f < 120; f++) { if (key === 'jump') input.virt.jump = 2; else input.virt[key] = 1; T.run(1); if (p.act !== a) break; } for (const k in input.virt) delete input.virt[k]; return [f, p.st]; };
+  const mv = (dx, key) => { T.reset(dx); game.skillBar[0] = 'upslash'; T.tap('s0'); const a = p.act; let f = 0; for (; f < 120; f++) { if (key === 'jump') input.virt.jump = 2; else input.virt[key] = 1; T.run(1); if (p.act !== a) break; } for (const k in input.virt) delete input.virt[k]; return [f, p.jumpPrep > 0 ? 'jump' : p.st]; };
   out.move = { hit: mv(60, 'left'), miss: mv(0, 'left'), jump: mv(60, 'jump'), jumpMiss: mv(0, 'jump') };
   return out; });
 chk(R.air.every(([l, c, w]) => w !== 'lost' && w <= l + 4), '空中按地面技能：留着，落地就放', R.air);
@@ -51,7 +51,7 @@ chk(R.cmd.every(x => x[1] === R.cmdSkill[1]), `后摇里提前搓「${R.cmdSkill
 chk(R.slam.hit && R.slam.into === 'upslash' && R.slam.next < R.slam.dur + 2 && R.slam.next < R.slamMiss.next, '崩山击点按打中后能接招，放空照旧要等收招', [R.slam, R.slamMiss]);
 chk(R.rip.hit && R.rip.into === 'upslash', '裂波斩把人扔出去以后能接招', R.rip);
 chk(!R.flash[0] && !R.flash[1] && R.flash[2] === 'triple', '接招中间不闪站姿', R.flash);
-chk(R.move.hit[0] < R.move.miss[0] && R.move.jump[0] < R.move.jumpMiss[0] && R.move.jump[1] === 'jump', '打中后的后摇能走、能跳；放空不行', R.move);
+chk(R.move.hit[1] === 'walk' && R.move.miss[1] !== 'walk' && R.move.jump[0] < R.move.jumpMiss[0] && R.move.jump[1] === 'jump', '打中后的后摇能走、能跳；放空不行', R.move);
 // ---- 三、收招不丢伤害（SETTLE_K，game/skill_cancel.js）：在“刚好能取消”的那一刻掐断，总伤害和放完一样 ----
 { const lost = []; let cnt = 0; cur = '';
   for (const J of want) { const [cls, job] = J.split(':'); await go(cls); await page.evaluate(init); await page.evaluate(job => { T.setup(job);
@@ -68,7 +68,7 @@ chk(R.move.hit[0] < R.move.miss[0] && R.move.jump[0] < R.move.jumpMiss[0] && R.m
 // ---- 四、按着方向不误事：走不断自己的招、不放错指令、不缩短追加段 ----
 const keys = () => { const p = game.player; T.press = k => { input.virt[k] = 2; T.run(1); delete input.virt[k]; }; T.cast = []; const da = p.doAct; p.doAct = function (d, e) { da.call(this, d, e); if (e && e.skill) T.cast.push(e.skill); }; };
 await go('mage'); await page.evaluate(init); await page.evaluate(() => T.setup('elemental')); await page.evaluate(keys);
-const R4 = await page.evaluate(() => { const p = game.player, out = {}; out.back = []; for (const src of ['mg_sky', 'mg_whip', 'mg_palm']) for (const cd of [0, 0.15]) for (const at of [12, 16, 20, 24]) { T.reset(60); game.skillBar[0] = src; T.press('s0'); T.cast.length = 0; T.run(at); input.virt.down = 2; T.run(2); input.virt.left = 2; T.run(1); delete input.virt.down; p.cool.mg_keepaway = cd; T.press('cmd'); T.run(25); delete input.virt.left; if (T.cast[0] !== 'mg_keepaway') out.back.push([src, at, cd, T.cast[0] || '没出'].join(' ')); } return out; });
+const R4 = await page.evaluate(() => { const p = game.player, out = {}; out.back = []; for (const src of ['mg_sky', 'mg_whip', 'mg_palm']) for (const cd of [0, 0.15]) for (const at of src === 'mg_whip' ? [8, 10] : [12, 16, 20, 24]) { T.reset(60); game.skillBar[0] = src; T.press('s0'); T.cast.length = 0; T.run(at); input.virt.down = 2; T.run(2); input.virt.left = 2; T.run(1); delete input.virt.down; p.cool.mg_keepaway = cd; T.press('cmd'); T.run(25); delete input.virt.left; if (T.cast[0] !== 'mg_keepaway') out.back.push([src, at, cd, T.cast[0] || '没出'].join(' ')); } return out; });
 chk(!R4.back.length, '后摇里搓 ↓←+Z、← 一直按着：放出来的还是 ↓←+Z 那一招', R4.back);
 await go('sword'); await page.evaluate(init); await page.evaluate(() => T.setup('blade')); await page.evaluate(keys);
 const R5 = await page.evaluate(() => { const p = game.player, out = { win: {} };

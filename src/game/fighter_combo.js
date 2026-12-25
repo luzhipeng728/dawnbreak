@@ -73,6 +73,7 @@ Object.assign(FighterBrain.prototype, {
     if (dx * p.face < -8 || (adx > 46 && (!a || adx > 70))) P.hold(dir > 0 ? 'right' : 'left');
     if (p.free && ady > 8 && p.z <= 0) P.hold(dy > 0 ? 'down' : 'up');
     if (!go || t < Q.rdy || t < Q.next) return true;
+    if (!airInReach(p, o, S)) { Q.t0 = t; return true; }   // 挑得还太高：走到落点底下等它掉下来再接
     Q.next = t + 0.066;
     // 连到一半切大招：打中了、对手血还多，每一步问一次
     if (V && Q.n && this.t > 6 && Q.awk !== Q.i && o.hp > o.hpMax * 0.2) { Q.awk = Q.i; if (Math.random() < this.L.awaken * 0.6) { const id = this.pickSkill(['awaken'], adx, ady, false); if (id && canCancelInto(p, id) && this.cast(id, dir)) return this.planEnd(true), true; } }
@@ -87,7 +88,7 @@ Object.assign(FighterBrain.prototype, {
     const p = this.p, L = this.L; if (!(L.plan > 0) || inAir || o.st === 'getup' || o.invul > 0) return false;
     const mine = o.lastHitBy === p, air = o.st === 'air' || o.z > 6, stun = o.st === 'hit' || o.st === 'held'; let on = 'stand';
     if (o.st === 'down') { if (o.techHold || (o.cmb.downDmg || 0) > o.hpMax * 0.1) return false; on = 'down'; }
-    else if (air) { if (!mine || o.z > 150 || duelAirLv(o) >= 2) return false; on = 'air'; }
+    else if (air) { if (!mine || duelAirLv(o) >= 2) return false; on = 'air'; }
     else if (stun) { if (!mine) return false; if (p.st === 'act' && p.act && p.act.basic && this.nX) on = 'hit'; }
     else if (!this.pun && (adx > 190 || Math.random() > L.aggr)) return false;
     const Q = (mine && AI_HURT.has(o.st) && SKILLS[this.lastHit] && this.t - this.lastHitT < 0.8 && this.planPick(o, adx, ady, 'after')) || this.planPick(o, adx, ady, on, !!this.pun); if (!Q) return false;

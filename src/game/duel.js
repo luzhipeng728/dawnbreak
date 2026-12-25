@@ -17,11 +17,13 @@ const DUEL_BASE = {   // 每个职业的 PvP 基准属性（天平后）
   fighter: { hp: 21000, mp: 4200, atk: 2100, matk: 1800, def: 2100, mdef: 1800 },   // 男格斗家和鬼剑士同一档（近战、官方四维相同），强弱由 PVP_JOB 调（B9，docs/PVP.md §4）
   priest: { hp: 21500, mp: 4400, atk: 2050, matk: 1950, def: 2200, mdef: 2000 },   // 男圣职者（docs/CLASS_PLAN_PRIEST.md）：近战重甲，暂按鬼剑士一档略硬；强弱由圣职者决斗块跑循环赛调 PVP_JOB
 };
+// 决斗的基础攻速：官方公正决斗场是 160% + 武器自带攻速（用上挑后摇、蓝拳面板攻速等四组逐帧数据反推，docs/OFFICIAL_FRAMES.md §1）；普攻动作表写的是 100% 攻速的时长
+const DUEL_ASPD = 1.6;
 function duelStats(p) {
   const B = DUEL_BASE[p.cls], C = CLASSES[p.cls], WT = (p.kit && WTYPES[p.kit.wtype]) || {};   // 武器只带类型：攻速 / 施放速度（这里）、僵直 / 停顿（WTYPE_HIT）、攻击距离和各职业的武器精通；攻击力不看武器，公正决斗不变
   const hp = Math.round(B.hp * DUEL_CFG.hpMul), mp = Math.round(B.mp * DUEL_CFG.mpMul);
   Object.assign(p, { hpMax: hp, hp, mpMax: mp, mp, atk: B.atk, matk: B.matk, indep: B.atk, def: B.def, mdef: B.mdef, crit: 0.12, mcrit: 0.12, baseCrit: 0.12, baseMcrit: 0.12, critDmg: 1.5,
-    aspd: 1 + (WT.aspd || 0), cspd: 1 + (WT.cspd || 0), mspd: 1, hitRate: 0.05, evade: 0.03, hardness: 0, stagger: 0, elem: null, res: null, cdMul: 1, dmgUp: 0, dmgTaken: 1, atkElem: null, lvl: DUEL_CFG.lv,
+    aspd: DUEL_ASPD + (WT.aspd || 0), aspd0: DUEL_ASPD, cspd: 1 + (WT.cspd || 0), mspd: 1, hitRate: 0.05, evade: 0.03, hardness: 0, stagger: 0, elem: null, res: null, cdMul: 1, dmgUp: 0, dmgTaken: 1, atkElem: null, lvl: DUEL_CFG.lv,
     // 公正决斗：装备 / 强化 / 增幅 / 锻造 / 宝珠 / 附魔 / 套装 / 史诗特效 / 时装 / 宠物 / 称号 / 图鉴 / 公会 / 虚弱全部不带进来（这些都在 recalcStats 里，决斗角色不走它）
     gearProcs: [], sets: [], mastery: null, masteryN: 0, killHeal: 0, killMp: 0, mpRegen: 1, weak: false, goldUp: 0, expUp: 0 });
   const J = C.jobs && p.kit && C.jobs[p.kit.job];
@@ -114,7 +116,7 @@ for (const id in SKILLS) {
    单下伤害不超过最大 HP 的 5%（PVP.hitCap），一发多段技能跨不过二段，上挑之后还接得上；
    受击状态：浮空 ×0.85、站立 / 倒地 ×1（官方 100% / 85% / 100%）。起来之后保护条清零，下一套从头算 */
 const PVP_PROT = { stand: 0.25, air1: 0.2, air2: 0.3, airStep: 0.05, down: 0.15, sec: 0.15, reset: 3, standReset: 3, downMax: 3.8, wakeInvul: 0.7, lockMax: 7.5, airDmg: 0.85, downDmg: 1 };
-Object.assign(PVP, { airProt: PVP_PROT.air1, airStep: PVP_PROT.airStep, downProt: PVP_PROT.down, standProt: PVP_PROT.stand, secProt: PVP_PROT.sec, protReset: PVP_PROT.reset, getupInvul: PVP_PROT.wakeInvul, hitCap: 0.05, downTime: 1.35 });
+Object.assign(PVP, { airProt: PVP_PROT.air1, airStep: PVP_PROT.airStep, downProt: PVP_PROT.down, standProt: PVP_PROT.stand, secProt: PVP_PROT.sec, protReset: PVP_PROT.reset, getupInvul: PVP_PROT.wakeInvul, hitCap: 0.05 });
 const duelAirLv = p => { const r = (p.cmb.airDmg || 0) / p.hpMax; return r >= PVP_PROT.air2 ? 2 : r >= PVP_PROT.air1 ? 1 : 0; };   // 0 / 一段 / 二段（画在人物头上）
 /* ---- 开局冷却（官方决斗场第 8 季“起始冷却时间”：大技能开局就在冷却，时长 = 技能的决斗冷却；手游“无色技能开场自动进入冷却”）----
    awaken：一 / 二 / 三觉开局冷却（秒）；决斗冷却 ≥ big 秒的技能开局整段冷却（最多 cap 秒）；mid ~ big 秒的开局冷却一半；更短的、BUFF 类开局就能用；skill：单个技能覆盖（秒，0 = 开局可用） */

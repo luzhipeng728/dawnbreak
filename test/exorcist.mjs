@@ -41,7 +41,7 @@ if (MODES.includes('mech')) {
   const A = await page.evaluate(() => {
     const { p, run, reset, mob } = T, o = {};
     reset(); T.tick(); o.acts = p.acts.atk1 === PE_ACTS.atk1 && p.acts.atk3 === PE_ACTS.atk3; o.mspd = p.buffs.pe_force && p.buffs.pe_force.mspd;
-    const m = mob(150); p.doAct(p.acts.atk1); run(14); o.gather = Math.round(m.x - p.x);
+    const m = mob(150); p.doAct(p.acts.atk1); run(24); o.gather = Math.round(m.x - p.x);
     reset(); p.doAct(p.acts.atk3); input.virt.attack = 1; run(30); o.chargeAtk3 = !!(p.act && p.act.charging); delete input.virt.attack; run(40);
     reset(); game.skillBar[0] = 'p_launcher'; input.virt.s0 = 2; run(1); input.virt.s0 = 1; run(20); o.launcherCharge = !!(p.act && p.act.charging) && p.superArmor > 0; delete input.virt.s0; run(40);
     game.job = 'monk'; reset(); input.virt.s0 = 2; run(1); input.virt.s0 = 1; run(20); o.monkNoCharge = !(p.act && p.act.charging); delete input.virt.s0; game.job = 'exorcist'; run(40);

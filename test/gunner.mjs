@@ -36,7 +36,7 @@ const R = await page.evaluate(() => {
   T.clear(); T.weapon('handcannon'); T.reset(); const hm = T.mob(380, 100); const hp0 = hm.hp; window.__shots = 0; const pr0 = projs.length;
   T.tap('attack'); T.run(40); out.cannon = { bullets: window.__shots, projs: projs.length - pr0, hit: hm.hp < hp0 }; T.run(60); T.clear();
   // 2) 没有 ↑X 上射：按住 ↑ 普攻，子弹是平飞的
-  T.weapon(null); T.reset(); T.hold('up'); T.tap('attack'); T.run(12); T.release('up'); out.upShotVz = projs.filter(q => q.owner === p).map(q => Math.round(q.vz)); T.run(60); projs.length = 0;
+  T.weapon(null); T.reset(); T.hold('up'); T.tap('attack'); T.run(24); T.release('up'); out.upShotVz = projs.filter(q => q.owner === p).map(q => Math.round(q.vz)); T.run(60); projs.length = 0;
   // 3) 跳射：每跳上限随武器（左轮 4），空中射击 Buff 后增加（1 级 +4）
   const airShots = () => { T.reset(); p.vz = p.jumpV; p.z = 0.5; p.airAtk = 0; p.setState('jump'); window.__shots = 0; T.press('attack'); for (let i = 0; i < 120 && (p.z > 0.1 || i < 5); i++) T.run(1); T.release('attack'); T.run(10); return window.__shots; };
   out.air = airShots(); game.skillLv.g_aerial = 1; out.airCapBuff = (() => { T.reset(); p.buffs.g_aerial = { t: 25, lv: 1 }; return airMaxOf(p); })(); game.skillLv.g_aerial = 5;
@@ -66,7 +66,7 @@ const R = await page.evaluate(() => {
   T.reset(); p.setState('air'); p.z = 10; p.vz = -100; T.tap('jump'); T.run(1); out.techInAir = p.st; T.run(80);
   // 9) 起身上旋踢：倒地时按 X；滑铲（跑攻）中按 X
   T.reset(); p.setState('down'); p.downTime = 5; T.run(8); T.tap('attack'); T.run(1); out.getupSpin = p.act && p.act.skill || null; T.run(60);
-  T.reset(); p.doAct(p.acts.dash); T.run(8); T.tap('attack'); T.run(1); out.dashSpin = p.act && p.act.skill || null; T.run(60);
+  T.reset(); p.doAct(p.acts.dash); T.run(14); T.tap('attack'); T.run(1); out.dashSpin = p.act && p.act.skill || null; T.run(60);
   // 10) G-14：装填 3 颗，第 4 次没弹；每 2 秒补 1 颗
   T.reset(); const thr = []; for (let i = 0; i < 4; i++) { p.cool.g_grenade = 0; const before = p.act; castSkill(p, 'g_grenade'); thr.push(!!p.act && p.act !== before && p.act.skill === 'g_grenade'); T.run(5); }
   const n0 = p.charges.g_grenade.n; T.run(125); out.grenade = { casts: thr, left: n0, after2s: p.charges.g_grenade.n }; T.run(60);

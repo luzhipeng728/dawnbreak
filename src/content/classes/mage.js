@@ -81,22 +81,22 @@ function mageChargeMove(e, clip) {
 // 带参数记录的挥砍特效（武器手感包装时按武器改 r / 颜色用）
 const mSlash = (t, o) => { const ev = slashAt(t, o); ev.o = o; return ev; };
 const MAGE_ACTS = {
-  atk1: { name: 'atk1', clip: 'atk1', dur: 0.36, basic: true, speed: 'aspd', chain: [0.14, 0.36], next: 'atk2', move: [[0.03, 0.08, 90]],
-    hits: [HB(0.07, 0.12, [0, 82, 30, 18, 100], 0.8, { stun: 0.34, knock: 50, hs: 0.05, snd: 'blunt', type: 'phys' })], events: [mSlash(0.06, { a0: -2.2, a1: 0.6, r: 56, w: 8, off: [10, 56], squash: 0.7 })] },
-  atk2: { name: 'atk2', clip: 'atk2', dur: 0.38, basic: true, speed: 'aspd', chain: [0.15, 0.38], next: 'atk3', move: [[0.03, 0.08, 80]],
-    hits: [HB(0.07, 0.12, [0, 82, 30, 18, 110], 0.85, { stun: 0.36, knock: 50, hs: 0.05, snd: 'blunt', type: 'phys' })], events: [mSlash(0.06, { a0: 1.0, a1: -2.0, r: 56, w: 8, off: [10, 56], squash: 0.8 })] },
+  atk1: { name: 'atk1', clip: 'atk1', dur: 0.5, basic: true, speed: 'aspd', chain: [0.36, 0.5], next: 'atk2', move: [[0.07, 0.175, 43]],
+    hits: [HB(0.16, 0.24, [0, 82, 30, 18, 100], 0.8, { stun: 0.34, knock: 110, hs: 0.05, snd: 'blunt', type: 'phys', airV: 245 })], events: [mSlash(0.135, { a0: -2.2, a1: 0.6, r: 56, w: 8, off: [10, 56], squash: 0.7 })] },
+  atk2: { name: 'atk2', clip: 'atk2', dur: 0.56, basic: true, speed: 'aspd', chain: [0.44, 0.56], next: 'atk3', move: [[0.065, 0.175, 36]],
+    hits: [HB(0.155, 0.25, [0, 82, 30, 18, 110], 0.85, { stun: 0.36, knock: 110, hs: 0.05, snd: 'blunt', type: 'phys', airV: 125 })], events: [mSlash(0.135, { a0: 1.0, a1: -2.0, r: 56, w: 8, off: [10, 56], squash: 0.8 })] },
   // 第 3 下：双手挥杖重击，击退（官方女法普攻是 3 段近战，不发魔法球）
-  atk3: { name: 'atk3', clip: 'atk3', dur: 0.46, basic: true, speed: 'aspd', move: [[0.04, 0.12, 120]],
-    hits: [HB(0.12, 0.18, [0, 96, 32, 10, 115], 1.15, { stun: 0.42, knock: 230, heavy: true, hs: 0.07, snd: 'blunt', type: 'phys', last: true, shake: 1.5 })],
-    events: [mSlash(0.11, { a0: -2.5, a1: 0.8, r: 68, w: 12, off: [10, 58], heavy: true })] },
+  atk3: { name: 'atk3', clip: 'atk3', dur: 0.72, basic: true, speed: 'aspd', move: [[0.085, 0.26, 55]],
+    hits: [HB(0.26, 0.36, [0, 96, 32, 10, 115], 1.15, { stun: 0.42, knock: 230, heavy: true, hs: 0.07, snd: 'blunt', type: 'phys', last: true, airV: 280 })],
+    events: [mSlash(0.24, { a0: -2.5, a1: 0.8, r: 68, w: 12, off: [10, 58], heavy: true })] },
   // 跑攻：扫杖挑空；打空时“哎哟”一声向前扑倒（官方女法彩蛋，战斗法师没有——战法有自己的跑攻）
-  dash: { name: 'dash', clip: 'dash', dur: 0.45, basic: true, speed: 'aspd', move: [[0, 0.24, 380]], noCounter: true,
-    hits: [HB(0.05, 0.24, [0, 84, 30, 10, 90], 1.1, { launch: 220, knock: 90, hs: 0.06, snd: 'blunt', type: 'phys' })], events: [mSlash(0.05, { a0: -2.6, a1: 1.0, r: 62, w: 10, off: [10, 40] })],
+  dash: { name: 'dash', clip: 'dash', dur: 0.7, basic: true, speed: 'aspd', move: [[0, 0.4, 228]], noCounter: true,
+    hits: [HB(0.12, 0.4, [0, 84, 30, 10, 90], 1.1, { launch: 220, knock: 90, hs: 0.06, snd: 'blunt', type: 'phys' })], events: [mSlash(0.12, { a0: -2.6, a1: 1.0, r: 62, w: 10, off: [10, 40] })],
     onEnd: (e, cut) => { if (!cut && !e.dead && e.grounded && e.hitsDone.size === 0 && jobOf(e) !== 'battlemage' && !e._noTrip) e.doAct(MAGE_TRIP); } },
   // 空中挥杖：向前下方扫，托住浮空的敌人
-  jatk: { name: 'jatk', clip: 'mjatk', dur: 0.32, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
-    hits: [HB(0.07, 0.15, [0, 78, 28, -40, 80], 0.8, { stun: 0.34, knock: 60, airLift: 170, hs: 0.05, snd: 'blunt', type: 'phys' })],
-    events: [mSlash(0.06, { a0: -1.9, a1: 1.3, r: 56, w: 9, off: [8, 36] })] },
+  jatk: { name: 'jatk', clip: 'mjatk', dur: 0.9, basic: true, speed: 'aspd', airOnly: true, lowGrav: 0.75,
+    hits: [HB(0.17, 0.3, [0, 78, 28, -40, 80], 0.8, { stun: 0.34, knock: 60, airLift: 170, hs: 0.05, snd: 'blunt', type: 'phys' })],
+    events: [mSlash(0.145, { a0: -1.9, a1: 1.3, r: 56, w: 9, off: [8, 36] })] },
   back: BACKSTEP,
 };
 const MAGE_TRIP = { name: 'mg_trip', clip: 'down', dur: 0.5, noCounter: true, move: [[0, 0.12, 170]],
@@ -132,13 +132,14 @@ defSkill('mg_orb', { name: '魔法星弹', cls: 'mage', lvReq: 1, mp: 6, cd: 0.5
     events: [evAt(0.1, e => magicOrb(e, { dmg: skillDmg(1.1, 0.11, lv), col: '#ffe070', size: 30, speed: 600, life: 0.9, steer: true, home: true, elem: 'light', pierceP: Math.min(0.95, 0.7 + 0.025 * (lv - 1)) }))] }) });
 defSkill('mg_sky', { name: '天击', cls: 'mage', lvReq: 1, mp: 10, cd: 2, type: 'phys', col: '#5a8ae0', noSA: true,   // 官方：天击滑动、非霸体；亮白+魔法辉光双层上挑弧光
   desc: '挥杖向上猛击把敌人打上天。施放时按住 ↑ 或 ↓ 会先向该方向侧滑再攻击。', pow: lv => skillDmg(1.8, 0.18, lv), ai: { kind: 'launch', r: [0, 86], dy: 24 },
-  act: (lv) => ({ name: 'mg_sky', clip: 'sky', dur: 0.48, cancelFrom: 0.28,
-    onStart: e => { const dy = e.pad ? e.pad.dy() : 0; if (dy) e.act.move = [[0, 0.1, 0, undefined, dy * 420]]; },
-    hits: [HB(0.12, 0.2, [0, 90, 32, 0, 130], skillDmg(1.8, 0.18, lv), { launch: 540 + lv * 6, knock: 30, hs: 0.09, snd: 'blunt', shake: 2.5, big: 1.3, chaser: 'light',
+  act: (lv) => ({ name: 'mg_sky', clip: 'sky', dur: 0.42, cancelFrom: 0.3,
+    // 官方：先蹲 10 帧往前滑一步再挑（按住前方向才滑），按 ↑ / ↓ 往纵深侧滑
+    onStart: e => { const dx = e.pad ? e.pad.dx() * e.face : 0, dy = e.pad ? e.pad.dy() : 0; if (dx > 0 || dy) e.act.move = [[0, 0.17, dx > 0 ? 620 : 0, undefined, dy * 250]]; }, body: true,
+    hits: [HB(0.2, 0.28, [0, 90, 32, 0, 130], skillDmg(1.8, 0.18, lv), { launch: 575 + lv * 4, knock: 30, hs: 0.09, snd: 'blunt', shake: 2.5, big: 1.3, chaser: 'light',
       onHit: (a, t) => { fxBurst(t.x, t.y, t.z + 55, 85, '#f4f8ff'); fxSpr('spark', t.x, t.y + 1, t.z + 55, { w: 48, dur: 0.22, col: '#ffffff' }); } })],
-    events: [slashAt(0.11, { a0: 1.45, a1: -1.95, r: 76, w: 16, off: [12, 50], col: '#b8dcff', dur: 0.2 }),
-      slashAt(0.115, { a0: 1.35, a1: -1.85, r: 72, w: 10, off: [12, 50], col: '#ffffff', dur: 0.16, heavy: true }),
-      evAt(0.11, e => { sfx.swing(true); fxSpr('spark', e.x + e.face * 44, e.y + 1, e.z + 68, { w: 42, dur: 0.18, col: '#ffffff' }); })],
+    events: [slashAt(0.185, { a0: 1.45, a1: -1.95, r: 76, w: 16, off: [12, 50], col: '#b8dcff', dur: 0.2 }),
+      slashAt(0.19, { a0: 1.35, a1: -1.85, r: 72, w: 10, off: [12, 50], col: '#ffffff', dur: 0.16, heavy: true }),
+      evAt(0.185, e => { sfx.swing(true); fxSpr('spark', e.x + e.face * 44, e.y + 1, e.z + 68, { w: 42, dur: 0.18, col: '#ffffff' }); })],
     onEnd: e => { e.vy = 0; } }) });
 defSkill('mg_fang', { name: '龙牙', cls: 'mage', lvReq: 5, mp: 12, cd: 2, type: 'phys', col: '#c0c8e0',
   desc: '挥杖向前长距离直刺，命中的敌人陷入长时间僵直；命中后可以立即接天击、落花掌。', pow: lv => skillDmg(1.5, 0.15, lv), ai: { kind: 'poke', r: [0, 150], dy: 22 },
@@ -278,9 +279,9 @@ defSkill('mg_whip', { name: '鞭挞', cls: 'mage', lvReq: 10, mp: 8, cd: 1, type
       hits: [HB(0.06, 0.13, [10, 300, 28, 0, 150], skillDmg(1.2, 0.12, lv), { launch: 330, knock: 20, stun: 0.4, hs: 0.05, snd: 'slash', type: 'mag', col: '#e0a0ff' })],
       events: [evAt(0.05, e => { sfx.swing(true); fxSlash({ x: e.x, y: e.y, z: e.z, face: e.face, col: '#d890ff', a0: 1.2, a1: -1.3, r: 200, w: 12, off: [8, 40], squash: 0.8, dur: 0.22 }); whipBuffSummons(e, lv); })] }) },
   act: (lv, p) => { const dom = whipDomin(p), L = dom ? 300 : 200, rv = p && jobOf(p) === 'summoner' && skLv(p, 'sm_reverse') > 0 ? 1.5 : 1;   // 逆月：蚀鞭
-    return { name: 'mg_whip', clip: 'whip', dur: 0.4, cancelFrom: 0.24, links: dom ? ['mg_whip'] : undefined, linkFrom: 0.12,
-      hits: [HB(0.08, 0.14, [10, L, 22, 20, 90], skillDmg(1.2, 0.12, lv) * rv, { stun: 0.3, knock: 40, hs: 0.04, snd: 'slash', type: 'mag', col: rv > 1 ? '#a060e0' : '#e0a0ff', elem: rv > 1 ? 'dark' : undefined })],
-      events: [evAt(0.07, e => { sfx.swing(false); fxStreak({ x: e.x + e.face * 16, y: e.y, z: e.z + 60, face: e.face, len: L - 10, w: dom ? 7 : 5, col: '#d890ff', dur: 0.18 }); whipBuffSummons(e, lv); whipAllies(e, L); })] }; } });
+    return { name: 'mg_whip', clip: 'whip', dur: 0.26, cancelFrom: 0.2, links: dom ? ['mg_whip'] : undefined, linkFrom: 0.14,
+      hits: [HB(0.1, 0.16, [10, L, 22, 20, 90], skillDmg(1.2, 0.12, lv) * rv, { stun: 0.3, knock: 40, hs: 0.04, snd: 'slash', type: 'mag', col: rv > 1 ? '#a060e0' : '#e0a0ff', elem: rv > 1 ? 'dark' : undefined })],
+      events: [evAt(0.09, e => { sfx.swing(false); fxStreak({ x: e.x + e.face * 16, y: e.y, z: e.z + 60, face: e.face, len: L - 10, w: dom ? 7 : 5, col: '#d890ff', dur: 0.18 }); whipBuffSummons(e, lv); whipAllies(e, L); })] }; } });
 // 抽到队友：队友移速提高 20 秒（组队中只发给鞭子范围内的队友）
 function whipAllies(e, L) {
   if (typeof partyMates !== 'function' || e !== game.player) return;
@@ -311,12 +312,12 @@ defSkill('mg_phase', { noHitCheck: true, name: '替身草人', cls: 'mage', lvRe
 // 落花掌：突进一掌把敌人击飞，被击飞的敌人撞到其他敌人也造成伤害；可蓄气 0.3 秒，满蓄时霸体，把敌人撞到墙上会反弹并追加伤害
 defSkill('mg_palm', { name: '落花掌', cls: 'mage', lvReq: 15, mp: 20, cd: 3, type: 'phys', col: '#e07ab0',
   desc: '向前突进一掌把敌人击飞，被击飞的敌人撞到其他敌人也会造成伤害。可蓄气（最长 0.3 秒）：蓄得越久突进越快越远，蓄满时带霸体，敌人撞到墙壁会反弹并受到追加伤害。出掌时按住后方向键则原地出掌。', pow: lv => skillDmg(2.4, 0.24, lv), ai: { kind: 'poke', r: [0, 90], dy: 22 },
-  act: (lv, p) => ({ name: 'mg_palm', clip: 'palm', dur: 0.5, cancelFrom: 0.32, move: [[0.05, 0.13, 420]], charge: mCharge(p, 0.3, '#ffa0d0', { at: 0.02, clip: 'charge' }),
+  act: (lv, p) => ({ name: 'mg_palm', clip: 'palm', dur: 0.4, cancelFrom: 0.28, move: [[0.04, 0.12, 420]], charge: mCharge(p, 0.3, '#ffa0d0', { at: 0.02, clip: 'charge' }),
     // 蓄气越久突进越快越远；满蓄霸体；按住后方向键 = 原地出掌（不突进）
     update: e => { const a = e.act;
-      if (a.chargeDone && !a._mv) { a._mv = true; const k = a.chargeK || 0; a.move = e.pad && e.pad.dx() === -e.face ? [] : [[0.05, 0.13 + k * 0.05, 420 * (1 + k * 0.5)]]; }
+      if (a.chargeDone && !a._mv) { a._mv = true; const k = a.chargeK || 0; a.move = e.pad && e.pad.dx() === -e.face ? [] : [[0.04, 0.12 + k * 0.05, 420 * (1 + k * 0.5)]]; }
       if (a.chargeDone && (a.chargeK || 0) > 0.95 && !a._sa) { a._sa = true; a.superArmor = [a.charge.at, 0.4]; } },
-    hits: [HB(0.05, 0.16, [-24, 92, 30, 20, 110], skillDmg(2.4, 0.24, lv), { down: true, downLift: 150, knock: 520, hs: 0.1, snd: 'blunt', shake: 3, big: 1.4, chaser: 'fire',
+    hits: [HB(0.085, 0.18, [-24, 92, 30, 20, 110], skillDmg(2.4, 0.24, lv), { down: true, downLift: 150, knock: 520, hs: 0.1, snd: 'blunt', shake: 3, big: 1.4, chaser: 'fire',
       onHit: (a, t) => { fxBurst(t.x, t.y, t.z + 50, 150, '#ffd860'); fxShock(t.x, t.y, 90, '#fff0a0'); fxAura(a, '#ffd860', 0.4);
         const pr = spawnProj({ owner: a, x: t.x, y: t.y, z: t.z, face: a.face, life: 0.5, w: 20, d: 16, h: 60, pierce: true,
           hit: { dmg: skillDmg(1.2, 0.12, lv), knock: 260, down: true, downLift: 120, hs: 0.06, snd: 'blunt', type: 'phys' }, update(q) { q.x = t.x; q.y = t.y; q.z = t.z; }, draw() { } });
@@ -345,7 +346,7 @@ defSkill('mg_showtime', { name: '魔法秀', cls: 'mage', lvReq: 16, mp: 60, cd:
   infoExtra: lv => [['施放速度', '+' + pct(0.05 + 0.01 * lv)], ['蓄气时间', '-' + pct(0.05 + 0.02 * lv)], ['魔法技能冷却', '-' + pct(Math.min(0.3, 0.02 * lv + 0.03))]],
   act: (lv) => ({ name: 'mg_showtime', clip: 'showtime', dur: 1.0, noCounter: true,
     onStart: e => { e.buffs.mg_showtime = { t: 20, cspd: 0.05 + 0.01 * lv, chargeCut: 0.05 + 0.02 * lv, showCd: Math.min(0.3, 0.02 * lv + 0.03) }; sfx.buff(); fxAura(e, '#ff9ae0', 1); for (let i = 0; i < 8; i++) fxCharge(e, pick(['#ff9ae0', '#fff38a', '#9fe6ff'])); } }) });
-CLASSES.mage = { name: '魔法师', hp0: 1450, hpPer: 120, mp0: 1100, mpPer: 60, atk0: 500, atkPer: 60, str0: 5, strPer: 1.8, def0: 220, defPer: 22, crit: 0.07, speed: 160, runSpeed: 290,
+CLASSES.mage = { name: '魔法师', hp0: 1450, hpPer: 120, mp0: 1100, mpPer: 60, atk0: 500, atkPer: 60, str0: 5, strPer: 1.8, def0: 220, defPer: 22, crit: 0.07, speed: 156, runSpeed: 327,
   desc: '操纵火、冰、光、暗四种元素的魔法师，身板脆弱但 MP 充沛；转职后可以成为元素师或战斗法师。', model: () => buildSwordsman(PAL_MAGE, { weapon: 'staff', hair: 'long', hat: 'wizard', scarf: false, pauldron: false, coatTail: true }),
   acts: MAGE_ACTS, slashCol: '#e0a0ff', dmgType: 'mag', airMax: 1,
   skills: ['mg_orb', 'mg_sky', 'mg_fang', 'mg_shield', 'mg_jack', 'mg_eel', 'mg_hodor', 'mg_keepaway', 'mg_snowman', 'mg_cat', 'mg_whip', 'mg_phase', 'mg_palm', 'mg_dispel', 'mg_jackair', 'mg_showtime'],

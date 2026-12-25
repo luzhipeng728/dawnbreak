@@ -101,7 +101,7 @@ async function open(q) {
   report('技能 → 技能：白名单外后摇也不能取消，links 里的可以', R.skillLate === 'ghost' && R.skillLinked === 'upslash', { late: R.skillLate, linked: R.skillLinked });
   report('觉醒不能被取消', R.awakenCancel === 'awaken', { got: R.awakenCancel });
   report('按住蓄力：蓄满倍率提高，点按不蓄', R.charge.held && R.charge.held.k > 0.9 && R.charge.held.mul > 1.4 && R.charge.tap && R.charge.tap.k < 0.2, R.charge);
-  report('攻速 1.5 → 普攻动作更快', R.aspd === 1.5 && R.atk1Frames <= 14, { spd: R.aspd, frames: R.atk1Frames });
+  report('攻速 1.5 → 普攻动作更快', R.aspd === 1.5 && R.atk1Frames <= 22, { spd: R.aspd, frames: R.atk1Frames });
   report('格挡吸收正面伤害且不硬直', R.guard.st === 'act' && R.guard.act === 'guard' && R.guard.taken < R.noGuardTaken * 0.6 && R.noGuardSt === 'hit', { guard: R.guard, noGuard: R.noGuardTaken });
   report('裂波斩抓取（可抓霸体），结束后击飞', R.ripHeld === 'held' && (R.ripAfter === 'air' || R.ripAfter === 'down'), { held: R.ripHeld, after: R.ripAfter });
   const errs = logs.filter(l => l.type !== 'warning'); report('无报错（PvE）', errs.length === 0, errs.slice(0, 3));
@@ -139,9 +139,9 @@ async function open(q) {
   await page.waitForFunction(() => { const p = game.player; return p.z === 0 && p.free; });
   await page.evaluate(() => { const p = game.player; p.x = 300; p.face = 1; game.combo = 0; game.maxCombo = 0; for (const e of ents) if (e.team === 'e') e.remove = true;
     const m = spawnMonster('goblin', 360, p.y); m.control = null; m.hp = m.hpMax = 1e9; m.invul = 0; window.__m = m; window.__airMax = 0; setInterval(() => { window.__airMax = Math.max(window.__airMax, __m.z); }, 16); });
-  for (let i = 0; i < 3; i++) { await tap('KeyX'); await wait(110); }
+  for (let i = 0; i < 3; i++) { await tap('KeyX'); await wait(330); }
   await tap('KeyA'); await page.waitForFunction(() => game.player.act && game.player.act.skill === 'upslash'); await page.waitForFunction(() => game.player.free);
-  await tap('KeyC'); await wait(120); await tap('KeyX'); await page.waitForFunction(() => game.player.z === 0 && game.player.st !== 'jump'); await tap('KeyS'); await wait(700);
+  await page.keyboard.down('ArrowRight'); await wait(60); await tap('KeyC'); await wait(400); await tap('KeyX'); await page.keyboard.up('ArrowRight'); await page.waitForFunction(() => game.player.z === 0 && game.player.st !== 'jump'); await tap('KeyS'); await wait(700);
   const combo = await page.evaluate(() => ({ maxCombo: game.maxCombo, airMax: Math.round(window.__airMax), juggle: __m.cmb.air, st: __m.st }));
   report('连招：普攻×3 → 上挑取消 → 空中追击', combo.maxCombo >= 5 && combo.airMax > 80 && combo.juggle >= 2, combo);
   // 受身：被打倒后按 C
@@ -248,12 +248,12 @@ async function open(q) {
     const cast = () => p.act && p.act.skill;
     T.key('up'); T.run(1); T.key('cmd'); T.run(1); out.cmdU = cast(); T.release('up'); T.release('cmd'); T.run(30); T.reset();
     T.key('up'); T.run(16); T.key('cmd'); T.run(1); out.cmdHoldU = cast(); T.release('up'); T.release('cmd'); T.run(30); T.reset();
-    T.key('jump'); T.run(1); T.release('jump'); out.groundC = p.st; T.run(10); T.key('jump'); T.run(1); T.release('jump'); out.airC = cast(); T.run(80); T.reset();
+    T.key('jump'); T.run(1); T.release('jump'); out.groundC = p.jumpPrep > 0 ? 'jump' : p.st; T.run(10); T.key('jump'); T.run(1); T.release('jump'); out.airC = cast(); T.run(80); T.reset();
     // 12) 跑攻中 X：跑攻动作的 keyLinks { attack: 'f_chain' }（B3 的疾风追击）：学了才派生，没学照常
     // 派生窗口从肩撞 0.16 秒起（先让肩撞打到人）；测试房间默认学了所有技能，先把 f_chain 设成没学；用完换回真的疾风追击
     const realChain = SKILLS.f_chain, lv0 = game.skillLv.f_chain; mk('f_chain', { act: () => ({ name: 'f_chainT', dur: 0.3, basic: true, hits: [] }) });
-    game.skillLv.f_chain = 0; p.doAct(p.acts.dash); T.run(12); T.key('attack'); T.run(1); T.release('attack'); out.dashXNo = p.act && p.act.name; T.run(40); T.reset();
-    game.skillLv.f_chain = 1; p.doAct(p.acts.dash); T.run(12); T.key('attack'); T.run(1); T.release('attack'); out.dashX = cast(); T.run(40); T.reset();
+    game.skillLv.f_chain = 0; p.doAct(p.acts.dash); T.run(24); T.key('attack'); T.run(1); T.release('attack'); out.dashXNo = p.act && p.act.name; T.run(40); T.reset();
+    game.skillLv.f_chain = 1; p.doAct(p.acts.dash); T.run(24); T.key('attack'); T.run(1); T.release('attack'); out.dashX = cast(); T.run(40); T.reset();
     if (realChain) SKILLS.f_chain = realChain; else delete SKILLS.f_chain; if (lv0 === undefined) delete game.skillLv.f_chain; else game.skillLv.f_chain = lv0; for (const id of ['_t_up', '_t_holdu', '_t_air']) { delete SKILLS[id]; delete game.skillLv[id]; } C.cmds = cmd0; C.cmdsSorted = null;
     // 13) 蹲伏：受击盒压低（高位攻击打不到、下段打得到）；C 起身；X 派生
     const m = T.mob('goblin', 360, 100, { set: big }); m.face = -1;

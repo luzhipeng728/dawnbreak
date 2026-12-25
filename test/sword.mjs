@@ -51,7 +51,7 @@ const R = await page.evaluate(() => {
   T.bar(['rikiken', 'flow', 'iai', 'rise', 'triple', 'wm_edge']);
   const rk = w => { T.weapon(w); T.reset(); T.cast('rikiken'); const seen = []; for (let i = 0; i < 140; i++) { T.run(1); if (p.act && p.act.rk && !seen.includes(p.act.name)) seen.push(p.act.name); if (p.act && p.act.rk && p.actT > 0.14) T.tap('s0'); } return seen.length; };
   out.rkKatana = rk('katana'); out.rkGreat = rk('greatsword'); out.rkShort = rk('shortsword'); out.rkClub = rk('club'); T.weapon('katana');
-  T.reset(); T.cast('rikiken'); T.run(10); T.tap('attack'); T.run(2); out.rkToBasic = p.act && p.act.name;  T.run(40);
+  T.reset(); T.cast('rikiken'); T.run(18); T.tap('attack'); T.run(4); out.rkToBasic = p.act && p.act.name;  T.run(40);
   // 流心：X 刺、Space 狂（永久）、C 跃（不追加 → 落地回到架势）
   T.reset(); T.cast('flow'); T.run(12); T.tap('attack'); T.run(1); out.flowX = p.act && p.act.skill; T.run(60);
   T.reset(); T.cast('flow'); T.run(12); T.tap('cmdB'); T.run(1); out.flowSpace = p.act && p.act.skill; T.run(40); out.flowFrenzyT = p.buffs.flow_frenzy && Math.round(p.buffs.flow_frenzy.t);
@@ -123,7 +123,7 @@ const R = await page.evaluate(() => {
   out.kaigaDash = !!(p.act && p.act.kaigaDash); T.cast('sb_flash'); out.flashKaiga = p.act && p.act.skill; T.run(80); game.skillLv.sb_mastery = 1;
   // 冥炎之卡洛：普攻改为发射分身（投射物），命中附加冥炎；冥炎剑只能在卡洛中施放
   T.clear(); T.reset(); out.bladeNoKaro = T.cast('sb_karoblade') || null; T.run(10); const m9 = T.mob(420, 100);
-  T.cast('sb_karo'); T.run(30); p._psvT = 0; T.run(2); const pj0 = projs.length; T.tap('attack'); T.run(6); out.karoShot = projs.length > pj0; T.run(40); out.karoBurn = summonsOf(p, 'sb_karo_burn').some(s => s.host === m9);
+  T.cast('sb_karo'); T.run(30); p._psvT = 0; T.run(2); const pj0 = projs.length; T.tap('attack'); T.run(14); out.karoShot = projs.length > pj0; T.run(40); out.karoBurn = summonsOf(p, 'sb_karo_burn').some(s => s.host === m9);
   p.cool = {}; T.cast('sb_karo'); T.run(30); out.karoPurple = !!(p.buffs.sb_karo && p.buffs.sb_karo.purple);   // 再按一次切换紫焰（卡洛还在）
   p.cool = {}; out.bladeKaro = T.cast('sb_karoblade'); T.run(90); T.clear();
   // 卡赞：鬼泣转职后变被动（不能施放）

@@ -50,8 +50,8 @@ if (want.has('tiger')) {
     game.paused = true; NT.reset(); const p = game.player, before = p.acts.atk1.hits[0].type || null;
     castSkill(p, 'fn_tiger'); NT.run(70); NT.run(20);
     const A = p.acts, chain = []; let a = A.atk1; while (a && chain.length < 8) { chain.push(a.name); a = a.next && A[a.next]; }
-    const m = NT.dummy(70); NT.watch(); const st = [];
-    for (const k of ['atk1', 'atk2', 'atk3', 'atk4', 'atk5']) { p.doAct(p.acts[k]); NT.run(40); }
+    const m = NT.dummy(30); NT.watch(); const st = [];
+    for (const k of ['atk1', 'atk2', 'atk3', 'atk4', 'atk5']) { p.doAct(p.acts[k]); NT.run(50); }
     const shock5 = hasStatus(m, 'shock');
     NT.unwatch(); const types = [...new Set(NT.hits.map(h => h.type))];
     const mspd = +mspdOf(p).toFixed(2), dashTiger = !!p.acts.dash.fnTiger, jatkTiger = !!p.acts.jatk.fnTiger;

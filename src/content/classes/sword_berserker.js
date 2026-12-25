@@ -13,26 +13,28 @@ const bzBleedArea = e => bzVig(e) ? { status: 'bleed', sdur: 7, dps: 0.05 } : {}
 /* ---- 狂暴之力下的二刀流普攻：一轮 4 刀、每刀 2 段；范围大（含纵深、身后也有判定）；狂暴血气：只在第 1、2 刀之间循环 ---- */
 const bzHit = (t0, t1, box, dmg, o) => HB(t0, t1, box, dmg, { rep: 0.06, max: 2, hs: 0.07, type: 'indep', fixedReach: true, ...o });
 const SWORD_ACTS_BZ = { ...SWORD_ACTS,
-  atk1: { name: 'atk1', clip: 'bzA1', dur: 0.3, basic: true, speed: 'aspd', chain: [0.12, 0.3], next: 'atk2', move: [[0.02, 0.08, 110]],
-    hits: [bzHit(0.05, 0.16, [-30, 102, 40, 10, 110], 0.6, { stun: 0.32, knock: 40 })],
-    events: [slashAt(0.04, { a0: -2.4, a1: 0.8, r: 76, w: 14, off: [12, 60], col: '#ff7a7a' }), slashAt(0.1, { a0: 2.2, a1: -0.6, r: 70, w: 12, off: [12, 52], col: '#ff7a7a', silent: true })] },
-  atk2: { name: 'atk2', clip: 'bzA2', dur: 0.3, basic: true, speed: 'aspd', chain: [0.12, 0.3], next: p => skLv(p, 'bz_madness') && !pcSwOf(p, 'bz_madness') ? 'atk1' : 'atk3', move: [[0.02, 0.08, 100]],
-    hits: [bzHit(0.05, 0.16, [-30, 102, 40, 10, 110], 0.62, { stun: 0.32, knock: 50 })],
-    events: [slashAt(0.04, { a0: 1.0, a1: -2.2, r: 76, w: 14, off: [12, 56], col: '#ff7a7a' }), slashAt(0.1, { a0: -1.0, a1: 2.0, r: 68, w: 12, off: [12, 50], col: '#ff7a7a', silent: true })] },
-  atk3: { name: 'atk3', clip: 'bzA3', dur: 0.32, basic: true, speed: 'aspd', chain: [0.14, 0.32], next: 'atk4', move: [[0.02, 0.1, 140]],
-    hits: [bzHit(0.05, 0.18, [-30, 106, 40, 0, 120], 0.7, { stun: 0.36, knock: 60 })],
-    events: [slashAt(0.04, { a0: -2.8, a1: 1.0, r: 80, w: 16, off: [12, 60], col: '#ff7a7a' }), slashAt(0.1, { a0: 0.6, a1: -2.0, r: 72, w: 14, off: [10, 44], col: '#ff7a7a', silent: true })] },
-  atk4: { name: 'atk4', clip: 'bzA4', dur: 0.42, basic: true, speed: 'aspd', move: [[0.04, 0.14, 200]],
-    hits: [bzHit(0.06, 0.2, [-40, 114, 42, 0, 120], 0.9, { knock: 220, stun: 0.5, heavy: true, shake: 3, big: 1.3 })],
-    events: [slashAt(0.05, { a0: -3.0, a1: 0.3, r: 92, w: 18, off: [0, 55], squash: 0.45, col: '#ff6a6a', heavy: true }), slashAt(0.12, { a0: 0.3, a1: 3.2, r: 92, w: 18, off: [0, 55], squash: 0.45, col: '#ff6a6a', silent: true })] },
+  atk1: { name: 'atk1', clip: 'bzA1', dur: 0.56, basic: true, speed: 'aspd', chain: [0.37, 0.56], next: 'atk2', move: [[0.095, 0.275, 37]],
+    hits: [bzHit(0.24, 0.4, [-30, 102, 40, 10, 110], 0.6, { stun: 0.32, knock: 90, airV: 230 })],
+    events: [slashAt(0.19, { a0: -2.4, a1: 0.8, r: 76, w: 14, off: [12, 60], col: '#ff7a7a' }), slashAt(0.3, { a0: 2.2, a1: -0.6, r: 70, w: 12, off: [12, 52], col: '#ff7a7a', silent: true })] },
+  atk2: { name: 'atk2', clip: 'bzA2', dur: 0.56, basic: true, speed: 'aspd', chain: [0.37, 0.56], next: p => skLv(p, 'bz_madness') && !pcSwOf(p, 'bz_madness') ? 'atk1' : 'atk3', move: [[0.09, 0.27, 33]],
+    hits: [bzHit(0.23, 0.4, [-30, 102, 40, 10, 110], 0.62, { stun: 0.32, knock: 90, airV: 230 })],
+    events: [slashAt(0.185, { a0: 1.0, a1: -2.2, r: 76, w: 14, off: [12, 56], col: '#ff7a7a' }), slashAt(0.3, { a0: -1.0, a1: 2.0, r: 68, w: 12, off: [12, 50], col: '#ff7a7a', silent: true })] },
+  atk3: { name: 'atk3', clip: 'bzA3', dur: 0.58, basic: true, speed: 'aspd', chain: [0.37, 0.58], next: 'atk4', move: [[0.09, 0.3, 53]],
+    hits: [bzHit(0.23, 0.4, [-30, 106, 40, 0, 120], 0.7, { stun: 0.36, knock: 90, airV: 240 })],
+    events: [slashAt(0.185, { a0: -2.8, a1: 1.0, r: 80, w: 16, off: [12, 60], col: '#ff7a7a' }), slashAt(0.3, { a0: 0.6, a1: -2.0, r: 72, w: 14, off: [10, 44], col: '#ff7a7a', silent: true })] },
+  atk4: { name: 'atk4', clip: 'bzA4', dur: 0.72, basic: true, speed: 'aspd', move: [[0.145, 0.33, 108]],
+    hits: [bzHit(0.22, 0.42, [-40, 114, 42, 0, 120], 0.9, { knock: 220, stun: 0.5, heavy: true, big: 1.3, airV: 280 })],
+    events: [slashAt(0.185, { a0: -3.0, a1: 0.3, r: 92, w: 18, off: [0, 55], squash: 0.45, col: '#ff6a6a', heavy: true }), slashAt(0.3, { a0: 0.3, a1: 3.2, r: 92, w: 18, off: [0, 55], squash: 0.45, col: '#ff6a6a', silent: true })] },
 };
 // 狂暴之力中：连突刺、跳攻、跑攻、空之连刃变为独立攻击
 for (const k of ['dash', 'dash2', 'jatk', 'jatk2', 'jatk3']) SWORD_ACTS_BZ[k] = { ...SWORD_ACTS[k], type: 'indep' };
 // 二刀流：跑攻 / 跳攻在主斩之后补一道反向红斩（silent，只做表现）
-for (const [k, t, o] of [['dash', 0.1, { a0: 0.9, a1: -0.8, r: 74, w: 12, off: [12, 54], squash: 0.5 }], ['jatk', 0.1, { a0: 1.3, a1: -1.9, r: 62, w: 12, off: [12, 40] }],
-  ['jatk2', 0.09, { a0: -2.2, a1: 1.2, r: 66, w: 12, off: [12, 40] }], ['jatk3', 0.1, { a0: 1.6, a1: -1.4, r: 72, w: 14, off: [14, 40] }]])
+for (const [k, t, o] of [['dash', 0.24, { a0: 0.9, a1: -0.8, r: 74, w: 12, off: [12, 54], squash: 0.5 }], ['jatk', 0.25, { a0: 1.3, a1: -1.9, r: 62, w: 12, off: [12, 40] }],
+  ['jatk2', 0.22, { a0: -2.2, a1: 1.2, r: 66, w: 12, off: [12, 40] }], ['jatk3', 0.23, { a0: 1.6, a1: -1.4, r: 72, w: 14, off: [14, 40] }]])
   SWORD_ACTS_BZ[k] = { ...SWORD_ACTS_BZ[k], events: [...(SWORD_ACTS_BZ[k].events || []), slashAt(t, { ...o, col: '#ff7a7a', silent: true })] };
-SWORD_ACT_PICK.push(p => jobOf(p) === 'berserker' && bzFrenzy(p) ? SWORD_ACTS_BZ : null);
+// 没开狂暴时第 3 刀把人打倒（官方 2014-08-07：“광기 … OFF 상태일때 기본 공격 3타째에 적을 다운 시키지 않는 현상이 수정”）；别的鬼剑士第 3 刀对手还站着
+const SWORD_ACTS_BZ0 = { ...SWORD_ACTS, atk3: { ...SWORD_ACTS.atk3, hits: SWORD_ACTS.atk3.hits.map(h => ({ ...h, down: true, downLift: 250 })) } };
+SWORD_ACT_PICK.push(p => jobOf(p) !== 'berserker' ? null : bzFrenzy(p) ? SWORD_ACTS_BZ : SWORD_ACTS_BZ0);
 // 暴走（官方数值）：十字刃、崩山击、狂暴之力普攻 —— 给对方的僵直 +50%、自己的命中停顿 −50%（引擎在命中时乘，联机预测也走这里）
 CLASSES.sword.hitFeel = (a, h, A) => jobOf(a) === 'berserker' && a.buffs && a.buffs.rampage && A && (A.skill === 'cross' || A.skill === 'slam' || (A.basic && /^atk\d/.test(A.name) && bzFrenzy(a))) ? { stun: 1.5, self: 0.5 } : null;
 
@@ -425,10 +427,10 @@ SWORD_HOOKS.onHit.push((p, t) => { const lv = jobOf(p) === 'berserker' ? skLv(p,
 {
   const C = SKILLS.cross, c0 = C.act;
   C.act = (lv, p) => { const a = c0(lv, p); if (!p || jobOf(p) !== 'berserker' || !skLv(p, 'bz_limit')) return a;
-    return { name: 'cross', clip: 'cross', dur: 0.5, noCounter: true, links: swordAttackIds(), linkFrom: 0.28,
-      hits: [HB(0.05, 0.1, [0, 100, 36, 10, 110], skillDmg(0.6, 0.06, lv), { stun: 0.45, knock: 30, hs: 0.05, type: 'indep' }), HB(0.13, 0.18, [0, 100, 36, 10, 110], skillDmg(0.6, 0.06, lv), { stun: 0.5, knock: 30, hs: 0.05, type: 'indep' })],
-      events: [slashAt(0.04, { a0: -2.2, a1: 1.0, r: 78, w: 18, off: [10, 55], col: '#ff8a8a' }), slashAt(0.12, { a0: 1.0, a1: -2.2, r: 78, w: 18, off: [10, 55], col: '#ff8a8a' }),
-        evAt(0.18, e => { sfx.hit('crit', false); spawnProj({ owner: e, x: e.x + e.face * 50, y: e.y, z: 50, vx: e.face * 520, face: e.face, life: 0.7, w: 48, d: 38, h: 90, pierce: true,
+    return { name: 'cross', clip: 'cross', dur: 0.55, noCounter: true, links: swordAttackIds(), linkFrom: 0.36,
+      hits: [HB(0.083, 0.13, [0, 100, 36, 10, 110], skillDmg(0.6, 0.06, lv), { stun: 0.45, knock: 30, hs: 0.05, type: 'indep' }), HB(0.23, 0.28, [0, 100, 36, 10, 110], skillDmg(0.6, 0.06, lv), { stun: 0.5, knock: 30, hs: 0.05, type: 'indep' })],
+      events: [slashAt(0.073, { a0: -2.2, a1: 1.0, r: 78, w: 18, off: [10, 55], col: '#ff8a8a' }), slashAt(0.22, { a0: 1.0, a1: -2.2, r: 78, w: 18, off: [10, 55], col: '#ff8a8a' }),
+        evAt(0.33, e => { sfx.hit('crit', false); spawnProj({ owner: e, x: e.x + e.face * 50, y: e.y, z: 50, vx: e.face * 520, face: e.face, life: 0.7, w: 48, d: 38, h: 90, pierce: true,
           hit: { dmg: skillDmg(3.2, 0.32, lv), stun: 0.6, knock: 200, down: true, hs: 0.08, col: '#ff6a6a', type: 'indep' }, onHitT: (q, t) => addStatus(t, 'bleed', 7, { dps: e.atk * 0.05, src: e }),
           draw(c, q) { drawSpr(c, fxTint('crossx', '#ff3040'), sx(q.x), sy(q.y, q.z), 130, 0, { rot: q.t * 4 }); } }); })] }; };
 }
@@ -456,5 +458,5 @@ function swordFinalize() {
   }
 }
 // 官方可用普攻取消后摇：十字刃（狂战士）、三觉
-swordAtkCancel('cross', 0.3, 'berserker'); swordAtkCancel('bz_awaken3', 4.3);
+swordAtkCancel('cross', 0.38, 'berserker'); swordAtkCancel('bz_awaken3', 4.3);
 swordFinalize();

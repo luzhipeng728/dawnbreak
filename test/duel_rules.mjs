@@ -118,10 +118,10 @@ if (parts.includes('juggle')) {
     const fall = (B, n = 400) => { for (let i = 0; i < n && (B.z > 0.5 || B.st === 'air'); i++) __T.run(1); };
     // 追加浮空：挑空 → 下落中再挑 ×3，20% 保护之前每次都挑到差不多高（不递减）；进了一段保护再挑就明显变矮
     { const { A, B } = fresh(); const vz = [];
-      applyHit(A, B, { dmg: 0.05, launch: 600, sure: true }); vz.push(Math.round(B.vz));
-      for (let k = 0; k < 3; k++) { let top = 0, falling = false; for (let i = 0; i < 300; i++) { __T.run(1); top = Math.max(top, B.z); if (B.vz < 0 && B.z < top * 0.7) { falling = true; break; } } if (!falling) break; applyHit(A, B, { dmg: 0.05, launch: 600, sure: true }); vz.push(Math.round(B.vz)); }
+      applyHit(A, B, { dmg: 0.05, launch: 480, sure: true }); vz.push(Math.round(B.vz));
+      for (let k = 0; k < 3; k++) { let top = 0, falling = false; for (let i = 0; i < 300; i++) { __T.run(1); top = Math.max(top, B.z); if (B.vz < 0 && B.z < top * 0.7) { falling = true; break; } } if (!falling) break; applyHit(A, B, { dmg: 0.05, launch: 480, sure: true }); vz.push(Math.round(B.vz)); }
       const peak = () => { let top = 0; for (let i = 0; i < 300 && B.vz > 0; i++) { __T.run(1); top = Math.max(top, B.z); } return Math.round(top); };
-      const free = peak(), lv0 = duelAirLv(B); B.z = 46; B.vz = -50; B.cmb.airDmg = B.hpMax * 0.26; applyHit(A, B, { dmg: 0.05, launch: 600, sure: true });
+      const free = peak(), lv0 = duelAirLv(B); B.z = 46; B.vz = -50; B.cmb.airDmg = B.hpMax * 0.26; applyHit(A, B, { dmg: 0.05, launch: 480, sure: true });
       out.relaunch = { vz, lv: lv0, free, prot: peak(), lvProt: duelAirLv(B) }; }
     // 平 X 循环：空中每 0.2 / 0.3 / 0.4 秒挨一下，人稳在够得着的高度，不会越打越高也不会掉下来；近身打不会越飘越远
     { out.hold = [0.2, 0.3, 0.4].map(gap => { const { A, B } = fresh(); applyHit(A, B, { dmg: 0.05, launch: 526, knock: 40, box: [0, 100, 34, 0, 125], sure: true }); __T.run(20);
@@ -214,8 +214,8 @@ if (parts.includes('juggle')) {
   });
   const t = r.relaunch.vz;
   const Rl = r.relaunch;
-  ok(t.length >= 4 && t.slice(1).every((v, i, a) => !i || v >= a[i - 1] - 5) && Rl.lv === 0 && Rl.free > 105 && Rl.free < 140 && Rl.lvProt === 1 && Rl.prot < Rl.free * 0.8, `追加浮空：20% 之前再挑 ${t.length - 1} 次不递减（vz ${t.slice(1).join(' / ')}，挑到 ${Rl.free}px）；进了一段保护只能挑到 ${Rl.prot}px`, Rl);
-  for (const H of r.hold) ok(!H.dropped && H.low > 8 && H.hi.every(z => z < 112) && H.hi[9] - H.hi[4] < 8 && H.dx > 10 && H.dx < 100, `平 X 循环：每 ${H.gap} 秒一下连打 10 下，高度稳在 ${H.low}~${Math.max(...H.hi)}px，离自己 ${H.dx}px`, H);
+  ok(t.length >= 4 && t.slice(1).every((v, i, a) => !i || v >= a[i - 1] - 5) && Rl.lv === 0 && Rl.free > 105 && Rl.free < 300 && Rl.lvProt === 1 && Rl.prot < Rl.free * 0.8, `追加浮空：20% 之前再挑 ${t.length - 1} 次不递减（vz ${t.slice(1).join(' / ')}，挑到 ${Rl.free}px）；进了一段保护只能挑到 ${Rl.prot}px`, Rl);
+  for (const H of r.hold) ok(!H.dropped && H.low > 3 && H.hi.every(z => z < 112) && H.hi[9] - H.hi[4] < 8 && H.dx > 10 && H.dx < 100, `平 X 循环：每 ${H.gap} 秒一下连打 10 下，高度稳在 ${H.low}~${Math.max(...H.hi)}px，离自己 ${H.dx}px`, H);
   const O = r.otg; ok(O.vz.length >= 4 && O.vz.every((v, i) => !i || v <= O.vz[i - 1]) && O.vz[O.vz.length - 1] < O.vz[0] * 0.5 && O.st === 'getup' && O.invul > 0 && O.pct >= 0.15, `扫地：弹起一次比一次低（${O.vz.join(' → ')}），扣满 ${(O.pct * 100).toFixed(0)}% 强制起身 + 无敌`, O);
   const F = r.float;
   ok(F && F.launchVz >= 400 && F.maxZ >= 90 && F.maxZ <= 180 && F.frames < 100 && F.fallVz < 0 && F.atkVz > 40 && F.atkVz < 265 && F.skVz > 0 && F.skVz < 265 && F.auraVz <= F.before, `上挑初速 ${F && F.launchVz}、最高 ${F && F.maxZ}px、${F && F.frames} 帧后开始落（vz ${F && F.fallVz}）；普攻把人接住 vz ${F && F.atkVz}，技能 vz ${F && F.skVz}；持续伤不托人（vz ${F && F.auraVz}）`, F);

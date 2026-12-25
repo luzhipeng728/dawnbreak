@@ -7,7 +7,27 @@
    - 判定只看真的动作和命中（doAct / applyHit），不改任何战斗规则
    ===================================================================== */
 const LAB_FREE = new Set(['idle', 'walk', 'run', 'getup', 'act', 'jump']);   // 木桩能动了 = 连断了
-const labLead = a => { const t = Math.min(...(a.hits || []).map(h => h.t0), ...(a.events || []).map(e => e.t)); return Math.round(isFinite(t) ? t / (a.spd || 1) * 60 : 6); };   // 出手到第一下打到要几帧
+// 对手还飞得太高就先别按：算这一招碰得到人的那一刻它掉到多高，比判定顶还高就再等等（官方上挑约 2 个身高，也是等落下来再接）。连招练习的亮格、示范、电脑对手、连招测试共用
+const REACH_T = {};
+function airInReach(p, o, s, next, wait = 0) {   // next：下一步。后跳之后紧跟着出招，按后跳那一刻就要算好；wait：再过多久才按（亮格给人看，要算上反应时间）
+  if (s === 'back' && SKILLS[next]) s = next;
+  if (o.st === 'held') return false;   // 还抓在手里：等甩出去再说
+  if (o.st !== 'air' || s === 'run' || s === 'back') return true;
+  if (SKILLS[s] && SKILLS[s].ai && SKILLS[s].ai.kind === 'otg') return false;   // 只打得到倒地的：等它躺下
+  let t, top;
+  if (s === 'jump') { t = 0.35; top = 170; }
+  else if (SKILLS[s]) {
+    const k = p.cls + ':' + (jobOf(p) || '') + s, S = SKILLS[s]; let R = REACH_T[k];
+    if (!R) { const a = S.act ? S.act(1, p) : null, H = a && (a.hits || []).filter(h => h.box); R = REACH_T[k] = [a ? labLead(a) / 60 : 0, H && H.length ? H[0].box[4] : S.ai && S.ai.kind === 'proj' ? 55 : 95]; }
+    [t, top] = R;
+  } else { const a = p.acts.atk1, h = a && a.hits && a.hits.find(q => q.box); t = (h ? h.t0 : 0.2) / aspdOf(p); top = h ? h.box[4] : 116; }
+  const c = p.st === 'act' ? p.act : null;   // 自己手上这一招还要多久才能接：现在按下去也要等到那时候才出手
+  if (c && c.skill) t += Math.max(0, ((skillCancelAt(c, SKILLS[c.skill]) ?? c.dur) - p.actT) / (c.spd || 1));
+  else if (c && c.basic && c.chain && !SKILLS[s]) t += Math.max(0, (c.chain[0] - p.actT) / (c.spd || 1));
+  t = Math.max(0, t + wait + (p.hitstop || 0) - (o.hitstop || 0));
+  return o.z + o.vz * t - JUGGLE.grav * airGravity(o) * GRAV / JUGGLE.grav * t * t / 2 <= top + p.z + 10;
+}
+const labLead = a => { const t = Math.min(...(a.hits || []).map(h => h.t0), ...((a.hits || []).length ? [] : (a.events || []).filter(e => e.t > 0.05).map(e => e.t))); return Math.round(isFinite(t) ? t / (a.spd || 1) * 60 : 6); };   // 出手到第一下打到要几帧
 const LAB_TOL = t => t >= 500 ? ['宽松', '#8ae89a'] : t >= 240 ? ['普通', '#ffd24a'] : ['紧', '#ff9a7a'];
 const lab = {
   state: 'none', tk: 0, C: null, kit: null, saved: null, el: null, R: null, demoOn: false, slow: false, f: 0,
@@ -101,7 +121,7 @@ const lab = {
       if (++r.over > (r.s === 'X' || r.s === 'dX' ? 10 : 45)) return this.fail(k, r.late0 > 0 ? 'late' : 'miss', r.late0 + labLead(r.acts[0])); }   // 出手的时候它已经能动了 = 晚了；按时出手没碰到 = 打空
     i = this.cur();
     if (i < 0) { const r = R[R.length - 1]; if (!wait && (!r.acts.includes(A.act) || f - r.start > 90)) this.done(); return; }
-    const now = this.fed(i) && this.can(i, 0.25); if (now !== this.now) { this.now = now; this.paint(); }
+    const S = this.R[i], now = this.fed(i) && this.can(i, 0.25) && (!S || airInReach(duel.a, duel.b, S.s, this.R[i + 1] && this.R[i + 1].s, 0.17)); if (now !== this.now) { this.now = now; this.paint(); }
     if (!this.okF && this.fed(i) && this.can(i)) this.okF = f;
     // 下一步还没出来：木桩已经能动了（或者跳起来又落地了），再等一会儿，看是按早了、按错了还是根本没按。前一步还没结果时先不判
     const pv = R[i - 1]; this.idle = this.lastHit === null && MV.includes(pv.s) && A.free && A.z <= 0 && f - pv.start > 20 ? this.idle + 1 : 0;
@@ -137,7 +157,7 @@ const lab = {
       if (this.botI !== i) { this.botI = i; this.botR = 0; }
       const go = !pv || pv.hit !== null || (this.C.noHit.includes(pv.s) && this.f - pv.start > 6) || (pv.s === S.s && S.s === 'X' && this.f - pv.start > 4) || (pv.start !== null && this.f - pv.start > 24 && !pv.acts.includes(A.act)); if (go) this.botR++;
       if (S.s === 'run' && go) { P.runDir = Math.sign(dx) || 1; hold = P.runDir; }
-      else if (go && (this.f + this.try) % 4 === 0) { if (S.s === 'dX' || S.s === 'back') this.botD = 5; P.tap(this.btn(S.s)); }
+      else if (go && airInReach(A, B, S.s, R[i + 1] && R[i + 1].s) && (this.f + this.try) % 4 === 0) { if (S.s === 'dX' || S.s === 'back') this.botD = 5; P.tap(this.btn(S.s)); }
     }
     if (this.botD > 0) { this.botD--; P.hold('down'); } else if (hold) P.hold(hold > 0 ? 'right' : 'left');
     P.frame(game.t); playerControl(e, dt);

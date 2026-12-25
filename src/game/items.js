@@ -18,9 +18,9 @@ const gradeMul = g => g == null ? 1 : 0.9 + g * 0.05;
 const WTYPES = {
   shortsword: { name: '短剑', cls: 'sword', phys: 1.0, mag: 1.0, aspd: 0, spd: '普通', dur: 30, desc: '攻速普通，魔法攻击力是鬼剑士武器里最高的' },
   katana: { name: '太刀', cls: 'sword', phys: 0.98, mag: 0.8, aspd: 0.08, crit: 0.02, spd: '快速', dur: 30, desc: '出手快，魔法攻击力较高' },
-  club: { name: '钝器', cls: 'sword', phys: 1.1, mag: 0.55, aspd: -0.08, stagger: 30, spd: '缓慢', dur: 34, desc: '物理攻击力较高，打击让敌人僵直更久' },
-  greatsword: { name: '巨剑', cls: 'sword', phys: 1.2, mag: 0.45, aspd: -0.12, hardness: 20, spd: '最慢', dur: 36, desc: '物理攻击力最高，挥动最慢' },
-  lightsaber: { name: '光剑', cls: 'sword', phys: 0.9, mag: 0.8, aspd: 0.14, elem: 'light', spd: '极快', dur: 23, desc: '攻速极快，物理攻击力最低，附带光属性攻击' },
+  club: { name: '钝器', cls: 'sword', phys: 1.1, mag: 0.55, aspd: -0.03, stagger: 30, spd: '缓慢', dur: 34, desc: '物理攻击力较高，打击让敌人僵直更久' },
+  greatsword: { name: '巨剑', cls: 'sword', phys: 1.2, mag: 0.45, aspd: -0.07, hardness: 20, spd: '最慢', dur: 36, desc: '物理攻击力最高，挥动最慢' },
+  lightsaber: { name: '光剑', cls: 'sword', phys: 0.9, mag: 0.8, aspd: 0.1, elem: 'light', spd: '极快', dur: 23, desc: '攻速极快，物理攻击力最低，附带光属性攻击' },
   revolver: { name: '左轮枪', cls: 'gun', phys: 1.02, mag: 0.5, aspd: 0.06, crit: 0.02, spd: '快速', dur: 30, desc: '每轮连射 4 发，物理攻击力中上' },
   autopistol: { name: '自动手枪', cls: 'gun', phys: 0.85, mag: 1.0, aspd: 0.14, spd: '极快', dur: 28, desc: '每轮连射 6 发，魔法攻击力最高、物理攻击力最低' },
   rifle: { name: '步枪', cls: 'gun', phys: 1.1, mag: 0.55, aspd: -0.06, hit: 0.03, spd: '缓慢', dur: 34, desc: '每轮连射 3 发，攻击力仅次于手炮，射程最远' },
@@ -32,16 +32,16 @@ const WTYPES = {
   staff: { name: '法杖', cls: 'mage', phys: 0.5, mag: 1.15, aspd: -0.10, mcrit: 0.02, spd: '极慢', dur: 30, desc: '魔法攻击力最高，攻速极慢' },
   broom: { name: '扫把', cls: 'mage', phys: 0.8, mag: 1.0, aspd: 0.06, mspd: 0.03, spd: '快速', dur: 28, desc: '移动速度 +3%' },
   // 格斗家（男）5 种：只改速度 / 距离 / 数值，不改普攻动作（距离 / 硬直 / 臂铠的物理技能惩罚在 content/classes/fighter.js 的 FIGHTER_FEEL）；jobs = 只有这些转职能装备
-  knuckle: { name: '手套', cls: 'fighter', phys: 0.88, mag: 1.12, aspd: 0.14, cspd: 0.05, spd: '极快', dur: 28, desc: '出手最快、攻击距离最短，魔法攻击力最高，施放速度 +5%' },
-  boxing: { name: '拳套', cls: 'fighter', jobs: ['striker'], phys: 1.08, mag: 0.6, aspd: 0.1, spd: '快速', dur: 30, desc: '出手很快、距离短，物理攻击力高；只有散打能装备，散打技能冷却 -10%' },
+  knuckle: { name: '手套', cls: 'fighter', phys: 0.88, mag: 1.12, aspd: 0.1, cspd: 0.05, spd: '极快', dur: 28, desc: '出手最快、攻击距离最短，魔法攻击力最高，施放速度 +5%' },
+  boxing: { name: '拳套', cls: 'fighter', jobs: ['striker'], phys: 1.08, mag: 0.6, aspd: 0.08, spd: '快速', dur: 30, desc: '出手很快、距离短，物理攻击力高；只有散打能装备，散打技能冷却 -10%' },
   claw: { name: '爪', cls: 'fighter', phys: 1.0, mag: 0.95, aspd: 0, crit: 0.03, spd: '普通', dur: 32, desc: '攻击距离长的斩击武器，物理暴击率 +3%；街霸学了爪精通，敌人僵直更久' },
-  tonfa: { name: '东方棍', cls: 'fighter', phys: 0.85, mag: 0.8, aspd: 0.06, defPct: 0.05, spd: '快速', dur: 34, desc: '出手快、距离较长，攻击力最低，附带物理防御 +5%' },
-  gauntlet: { name: '臂铠', cls: 'fighter', phys: 1.22, mag: 0.5, aspd: -0.12, hardness: 20, spd: '缓慢', dur: 36, desc: '物理攻击力最高、出手慢；物理技能 MP 消耗和冷却增加（抓取技能不受影响）' },  // 圣职者（男）5 种“巨兵”：拿在手上的武器（和鬼剑士 / 魔法师一样的手持武器图），不改普攻动作，只改速度 / 距离 / 硬直 / 数值（距离 / 硬直在 content/classes/priest.js 的 PRIEST_FEEL）；
+  tonfa: { name: '东方棍', cls: 'fighter', phys: 0.85, mag: 0.8, aspd: 0.05, defPct: 0.05, spd: '快速', dur: 34, desc: '出手快、距离较长，攻击力最低，附带物理防御 +5%' },
+  gauntlet: { name: '臂铠', cls: 'fighter', phys: 1.22, mag: 0.5, aspd: -0.08, hardness: 20, spd: '缓慢', dur: 36, desc: '物理攻击力最高、出手慢；物理技能 MP 消耗和冷却增加（抓取技能不受影响）' },  // 圣职者（男）5 种“巨兵”：拿在手上的武器（和鬼剑士 / 魔法师一样的手持武器图），不改普攻动作，只改速度 / 距离 / 硬直 / 数值（距离 / 硬直在 content/classes/priest.js 的 PRIEST_FEEL）；
   // 官方排名（namu）：物攻 战斧 > 图腾 > 镰刀 > 十字架 > 念珠；魔攻 念珠 > 镰刀 > 十字架 > 图腾 > 战斧；攻速 镰刀 > 图腾 > 十字架 > 念珠 = 战斧。不装武器按十字架算
   cross: { name: '十字架', cls: 'priest', phys: 0.92, mag: 1.0, aspd: 0, cspd: 0.02, defPct: 0.04, spd: '普通', dur: 34, desc: '唯一附带体力 / 精神和物理 / 魔法防御的巨兵，施放速度 +2%；圣骑士推荐' },
-  rosary: { name: '念珠', cls: 'priest', phys: 0.72, mag: 1.15, aspd: -0.08, cspd: 0.05, mcrit: 0.02, spd: '缓慢', dur: 28, desc: '魔法攻击力最高、物理攻击力最低，魔法暴击 +2%，施放速度 +5%' },
+  rosary: { name: '念珠', cls: 'priest', phys: 0.72, mag: 1.15, aspd: -0.05, cspd: 0.05, mcrit: 0.02, spd: '缓慢', dur: 28, desc: '魔法攻击力最高、物理攻击力最低，魔法暴击 +2%，施放速度 +5%' },
   totem: { name: '图腾', cls: 'priest', phys: 1.12, mag: 0.75, aspd: 0.06, hit: 0.01, spd: '快速', dur: 36, desc: '物理攻击力高（力量最高），命中 +1%；蓝拳圣使推荐' },
-  scythe: { name: '镰刀', cls: 'priest', phys: 1.02, mag: 1.08, aspd: 0.12, crit: 0.02, mcrit: 0.02, hit: -0.01, spd: '极快', dur: 30, desc: '攻速最快、攻击距离很长，物理 / 魔法暴击都有，命中 -1%，打击硬直很小；复仇者推荐' },
+  scythe: { name: '镰刀', cls: 'priest', phys: 1.02, mag: 1.08, aspd: 0.08, crit: 0.02, mcrit: 0.02, hit: -0.01, spd: '极快', dur: 30, desc: '攻速最快、攻击距离很长，物理 / 魔法暴击都有，命中 -1%，打击硬直很小；复仇者推荐' },
   battleaxe: { name: '战斧', cls: 'priest', phys: 1.22, mag: 0.55, aspd: -0.08, hit: 0.02, stagger: 30, spd: '缓慢', dur: 38, desc: '物理攻击力最高、攻击距离很长，命中 +2%，打击让敌人僵直更久；驱魔师推荐' },
 };
 /* 武器打中人的手感（普攻；决斗里用武器 / 拳脚打的技能也算）：stun = 给对方的僵直倍率，stop = 命中停顿倍率（双方一起顿住）。各职业以最常用的那把为 1。出处见 docs/PVP_HITSTUN.md：

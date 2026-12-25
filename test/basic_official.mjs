@@ -28,7 +28,7 @@ const R = await page.evaluate(async () => {
 
   // 武器：对方僵直 巨剑 > 钝器 > 短剑 > 太刀；自己的停顿 巨剑 ≥ 钝器 ≥ 短剑 > 太刀 > 光剑
   out.w = {}; for (const w of ['katana', 'shortsword', 'club', 'greatsword', 'lightsaber']) { start('sword', 'blade', { w }); out.w[w] = { ...hit1(A.acts.atk1), wt: wtypeOf(A) }; }
-  start('sword', null); out.third = hit1(A.acts.atk3).st;
+  start('sword', null); out.third = [hit1(A.acts.atk3).st]; start('sword', 'berserker'); A.buffs = {}; out.third.push(hit1(A.acts.atk3).st); start('sword', null);
 
   // 狂战士：狂暴 + 暴走 = 僵直 ×1.5、自己停顿减半；暴走决斗 30 秒 / 冷却 40 秒
   start('sword', 'berserker'); buff('frenzy'); const f0 = hit1(A.acts.atk1); A.cool = {}; castSkill(A, 'rampage'); run(1); run(60); const f1 = hit1(A.acts.atk1);
@@ -70,7 +70,7 @@ const R = await page.evaluate(async () => {
   // 弹药专家：决斗里每跳 2 次（有 02X 多 1 次）、间隔 2 秒、姿态恢复耗 3
   start('gun', 'spitfire'); run(2); out.sf = { max: nitroMax(A) - (sfLv(A, 'gs_02x') > 0 ? 1 : 0), cd: nitroCfg().cd, rec: nitroCfg().rec };
   // 推进器真按键：跳起 → 上升（剩 1 次少 1）→ 马上按急降被 2 秒间隔挡住 → 间隔过了才行；受身用掉 3 次
-  { A.nitro = 8; run(1); const n0 = A.nitro; A.keys.push('jump'); run(5); A.keys.push('jump'); run(1); const up = A.act && A.act.name, n1 = A.nitro; A.keys.push('cmdB'); run(1); const blocked = A.act && A.act.name, n2 = A.nitro; A.act = null; A.z = 160; A.vz = 0; A.setState('jump'); A.nitroCd = 0; A.keys.push('cmdB'); run(1);
+  { A.nitro = 8; run(1); const n0 = A.nitro; A.keys.push('jump'); run(9); A.keys.push('jump'); run(1); const up = A.act && A.act.name, n1 = A.nitro; A.keys.push('cmdB'); run(1); const blocked = A.act && A.act.name, n2 = A.nitro; A.act = null; A.z = 160; A.vz = 0; A.setState('jump'); A.nitroCd = 0; A.keys.push('cmdB'); run(1);
     out.sfKeys = { n0, up, n1, blocked, n2, dive: A.act && A.act.name, cd: +(A.nitroCd || 0).toFixed(1) }; }
   // 小魔女变大熊期间速放的细心缝补也按决斗冷却 10 秒
   start('mage', 'enchantress'); { A.cool = {}; A.mp = A.mpMax; if (!A.kit.bar.includes('en_mend')) A.kit.bar[0] = 'en_mend'; const k = 's' + A.kit.bar.indexOf('en_mend'); A.pad.tap(k); A.pad.frame(game.t); enQuickCast(A, A.pad, ['en_mend']); out.mend = +(A.cool.en_mend || 0).toFixed(1); }
@@ -90,7 +90,7 @@ ok('原地平 A：不按方向不往前走（≤6px），按住前往前走', Ob
 ok('跑攻照常往前冲', R.dash > 60, R.dash);
 const w = R.w; ok('武器僵直：巨剑 > 钝器 > 短剑 > 太刀', w.greatsword.stun > w.club.stun && w.club.stun > w.shortsword.stun && w.shortsword.stun > w.katana.stun, w);
 ok('武器停顿：巨剑 > 钝器 > 短剑 > 太刀 > 光剑', w.greatsword.stop > w.club.stop && w.club.stop > w.shortsword.stop && w.shortsword.stop > w.katana.stop && w.katana.stop > w.lightsaber.stop, w);
-ok('鬼剑士第 3 刀把人打倒', R.third === 'air' || R.third === 'down', R.third);
+ok('鬼剑士第 3 刀打中后对手还站着（硬直最长），没开狂暴的狂战士第 3 刀打倒', R.third[0] === 'hit' && (R.third[1] === 'air' || R.third[1] === 'down'), R.third);
 ok('暴走：狂暴普攻对敌僵直 ×1.5、自己停顿 ×0.5、对方停顿不变', R.frenzy.x === 1.5 && Math.abs(R.frenzy.self - 0.5) < 0.02 && R.frenzy.stopB === 1, R.frenzy);
 ok('狂暴普攻 4 刀 × 2 下', R.frenzy.n.join() === '2,2,2,2', R.frenzy.n);
 ok('暴走决斗 30 秒 / 冷却 40 秒（开着狂暴也是 40，冷却圈按 40 画）', R.ramp.t === 30 && R.ramp.cd === 40 && R.ramp.f === 40 && R.ramp.max === 40, R.ramp);

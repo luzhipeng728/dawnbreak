@@ -49,7 +49,7 @@ const jobs = await page.evaluate(async () => {
       if (S && S.start === null) {
         const pa = prev && prev.act, go = !prev || prev.hit !== null || (nh.includes(prev.s) && prev.start !== null && f - prev.start > 6) || (prev.s === S.s && S.s === 'X' && prev.start !== null && f - prev.start > 4) || prev.s === 'jump' || prev.s === 'run' || prev.s === 'back' || (prev.start !== null && f - prev.start > 24 && A.act !== pa);
         if (ri !== i) { ri = i; ready = 0; } if (go) ready++; else ready = 0;   // 换到下一步就重新计时（原来不清零，LATE 只拖慢了第一步）
-        if (go && ready > late && (f % 4 === 0)) {
+        if (go && ready > late && (f % 4 === 0) && airInReach(A, B, S.s === 'dashX' ? 'X' : S.s, R[i + 1] && R[i + 1].s)) {   // 还飞得太高：和真人一样等落下来再按
           if (S.s === 'X') K.q.push('attack');
           else if (S.s === 'jump') K.q.push('jump');
           else if (S.s === 'dashX') K.q.push('attack');

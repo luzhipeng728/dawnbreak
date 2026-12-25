@@ -254,14 +254,14 @@ CLASSES.mage.jobs.battlemage = { art: 'job/battlemage', name: '战斗法师', ro
   skills: ['bm_combo', 'bm_shieldup', 'bm_niu', 'bm_realphase', 'bm_chaser', 'bm_round', 'bm_instinct', 'bm_weapon', 'bm_double', 'bm_bomb', 'bm_smash', 'bm_super', 'bm_flash', 'bm_press', 'bm_raid', 'bm_dragon', 'bm_dragondance', 'bm_will', 'bm_awaken'] };
 CLASSES.mage.cmds.push(['f', 'bm_chaser', 'buff'], ['fd', 'bm_round'], ['ff', 'bm_instinct', 'buff'], ['dd', 'bm_double'], ['uu', 'bm_bomb'], ['bdf', 'bm_smash'], ['df', 'bm_super', 'buff'],
   ['fdf', 'bm_flash'], ['ud', 'bm_press'], ['bff', 'bm_raid'], ['uff', 'bm_dragon'], ['bfbf', 'bm_awaken']);
-// ---- 尼巫的战术：战斗法师专属普攻（刺 → 上挑 → 大横扫），跑攻打空也不摔 ----
+// ---- 尼巫的战术：战斗法师专属普攻（刺 → 上挥 → 大横扫），跑攻打空也不摔；官方录像里第 1、2 下只僵直，第 3 下才把站着的人带离地面 ----
 const BM_ACTS = { ...MAGE_ACTS,
-  atk1: { name: 'atk1', clip: 'fang', dur: 0.34, basic: true, speed: 'aspd', chain: [0.13, 0.34], next: 'atk2', move: [[0.03, 0.1, 150]],
-    hits: [HB(0.07, 0.12, [0, 106, 26, 30, 95], 0.85, { stun: 0.36, knock: 40, hs: 0.05, snd: 'stab', type: 'phys', chaser: 'neutral' })], events: [evAt(0.06, e => fxStreak({ x: e.x + e.face * 10, y: e.y, z: e.z + 58, face: e.face, len: 112, w: 9, col: '#dfe8ff', dur: 0.12 }))] },
-  atk2: { name: 'atk2', clip: 'sky', dur: 0.38, basic: true, speed: 'aspd', chain: [0.15, 0.38], next: 'atk3', move: [[0.03, 0.08, 70]],
-    hits: [HB(0.1, 0.16, [0, 90, 30, 0, 120], 0.9, { stun: 0.4, launch: 300, knock: 20, hs: 0.05, snd: 'blunt', type: 'phys', chaser: 'light' })], events: [slashAt(0.09, { a0: 1.4, a1: -1.9, r: 66, w: 10, off: [10, 50] })] },
-  atk3: { name: 'atk3', clip: 'bmSweep', dur: 0.48, basic: true, speed: 'aspd', move: [[0.04, 0.12, 100]],
-    hits: [HB(0.12, 0.2, [-10, 120, 40, 0, 120], 1.2, { stun: 0.45, knock: 220, heavy: true, hs: 0.07, snd: 'blunt', type: 'phys', last: true, shake: 1.5, chaser: 'fire' })], events: [slashAt(0.11, { a0: -1.3, a1: 1.1, r: 80, w: 14, off: [24, 55], heavy: true })] },
+  atk1: { name: 'atk1', clip: 'fang', dur: 0.6, basic: true, speed: 'aspd', chain: [0.46, 0.6], next: 'atk2', move: [[0.045, 0.2, 68]],
+    hits: [HB(0.105, 0.26, [0, 106, 26, 30, 95], 0.85, { stun: 0.36, knock: 120, hs: 0.05, snd: 'stab', type: 'phys', chaser: 'neutral', airV: 245 })], events: [evAt(0.09, e => fxStreak({ x: e.x + e.face * 10, y: e.y, z: e.z + 58, face: e.face, len: 112, w: 9, col: '#dfe8ff', dur: 0.12 }))] },
+  atk2: { name: 'atk2', clip: 'sky', dur: 0.6, basic: true, speed: 'aspd', chain: [0.45, 0.6], next: 'atk3', move: [[0.045, 0.125, 44]],
+    hits: [HB(0.155, 0.27, [0, 90, 30, 0, 120], 0.9, { stun: 0.4, knock: 120, hs: 0.05, snd: 'blunt', type: 'phys', chaser: 'light', airV: 125 })], events: [slashAt(0.14, { a0: 1.4, a1: -1.9, r: 66, w: 10, off: [10, 50] })] },
+  atk3: { name: 'atk3', clip: 'bmSweep', dur: 0.72, basic: true, speed: 'aspd', move: [[0.085, 0.26, 46]],
+    hits: [HB(0.26, 0.38, [-10, 120, 40, 0, 120], 1.2, { launch: 250, knock: 120, heavy: true, hs: 0.07, snd: 'blunt', type: 'phys', last: true, chaser: 'fire' })], events: [slashAt(0.24, { a0: -1.3, a1: 1.1, r: 80, w: 14, off: [24, 55], heavy: true })] },
 };
 // ---- 命中钩子：直接攻击命中生成炫纹（每个动作一次）、记下最后命中的目标；连击精通延长连击判定；炫纹爆弹缩短倒计时 ----
 CLASSES.mage.onHit = (p, t, h, dmg, act) => {

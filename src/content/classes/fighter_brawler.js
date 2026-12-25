@@ -315,9 +315,9 @@ function fbThrowInfo(id, extra) {
 }
 // 投掷动作：onStart 决定形态（强化 / 两连投 / 普通）并扣投掷物，fire(e, M, i) 第 i 次出手（两连投 i = 0、1）
 function fbThrowAct(id, lv, p, o) {
-  return { name: id, clip: o.clip || 'fbThrow', dur: o.dur || 0.38, noCounter: true, cancelFrom: o.cancelFrom ?? 0.26,
-    onStart: e => { const M = fbThrowStart(e, id); if (M.n > 1) e.act.dur += o.gap || 0.16; },
-    events: [evAt(o.at || 0.1, e => o.fire(e, e.act.fbM, 0)), evAt((o.at || 0.1) + (o.gap || 0.16), e => { const M = e.act.fbM; if (M && M.n > 1) { e.play(o.clip || 'fbThrow', true); o.fire(e, M, 1); } })] };
+  return { name: id, clip: o.clip || 'fbThrow', dur: o.dur || 0.36, noCounter: true, cancelFrom: o.cancelFrom ?? 0.22,
+    onStart: e => { const M = fbThrowStart(e, id); if (M.n > 1) e.act.dur += o.gap || 0.2; },
+    events: [evAt(o.at || 0.125, e => o.fire(e, e.act.fbM, 0)), evAt((o.at || 0.125) + (o.gap || 0.2), e => { const M = e.act.fbM; if (M && M.n > 1) { e.play(o.clip || 'fbThrow', true); o.fire(e, M, 1); } })] };
 }
 
 // ---- 毒瓶投掷（→→+Space，官方基础技能“毒瓶投掷”，现版只有街霸能学）----

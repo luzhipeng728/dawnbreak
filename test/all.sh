@@ -123,6 +123,9 @@ run juggle    node test/juggle.mjs
 run basicoff  node test/basic_official.mjs   # 普攻 / 对敌僵直对照官方：原地平 A、武器僵直、暴走、里鬼段数、剑影 / 弹药决斗改动、按时间衰减
 run feelrules node test/feel_rules.mjs       # 手感规则：起跳准备不残留、跳攻弧线、空中命中的固定速度、普攻不震屏、刷图连段不断、每秒伤害不变
 run feelframe node test/feel_frames.mjs all basic,move,air,skill check   # 普攻 / 后跳 / 跳跃 / 浮空 / 起手技的时序和官方录像逐帧比
+run novec_skill node test/no_vector.mjs skill:all   # 不许用几何图形凑画面：真放技能 / 真让怪出招 / 真渲染房间，平涂的多边形、椭圆、粗线都报出来
+run novec_mon node test/no_vector.mjs mon:all
+run novec_room node test/no_vector.mjs room:all
 run hitfeel   node test/hit_feel.mjs         # 打击感：砍中当帧就是受击姿势、重击停顿双方对等、数字不叠、镜头回正、特效不挤掉房间机制
 run skillflow node test/skill_flow.mjs       # 技能连贯：全职业每招都有动作、不吞键、搓招放对、蓄力 / 抓取后能接、命中后能走能跳
 run skillui   node test/skill_ui.mjs         # 技能 / 决斗界面：冷却转好、缺蓝、连击伤害、保护条、技能窗标签和时间条

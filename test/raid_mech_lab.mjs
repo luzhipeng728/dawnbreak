@@ -56,6 +56,17 @@ for (const id of puzzles) {
 }
 {
   const r = await page.evaluate(() => {
+    T.clear(); T.put(400); const p = game.player; p.hp = p.hpMax; p.invul = 0; let f = 0;
+    T.spawn({ intro: { dur: 0.1 }, weak: { every: 0.5, pool: [{ use: 'burial' }] } });
+    SIM(1); const st0 = p.st, stun0 = p.stun;
+    for (let i = 0; i < 60 && p.status && p.status.root; i++) SIM(0.1, () => { const c = window.__st.S.cast; if (c) SOLVE.burial(c, f++); });
+    const rooted = !!(p.status && p.status.root); SIM(0.4);
+    return { st0, stun0, rooted, st: p.st, stun: +p.stun.toFixed(2) };
+  });
+  ok(r.st0 === 'hit' && !r.rooted && r.st !== 'hit', '掩埋：连打挣脱后马上能动（定身时给的 99 秒硬直一起清掉）', r);
+}
+{
+  const r = await page.evaluate(() => {
     const run = crouch => { T.clear(); T.put(400); const p = game.player; window.__keepOn = false; p.hp = p.hpMax; p.invul = 0; T.spawn({ intro: { dur: 0.1 }, atk: [{ every: [99, 99], first: 0.3, puzzle: { use: 'crouch' } }] }); let lo = p.hp; SIM(3, () => { p.raidCrouch = crouch; lo = Math.min(lo, p.hp); }); window.__keepOn = true; return { d: p.hpMax - lo, log: window.__st.log.map(x => x.k).join(), dead: p.dead, st: p.st, hp: p.hp, side: window.__st.S.side.map(s => [s.id, s.t, JSON.stringify(s.pl)]) }; };
     return { up: run(false), down: run(true) };
   });

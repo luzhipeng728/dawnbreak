@@ -258,7 +258,7 @@ function rmStatusOn(st, id, o = {}) {
   const P = msSelf(), hit = RAID_MECH.stAdd(st.ps, id, o), ids = hit ? [hit] : [id];
   for (const k of ids) { const D = RAID_MECH.STATUS[k] || {}; if (P && D.eff && D.eff !== 'none') addStatus(P, D.eff, D.dur || RM_EFF_DUR, { force: true }); if (P) fxText(D.name || k, P.x, P.y, P.z + P.h + 14, { col: D.col || '#fff', size: 12, dur: 1.2 }); }
 }
-function rmStatusOff(st, id) { const P = msSelf(), D = RAID_MECH.STATUS[id] || {}; if (P && P.status && D.eff && D.eff !== 'none' && !Object.keys(st.ps).some(k => (RAID_MECH.STATUS[k] || {}).eff === D.eff)) delete P.status[D.eff]; }
+function rmStatusOff(st, id) { const P = msSelf(), D = RAID_MECH.STATUS[id] || {}; if (P && P.status && D.eff && D.eff !== 'none' && !Object.keys(st.ps).some(k => (RAID_MECH.STATUS[k] || {}).eff === D.eff)) { delete P.status[D.eff]; if (STATUS_HARD[D.eff] && P.st === 'hit') P.stun = Math.min(P.stun, 0.1); } }   // 上定身时硬直给足了 99 秒，解除时要一起清，不然挣脱了还是动不了
 // 谜题物件：objs 里 alive 的生成、不 alive 的收走（at: 'me' = 生成在本机玩家脚下）
 function rmSyncObjs(m, st) {
   const L = []; if (st.S.cast && st.S.cast.objs) L.push(...st.S.cast.objs); for (const s of st.S.side) if (s.objs) L.push(...s.objs);

@@ -130,7 +130,7 @@ defSkill('mg_thunder', { name: '天雷', cls: 'mage', job: EL, lvReq: 19, mp: 60
         blast(e, a.cx, a.cy, r, { dmg: skillDmg(2.2, 0.22, lv) * (a.up ? 1 + THUNDER_UP.dmg : 1), stun: 0.6, knock: 20, hs: 0.08, big: big ? 1.5 : 1.2, snd: 'crit', col, elem: rb ? elBest(e) : 'light', type: 'mag' }, { zMax: 220, status: big ? 'stun' : null, sdur: 1.2 });
         if (a.n >= 3) a.dur = e.actT + 0.35; }
       return true; },
-    update: e => { const a = e.act; if (!a.chargeDone) return; addFx({ x: a.cx, y: a.cy + 1, z: 0, dur: 0.02, draw(c) { const X = sx(this.x), Y = sy(this.y, 0); c.strokeStyle = 'rgba(255,240,120,.85)'; c.lineWidth = 2; c.beginPath(); c.ellipse(X, Y, 85, 85 * GR, 0, 0, TAU); c.stroke(); c.beginPath(); c.moveTo(X - 95, Y); c.lineTo(X + 95, Y); c.moveTo(X, Y - 42); c.lineTo(X, Y + 42); c.stroke(); } }); } }) });
+    update: e => { const a = e.act; if (!a.chargeDone) return; addFx({ x: a.cx, y: a.cy + 1, z: 0, dur: 0.02, draw(c) { const X = sx(this.x), Y = sy(this.y, 0); for (const add of [false, true]) drawFlat(c, 'reticle', X, Y, 85 / 0.87, { col: '#ffe84a', rot: game.t * 0.9, add, alpha: 0.9 }); drawFlat(c, 'rune', X, Y, 62, { col: '#ffe84a', rot: -game.t * 1.4, alpha: 0.5 }); } }); } }) });
 // 极冰盛宴：身前展开大魔法阵，冰柱连续突刺 8 段（几率冰冻）；引导施法：霸体、不能移动，连按 X 加速突刺，按跳跃中断；蓄满时阵内敌人减速
 defSkill('mg_icefeast', { name: '极冰盛宴', cls: 'mage', job: EL, lvReq: 19, mp: 70, cd: 19, type: 'mag', elem: 'ice', col: '#3a8ae0', cast: true,
   desc: '在身前展开冰之魔法阵，阵内冰柱连续突刺 8 次，有几率冰冻敌人。引导施法期间霸体、不能移动；连按 X 加快突刺，按跳跃键中断。蓄气（最长 1 秒）蓄满时阵内敌人减速。', pow: lv => skillDmg(1.0, 0.1, lv) * 8, ai: { kind: 'aoe', r: [60, 320], dy: 80 },
@@ -171,12 +171,9 @@ defSkill('mg_hole', { name: '湮灭黑洞', cls: 'mage', job: EL, lvReq: 19, mp:
           if (rb) { for (let i = 0; i < 4; i++) drawSpr(c, fxTint('vortex', ELC[i]), X, Y, (130 + i * 28) * s, (130 + i * 28) * s, { rot: -game.t * (4.5 + i) + i, alpha: 0.82 }); }
           else { drawSpr(c, fxTint('vortex', '#5a20a0'), X, Y, 240 * s, 240 * s, { rot: -game.t * 5, alpha: 0.9 }); drawSpr(c, fxTint('vortex', '#9a40ff'), X, Y, 165 * s, 165 * s, { rot: -game.t * 8, alpha: 0.75 }); }
           c.save(); c.translate(X, Y); c.scale(1, 0.86);
-          for (let i = 0; i < 3; i++) { const a = -game.t * 6.5 + i * TAU / 3; c.strokeStyle = rb ? ELC[i % 4] : 'rgba(210,145,255,0.65)'; c.lineWidth = 2.5 * s; c.beginPath(); c.arc(0, 0, HR * (1.18 + 0.16 * Math.sin(game.t * 8 + i)), a, a + 1.35); c.stroke(); }
-          const gr = c.createRadialGradient(0, 0, HR * 0.12, 0, 0, HR * 1.08);
-          gr.addColorStop(0, 'rgba(4,1,12,0.99)'); gr.addColorStop(0.62, 'rgba(16,4,38,0.96)'); gr.addColorStop(0.86, 'rgba(68,18,136,0.92)'); gr.addColorStop(0.96, 'rgba(196,112,255,0.92)'); gr.addColorStop(1, 'rgba(196,112,255,0)');
-          c.fillStyle = gr; c.beginPath(); c.arc(0, 0, HR * 1.08, 0, TAU); c.fill();
-          c.strokeStyle = 'rgba(225,165,255,0.88)'; c.lineWidth = 2.2 * s; c.beginPath(); c.arc(0, 0, HR * 0.92, 0, TAU); c.stroke();
-          c.restore(); } }); })] }) });   // 官方是大块深紫黑奇点球体（source-over 盖在旋涡之上）加亮紫视界边缘
+          for (let i = 0; i < 3; i++) { const a = -game.t * 6.5 + i * TAU / 3; drawArcBand(c, 'slashband', HR * (1.4 + 0.16 * Math.sin(game.t * 8 + i)), HR * 0.42, a + 1.9, a, { col: rb ? ELC[i % 4] : '#d291ff', alpha: 0.8 }); }
+          drawSpr(c, 'mg_void', 0, 0, HR * 2.12, HR * 2.12, { add: false, rot: -game.t * 3 }); drawSpr(c, 'eclipse', 0, 0, HR * 2 / 0.5, HR * 2 / 0.5, { col: '#b46aff', rot: game.t * 0.8, alpha: 0.95 });
+          c.restore(); } }); })] }) });   // 官方是大块深紫黑奇点球体（盖在旋涡之上）加亮紫视界边缘
 // 杰克降临：巨型南瓜斜着砸向前方——先小范围撞击（约两成伤害），落地冲击波大范围爆炸（约八成）；蓄气放大
 defSkill('mg_jackfall', { name: '杰克降临', cls: 'mage', job: EL, lvReq: 20, mp: 60, cd: 45, type: 'mag', elem: 'fire', col: '#e0702a', cast: true,
   desc: '从天空召唤巨型南瓜斜着砸向前方：先是小范围的撞击，落地后冲击波大范围爆炸。每次南瓜的表情都不一样。蓄气（最长 1 秒）让南瓜和爆炸变大。', pow: lv => skillDmg(7.5, 0.75, lv), ai: { kind: 'aoe', r: [80, 320], dy: 60 },
@@ -248,10 +245,8 @@ queueMicrotask(() => {
           for (let i = 0; i < 4; i++) {
             const [dx, dy, dz, col] = P4[i], X = sx(e.x + e.face * 24 + dx), Y = sy(e.y + dy, e.z + dz);
             c.save(); c.translate(X, Y); c.scale(0.62 * s, 1.05 * s);
-            drawSpr(c, fxTint('vortex', col), 0, 0, 74, 74, { rot: game.t * (5 + i), alpha: 0.85 });
-            drawSpr(c, fxTint('hexagram', col), 0, 0, 62, 62, { rot: -game.t * 3.5, alpha: 0.9 });
-            c.strokeStyle = col; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 0, 26, 0, TAU); c.stroke();
-            c.fillStyle = 'rgba(12,6,26,0.78)'; c.beginPath(); c.arc(0, 0, 17, 0, TAU); c.fill();
+            drawSpr(c, 'mg_void', 0, 0, 58, 58, { add: false, alpha: 0.9 }); drawSpr(c, fxTint('vortex', col), 0, 0, 58, 58, { rot: game.t * (5 + i), alpha: 0.85 });
+            drawSpr(c, fxTint('hexagram', col), 0, 0, 58, 58, { rot: -game.t * 3.5, alpha: 0.7 }); drawSpr(c, 'portalring', 0, 0, 92, 92, { col, alpha: 1 });
             c.restore();
           }
         } });

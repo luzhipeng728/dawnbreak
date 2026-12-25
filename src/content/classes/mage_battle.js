@@ -120,7 +120,7 @@ defSummon('bm_timebomb', { kind: 'attach', host: 'target', life: 4, max: 20, ove
   onTick(s, host) { summonHit(s, host, { dmg: s.dmg * 0.08, stun: 0.12, knock: 0, hs: 0.02, type: 'phys', col: CHASER_COL, sure: true, noChaser: true }); },
   onEnd(s, why) { const h = s.host; if (why !== 'life' || !h || h.dead) return; sfx.boom(0.65); cam.shake = Math.max(cam.shake, 3.5); fxBurst(h.x, h.y, h.z + 40, 140, CHASER_COL); fxShock(h.x, h.y, 90, CHASER_COL); summonHit(s, h, { dmg: s.dmg, launch: 300, knock: 60, hs: 0.1, big: 1.5, type: 'phys', col: CHASER_COL, sure: true, noChaser: true }); },
   draw(c, s) { const h = s.host; if (!h) return; const X = sx(h.x), Y = sy(h.y, h.z + h.h * (h.scale || 1) + 14), k = s.lifeT / s.life;
-    drawSpr(c, fxTint('orb', CHASER_COL), X, Y, 14 + Math.sin(game.t * 12 * (1 + k * 2)) * 3, 0, {}); c.strokeStyle = '#ffe070'; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, 10, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - k)); c.stroke(); } });
+    drawSpr(c, fxTint('orb', CHASER_COL), X, Y, 14 + Math.sin(game.t * 12 * (1 + k * 2)) * 3, 0, {}); drawSpr(c, 'hitring', X, Y, 52 - 30 * k, 0, { col: '#ffe070', rot: game.t * 3, alpha: 0.9 }); } });   // 光环越缩越小 = 快炸了
 defSkill('bm_bomb', { name: '炫纹爆弹', cls: 'mage', job: BM, lvReq: 17, mp: 40, cd: 12, type: 'phys', col: '#5aa8e0',
   desc: '横扫一刀并撒出炫纹碎片，给命中的敌人挂上定时炸弹：约 4 秒内持续造成伤害，然后爆炸（只伤害挂弹的敌人）。之后每次攻击挂弹的敌人，都会缩短多段间隔和倒计时。', pow: lv => skillDmg(5.0, 0.5, lv), ai: { kind: 'poke', r: [0, 140], dy: 36 },
   act: (lv) => ({ name: 'bm_bomb', clip: 'bmSweep', dur: 0.55, cancelFrom: 0.4,

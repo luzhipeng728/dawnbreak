@@ -19,6 +19,11 @@
   320,
   "one huge jagged grey-brown boulder freshly torn out of the ground, faceted chiselled planes, deep cracks, clods of dirt and dangling roots at the bottom, roughly round silhouette"
  ],
+ "bm_spear": [
+  "solid",
+  900,
+  "a colossal legendary battle spear lying perfectly horizontal, spearhead pointing right, very long and slender with an aspect ratio of about 7 to 1, ornate golden shaft with engraved bands and crimson cloth wrapping at the grip, wing-shaped golden guard and a broad double-edged ivory-gold blade with a glowing ridge, small golden pommel at the left end"
+ ],
  "bossskull": [
   "solid",
   110,
@@ -73,6 +78,71 @@
   "decal",
   320,
   "a round ancient stone floor seal slab set into the ground, carved concentric ring of plain geometric grooves and four worn arrow notches, dark grey stone with bronze inlay, crossed by a heavy closed iron bar lock in the middle"
+ ],
+ "el_land": [
+  "solid",
+  1200,
+  "a huge floating round stone platform torn out of the ground, seen from a high three-quarter camera angle looking down: its flat top face of cracked grey-brown stone tiles is a big wide ellipse whose height is half of its width and which takes up most of the picture, below the front edge only a short jagged rim of broken layered rock with a few hanging roots and glowing violet cracks"
+ ],
+ "el_planetf": [
+  "solid",
+  520,
+  "a burning molten planet, a perfectly round sphere seen from the front, black cracked crust with glowing lava rivers and volcanoes, flames licking around the rim"
+ ],
+ "el_planeti": [
+  "solid",
+  520,
+  "a frozen ice planet, a perfectly round sphere seen from the front, deep blue glacial crust with white frost storms, cracks glowing cyan and crystal spikes around the rim"
+ ],
+ "en_bigcage": [
+  "solid",
+  1100,
+  "a gigantic wide low domed bird cage, wider than tall (about 4 to 3), woven entirely from thick black twisting thorny vines, widely spaced slender vertical vine bars with big empty gaps, big crimson roses on the base ring and on the top knot, dark purple rim light"
+ ],
+ "en_breath": [
+  "glow",
+  900,
+  "a cone-shaped cursed breath blast: starts at a small point at the far left middle and widens continuously to the right into a wide roaring cone, magenta and violet flames, swirling smoke and black shards, fading out at the right end"
+ ],
+ "en_claw": [
+  "glow",
+  900,
+  "three huge parallel curved claw slash marks tearing from the upper right down to the lower left, each a long tapering gash with white-hot core and crimson-magenta energy edges, torn sparks"
+ ],
+ "en_cloth": [
+  "solid",
+  110,
+  "a torn ragged scrap of deep violet velvet stage curtain with frayed edges and a strip of golden trim, flying in the air"
+ ],
+ "en_fist": [
+  "solid",
+  120,
+  "a big steel boxing-glove rocket fist of a wind-up toy bear flying to the right, seen from the side, grey riveted metal knuckles with short dark claws, spiked golden cuff at the left end"
+ ],
+ "en_ground": [
+  "decal",
+  960,
+  "a round patch of dark cursed soil overgrown with black twisting thorn roots, small red roses and fallen petals, deep violet-black earth"
+ ],
+ "en_nail": [
+  "solid",
+  72,
+  "one single long thick iron nail standing perfectly vertical, flat round head at the top and sharp tip at the bottom, polished steel with a few rust spots"
+ ],
+ "en_shard": [
+  "solid",
+  64,
+  "a jagged sharp shard of black cursed crystal with glowing magenta edges"
+ ],
+ "en_vine": [
+  "solid",
+  900,
+  "one long perfectly horizontal thorny rose vine, slim and very long (about 9 times as wide as tall), a single gently waving black-brown stem with crimson thorns, small dark teal leaves and red roses spread evenly, the stem runs from the left edge to the right edge at the same height so it can repeat"
+ ],
+ "en_whip": [
+  "solid",
+  660,
+  "one long perfectly horizontal magic whip made of black thorny rose vine lying straight, very long and slim (about 7 times as wide as tall), curled dark red handle at the left end, crimson thorns and small red roses along it, a sharp crimson barbed tip pointing right at the right end"
  ],
  "fn_beast_head": [
   "glow",
@@ -134,6 +204,21 @@
   120,
   "a heavy riveted dark iron keg barrel with thick steel hoops, dents, scratches and a short burning fuse, standing upright"
  ],
+ "jl_bubble": [
+  "glow",
+  80,
+  "one round shiny soap bubble with a bright rim, a crescent highlight and faint cyan-blue iridescence"
+ ],
+ "jl_cross": [
+  "glow",
+  80,
+  "one small glowing healing cross symbol, a plus sign with four equal thick arms, soft rounded bevelled edges, cyan-white core with a gentle blue halo"
+ ],
+ "jl_string": [
+  "glow",
+  512,
+  "one single perfectly straight thin taut silk puppet string running horizontally across the whole width, soft warm white, faint fibre twist and a few tiny glints, very thin"
+ ],
  "ladle": [
   "solid",
   300,
@@ -163,6 +248,26 @@
   "solid",
   130,
   "a diamond shaped rhombus token with a thick ornate gold rim and a smooth glossy crimson red gem face, completely blank face, no symbol"
+ ],
+ "mg_doll": [
+  "solid",
+  100,
+  "a small cute straw voodoo doll standing upright with arms stretched sideways, bundles of golden straw tied with rope, two red button eyes"
+ ],
+ "mg_moon": [
+  "solid",
+  420,
+  "a full moon globe, a perfectly round sphere seen from the front, pale silver-ivory lunar surface with detailed craters and grey maria, soft spherical shading, crisp round edge with a dark violet outline, no face"
+ ],
+ "mg_shadowcat": [
+  "solid",
+  190,
+  "a sleek black-violet shadow cat leaping to the right in full stretch, seen from the side, glowing yellow eyes, smoky wisps trailing from its paws and tail, magenta rim light"
+ ],
+ "mg_void": [
+  "solid",
+  380,
+  "a perfectly round orb of pitch-black void seen from the front, deep black core with a faint dark violet spiral nebula and tiny dim stars inside, thin smoky violet edge, crisp circular silhouette"
  ],
  "minepipe": [
   "solid",
@@ -249,6 +354,31 @@
   120,
   "an old wooden barrel with iron hoops overflowing with sticky glowing toxic green sludge dripping down its sides, skull warning mark painted on the staves, standing upright"
  ],
+ "sm_bug": [
+  "solid",
+  56,
+  "a small glossy black-green venomous beetle crawling to the right, seen from the side, spiky legs, glowing lime spots and mandibles"
+ ],
+ "sm_jaw": [
+  "solid",
+  1000,
+  "the gigantic upper jaw of a colossal demon beast seen straight from the front, a very wide horizontal shape twice as wide as tall: gnarled black-violet flesh and bone plates with two huge slanted glowing magenta eyes, the whole lower edge lined with a row of long curved ivory fangs pointing straight down, violet mist in the cracks"
+ ],
+ "sm_jaw2": [
+  "solid",
+  1000,
+  "the gigantic lower jaw of a colossal demon beast seen straight from the front, a very wide horizontal shape twice as wide as tall: gnarled black-violet flesh and bone plates, no eyes, the whole upper edge lined with a row of long curved ivory fangs pointing straight up, violet mist in the cracks"
+ ],
+ "sm_sword": [
+  "solid",
+  300,
+  "a cursed demon longsword hanging perfectly vertical with the blade pointing straight down, slim polished steel blade with a crimson glowing groove, gold crossguard with a red gem, dark red wrapped hilt at the top"
+ ],
+ "sm_wave": [
+  "solid",
+  960,
+  "a very wide horizontal breaking wave of black-violet liquid darkness seen from the front, rolling toward the viewer, glowing magenta crest with foam and curling wisps, small worm-like shadow tendrils inside, flat bottom, three times as wide as tall"
+ ],
  "stardome": [
   "glow",
   900,
@@ -283,5 +413,35 @@
   "glow",
   512,
   "one long horizontal gust of wind streaks travelling to the left, a few thin parallel white air currents tapering at both ends with a small curl, delicate and wispy"
+ ],
+ "wt_catleg": [
+  "solid",
+  420,
+  "one extremely long stretched cartoon shadow cat leg lying horizontally, soft black-violet fur with magenta rim light, the paw with claws at the right end reaching to the right, the left end fading into smoke, very long and slim"
+ ],
+ "wt_cloud": [
+  "solid",
+  760,
+  "a wide fluffy toxic storm cloud, much wider than tall, murky green-grey swirling volumes with sickly lime glow at the flat bottom and small bubbles, cartoon witch potion style"
+ ],
+ "wt_cog": [
+  "solid",
+  56,
+  "one small broken bronze gear wheel with chipped teeth"
+ ],
+ "wt_frostcloud": [
+  "solid",
+  760,
+  "a wide fluffy frost storm cloud, much wider than tall, pale blue and lavender swirling volumes with snow crystals and small icicles hanging from the flat bottom"
+ ],
+ "wt_plate": [
+  "solid",
+  56,
+  "one small bent riveted scrap metal plate with scorch marks and a bolt"
+ ],
+ "wt_track": [
+  "solid",
+  480,
+  "a perfectly straight horizontal segment of a candy-themed wooden roller coaster track seen exactly from the side, two red-and-white striped rails joined by brown wooden cross ties and small bolts, constant thickness from the left edge to the right edge, cut cleanly at both ends, long and thin"
  ]
 }

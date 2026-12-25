@@ -11,7 +11,7 @@
    动作帧：mage_ench1（enCmd 下令 / enStep / enBanzai 万岁 / enSew 缝纫 / enHug 抱人偶 / enEars 捂耳朵 / enBandage 缠绷带 / enNail 钉钉子）；
           召唤物 / 物件：spr/madbear（疯疯熊）、spr/zombiedoll（僵尸人偶）、spr/thornhut（林中小屋）；素材没到时用简笔画兜底。
    ===================================================================== */
-const EN = 'enchantress', EN_COL = '#9a3a7a', EN_CURSE = '#b05ae0', EN_ROSE = '#e0406a', EN_THORN = '#2e1a2c';
+const EN = 'enchantress', EN_COL = '#9a3a7a', EN_CURSE = '#b05ae0', EN_ROSE = '#e0406a';
 const enOn = p => !!p && jobOf(p) === EN;
 // 单刷模式：不在组队地下城里（net/party_sync.js 的 soloPlay；决斗场一律不算）
 const enSolo = () => typeof soloPlay === 'function' ? !!soloPlay() : !game.pvp && !(typeof coop !== 'undefined' && coop.active() && coop.mates.size > 0);
@@ -55,7 +55,7 @@ function enH(dmg, o = {}) {
 // 伤害是否打到过（藤鞭落空判定）
 const enMissed = e => !e.hitsDone || e.hitsDone.size === 0;
 
-/* ---- 素材：逐帧精灵的单帧绘制（林中小屋这类不是实体的物件）；没有素材返回 false，调用方画兜底 ---- */
+/* ---- 素材：逐帧精灵的单帧绘制（林中小屋这类不是实体的物件）；没有素材返回 false（先不画） ---- */
 function enFrame(c, key, f, X, Y, sc, o = {}) {
   const S = typeof SPR_DATA !== 'undefined' && SPR_DATA[key], F = S && S.frames[f], im = IMG[`spr/${key}/${f}`];
   if (!F || !im) return false;
@@ -66,25 +66,18 @@ function enFrame(c, key, f, X, Y, sc, o = {}) {
 const enHasArt = key => typeof SPR_DATA !== 'undefined' && !!SPR_DATA[key] && !!IMG[`spr/${key}/idle`];
 function enLoadArt() { if (typeof loadBundles === 'function') loadBundles(['spr:madbear', 'spr:zombiedoll', 'spr:thornhut']).catch(() => { }); }
 
-/* ---- 荆棘 / 蔷薇的兜底画法（特效素材 fx/en* 到了就用素材） ---- */
-function enThornLine(c, x0, y0, x1, y1, w, seed) {
-  const L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L, n = Math.max(2, Math.floor(L / 14));
-  c.strokeStyle = EN_THORN; c.lineWidth = w; c.lineCap = 'round'; c.beginPath();
-  for (let i = 0; i <= n; i++) { const u = i / n, o = Math.sin(u * 9 + seed) * w * 1.2; const X = lerp(x0, x1, u) + nx * o, Y = lerp(y0, y1, u) + ny * o; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }
-  c.stroke(); c.fillStyle = EN_THORN;
-  for (let i = 1; i < n; i += 2) { const u = i / n, X = lerp(x0, x1, u), Y = lerp(y0, y1, u), s = (i % 4 ? 1 : -1) * w * 1.6; c.beginPath(); c.moveTo(X - 2, Y); c.lineTo(X + 2, Y); c.lineTo(X + nx * s, Y + ny * s); c.fill(); }
-}
-function enRose(c, X, Y, r, a = 1) {
-  if (IMG['fx/enRose']) { drawSpr(c, 'enRose', X, Y, r * 2.4, 0, { add: false, alpha: a }); return; }
-  c.save(); c.globalAlpha *= a; c.fillStyle = '#8a1030'; c.beginPath(); c.arc(X, Y, r, 0, TAU); c.fill();
-  c.fillStyle = EN_ROSE; c.beginPath(); c.arc(X - r * 0.2, Y - r * 0.2, r * 0.7, 0, TAU); c.fill(); c.fillStyle = '#ff8aa0'; c.beginPath(); c.arc(X - r * 0.3, Y - r * 0.3, r * 0.3, 0, TAU); c.fill(); c.restore();
-}
-// 地面上的一丛荆棘尖刺（御敌之刺 / 庭院 / 小屋刺人）：k = 0..1 伸出程度
-function enSpikes(c, X, Y, w, h, k, seed = 0) {
-  if (k <= 0) return;
-  if (IMG['fx/enSpike']) { drawSpr(c, 'enSpike', X, Y + 4, w, h * k, { add: false, ay: 1 }); return; }
-  c.fillStyle = EN_THORN;
-  for (let i = 0; i < 5; i++) { const u = (i - 2) / 2, x = X + u * w * 0.4, hh = h * k * (1 - Math.abs(u) * 0.35) * (0.8 + 0.2 * Math.sin(seed + i * 2.1)); c.beginPath(); c.moveTo(x - 5, Y); c.lineTo(x + 5, Y); c.lineTo(x + u * 8, Y - hh); c.fill(); }
+/* ---- 荆棘 / 蔷薇（素材 fx/en*） ---- */
+// 从 (x0, y0) 长到 (x1, y1) 的一条荆棘藤，w = 藤的粗细
+const enThornLine = (c, x0, y0, x1, y1, w, flipY, alpha) => drawAlong(c, 'en_vine', x0, y0, x1, y1, w, { add: false, tile: true, flipY, alpha });
+const enRose = (c, X, Y, r, a = 1) => drawSpr(c, 'enRose', X, Y, r * 2.4, 0, { add: false, alpha: a });
+// 地面上的一丛荆棘尖刺（御敌之刺 / 庭院）：k = 0..1 伸出程度
+const enSpikes = (c, X, Y, w, h, k) => { if (k > 0) drawSpr(c, 'enSpike', X, Y + 4, w, h * k, { add: false, ay: 1 }); };
+// 傀儡线：从 (x0, y0) 拉到 (x1, y1)
+const enString = (c, x0, y0, x1, y1, alpha = 0.9) => drawAlong(c, 'jl_string', x0, y0, x1, y1, 9, { add: false, alpha });
+// 三道巨大的爪痕（撕幕布、巨熊抡臂）：(X, Y) 中心，g = 0..1 从上往下撕开的进度
+function enClaw(c, X, Y, w, h, g, a, flip) {
+  const im = IMG['fx/en_claw']; if (!im || g <= 0) return;
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= clamp(a, 0, 1); c.translate(X, Y - h / 2); if (flip) c.scale(-1, 1); c.drawImage(im, 0, 0, im.width, im.height * g, -w / 2, 0, w, h * g); c.restore();
 }
 
 /* =====================================================================
@@ -108,31 +101,13 @@ function enBearAnims() {
     bLeap: [[or('leap'), 0]], bFall: [[or('fall'), 0], [or('slam2'), 9]], bRoar: [[or('roar'), 0]], bClaw: { fps: 11, frames: [or('claw1', 'scratch1'), or('claw2', 'scratch2')] },
     bGuard: [[or('guard'), 0]], bCheer: [[or('cheer'), 0]], bHurt: [[or('hurt'), 0]] };
 }
-// 兜底模型（素材还没加载 / 还没合并时）：布偶熊的简笔画，头顶两根傀儡线
-const EN_BEAR_FB = { draw(c, pose, t) {
-  const n = pose.__c || 'idle', atk = /Scratch|Claw|Punch|Slam/.test(n), up = /Leap|Roar|Cheer/.test(n), b = Math.sin(t * 3) * 1.2;
-  c.save(); c.lineWidth = 2; c.strokeStyle = '#3a2210';
-  c.strokeStyle = 'rgba(235,225,205,.8)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-8, -98 + b); c.lineTo(-8, -190); c.moveTo(9, -98 + b); c.lineTo(9, -190); c.stroke();
-  c.lineWidth = 2; c.strokeStyle = '#3a2210'; c.fillStyle = '#8a5a30';
-  c.beginPath(); c.ellipse(-8, -8, 8, 7, 0, 0, TAU); c.ellipse(9, -8, 8, 7, 0, 0, TAU); c.fill(); c.stroke();
-  c.beginPath(); c.ellipse(0, -40 + b, 22, 28, 0, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = '#8a5aa8'; c.beginPath(); c.ellipse(4, -38 + b, 10, 13, 0, 0, TAU); c.fill();
-  c.fillStyle = '#8a5a30'; const ax = atk ? 30 : 16, ay = up ? -86 : atk ? -52 : -40;
-  c.beginPath(); c.ellipse(ax, ay + b, 8, 10, 0, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.ellipse(-16, -40 + b, 7, 10, 0, 0, TAU); c.fill(); c.stroke();
-  c.beginPath(); c.arc(2, -80 + b, 19, 0, TAU); c.fill(); c.stroke();
-  c.beginPath(); c.arc(-12, -96 + b, 7, 0, TAU); c.arc(14, -96 + b, 7, 0, TAU); c.fill(); c.stroke();
-  c.fillStyle = '#1a1010'; c.beginPath(); c.arc(8, -82 + b, 3.5, 0, TAU); c.fill(); c.strokeStyle = '#1a1010'; c.beginPath(); c.moveTo(-6, -85 + b); c.lineTo(-1, -80 + b); c.moveTo(-1, -85 + b); c.lineTo(-6, -80 + b); c.stroke();
-  c.beginPath(); c.moveTo(-2, -71 + b); c.lineTo(14, -71 + b); c.stroke();
-  c.restore(); } };
 // 傀儡线：每帧的挂点（spr.json 的 str，切帧时从身体最高处取）统一往天上画，所有动作表的线都一致；人偶剧场中线由暗黑少女牵着（noStr）
 function enBearModel(noStr) {
-  if (!enHasArt('madbear')) return EN_BEAR_FB;
+  if (!enHasArt('madbear')) return orbModel(EN_CURSE);   // 素材还没下来：先是一团诅咒的光
   const m = new SpriteModel('madbear', { ...SPR_FALLBACK, _: 'idle' }, enBearAnims()); if (noStr) return m;
   const d0 = m.draw.bind(m);
   m.draw = (c, pose, t, opts) => { d0(c, pose, t, opts); const F = m.S.frames[m.frameOf(pose)]; if (!F || !F.str) return; const k = 1 / m.S.res;
-    c.save(); c.strokeStyle = 'rgba(236,226,206,.85)'; c.lineWidth = 1; c.beginPath();
-    for (const [x, y] of F.str) { const X = (x - F.ax) * k, Y = (y - F.ay) * k; c.moveTo(X, Y + 2); c.lineTo(X + Math.sin(t * 1.3 + x) * 4, Y - 420); }
-    c.stroke(); c.restore(); };
+    for (const [x, y] of F.str) { const X = (x - F.ax) * k, Y = (y - F.ay) * k; enString(c, X + Math.sin(t * 1.3 + x) * 4, Y - 420, X, Y + 2); } };
   return m;
 }
 // 默认 AI：站在主角正前方；主角跑远了就跟上，太远直接闪现；不主动出手（傀儡，只听命令）
@@ -216,17 +191,12 @@ const EN_MOVES = {
   breath: lv => ({ clip: 'bRoar', dur: 2.8, superArmor: true, noCounter: true,
     update: e => { const u = e.actT, b = e.enStage ? 1.3 : 1; e.scale = b * (u < 0.3 ? lerp(1, 2.4, u / 0.3) : u > 2.6 ? lerp(2.4, 1, (u - 2.6) / 0.2) : 2.4);
       if (u > 0.35 && u < 2.55) { cam.shake = Math.max(cam.shake, 2.5); addFx({ x: e.x, y: e.y + 1, z: 0, dur: 0.06, f: e.face, draw(c) {   // 官方：嘴里喷出一大片洋红 - 紫色的锥形吐息，夹着黑色碎片
-        const q = Math.min(1, (u - 0.35) / 0.25), fl = 0.85 + 0.15 * Math.sin(u * 50), X0 = sx(e.x + this.f * 50), Y0 = sy(e.y, 96), X1 = sx(e.x + this.f * 640), Y1 = sy(e.y, 30), H = 190 * q;
-        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.62 * fl;
-        const gr = c.createLinearGradient(X0, 0, X1, 0); gr.addColorStop(0, 'rgba(255,120,220,.95)'); gr.addColorStop(0.5, 'rgba(200,60,230,.6)'); gr.addColorStop(1, 'rgba(110,40,200,0)'); c.fillStyle = gr;
-        c.beginPath(); c.moveTo(X0, Y0); c.lineTo(X1, Y1 - H); c.lineTo(X1, Y1 + H * 0.45); c.closePath(); c.fill();
-        c.globalAlpha = 0.5 * fl; c.fillStyle = 'rgba(255,220,250,.8)'; c.beginPath(); c.moveTo(X0, Y0); c.lineTo(lerp(X0, X1, 0.7), lerp(Y0, Y1, 0.7) - H * 0.25); c.lineTo(lerp(X0, X1, 0.7), lerp(Y0, Y1, 0.7) + H * 0.12); c.closePath(); c.fill(); c.restore(); } }); }
+        const q = Math.min(1, (u - 0.35) / 0.25), fl = 0.85 + 0.15 * Math.sin(u * 50), k0 = e.scale, X0 = sx(e.x + this.f * 20 * k0), Y0 = sy(e.y, 78 * k0), dx = sx(e.x + this.f * 640) - X0, dy = sy(e.y, 30) - 52 * q - Y0, L = 0.45 + 0.55 * q, n = Math.floor(u * 12) % 2 === 1;
+        drawAlong(c, 'en_breath', X0, Y0, X0 + dx * L, Y0 + dy * L, 310 * q, { flipY: n, alpha: 0.4 * fl }); drawAlong(c, 'en_breath', X0, Y0, X0 + dx * L * 0.75, Y0 + dy * L * 0.75, 170 * q, { flipY: !n, alpha: 0.2 * fl }); } }); }
       if (u > 0.35 && u < 2.55) for (let i = 0; i < 2; i++) if (Math.random() < 0.7) addFx({ x: e.x + e.face * rnd(60, 600), y: e.y + rnd(-60, 60), z: rnd(30, 130), dur: 0.35, vx: e.face * rnd(260, 480), vz: rnd(-90, 70), rot0: rnd(0, 6.28), vr: rnd(-14, 14), sz: rnd(8, 16), draw(c) {
         const q = this.t / this.dur, X = sx(this.x + this.vx * this.t), Y = sy(this.y, Math.max(4, this.z + this.vz * this.t)), s = this.sz * (1 - q * 0.3);
         drawSpr(c, fxTint('darkorb', EN_CURSE), X, Y, 84 * (0.5 + q), 0, { alpha: 0.75 * (1 - q) });
-        c.save(); c.globalAlpha = (1 - q) * 0.92; c.translate(X, Y); c.rotate(this.rot0 + this.vr * this.t);
-        c.fillStyle = '#12041c'; c.strokeStyle = '#ff66e0'; c.lineWidth = 1.6;
-        c.beginPath(); c.moveTo(-s, -s * 0.45); c.lineTo(s * 0.25, -s * 0.95); c.lineTo(s * 1.15, 0); c.lineTo(s * 0.15, s * 0.85); c.lineTo(-s * 0.85, s * 0.5); c.closePath(); c.fill(); c.stroke(); c.restore(); } }); },
+        drawSpr(c, 'en_shard', X, Y, s * 2.4, 0, { add: false, rot: this.rot0 + this.vr * this.t, alpha: (1 - q) * 0.95 }); } }); },
     onEnd: e => { e.scale = e.enStage ? 1.3 : 1; },
     hits: [HB(0.35, 2.55, [20, 620, 80, 0, 220], skillDmg(0.55, 0.055, lv), enH(0, { rep: 0.075, max: 24, stun: 0.35, knock: 20, hs: 0.01, col: EN_CURSE }))].map(h => ({ ...h, dmg: skillDmg(0.55, 0.055, lv) })),
     events: [evAt(0.34, e => { sfx.boom(0.7); summon(enOwner(e), 'en_cursezone', { x: e.x + e.face * 300, y: e.y, lv }); })] }),
@@ -239,10 +209,8 @@ function enRocketFist(e, lv) {
     update(pr, dt) { if (!pr.back && (pr.x - x0) * face >= R) { pr.back = true; enFistBoom(e, pr, lv); } if (pr.back) { pr.vx = 0; const tx = e.x + face * 30; pr.x = damp(pr.x, tx, 14, dt); if (Math.abs(pr.x - tx) < 12) pr.t = pr.life; pr.hit = null; } },
     onHitT(pr) { if (!pr.back) { pr.back = true; enFistBoom(e, pr, lv); } },
     draw(c, pr) { const X = sx(pr.x), Y = sy(pr.y, pr.z), X0 = sx(e.x + face * 18), Y0 = sy(e.y, e.z + 70);
-      c.strokeStyle = 'rgba(235,225,205,.85)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(X0, Y0); c.quadraticCurveTo((X0 + X) / 2, Math.max(Y0, Y) + 8, X, Y); c.stroke();
-      c.fillStyle = '#d8d2cc'; c.strokeStyle = '#3a3038'; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, 12, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = '#d8a828'; c.strokeStyle = '#6a4a10'; c.lineWidth = 1.5; c.fillRect(X - face * 14 - 4, Y - 11, 8, 22); c.strokeRect(X - face * 14 - 4, Y - 11, 8, 22); for (const dy of [-9, 0, 9]) { c.beginPath(); c.moveTo(X - face * 14, Y + dy - 3); c.lineTo(X - face * 14 - face * 9, Y + dy); c.lineTo(X - face * 14, Y + dy + 3); c.fill(); }
-      c.fillStyle = '#26202a'; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(X + face * 9, Y + i * 6 - 2); c.lineTo(X + face * 18, Y + i * 6); c.lineTo(X + face * 9, Y + i * 6 + 2); c.fill(); } } });
+      const P = Array.from({ length: 9 }, (_, i) => { const u = i / 8, v = 1 - u; return [v * v * X0 + 2 * u * v * (X0 + X) / 2 + u * u * (X - face * 20), v * v * Y0 + 2 * u * v * (Math.max(Y0, Y) + 8) + u * u * Y]; });
+      drawChain(c, 'jl_string', P, 10, { alpha: 0.95 }); drawSpr(c, 'en_fist', X - face * 2, Y, 48, 0, { add: false, flip: face < 0, rot: Math.sin(pr.t * 40) * 0.05 }); } });
 }
 function enFistBoom(e, pr, lv) {
   sfx.boom(0.4); fxShock(pr.x, pr.y, 130, '#e0b0ff'); fxBurst(pr.x, pr.y, pr.z, 130, '#d8b0ff');
@@ -258,15 +226,8 @@ function enBearQuake(e, lv) {
 /* ---- 僵尸人偶（疯狂召唤）：冲向敌人自爆 ---- */
 const EN_DOLL_CLIPS = { ...BEAST_CLIPS };
 for (const n of ['dRun', 'dSwell']) { EN_DOLL_CLIPS[n] = { dur: 9, keys: [k(0, POSE.idle)] }; Object.defineProperty(EN_DOLL_CLIPS[n], '__name', { value: n }); }
-const EN_DOLL_FB = { draw(c, pose, t) {
-  const sw = pose.__c === 'dSwell' ? 1.35 : 1, b = Math.abs(Math.sin(t * 14)) * 2;
-  c.save(); c.lineWidth = 1.5; c.strokeStyle = '#2a3020'; c.fillStyle = '#9aaa7a';
-  c.beginPath(); c.ellipse(0, -14 - b, 8 * sw, 10 * sw, 0, 0, TAU); c.fill(); c.stroke();
-  c.beginPath(); c.arc(1, -32 - b, 11 * sw, 0, TAU); c.fill(); c.stroke();
-  c.strokeStyle = '#6a3a2a'; c.lineWidth = 2; c.beginPath(); c.moveTo(4, -42 - b); c.lineTo(10, -52 - b); c.stroke();
-  c.fillStyle = '#1a1a14'; c.beginPath(); c.arc(5, -33 - b, 2.5, 0, TAU); c.fill(); c.restore(); } };
 function enDollModel() {
-  if (!enHasArt('zombiedoll')) return EN_DOLL_FB;
+  if (!enHasArt('zombiedoll')) return orbModel(EN_CURSE);
   const F = SPR_DATA.zombiedoll.frames, or = (...L) => L.find(n => F[n]) || 'idle', walk = [1, 2, 3, 4, 5, 6, 7, 8].map(i => 'walk' + i).filter(n => F[n]);
   return new SpriteModel('zombiedoll', { ...SPR_FALLBACK, _: 'idle' }, { ...SPR_ANIMS.monster, idle: [['idle', 0]], walk: walk.length ? { fps: 10, frames: walk } : [['idle', 0]],
     run: { fps: 12, frames: [or('run1'), or('run2')] }, dRun: { fps: 12, frames: [or('run1'), or('run2')] }, dSwell: [[or('swell1'), 0], [or('swell2'), 0.18]] });
@@ -296,15 +257,13 @@ defSummon('en_doll', { kind: 'follower', name: '僵尸人偶', bundle: 'zombiedo
 // 玫瑰藤蔓：荆棘贴地向前爬（0.5 秒爬满 450px），留在地上 2.5 秒，每 0.3 秒刺一下（轻微击退 + 出血）；可以预先铺好
 const EN_VINE_LEN = 450;
 defSummon('en_vine', { kind: 'field', life: 2.6, max: 2, r: 500, tick: 0.3, keepRoom: false,
-  onSpawn(s) { s.len = 0; s.face = s.owner.face; s.seed = rnd(0, 9); if (game.pvp) s.life = 1.3; },   // 决斗：荆棘数减半（韩服 S7：8 → 4）
+  onSpawn(s) { s.len = 0; s.face = s.owner.face; if (game.pvp) s.life = 1.3; },   // 决斗：荆棘数减半（韩服 S7：8 → 4）
   update(s, dt) { s.len = Math.min(EN_VINE_LEN, s.len + dt * 900); },
   onTick(s) { if (s.owner.ghost) return; const x0 = s.x, x1 = s.x + s.face * s.len;
     for (const t of ents) if (foe(s.owner, t) && t.invul <= 0 && t.z < 40 && t.st !== 'down' && Math.abs(t.y - s.y) < 28 + t.d && (t.x - x0) * s.face > -t.w && (t.x - x1) * s.face < t.w)
       if (summonHit(s, t, enH(skillDmg(0.3, 0.03, s.lv), { stun: 0.25, knock: 40, hs: 0.02, col: '#ff8aa0' }))) addStatus(t, 'bleed', 0.9, { dps: atkOf(s.owner, 'indep') * 0.03, src: s.owner }); },
   draw(c, s) { const a = s.life - s.lifeT < 0.4 ? (s.life - s.lifeT) / 0.4 : 1, X0 = sx(s.x), Y = sy(s.y, 0), X1 = sx(s.x + s.face * s.len);
-    if (IMG['fx/enVine']) { c.save(); c.beginPath(); c.rect(Math.min(X0, X1), Y - 60, Math.abs(X1 - X0) + 1, 90); c.clip(); drawSpr(c, 'enVine', sx(s.x + s.face * EN_VINE_LEN / 2), Y - 6, EN_VINE_LEN, 0, { add: false, flip: s.face < 0, alpha: a }); c.restore(); return; }
-    c.save(); c.globalAlpha = a; enThornLine(c, X0, Y - 2, X1, Y - 2, 3, s.seed); enThornLine(c, X0, Y + 3, X1, Y + 1, 2, s.seed + 3);
-    for (let x = 40; x < s.len; x += 70) enRose(c, sx(s.x + s.face * x), Y - 4, 4, a); c.restore(); } });
+    c.save(); c.beginPath(); c.rect(Math.min(X0, X1), Y - 60, Math.abs(X1 - X0) + 1, 90); c.clip(); drawSpr(c, 'en_vine', sx(s.x + s.face * EN_VINE_LEN / 2), Y - 6, EN_VINE_LEN, 0, { add: false, flip: s.face < 0, alpha: a }); c.restore(); } });
 // 蔷薇囚狱：前方一片荆棘区，定身约 4.5 秒，敌人身下开出蔷薇多段伤害，结束时爆炸击倒
 defSummon('en_jail', { kind: 'field', life: 4.6, max: 1, r: 210, tick: 0.3, keepRoom: false,
   onSpawn(s) { s.caught = new Set(); },
@@ -315,15 +274,15 @@ defSummon('en_jail', { kind: 'field', life: 4.6, max: 1, r: 210, tick: 0.3, keep
     if (s.owner.ghost) return; for (const t of s.caught) if (t.status && t.status.root) delete t.status.root;
     summonArea(s, s.x, s.y, 230, enH(skillDmg(2.4, 0.24, s.lv), { down: true, downLift: 300, knock: 140, hs: 0.08, big: 1.5, col: EN_ROSE }), { zMax: 120 }); },
   draw(c, s) { const u = s.lifeT, a = u < 0.2 ? u / 0.2 : Math.min(1, (s.life - u) / 0.2), X = sx(s.x), Y = sy(s.y, 0);
-    c.save(); c.globalAlpha = a * 0.55; c.fillStyle = '#3a1030'; c.beginPath(); c.ellipse(X, Y, 210, 210 * GR, 0, 0, TAU); c.fill(); c.restore();
-    c.save(); c.globalAlpha = a; for (let i = 0; i < 14; i++) { const an = i * TAU / 14 + 0.3, r = 195; enThornLine(c, X + Math.cos(an) * r, Y + Math.sin(an) * r * GR, X + Math.cos(an + 0.55) * r, Y + Math.sin(an + 0.55) * r * GR, 3, i); }
-    for (const t of s.caught) if (!t.dead) enRose(c, sx(t.x), sy(t.y, 0) - 2, 5 + 3 * Math.sin(game.t * 6 + t.id), a); c.restore(); } });
+    drawFlat(c, 'en_ground', X, Y, 210 / 0.94, { add: false, alpha: 0.92 * a });
+    c.save(); c.globalAlpha = a; drawChain(c, 'en_vine', Array.from({ length: 41 }, (_, i) => { const an = i * TAU / 40; return [X + Math.cos(an) * 200, Y + Math.sin(an) * 200 * GR]; }), 26);
+    for (let i = 0; i < 9; i++) { const an = i * TAU / 9 + 0.3; enRose(c, X + Math.cos(an) * 200, Y + Math.sin(an) * 200 * GR - 3, 5 + (i % 3), a); }
+    for (const t of s.caught) if (!t.dead) enRose(c, sx(t.x), sy(t.y, 0) - 2, 9 + 3 * Math.sin(game.t * 6 + t.id), a); c.restore(); } });
 // 爱之急救：以施放位置为中心的绷带魔法阵，约 8 秒内持续回复范围内的队友
 defSummon('en_aid', { kind: 'field', life: 8, max: 1, r: 800, tick: 0.5, keepRoom: false,
   onTick(s) { for (const t of enParty(s.owner)) if (inGround(t, s.x, s.y, 800)) enHeal(t, 0.012 + 0.001 * s.lv); },
-  draw(c, s) { const u = s.lifeT, a = u < 0.3 ? u / 0.3 : Math.min(1, (s.life - u) / 0.5), X = sx(s.x), Y = sy(s.y, 0), im = IMG['fx/enBandage'] ? 'enBandage' : fxTint('hexagram', '#ff9ac0');
-    c.save(); c.translate(X, Y); c.scale(1, GR); c.rotate(game.t * 0.4); c.globalAlpha = 0.55 * a; drawSpr(c, im, 0, 0, 560, 560, { add: !IMG['fx/enBandage'] }); c.restore();
-    c.save(); c.globalAlpha = 0.18 * a; c.strokeStyle = '#ffd0e0'; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, 800, 800 * GR, 0, 0, TAU); c.stroke(); c.restore(); } });
+  draw(c, s) { const u = s.lifeT, a = u < 0.3 ? u / 0.3 : Math.min(1, (s.life - u) / 0.5), X = sx(s.x), Y = sy(s.y, 0);
+    drawFlat(c, 'enBandage', X, Y, 280, { add: false, rot: game.t * 0.4, alpha: 0.55 * a }); c.save(); c.beginPath(); c.rect(0, sy(0, 0), WW, WH); c.clip(); drawFlat(c, 'hitring', X, Y, 800 / 0.82, { col: '#ff9ac0', rot: -game.t * 0.15, alpha: 0.35 * a }); c.restore(); } });   // 800 的范围圈只画在地面上，不画到天上去
 // 林中小屋：队友跳进去就无敌（小屋蠕动时扣 5% HP），按跳跃出来；靠近的敌人被刺并击退。每张图最多 2 次
 defSummon('en_hut', { kind: 'field', life: 20, max: 1, r: 170, tick: 1.0, keepRoom: false,
   onSpawn(s) { s.wig = 0; s.wigT = 3.5; s.stab = 0; s.open = 0; },
@@ -339,25 +298,12 @@ defSummon('en_hut', { kind: 'field', life: 20, max: 1, r: 170, tick: 1.0, keepRo
 const EN_HUT_GROW = ['g1', 'g2', 'g3', 'g4', 'g5', 'idle'], EN_HUT_WITHER = ['idle', 'w1', 'w2', 'w3'];
 function enDrawHut(c, s) {
   const X = sx(s.x), Y = sy(s.y, 0), u = s.lifeT, end = s.life - u, sw = s.wig > 0 ? Math.sin(game.t * 30) * 0.03 : 0;
-  const sc = 0.95, grow = u < 0.9 ? easeOut(Math.min(1, u / 0.9)) : 1, fade = end < 0.35 ? end / 0.35 : 1;
-  if (enHasArt('thornhut')) {
-    // 生长 1.0 秒：藤芽 → 长高 → 编成墙架 → 木板墙 → 屋顶 → 成形；枯萎最后 1.2 秒：枯黄下垂 → 塌下 → 一堆碎木；相邻两个阶段交叉淡入
-    const seq = u < 1.0 ? EN_HUT_GROW : end < 1.2 ? EN_HUT_WITHER : null;
-    if (seq) { const q = u < 1.0 ? u / 1.0 : 1 - end / 1.2, p = q * (seq.length - 1), i = Math.min(seq.length - 2, Math.floor(p)), f = p - i;
-      enFrame(c, 'thornhut', seq[i], X, Y, sc, { alpha: (1 - f) * fade }); enFrame(c, 'thornhut', seq[i + 1], X, Y, sc, { alpha: f * fade }); return; }
-    const f = s.open > 0 ? 'open' : s.stab > 0 ? 'stab' : s.wig > 0 ? (Math.floor(game.t * 10) % 2 ? 'wiggle1' : 'wiggle2') : 'idle';
-    enFrame(c, 'thornhut', f, X, Y, sc, { sx: 1 + sw, sy: 1 - sw });
-    return;
-  }
-  // 兜底：简笔荆棘小屋
-  c.save(); c.globalAlpha = fade; c.translate(X, Y); c.scale(1 + sw, grow * (1 - sw));
-  c.fillStyle = '#3a2a24'; c.strokeStyle = '#140a10'; c.lineWidth = 2; c.fillRect(-34, -58, 68, 58); c.strokeRect(-34, -58, 68, 58);
-  c.fillStyle = '#2a1a36'; c.beginPath(); c.moveTo(-44, -56); c.lineTo(0, -104); c.lineTo(44, -56); c.closePath(); c.fill(); c.stroke();
-  c.fillStyle = s.open > 0 ? '#c080ff' : '#6a3a8a'; c.beginPath(); c.arc(8, -22, 12, Math.PI, 0); c.lineTo(20, 0); c.lineTo(-4, 0); c.closePath(); c.fill();
-  c.fillStyle = '#c08aff'; c.fillRect(-24, -44, 10, 10);
-  for (let i = 0; i < 4; i++) enThornLine(c, -40 + i * 22, -2, -30 + i * 20, -70 + (i % 2) * 20, 2, i);
-  enRose(c, -20, -72, 5); enRose(c, 22, -64, 5); c.restore();
-  if (s.stab > 0) { enSpikes(c, X - 110, Y, 50, 50, s.stab / 0.3); enSpikes(c, X + 110, Y, 50, 50, s.stab / 0.3, 2); }
+  const sc = 0.95, fade = end < 0.35 ? end / 0.35 : 1;
+  // 生长 1.0 秒：藤芽 → 长高 → 编成墙架 → 木板墙 → 屋顶 → 成形；枯萎最后 1.2 秒：枯黄下垂 → 塌下 → 一堆碎木；相邻两个阶段交叉淡入
+  const seq = u < 1.0 ? EN_HUT_GROW : end < 1.2 ? EN_HUT_WITHER : null;
+  if (seq) { const q = u < 1.0 ? u / 1.0 : 1 - end / 1.2, p = q * (seq.length - 1), i = Math.min(seq.length - 2, Math.floor(p)), f = p - i;
+    enFrame(c, 'thornhut', seq[i], X, Y, sc, { alpha: (1 - f) * fade }); enFrame(c, 'thornhut', seq[i + 1], X, Y, sc, { alpha: f * fade }); return; }
+  enFrame(c, 'thornhut', s.open > 0 ? 'open' : s.stab > 0 ? 'stab' : s.wig > 0 ? (Math.floor(game.t * 10) % 2 ? 'wiggle1' : 'wiggle2') : 'idle', X, Y, sc, { sx: 1 + sw, sy: 1 - sw });
 }
 const EN_EMPTY_MODEL = { draw() { } };
 function enHutEnter(p, s) {
@@ -387,8 +333,8 @@ defSummon('en_garden', { kind: 'field', life: 2.4, max: 1, r: 500, tick: 0.25, h
       else if (summonHit(s, t, enH(skillDmg(0.8, 0.08, s.lv), { stun: 0.35, knock: 0, hs: 0.03, col: EN_ROSE }))) addStatus(t, 'bleed', 3, { dps: atkOf(s.owner, 'indep') * 0.03, src: s.owner }); }
     if (fin) { sfx.boom(0.9); cam.shake = Math.max(cam.shake, 6); fxShock(s.x, s.y, 500, EN_ROSE); fxShock(s.x, s.y, 330, EN_ROSE); for (let i = 0; i < 16; i++) { const an = i * TAU / 16, rr = i % 2 ? 340 : 200; fxSpr('petal', s.x + Math.cos(an) * rr, s.y + Math.sin(an) * rr * GR, 20, { w: 64, dur: 0.6, col: EN_ROSE }); } } },
   draw(c, s) { const u = s.lifeT, a = u < 0.25 ? u / 0.25 : Math.min(1, (s.life - u) / 0.4), X = sx(s.x), Y = sy(s.y, 0);
-    c.save(); c.globalAlpha = a * 0.45; c.fillStyle = '#2a0a20'; c.beginPath(); c.ellipse(X, Y, 500, 500 * GR, 0, 0, TAU); c.fill(); c.globalAlpha = a;
-    for (let i = 0; i < 28; i++) { const an = i * TAU / 28 + (i % 2) * 0.1, r = 140 + (i % 4) * 100, x = X + Math.cos(an) * r, y = Y + Math.sin(an) * r * GR; enSpikes(c, x, y, 34, 46, Math.min(1, u * 4) * (0.7 + 0.3 * Math.sin(game.t * 8 + i)), i); if (i % 2) enRose(c, x + 6, y - 6, 4, a); }
+    drawFlat(c, 'en_ground', X, Y, 500 / 0.94, { add: false, alpha: 0.85 * a }); c.save(); c.globalAlpha = a;
+    for (let i = 0; i < 28; i++) { const an = i * TAU / 28 + (i % 2) * 0.1, r = 140 + (i % 4) * 100, x = X + Math.cos(an) * r, y = Y + Math.sin(an) * r * GR; enSpikes(c, x, y, 34, 46, Math.min(1, u * 4) * (0.7 + 0.3 * Math.sin(game.t * 8 + i))); if (i % 2) enRose(c, x + 6, y - 6, 6, a); }
     c.restore(); } });
 // 挚爱囚笼：荆棘鸟笼把敌人关起来强控，结束时笼子收缩，把敌人聚到中心
 defSummon('en_cage', { kind: 'field', life: 5, max: 1, r: 300, tick: 0.5, keepRoom: false,
@@ -398,14 +344,11 @@ defSummon('en_cage', { kind: 'field', life: 5, max: 1, r: 300, tick: 0.5, keepRo
     if (s.owner.ghost) return; for (const t of ents) if (foe(s.owner, t) && inGround(t, s.x, s.y, 380)) { if (t.status) delete t.status.root; if (!t.boss) { t.x = lerp(t.x, s.x, 0.8); t.y = lerp(t.y, s.y, 0.8); } }
     summonArea(s, s.x, s.y, 200, enH(skillDmg(12, 1.2, s.lv), { launch: 480, knock: 40, hs: 0.12, big: 2, col: EN_ROSE, downHit: true }), { zMax: 200 }); },
   drawUpright(c, s) { const u = s.lifeT, end = s.life - u, a = Math.min(1, u / 0.3, end / 0.3 + 0.3), sh = end < 0.5 ? end / 0.5 : 1, X = sx(s.x), Y = sy(s.y, 0), R = 265 * (0.4 + 0.6 * sh), H = 300 * Math.min(1, u / 0.4);
-    if (IMG['fx/enCage']) { drawSpr(c, 'enCage', X, Y + 10, R * 2.2, 0, { add: false, ay: 1, alpha: a }); return; }
-    c.save(); c.globalAlpha = a; for (let i = 0; i < 13; i++) { const an = i * TAU / 13, x = X + Math.cos(an) * R, y = Y + Math.sin(an) * R * GR; enThornLine(c, x, y, lerp(x, X, 0.85), Y - H, 2.5, i); }
-    c.strokeStyle = EN_THORN; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, R, R * GR, 0, 0, TAU); c.stroke(); c.beginPath(); c.arc(X, Y - H, 10, 0, TAU); c.stroke(); enRose(c, X, Y - H - 8, 7, a); c.restore(); } });
+    drawSpr(c, 'en_bigcage', X, Y + R * GR * 0.8, R * 2.2, 0, { add: false, ay: 1, alpha: a }); } });
 // 诅咒人偶（疯狂召唤贴在队友身上）：挂在宿主肩头的小人偶，只是表现
 defSummon('en_curseDoll', { kind: 'attach', host: 'target', life: 10, max: 8, keepRoom: false,
   draw(c, s) { const h = s.host, X = sx(h.x - h.face * 14), Y = sy(h.y, h.z + (h.h || 90) * 0.78) + Math.sin(game.t * 4 + s.sid) * 2;
-    c.save(); c.globalAlpha = s.life - s.lifeT < 2 ? 0.5 + 0.5 * Math.sin(game.t * 16) : 1; c.fillStyle = '#9aaa7a'; c.strokeStyle = '#2a3020'; c.lineWidth = 1;
-    c.beginPath(); c.arc(X, Y - 8, 5, 0, TAU); c.fill(); c.stroke(); c.fillRect(X - 3, Y - 4, 6, 7); c.fillStyle = EN_CURSE; c.fillRect(X - 1, Y - 11, 2, 2); c.restore(); } });
+    enFrame(c, 'zombiedoll', 'idle', X, Y + 4, 0.42, { flip: h.face < 0, alpha: s.life - s.lifeT < 2 ? 0.5 + 0.5 * Math.sin(game.t * 16) : 1 }); } });
 
 /* =====================================================================
    被动：黑魔法扫把、人偶操纵者、邪恶的好奇心、少女的爱（一觉）、冥月绽放（二觉）、不祥的微笑（三觉）
@@ -495,7 +438,7 @@ function enDollFx(x, y, o = {}) {
   addFx({ x, y: y + 0.4, z: 0, dur: o.dur || 0.6, face: o.face || 1, draw(c) {
     const u = this.t, d = this.dur, fall = o.drop ? Math.max(0, 1 - u / 0.25) : 0, z = 380 * fall * fall, a = u > d - 0.15 ? (d - u) / 0.15 : 1, X = sx(this.x), Y = sy(this.y, z);
     c.save(); c.globalAlpha = clamp(a, 0, 1);
-    if (!enFrame(c, 'zombiedoll', fall > 0 ? 'fall' : 'idle', X, Y, 0.75, { flip: this.face < 0 })) { c.translate(X, Y); c.scale(this.face * 0.8, 0.8); EN_DOLL_FB.draw(c, { __c: 'idle' }, u); }
+    enFrame(c, 'zombiedoll', fall > 0 ? 'fall' : 'idle', X, Y, 0.75, { flip: this.face < 0 });
     c.restore();
     if (o.burn && !fall) { c.save(); c.globalAlpha = 0.9 * clamp(a, 0, 1); drawSpr(c, fxTint('flame', '#ff8a3a'), X, Y + 2, 34, 40, { ay: 1 }); c.restore(); } } });
 }
@@ -508,8 +451,7 @@ defSkill('en_rosewhip', { name: '蔷薇藤鞭', cls: 'mage', job: EN, lvReq: 17,
 function enWhipFx(e, back) {
   sfx.swing(!back); const x0 = e.x + e.face * 20, x1 = e.x + e.face * 320;
   addFx({ x: e.x, y: e.y + 1, z: 0, dur: 0.26, back, draw(c) { const k = this.t / this.dur, reach = this.back ? 1 - easeOut(k) : easeOut(Math.min(1, k * 2)), X0 = sx(x0), X1 = sx(lerp(x0, x1, reach)), Y0 = sy(e.y, e.z + 70), Y1 = sy(e.y, this.back ? 30 : Math.max(0, 90 - k * 200));
-    if (IMG['fx/enWhip']) { drawSpr(c, 'enWhip', (X0 + X1) / 2, (Y0 + Y1) / 2, Math.abs(X1 - X0) + 20, 76, { add: false, flip: e.face < 0, alpha: 1 - k * 0.5 }); return; }
-    enThornLine(c, X0, Y0, X1, Y1, 3, 1); enRose(c, X1, Y1, 5); } });
+    drawSpr(c, 'en_whip', (X0 + X1) / 2, (Y0 + Y1) / 2, Math.abs(X1 - X0) + 20, 54, { add: false, flip: e.face < 0, alpha: 1 - k * 0.5 }); } });
   if (!back) { fxDust(x1, e.y, 6, 30, '#6a4a4a'); fxShock(x1 - e.face * 60, e.y, 90, EN_ROSE); cam.shake = Math.max(cam.shake, 2); }
 }
 const enForbBuff = (lv, self) => self ? { t: 300, lv, dmg: 0.05 + 0.006 * lv, ...(enSolo() ? { atk: 0.06 + 0.008 * lv } : {}), self: true, col: EN_CURSE, name: '禁忌诅咒' } : { t: 300, lv, atk: 0.06 + 0.008 * lv, col: EN_CURSE, name: '禁忌诅咒' };
@@ -530,7 +472,7 @@ defSkill('en_thornspike', { name: '御敌之刺', cls: 'mage', job: EN, lvReq: 1
   act: (lv) => ({ name: 'en_thornspike', clip: 'mdown', dur: 0.6, cancelFrom: 0.45, events: [evAt(0.2, e => enThornSpike(e, lv))] }) });
 function enThornSpike(e, lv) {
   sfx.hit('slash', false); sfx.boom(0.3); const x0 = e.x + e.face * 40, x1 = e.x + e.face * 380, cx = e.x + e.face * 210;
-  addFx({ x: cx, y: e.y + 1, z: 0, dur: 0.7, draw(c) { const k = this.t / this.dur, g = k < 0.2 ? easeOut(k / 0.2) : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; for (let i = 0; i < 11; i++) { const x = lerp(x0, x1, i / 10); enSpikes(c, sx(x), sy(e.y + ((i * 37) % 3 - 1) * 26, 0), 42, 84 - Math.abs(i - 5) * 5, g, i); } } });
+  addFx({ x: cx, y: e.y + 1, z: 0, dur: 0.7, draw(c) { const k = this.t / this.dur, g = k < 0.2 ? easeOut(k / 0.2) : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; for (let i = 0; i < 11; i++) { const x = lerp(x0, x1, i / 10); enSpikes(c, sx(x), sy(e.y + ((i * 37) % 3 - 1) * 26, 0), 42, 84 - Math.abs(i - 5) * 5, g); } } });
   for (const t of ents) if (foe(e, t) && t.invul <= 0 && t.z < 60 && Math.abs(t.y - e.y) < 70 && (t.x - x0) * e.face > -t.w && (t.x - x1) * e.face < t.w) {
     if (!t.boss && t.weight <= 3) { t.x = lerp(t.x, cx, 0.6); t.y = lerp(t.y, e.y, 0.5); }
     applyHit(e, t, enH(skillDmg(3.2, 0.32, lv), { launch: 300, knock: 20, hs: 0.07, downHit: true, onHit: (a, tt) => addStatus(tt, 'bleed', 2, { dps: atkOf(a, 'indep') * 0.05, src: a }) }), { proj: true, src: { x: cx - e.face * 10, y: t.y, z: 0, face: e.face } });
@@ -659,29 +601,24 @@ function enDrawPuppeteer(c, e) {
   const M = e._enStageSave && e._enStageSave.model; if (!M || e.dead) return;
   if (!EN_PUP_POSE) EN_PUP_POSE = Object.assign({}, POSE.mCast, { __c: 'enCmd', __t: 0, __n: 'mCast' });
   const bob = Math.sin(game.t * 2.2) * 5, sc = 0.78, X = sx(e.x - e.face * 8), Y = sy(e.y, e.z + 205 + bob), f = e.face;
-  c.save(); c.strokeStyle = 'rgba(240,232,215,.8)'; c.lineWidth = 1.1; c.beginPath();
-  for (const [hx, bx] of [[16, -14], [22, 16]]) { c.moveTo(X + f * hx * sc, Y - 78 * sc); c.lineTo(sx(e.x + f * bx * 1.3), sy(e.y, e.z + 118)); }
-  c.stroke(); c.translate(X, Y); c.scale(f * sc, sc); M.draw(c, EN_PUP_POSE, game.t); c.restore();
+  for (const [hx, bx] of [[16, -14], [22, 16]]) enString(c, X + f * hx * sc, Y - 78 * sc, sx(e.x + f * bx * 1.3), sy(e.y, e.z + 118));
+  c.save(); c.translate(X, Y); c.scale(f * sc, sc); M.draw(c, EN_PUP_POSE, game.t); c.restore();
 }
-// 帷幕：两片暗红幕布从两边合上 / 拉开；rip = 谢幕时被巨熊撕开
+// 帷幕：两片丝绒幕布从两边合上 / 拉开（布往边上挤，褶子跟着收紧），上面的帷幔落下来；rip = 谢幕时被巨熊撕开
 function enCurtain(e, dur, rip, red) {
-  const CT = red ? ['#5a0a1e', '#3a0612', '#7a1028'] : ['#4a1a78', '#2c0e4c', '#6a2aa0'];   // 官方：一觉 / 二觉的幕布是紫色，三觉（终幕）是红色
+  const key = 'cutin/scn_curtain'; if (!artOk(key)) loadArtKeys([key]);
+  const hue = im => red ? tintImg(im, 62, 1, 1.25, [235, 332]) : IMG[im];   // 官方：一觉 / 二觉的幕布是紫色，三觉（终幕）是红色
   const shards = rip ? Array.from({ length: 18 }, (_, i) => ({ x0: WW * (0.26 + (i % 3) * 0.17) + rnd(-28, 28), y0: 60 + ((i * 53) % (WH - 120)), vx: (i % 2 ? 1 : -1) * rnd(90, 320), vy: rnd(-200, 180), sz: rnd(10, 22), rot0: rnd(0, 6.28), vr: rnd(-14, 14) })) : null;
   addFx({ x: cam.x, y: DEPTH + 400, z: 0, dur, rip, shards, draw(c) {
     const k = this.t / this.dur, cl = this.rip ? (k < 0.3 ? 1 : 1 - easeOut((k - 0.3) / 0.7)) : (k < 0.4 ? easeOut(k / 0.4) : k < 0.6 ? 1 : 1 - easeOut((k - 0.6) / 0.4)), w = WW / 2 * cl;
     if (w <= 1 && (!this.rip || k >= 0.85)) return;
-    c.save(); c.globalAlpha = 0.96;
-    if (w > 1) {
-      for (const side of [0, 1]) { const x0 = side ? WW - w : 0; c.fillStyle = CT[0]; c.fillRect(x0, 0, w, WH); c.fillStyle = CT[1]; for (let x = x0 + 10; x < x0 + w; x += 34) c.fillRect(x, 0, 10, WH); c.fillStyle = '#c8962a'; c.fillRect(side ? x0 : x0 + w - 6, 0, 6, WH); }
-      c.fillStyle = CT[2]; c.fillRect(0, 0, WW, 36); c.fillStyle = '#c8962a'; c.fillRect(0, 34, WW, 4);
-    }
-    if (this.rip && k > 0.22 && k < 0.85) { const q = (k - 0.22) / 0.63, g = Math.min(1, q * 3.8);   // 官方：巨熊撕开幕布 = 三道弧形的红紫巨爪痕 + 飞溅的暗影幕布碎片
-      if (this.shards) for (const sh of this.shards) { const st = q * 0.75, sx0 = sh.x0 + sh.vx * st, sy0 = sh.y0 + sh.vy * st + 220 * st * st, s = sh.sz * (1 - q * 0.35);
-        c.save(); c.globalAlpha = (1 - q) * 0.92; c.translate(sx0, sy0); c.rotate(sh.rot0 + sh.vr * st); c.fillStyle = CT[1]; c.strokeStyle = '#ff5a8a'; c.lineWidth = 1.6;
-        c.beginPath(); c.moveTo(-s, -s * 0.5); c.lineTo(s * 0.3, -s); c.lineTo(s * 1.1, 0.1 * s); c.lineTo(0, s * 0.85); c.closePath(); c.fill(); c.stroke(); c.restore(); }
-      if (q < 0.78) { const cq = q / 0.78; c.globalAlpha = 1 - cq * cq; c.lineCap = 'round'; c.globalCompositeOperation = 'lighter';
-        for (const [lw, col] of [[32, 'rgba(210,30,110,.55)'], [18, 'rgba(255,45,85,.72)'], [9, '#ff7a98'], [3.5, '#fff0f5']]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let i = 0; i < 3; i++) { const x0 = WW * (0.28 + i * 0.17), y0 = 26, x1 = x0 + 64, y1 = WH - 26, cx = x0 - 135, cy = WH * 0.5; c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, lerp(x0, x1, g), lerp(y0, y1, g)); } c.stroke(); } } }
-    c.restore(); } });
+    if (w > 1 && artOk(key)) { const im = hue(key), sw = im.width / 2, v = im.height * 0.2, vh = WH * 0.2;
+      for (const s of [0, 1]) c.drawImage(im, s * sw, v, sw, im.height - v, s ? WW - w : 0, 0, w + 0.5, WH);
+      c.drawImage(im, 0, 0, im.width, v, 0, -vh * (1 - Math.min(1, cl * 1.5)), WW, vh); }
+    else if (w > 1) { const G = c.createLinearGradient(0, 0, 0, WH); G.addColorStop(0, red ? '#6a1024' : '#54208a'); G.addColorStop(1, red ? '#22040c' : '#1a0830'); c.save(); c.fillStyle = G; c.fillRect(0, 0, w, WH); c.fillRect(WW - w, 0, w, WH); c.restore(); }
+    if (this.rip && k > 0.22 && k < 0.85) { const q = (k - 0.22) / 0.63, cq = q / 0.78;   // 官方：巨熊撕开幕布 = 三道弧形的红紫巨爪痕 + 飞溅的幕布碎片
+      for (const sh of this.shards) { const st = q * 0.75; drawSpr(c, hue('fx/en_cloth'), sh.x0 + sh.vx * st, sh.y0 + sh.vy * st + 220 * st * st, sh.sz * 3 * (1 - q * 0.35), 0, { add: false, rot: sh.rot0 + sh.vr * st, alpha: (1 - q) * 0.95 }); }
+      if (cq < 1) enClaw(c, WW * 0.48, WH * 0.5, WW * 0.72, WH * 1.02, Math.min(1, q * 3.8), 1 - cq * cq); } } });
 }
 defSkill('en_awaken', { name: '开幕！人偶剧场', cls: 'mage', job: EN, tier: 1, lvReq: 21, maxLv: 3, mp: 250, cd: 160, pvp: 0.45, type: 'indep', elem: 'dark', awaken: true, col: '#c0306a',
   desc: '【觉醒】疯疯熊拉上帷幕，暗黑少女从上方现身，用傀儡线操纵疯疯熊（约 3 秒的开场期间无敌）。36 秒内你改为操控疯疯熊：普攻和熊系技能都由熊出招，900px 内的队友攻击力、攻速、移速、施放速度提高，自己受到的伤害降低并免疫异常状态。开场时自动施放一次疯狂召唤。变身期间小魔女的技能照样能用：BUFF / 回复 / 诅咒人偶类技能不做动作直接生效（诅咒人偶从画面上方掉下来），人偶戏法由人偶自己钉；女法的基础技能只能用替身草人。时间到或再按一次技能键时谢幕：巨熊撕破幕布，对全屏敌人造成巨大伤害。',
@@ -732,27 +669,27 @@ function enDrawHex(c, s) {
   const X = sx(s.x), Y = sy(s.y, 0), u = s.lifeT, a = Math.min(1, u / 0.2, s.done ? (s.life - u) / 0.5 : 1), pop = u < 0.25 ? easeOutBack(u / 0.25) : 1, sh = s.lifeT - s.lastNail < 0.12 ? Math.sin(u * 90) * 2 : 0;
   c.save(); c.globalAlpha = a * 0.5; c.translate(X, Y); c.scale(1, GR); c.rotate(game.t * 0.8); drawSpr(c, fxTint('rune', EN_CURSE), 0, 0, 90, 90); c.restore();
   c.save(); c.globalAlpha = a; c.translate(X + sh, Y); c.scale(pop, pop);
-  if (!enFrame(c, 'zombiedoll', 'idle', 0, 0, 1.4, { flip: s.face < 0 })) { c.scale(s.face * 1.4, 1.4); EN_DOLL_FB.draw(c, { __c: 'idle' }, 0); c.scale(s.face / 1.4, 1 / 1.4); }
+  enFrame(c, 'zombiedoll', 'idle', 0, 0, 1.4, { flip: s.face < 0 });
   c.scale(1.2, 1.2);   // 钉子位置按放大后的人偶算
   // 钉子：银色长钉按顺序钉满全身
   for (let i = 0; i < Math.min(s.nails, EN_HEX_N); i++) { const px = [-8, 7, -3, 9, -10, 2][i] * s.face, py = [-54, -46, -34, -26, -18, -62][i], an = [-0.6, 0.5, -0.3, 0.7, -0.8, 0.1][i] * s.face;
-    c.save(); c.translate(px, py); c.rotate(an); c.fillStyle = '#d8dce8'; c.strokeStyle = '#4a4a5a'; c.lineWidth = 1; c.fillRect(-1.2, -16, 2.4, 16); c.strokeRect(-1.2, -16, 2.4, 16); c.beginPath(); c.arc(0, -16, 3, 0, TAU); c.fill(); c.stroke(); c.restore(); }
+    drawSpr(c, 'en_nail', px, py + 2, 0, 24, { add: false, ay: 1, rot: an }); }
   c.restore();
 }
 // 人偶戏法：敌人暂时变成布偶（换成暗淡的哥布林 / 牛头兵模型），结束换回来
 defSummon('en_trick', { kind: 'attach', host: 'target', life: 6, max: 30, keepRoom: false,
   onSpawn(s) { const h = s.host, kind = h.weight > 1.5 ? 'tau' : 'goblin'; s.m0 = h.model; if (SPR_DATA[kind] && IMG[`spr/${kind}/idle`]) h.model = new SpriteModel(kind, { ...SPR_FALLBACK, _: 'idle' }, SPR_ANIMS.monster, { sat: 0.35, bright: 1.15 }); fxBurst(h.x, h.y, h.z + 40, 90, '#e0c090'); },
   onEnd(s) { const h = s.host; if (h && s.m0) h.model = s.m0; if (h && !h.dead) fxBurst(h.x, h.y, h.z + 40, 80, '#e0c090'); },
-  draw(c, s) { const h = s.host; c.save(); c.strokeStyle = 'rgba(240,232,215,.7)'; c.lineWidth = 1; c.beginPath(); c.moveTo(sx(h.x - 6), sy(h.y, h.z + (h.h || 80))); c.lineTo(sx(h.x - 6), sy(h.y, h.z + (h.h || 80) + 140)); c.moveTo(sx(h.x + 8), sy(h.y, h.z + (h.h || 80) * 0.8)); c.lineTo(sx(h.x + 8), sy(h.y, h.z + (h.h || 80) + 140)); c.stroke(); c.restore(); } });
+  draw(c, s) { const h = s.host, H = h.z + (h.h || 80); enString(c, sx(h.x - 6), sy(h.y, H + 140), sx(h.x - 6), sy(h.y, H)); enString(c, sx(h.x + 8), sy(h.y, H + 140), sx(h.x + 8), sy(h.y, H - (h.h || 80) * 0.2)); } });
 defSkill('en_lovesting', { name: '爱之刺痛', cls: 'mage', job: EN, tier: 1, lvReq: 23, mp: 100, cd: 30, type: 'indep', elem: 'dark', col: '#c03a6a', cast: true,
   desc: '抱紧坏坏兔，背后长出荆棘藤翼，荆棘像雨一样落在前方（持续引导约 2 秒，霸体；按跳跃键提前结束）。', pow: lv => skillDmg(0.55, 0.055, lv) * 14, ai: { kind: 'aoe', r: [40, 560], dy: 100 },
   act: (lv) => ({ name: 'en_lovesting', clip: 'enHug', dur: 2.5, superArmor: true, noCounter: true,
     onInput: (e, I) => { if (I.buffered('jump') && e.actT > 0.4) { I.consume('jump'); e.endAct(); } return false; },
     update: (e, dt) => { const a = e.act; a.rt = (a.rt || 0) - dt; if (e.actT > 0.35 && e.actT < 2.4 && a.rt <= 0) { a.rt = 0.14; const x = e.x + e.face * rnd(60, 560), y = clamp(e.y + rnd(-80, 80), 4, DEPTH - 4); enThornDrop(e, x, y, lv); }
-      if (Math.random() < 0.5) addFx({ x: e.x - e.face * 18, y: e.y - 0.5, z: e.z + 70, dur: 0.05, f: e.face, draw(c) { for (const s of [-1, 1]) enThornLine(c, sx(this.x), sy(this.y, this.z), sx(this.x - this.f * 50), sy(this.y, this.z + 40 + s * 26), 2.5, s); } }); } }) });
+      if (Math.random() < 0.5) addFx({ x: e.x - e.face * 18, y: e.y - 0.5, z: e.z + 70, dur: 0.05, f: e.face, draw(c) { for (const s of [-1, 1]) enThornLine(c, sx(this.x), sy(this.y, this.z), sx(this.x - this.f * 50), sy(this.y, this.z + 40 + s * 26), 17, s > 0); } }); } }) });
 function enThornDrop(e, x, y, lv) {
   const T = Math.random() < 0.6 && pick(ents.filter(t => foe(e, t) && !rrProp(t) && !t.dead && (t.x - e.x) * e.face > 20 && Math.abs(t.x - e.x) < 580 && Math.abs(t.y - e.y) < 110)); if (T) { x = T.x + rnd(-24, 24); y = clamp(T.y + rnd(-10, 10), 4, DEPTH - 4); }
-  addFx({ x, y: y + 1, z: 0, dur: 0.22, draw(c) { const k = this.t / this.dur, z = 260 * (1 - k); enThornLine(c, sx(this.x - 11), sy(this.y, z + 46), sx(this.x), sy(this.y, z), 4, x); } });
+  addFx({ x, y: y + 1, z: 0, dur: 0.22, draw(c) { const k = this.t / this.dur, z = 260 * (1 - k); drawAlong(c, 'cutline', sx(this.x - 40), sy(this.y, z + 168), sx(this.x - 4), sy(this.y, z + 16), 24, { col: EN_ROSE, alpha: 0.8 }); enThornLine(c, sx(this.x - 13), sy(this.y, z + 54), sx(this.x), sy(this.y, z), 20); } });
   game.after(0.22, () => { if (e.dead) return; fxDust(x, y, 3, 12, '#6a3a4a'); fxShock(x, y, 60, EN_ROSE); blast(e, x, y, 60, enH(skillDmg(0.55, 0.055, lv), { stun: 0.3, knock: 20, hs: 0.02, col: EN_ROSE }), { zMax: 120 }); });
 }
 defSkill('en_possession', { name: '永恒的占据', cls: 'mage', job: EN, tier: 1, lvReq: 25, mp: 150, cd: 60, type: 'indep', col: '#d0c0a0', cast: true, noForce: true,
@@ -786,7 +723,6 @@ function enGiantBear(c, frame, X, Y, sc, a) {
   const D = typeof SPR_DATA !== 'undefined' && SPR_DATA.madbear, F = D && (D.frames[frame] || D.frames.idle), im = F && IMG['spr/madbear/' + (D.frames[frame] ? frame : 'idle')];
   c.save(); c.globalAlpha *= a;
   if (F && im) { c.translate(X, Y); c.scale(sc / D.res, sc / D.res); c.drawImage(im, -F.ax, -F.ay); }
-  else { c.translate(X, Y); c.scale(sc, sc); EN_BEAR_FB.draw(c, { __c: frame === 'roar' ? 'bRoar' : /slam/.test(frame) ? 'bSlam' : 'idle' }, game.t); }
   c.restore();
   return { x: X + 7 * sc, y: Y - 58 * sc };
 }
@@ -794,21 +730,18 @@ function enGiantBear(c, frame, X, Y, sc, a) {
 function enForest(e, dur) {
   addFx({ x: cam.x, y: -50, z: 0, dur, draw(c) {
     const t = this.t, k = t / this.dur, a = k < 0.12 ? k / 0.12 : k > 0.9 ? (1 - k) / 0.1 : 1; c.save(); c.globalAlpha = 0.82 * a;
-    if (IMG['fx/enForest']) drawSpr(c, 'enForest', WW / 2, WH / 2, WW, WH, { add: false });
-    else { c.fillStyle = '#1a0a24'; c.fillRect(0, 0, WW, WH); c.fillStyle = '#2a1238'; for (let i = 0; i < 9; i++) { const x = i * 120 - 20, h = 260 + (i % 3) * 60; c.fillRect(x, WH - h, 26, h); c.beginPath(); c.arc(x + 13, WH - h, 60, 0, TAU); c.fill(); } }
+    drawSpr(c, 'enForest', WW / 2, WH / 2, WW, WH, { add: false });
     c.restore();
     const rise = t < 0.4 ? 1 : t < 1.2 ? 1 - easeOut((t - 0.4) / 0.8) : 0, bx = WW / 2, by = WH - 30 + rise * WH * 0.75, bs = 3.4 + Math.sin(t * 1.5) * 0.05;
     const fr = t < 1.15 ? 'idle' : t < 4.6 ? 'roar' : t < 5.2 ? 'slam1' : t < 5.75 ? 'slam2' : t < 6.2 ? 'slam1' : 'slam2';
     const M = enGiantBear(c, fr, bx, by, bs, 0.95 * a), gy = sy(e.y, 0);
     // 诅咒光束：嘴 → 地面，来回扫过全屏（每 0.7 秒扫一趟，扫到哪里炸到哪里）
     if (t > 1.2 && t < 4.6) { const q = (t - 1.05) / 0.7, tri = q % 2 < 1 ? q % 1 : 1 - q % 1, gx = WW * (0.04 + 0.92 * tri), fl = 0.85 + 0.15 * Math.sin(t * 40);
-      c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
-      for (const [w, col, al] of [[46, EN_CURSE, 0.35], [24, '#d890ff', 0.6], [9, '#fff0ff', 0.9]]) { c.globalAlpha = al * a * fl; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(M.x, M.y); c.lineTo(gx, gy); c.stroke(); }
-      c.globalAlpha = 0.7 * a; c.fillStyle = '#e0a0ff'; c.beginPath(); c.ellipse(gx, gy, 60 * fl, 18 * fl, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(M.x, M.y, 22 * fl, 0, TAU); c.fill(); c.restore();
+      const n = Math.floor(t * 20) % 2 === 1; drawAlong(c, 'beam', M.x, M.y, gx, gy, 190 * fl, { col: EN_CURSE, flipY: n, alpha: a }); drawAlong(c, 'beam', M.x, M.y, gx, gy, 80 * fl, { col: '#ffd8ff', flipY: !n, alpha: 0.8 * a });
+      drawSpr(c, fxTint('orb', '#e0a0ff'), M.x, M.y, 110 * fl, 110 * fl, { rot: t * 4, alpha: a }); drawSpr(c, 'groundring', gx, gy, 260 * fl, 100 * fl, { col: EN_CURSE, ground: true, rot: t * 3, alpha: a }); drawSpr(c, 'burst', gx, gy - 6, 170 * fl, 0, { col: '#d890ff', rot: t * 7, alpha: 0.9 * a });
       if (Math.random() < 0.5) fxBurst(cam.x + gx, e.y + rnd(-30, 30), 10, 50, EN_CURSE); }
     // 巨臂横扫：两道巨大的爪痕
-    for (const t0 of [5.3, 6.3]) if (t > t0 - 0.05 && t < t0 + 0.4) { const q = clamp((t - t0 + 0.05) / 0.45, 0, 1); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - q) * a; c.strokeStyle = '#ffe0c0'; c.lineCap = 'round';
-      for (let i = 0; i < 3; i++) { c.lineWidth = 16 - i * 3; c.beginPath(); c.arc(bx, by - 120, 360 + i * 38, Math.PI * (1.05 + 0.1 * i), Math.PI * (1.05 + 0.1 * i) + Math.PI * 0.9 * easeOut(q)); c.stroke(); } c.restore(); }
+    for (const t0 of [5.3, 6.3]) if (t > t0 - 0.05 && t < t0 + 0.4) { const q = clamp((t - t0 + 0.05) / 0.45, 0, 1); enClaw(c, bx, by - 230, WW * 0.86, WH * 0.9, easeOut(Math.min(1, q * 1.8)), (1 - q * q) * a, t0 > 6); }
   } });
 }
 defSkill('en_awaken3', { name: '终幕！人偶剧场', cls: 'mage', job: EN, tier: 3, lvReq: 30, maxLv: 3, mp: 500, cd: 270, pvp: 0.35, type: 'indep', elem: 'dark', awaken: true, col: '#8a0a3a',
@@ -830,7 +763,7 @@ function enShortShow(e, total) {
   game.after(1.0, () => burn(5, true));
   addFx({ x: cam.x, y: DEPTH + 300, z: 0, dur: 1.1, draw(c) { const t = this.t, a = t < 0.2 ? t / 0.2 : t > 0.85 ? (1.1 - t) / 0.25 : 1, up = t < 0.35 ? 1 - easeOut(t / 0.35) : 0;
     enGiantBear(c, t < 0.5 ? 'slam1' : 'slam2', WW * 0.5, WH - 20 + up * WH * 0.6, 3.1, 0.9 * clamp(a, 0, 1));
-    if (t > 0.5 && t < 0.95) { const q = (t - 0.5) / 0.45; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - q; c.strokeStyle = '#ffe0c0'; c.lineCap = 'round'; for (let i = 0; i < 4; i++) { c.lineWidth = 14 - i * 2; c.beginPath(); c.moveTo(WW * (0.2 + i * 0.18), 30); c.lineTo(WW * (0.1 + i * 0.18) + q * 40, WH - 30); c.stroke(); } c.restore(); } } });
+    if (t > 0.5 && t < 0.95) { const q = (t - 0.5) / 0.45; enClaw(c, WW * 0.5, WH * 0.5, WW * 0.96, WH * 1.04, easeOut(Math.min(1, q * 2.4)), 1 - q * q); } } });
   game.after(1.45, () => { if (!ents.includes(e)) return; sfx.boom(1.2); cam.shake = Math.max(cam.shake, 12); cam.flash = 0.15; cam.flashCol = '#ffd0e8';
     enHitAll(e, total * 0.4, { launch: 460, knock: 160, hs: 0.1, big: 2, col: EN_ROSE, snd: 'blunt' }); });
 }

@@ -49,7 +49,11 @@ EP_TYPE = {'ep_shortsword': 'shortsword', 'ep_katana': 'katana', 'ep_katana2': '
            'ep_revolver': 'revolver', 'ep_autopistol': 'autopistol', 'ep_rifle': 'rifle', 'ep_handcannon': 'handcannon', 'ep_bowgun': 'bowgun',
            'ep_spear': 'spear', 'ep_pole': 'pole', 'ep_rod': 'rod', 'ep_staff': 'staff', 'ep_broom': 'broom'}
 
-EP_TYPE.update({'ep_pw_arm': 'club', 'ep_pw_flare': 'revolver'}); LAST.update({'ep_pw_arm': 'v2', 'ep_pw_flare': 'v2'})   # 区域史诗（weapon_gen.py EPIC_T）
+# 圣职者五类（weapon_gen.py）：长度、放大、握法
+SIZE.update({'cross': 92, 'rosary': 72, 'totem': 82, 'scythe': 100, 'battleaxe': 100}); HAND.update({'cross': 1.2, 'rosary': 1.3, 'totem': 1.2, 'scythe': 1.15, 'battleaxe': 1.2})
+KIND.update({'cross': 'club', 'rosary': 'rod', 'totem': 'club', 'scythe': 'pole', 'battleaxe': 'club'})
+import weapon_gen as WG
+EP_TYPE.update(WG.EPIC_T); LAST.update({k: 'v2' for k in [*WG.EPIC_T, *(t + r for t in WG.PRIEST_W for r in ('', '_r2', '_r3', '_r4'))]})   # 区域史诗、圣职者史诗和品级外观
 
 TIER_MUL = {2: 1.02, 3: 1.06, 4: 1.14}   # 普通武器的品级外观 <类型>_r2/r3/r4：稀有 / 神器 / 传说，一级比一级长（传说长 10~15%）
 EPIC_MUL = {'greatsword': 1.12, 'revolver': 1.15, 'autopistol': 1.15, 'handcannon': 1.1, 'bowgun': 1.1, 'rod': 1.1}   # 史诗默认比普通武器长 5%；巨剑更夸张，小枪 / 魔杖放大一点才看得清
@@ -163,13 +167,14 @@ def fist_h(sub, gx):
 
 import re   # epics3.js 的经典官方史诗没有画师图标：图标由武器图生成，重切时跟着更新（其他史诗的图标不动）
 ICON_FROM_ART = set(re.findall(r"EP\('(ep_\w+)'", open(os.path.join(ROOT, 'src', 'content', 'items', 'epics3.js')).read()))
-def epic_icon(sub, kind, out):
+def epic_icon(sub, kind, out, gold=True):
     """没有专属图标的史诗（epics3.js 新增的官方史诗）：用武器原图斜放 + 金色描光做 128×128 图标，和现有史诗图标同一种摆法"""
     from PIL import ImageFilter
     im = Image.fromarray(sub, 'RGBA'); ang = 18 if kind in ('gun', 'rifle') else 45   # 刀剑 / 长杆斜 45°（尖端朝右上），枪稍微上扬
     im = im.rotate(ang, resample=Image.BICUBIC, expand=True); im = im.crop(im.getbbox())
     k = 112 / max(im.size); im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
     cv = Image.new('RGBA', (128, 128)); cv.alpha_composite(im, ((128 - im.width) // 2, (128 - im.height) // 2))
+    if not gold: return cv.save(out, 'WEBP', quality=90, method=6)
     a = cv.split()[3].filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(2.5))
     glow = Image.new('RGBA', (128, 128), (255, 196, 64, 0)); glow.putalpha(a.point(lambda v: min(255, int(v * 1.1))))
     glow.alpha_composite(cv); glow.save(out, 'WEBP', quality=90, method=6)
@@ -243,6 +248,7 @@ def main():
             tiles.append((key, sm, data[key]))
             ic = os.path.join(HERE, 'final', 'icon', f'item_{key}.webp')
             if key.startswith('ep_') and (not os.path.exists(ic) or key in ICON_FROM_ART): epic_icon(sub, kind, ic)
+            if key in WG.PRIEST_W: epic_icon(sub, kind, os.path.join(HERE, 'final', 'icon', f'item_w_{key}.webp'), False)   # 普通武器的通用图标：同一张图斜放，不描金边
             print(f'  {key:18s} {sm.width}x{sm.height} 握点 ({gx * k:.0f},{gy * k:.0f}) 长度 {size:.0f} {kind}')
         # 预览（缩到一半；黄圈 = 握点，红线 = 朝向）
         Z = 0.5; wmax = int(max(t[1].width for t in tiles) * Z) + 40; hsum = int(sum(t[1].height * Z + 30 for t in tiles)) + 10

@@ -228,7 +228,7 @@ def cut(name):
         if kind == 'scene': a = cell.resize((m, round(m * cell.height / cell.width)), Image.LANCZOS)
         elif kind == 'glow': a = fit(glow_to_rgba(cell, 18), m)
         else: a = fit(drop_white(cell, 2 if n in ('o_hellcage', 'crack1', 'blood1', 'blood2') else n in HOLES), m)
-        d = os.path.join(FINAL, place(n)); a.save(os.path.join(d, n + '.webp'), 'WEBP', quality=90, method=6)
+        d = os.path.join(FINAL, place(n)); a.save(os.path.join(d, n + '.webp'), 'WEBP', quality=80, alpha_quality=85, method=6)
     return name + ' 切好 ' + str(len(L))
 
 def unwrap():
@@ -237,7 +237,7 @@ def unwrap():
     a = np.array(glow_to_rgba(Image.open(os.path.join(SRC, 'x_slashband.png')).convert('RGB'), 18)); al = a[..., 3] > 90; cols = np.where(al.any(0))[0]; a = a[:, cols[0]:cols[-1] + 1]; al = al[:, cols[0]:cols[-1] + 1]
     W = a.shape[1]; top = nd.gaussian_filter1d(np.where(al.any(0), al.argmax(0), 0).astype(float), 14); H = int(max(np.where(al.any(1))[0].max() - top.min(), 8)); yy = np.arange(H)[:, None] + top[None, :] - 3; xx = np.broadcast_to(np.arange(W), yy.shape)
     f = a.astype(np.float32); f[..., :3] *= f[..., 3:] / 255; out = np.stack([nd.map_coordinates(f[..., k], [yy, xx], order=1, cval=0) for k in range(4)], -1); out[..., :3] = np.clip(out[..., :3] / np.maximum(out[..., 3:], 1) * 255, 0, 255)
-    Image.fromarray(out.astype(np.uint8), 'RGBA').resize((768, round(768 * H / a.shape[1])), Image.LANCZOS).save(os.path.join(FINAL, 'fx', 'slashband.webp'), 'WEBP', quality=90, method=6)
+    Image.fromarray(out.astype(np.uint8), 'RGBA').resize((768, round(768 * H / a.shape[1])), Image.LANCZOS).save(os.path.join(FINAL, 'fx', 'slashband.webp'), 'WEBP', quality=80, alpha_quality=85, method=6)
 
 def review(names, out):
     ft = ImageFont.truetype('/System/Library/Fonts/Hiragino Sans GB.ttc', 13); L = [(n, s) for s in names for n, _, _ in SHEETS[s][3] if n]; c, w, h = 9, 200, 220
@@ -266,7 +266,7 @@ def one(name, kind, m, desc):
             print('第', k + 1, '次失败', (p.stderr or p.stdout)[-200:], flush=True); time.sleep(75 if '429' in p.stderr else 12)
         else: sys.exit(name + ' 出图失败')
     a = Image.open(out).convert('RGB'); a = fit(glow_to_rgba(a, 18), m) if kind == 'glow' else fit(drop_white(a, 1 if kind == 'decal' or '镂空' in sys.argv else 0), m)
-    a.save(os.path.join(FINAL, place(name), name + '.webp'), 'WEBP', quality=90, method=6)
+    a.save(os.path.join(FINAL, place(name), name + '.webp'), 'WEBP', quality=80, alpha_quality=85, method=6)
     with open(EXTRA + '.lock', 'w') as lk:
         fcntl.flock(lk, fcntl.LOCK_EX); D = json.load(open(EXTRA)) if os.path.exists(EXTRA) else {}; D[name] = [kind, m, desc]
         with open(EXTRA, 'w') as f: json.dump(dict(sorted(D.items())), f, ensure_ascii=False, indent=1); f.write('\n')

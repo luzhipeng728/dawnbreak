@@ -25,6 +25,10 @@ const WEAPON_IMG = {
   "autopistol_r2": {"w": 249, "h": 136, "gx": 62.3, "gy": 73.2, "tx": 248.4, "ty": 73.2, "size": 62.0, "kind": "gun", "type": "autopistol"},
   "autopistol_r3": {"w": 256, "h": 138, "gx": 62.7, "gy": 75.8, "tx": 256.0, "ty": 75.8, "size": 64.4, "kind": "gun", "type": "autopistol"},
   "autopistol_r4": {"w": 275, "h": 156, "gx": 66.9, "gy": 89.8, "tx": 274.8, "ty": 89.8, "size": 69.3, "kind": "gun", "type": "autopistol"},
+  "battleaxe": {"w": 515, "h": 216, "gx": 154.4, "gy": 77.4, "tx": 514.4, "ty": 77.4, "size": 120.0, "kind": "club", "type": "battleaxe"},
+  "battleaxe_r2": {"w": 525, "h": 219, "gx": 157.5, "gy": 77.5, "tx": 524.7, "ty": 77.5, "size": 122.4, "kind": "club", "type": "battleaxe"},
+  "battleaxe_r3": {"w": 546, "h": 233, "gx": 163.7, "gy": 86.4, "tx": 545.3, "ty": 86.4, "size": 127.2, "kind": "club", "type": "battleaxe"},
+  "battleaxe_r4": {"w": 587, "h": 265, "gx": 176.1, "gy": 94.0, "tx": 586.5, "ty": 94.0, "size": 136.8, "kind": "club", "type": "battleaxe"},
   "bowgun": {"w": 235, "h": 118, "gx": 46.9, "gy": 80.0, "tx": 234.4, "ty": 80.0, "size": 62.5, "kind": "gun", "type": "bowgun", "dual": 0},
   "bowgun_r2": {"w": 239, "h": 118, "gx": 47.9, "gy": 80.1, "tx": 239.1, "ty": 80.1, "size": 63.8, "kind": "gun", "type": "bowgun", "dual": 0},
   "bowgun_r3": {"w": 249, "h": 130, "gx": 49.7, "gy": 84.8, "tx": 248.5, "ty": 84.8, "size": 66.2, "kind": "gun", "type": "bowgun", "dual": 0},
@@ -45,6 +49,10 @@ const WEAPON_IMG = {
   "club_r2": {"w": 368, "h": 135, "gx": 110.3, "gy": 65.2, "tx": 367.3, "ty": 65.2, "size": 85.7, "kind": "club", "type": "club"},
   "club_r3": {"w": 382, "h": 147, "gx": 114.6, "gy": 72.7, "tx": 381.7, "ty": 72.7, "size": 89.0, "kind": "club", "type": "club"},
   "club_r4": {"w": 411, "h": 161, "gx": 123.2, "gy": 77.0, "tx": 410.5, "ty": 77.0, "size": 95.8, "kind": "club", "type": "club"},
+  "cross": {"w": 474, "h": 259, "gx": 142.1, "gy": 128.7, "tx": 473.3, "ty": 128.7, "size": 110.4, "kind": "club", "type": "cross"},
+  "cross_r2": {"w": 483, "h": 268, "gx": 144.9, "gy": 133.5, "tx": 482.7, "ty": 133.5, "size": 112.6, "kind": "club", "type": "cross"},
+  "cross_r3": {"w": 502, "h": 268, "gx": 150.6, "gy": 130.5, "tx": 501.7, "ty": 130.5, "size": 117.0, "kind": "club", "type": "cross"},
+  "cross_r4": {"w": 540, "h": 302, "gx": 162.0, "gy": 152.6, "tx": 539.5, "ty": 152.6, "size": 125.9, "kind": "club", "type": "cross"},
   "ep_ap_bulwark": {"w": 234, "h": 115, "gx": 24.2, "gy": 68.3, "tx": 234.0, "ty": 68.3, "size": 69.9, "kind": "gun", "type": "autopistol"},
   "ep_ap_dawn": {"w": 270, "h": 141, "gx": 60.4, "gy": 78.4, "tx": 270.2, "ty": 78.4, "size": 69.9, "kind": "gun", "type": "autopistol"},
   "ep_ap_energy": {"w": 234, "h": 111, "gx": 24.1, "gy": 63.5, "tx": 233.8, "ty": 63.5, "size": 69.9, "kind": "gun", "type": "autopistol"},
@@ -59,6 +67,18 @@ const WEAPON_IMG = {
   "ep_ap_viper": {"w": 262, "h": 128, "gx": 51.9, "gy": 71.7, "tx": 261.6, "ty": 71.7, "size": 69.9, "kind": "gun", "type": "autopistol"},
   "ep_ap_weaver": {"w": 257, "h": 135, "gx": 46.9, "gy": 80.5, "tx": 256.6, "ty": 80.5, "size": 69.9, "kind": "gun", "type": "autopistol"},
   "ep_autopistol": {"w": 238, "h": 120, "gx": 27.8, "gy": 68.5, "tx": 237.6, "ty": 68.5, "size": 69.9, "kind": "gun", "type": "autopistol"},
+  "ep_ba_cathedral": {"w": 541, "h": 275, "gx": 162.2, "gy": 123.6, "tx": 540.2, "ty": 123.6, "size": 126.0, "kind": "club", "type": "battleaxe"},
+  "ep_ba_covenant": {"w": 541, "h": 219, "gx": 162.2, "gy": 94.3, "tx": 540.2, "ty": 94.3, "size": 126.0, "kind": "club", "type": "battleaxe"},
+  "ep_ba_dawn": {"w": 541, "h": 256, "gx": 162.2, "gy": 106.2, "tx": 540.2, "ty": 106.2, "size": 126.0, "kind": "club", "type": "battleaxe"},
+  "ep_ba_halo": {"w": 541, "h": 270, "gx": 162.2, "gy": 128.9, "tx": 540.2, "ty": 128.9, "size": 126.0, "kind": "club", "type": "battleaxe"},
+  "ep_ba_inheritance": {"w": 541, "h": 257, "gx": 162.2, "gy": 111.0, "tx": 540.2, "ty": 111.0, "size": 126.0, "kind": "club", "type": "battleaxe"},
+  "ep_ba_judgement": {"w": 541, "h": 243, "gx": 162.2, "gy": 108.4, "tx": 540.2, "ty": 108.4, "size": 126.0, "kind": "club", "type": "battleaxe"},
+  "ep_ba_night": {"w": 541, "h": 237, "gx": 162.2, "gy": 101.4, "tx": 540.2, "ty": 101.4, "size": 126.0, "kind": "club", "type": "battleaxe"},
+  "ep_ba_oracle": {"w": 541, "h": 221, "gx": 162.2, "gy": 78.9, "tx": 540.2, "ty": 78.9, "size": 126.0, "kind": "club", "type": "battleaxe"},
+  "ep_ba_sanctum": {"w": 541, "h": 266, "gx": 162.2, "gy": 109.4, "tx": 540.2, "ty": 109.4, "size": 126.0, "kind": "club", "type": "battleaxe"},
+  "ep_ba_scripture": {"w": 541, "h": 322, "gx": 162.2, "gy": 136.9, "tx": 540.2, "ty": 136.9, "size": 126.0, "kind": "club", "type": "battleaxe"},
+  "ep_ba_vow": {"w": 541, "h": 223, "gx": 162.2, "gy": 89.1, "tx": 540.2, "ty": 89.1, "size": 126.0, "kind": "club", "type": "battleaxe"},
+  "ep_ba_ward": {"w": 541, "h": 245, "gx": 162.2, "gy": 91.8, "tx": 540.2, "ty": 91.8, "size": 126.0, "kind": "club", "type": "battleaxe"},
   "ep_bg_doom": {"w": 258, "h": 134, "gx": 51.6, "gy": 85.5, "tx": 257.9, "ty": 85.5, "size": 68.8, "kind": "gun", "type": "bowgun", "dual": 0},
   "ep_bg_feather": {"w": 228, "h": 135, "gx": 21.2, "gy": 90.7, "tx": 227.4, "ty": 90.7, "size": 68.8, "kind": "gun", "type": "bowgun", "dual": 0},
   "ep_bg_graveward": {"w": 258, "h": 126, "gx": 51.6, "gy": 80.7, "tx": 257.9, "ty": 80.7, "size": 68.8, "kind": "gun", "type": "bowgun", "dual": 0},
@@ -107,6 +127,18 @@ const WEAPON_IMG = {
   "ep_cb_whitetiger": {"w": 378, "h": 130, "gx": 113.5, "gy": 61.2, "tx": 378.1, "ty": 61.2, "size": 88.2, "kind": "club", "type": "club"},
   "ep_cb_wolf": {"w": 378, "h": 121, "gx": 113.5, "gy": 59.6, "tx": 378.1, "ty": 59.6, "size": 88.2, "kind": "club", "type": "club"},
   "ep_club": {"w": 378, "h": 169, "gx": 113.5, "gy": 85.1, "tx": 378.1, "ty": 85.1, "size": 88.2, "kind": "club", "type": "club"},
+  "ep_cr_cathedral": {"w": 497, "h": 281, "gx": 149.2, "gy": 141.5, "tx": 496.9, "ty": 141.5, "size": 115.9, "kind": "club", "type": "cross"},
+  "ep_cr_covenant": {"w": 497, "h": 251, "gx": 149.2, "gy": 126.6, "tx": 496.9, "ty": 126.6, "size": 115.9, "kind": "club", "type": "cross"},
+  "ep_cr_dawn": {"w": 497, "h": 270, "gx": 149.2, "gy": 133.1, "tx": 496.9, "ty": 133.1, "size": 115.9, "kind": "club", "type": "cross"},
+  "ep_cr_halo": {"w": 497, "h": 239, "gx": 149.2, "gy": 120.3, "tx": 496.9, "ty": 120.3, "size": 115.9, "kind": "club", "type": "cross"},
+  "ep_cr_inheritance": {"w": 497, "h": 259, "gx": 149.2, "gy": 128.2, "tx": 496.9, "ty": 128.2, "size": 115.9, "kind": "club", "type": "cross"},
+  "ep_cr_judgement": {"w": 497, "h": 269, "gx": 149.2, "gy": 134.3, "tx": 496.9, "ty": 134.3, "size": 115.9, "kind": "club", "type": "cross"},
+  "ep_cr_night": {"w": 497, "h": 260, "gx": 149.2, "gy": 127.7, "tx": 496.9, "ty": 127.7, "size": 115.9, "kind": "club", "type": "cross"},
+  "ep_cr_oracle": {"w": 497, "h": 230, "gx": 149.2, "gy": 117.7, "tx": 497.0, "ty": 117.7, "size": 115.9, "kind": "club", "type": "cross"},
+  "ep_cr_sanctum": {"w": 497, "h": 265, "gx": 149.2, "gy": 127.6, "tx": 496.9, "ty": 127.6, "size": 115.9, "kind": "club", "type": "cross"},
+  "ep_cr_scripture": {"w": 497, "h": 259, "gx": 149.2, "gy": 129.7, "tx": 496.9, "ty": 129.7, "size": 115.9, "kind": "club", "type": "cross"},
+  "ep_cr_vow": {"w": 497, "h": 266, "gx": 149.2, "gy": 128.9, "tx": 496.9, "ty": 128.9, "size": 115.9, "kind": "club", "type": "cross"},
+  "ep_cr_ward": {"w": 497, "h": 260, "gx": 149.2, "gy": 118.9, "tx": 496.9, "ty": 118.9, "size": 115.9, "kind": "club", "type": "cross"},
   "ep_greatsword": {"w": 564, "h": 239, "gx": 92.9, "gy": 118.9, "tx": 563.3, "ty": 118.9, "size": 156.8, "kind": "blade", "type": "greatsword"},
   "ep_gs_apophis": {"w": 653, "h": 242, "gx": 106.9, "gy": 120.5, "tx": 652.9, "ty": 120.5, "size": 182.0, "kind": "blade", "type": "greatsword"},
   "ep_gs_blackknight": {"w": 573, "h": 204, "gx": 102.7, "gy": 100.7, "tx": 573.1, "ty": 100.7, "size": 156.8, "kind": "blade", "type": "greatsword"},
@@ -194,7 +226,30 @@ const WEAPON_IMG = {
   "ep_pl_tiger": {"w": 454, "h": 62, "gx": 158.8, "gy": 30.4, "tx": 453.3, "ty": 30.4, "size": 98.2, "kind": "pole", "type": "pole"},
   "ep_pole": {"w": 454, "h": 96, "gx": 158.8, "gy": 48.7, "tx": 453.3, "ty": 48.7, "size": 98.2, "kind": "pole", "type": "pole"},
   "ep_pw_arm": {"w": 378, "h": 141, "gx": 113.5, "gy": 68.4, "tx": 378.1, "ty": 68.4, "size": 88.2, "kind": "club", "type": "club"},
+  "ep_pw_cable": {"w": 449, "h": 80, "gx": 62.9, "gy": 40.2, "tx": 448.7, "ty": 40.2, "size": 128.6, "kind": "saber", "type": "lightsaber"},
+  "ep_pw_claw": {"w": 277, "h": 90, "gx": 107.9, "gy": 44.6, "tx": 276.6, "ty": 44.6, "size": 56.3, "kind": "claw", "type": "claw", "cover": 1, "fh": 29.0},
+  "ep_pw_cleaver": {"w": 558, "h": 273, "gx": 195.3, "gy": 60.3, "tx": 557.5, "ty": 60.3, "size": 120.7, "kind": "pole", "type": "scythe"},
+  "ep_pw_corerod": {"w": 512, "h": 141, "gx": 179.3, "gy": 72.5, "tx": 511.9, "ty": 72.5, "size": 110.9, "kind": "pole", "type": "staff"},
+  "ep_pw_crane": {"w": 573, "h": 228, "gx": 102.5, "gy": 105.3, "tx": 572.9, "ty": 105.3, "size": 156.8, "kind": "blade", "type": "greatsword"},
   "ep_pw_flare": {"w": 278, "h": 147, "gx": 56.9, "gy": 86.8, "tx": 277.7, "ty": 86.8, "size": 73.6, "kind": "gun", "type": "revolver"},
+  "ep_pw_fork": {"w": 507, "h": 85, "gx": 177.4, "gy": 42.9, "tx": 506.6, "ty": 42.9, "size": 109.7, "kind": "pole", "type": "spear"},
+  "ep_pw_fuse": {"w": 377, "h": 122, "gx": 70.7, "gy": 59.9, "tx": 376.9, "ty": 59.9, "size": 102.1, "kind": "blade", "type": "shortsword"},
+  "ep_pw_insul": {"w": 210, "h": 96, "gx": 160.9, "gy": 61.1, "tx": 209.9, "ty": 61.1, "size": 16.3, "kind": "tonfa", "type": "tonfa"},
+  "ep_pw_knock": {"w": 236, "h": 106, "gx": 21.1, "gy": 66.4, "tx": 235.6, "ty": 66.4, "size": 71.5, "kind": "gun", "type": "handcannon", "dual": 0},
+  "ep_pw_lever": {"w": 454, "h": 69, "gx": 158.8, "gy": 35.3, "tx": 453.3, "ty": 35.3, "size": 98.2, "kind": "pole", "type": "pole"},
+  "ep_pw_mitt": {"w": 193, "h": 103, "gx": 141.9, "gy": 50.1, "tx": 192.9, "ty": 50.1, "size": 17.0, "kind": "glove", "type": "knuckle", "cover": 1, "fh": 31.0},
+  "ep_pw_press": {"w": 541, "h": 240, "gx": 162.2, "gy": 98.1, "tx": 540.2, "ty": 98.1, "size": 126.0, "kind": "club", "type": "battleaxe"},
+  "ep_pw_quench": {"w": 499, "h": 91, "gx": 73.4, "gy": 44.8, "tx": 498.6, "ty": 44.8, "size": 141.8, "kind": "blade", "type": "katana"},
+  "ep_pw_ram": {"w": 188, "h": 116, "gx": 130.1, "gy": 57.2, "tx": 187.8, "ty": 57.2, "size": 19.3, "kind": "glove", "type": "boxing", "cover": 1, "fh": 38.0},
+  "ep_pw_rod": {"w": 268, "h": 80, "gx": 53.7, "gy": 41.5, "tx": 268.2, "ty": 41.5, "size": 71.5, "kind": "rod", "type": "rod"},
+  "ep_pw_roll": {"w": 369, "h": 134, "gx": 73.8, "gy": 44.1, "tx": 368.6, "ty": 44.1, "size": 98.3, "kind": "rod", "type": "rosary"},
+  "ep_pw_sweep": {"w": 491, "h": 129, "gx": 171.8, "gy": 66.4, "tx": 490.6, "ty": 66.4, "size": 106.3, "kind": "pole", "type": "broom"},
+  "ep_pw_totem": {"w": 443, "h": 160, "gx": 133.0, "gy": 80.8, "tx": 442.9, "ty": 80.8, "size": 103.3, "kind": "club", "type": "totem"},
+  "ep_pw_trans": {"w": 222, "h": 77, "gx": 184.0, "gy": 39.7, "tx": 221.8, "ty": 39.7, "size": 12.6, "kind": "glove", "type": "gauntlet", "cover": 1, "fh": 23.9},
+  "ep_pw_valve": {"w": 390, "h": 109, "gx": 124.6, "gy": 60.2, "tx": 389.2, "ty": 60.2, "size": 88.2, "kind": "rifle", "type": "rifle", "dual": 0},
+  "ep_pw_welder": {"w": 261, "h": 124, "gx": 51.1, "gy": 68.2, "tx": 260.8, "ty": 68.2, "size": 69.9, "kind": "gun", "type": "autopistol"},
+  "ep_pw_wing": {"w": 258, "h": 110, "gx": 51.6, "gy": 74.4, "tx": 257.9, "ty": 74.4, "size": 68.8, "kind": "gun", "type": "bowgun", "dual": 0},
+  "ep_pw_wrench": {"w": 497, "h": 239, "gx": 149.2, "gy": 114.9, "tx": 496.9, "ty": 114.9, "size": 115.9, "kind": "club", "type": "cross"},
   "ep_rd_aria": {"w": 305, "h": 87, "gx": 61.0, "gy": 43.3, "tx": 304.7, "ty": 43.3, "size": 81.2, "kind": "rod", "type": "rod"},
   "ep_rd_baton": {"w": 305, "h": 110, "gx": 61.0, "gy": 51.1, "tx": 304.7, "ty": 51.1, "size": 81.2, "kind": "rod", "type": "rod"},
   "ep_rd_cheshire": {"w": 268, "h": 86, "gx": 53.7, "gy": 49.9, "tx": 268.2, "ty": 49.9, "size": 71.5, "kind": "rod", "type": "rod"},
@@ -223,6 +278,18 @@ const WEAPON_IMG = {
   "ep_rf_verdict": {"w": 389, "h": 115, "gx": 124.6, "gy": 65.5, "tx": 389.2, "ty": 65.5, "size": 88.2, "kind": "rifle", "type": "rifle", "dual": 0},
   "ep_rf_zombie": {"w": 389, "h": 104, "gx": 124.6, "gy": 57.0, "tx": 389.2, "ty": 57.0, "size": 88.2, "kind": "rifle", "type": "rifle", "dual": 0},
   "ep_rifle": {"w": 389, "h": 117, "gx": 124.6, "gy": 66.5, "tx": 389.2, "ty": 66.5, "size": 88.2, "kind": "rifle", "type": "rifle", "dual": 0},
+  "ep_ro_cathedral": {"w": 369, "h": 118, "gx": 73.8, "gy": 59.9, "tx": 368.6, "ty": 59.9, "size": 98.3, "kind": "rod", "type": "rosary"},
+  "ep_ro_covenant": {"w": 369, "h": 135, "gx": 73.8, "gy": 66.4, "tx": 368.6, "ty": 66.4, "size": 98.3, "kind": "rod", "type": "rosary"},
+  "ep_ro_dawn": {"w": 369, "h": 128, "gx": 73.8, "gy": 54.8, "tx": 368.6, "ty": 54.8, "size": 98.3, "kind": "rod", "type": "rosary"},
+  "ep_ro_halo": {"w": 369, "h": 112, "gx": 73.8, "gy": 56.9, "tx": 368.6, "ty": 56.9, "size": 98.3, "kind": "rod", "type": "rosary"},
+  "ep_ro_inheritance": {"w": 369, "h": 100, "gx": 73.8, "gy": 40.4, "tx": 368.6, "ty": 40.4, "size": 98.3, "kind": "rod", "type": "rosary"},
+  "ep_ro_judgement": {"w": 369, "h": 133, "gx": 73.8, "gy": 51.9, "tx": 368.6, "ty": 51.9, "size": 98.3, "kind": "rod", "type": "rosary"},
+  "ep_ro_night": {"w": 369, "h": 102, "gx": 73.8, "gy": 43.6, "tx": 368.6, "ty": 43.6, "size": 98.3, "kind": "rod", "type": "rosary"},
+  "ep_ro_oracle": {"w": 369, "h": 135, "gx": 73.8, "gy": 49.5, "tx": 368.6, "ty": 49.5, "size": 98.3, "kind": "rod", "type": "rosary"},
+  "ep_ro_sanctum": {"w": 369, "h": 99, "gx": 73.8, "gy": 41.3, "tx": 368.6, "ty": 41.3, "size": 98.3, "kind": "rod", "type": "rosary"},
+  "ep_ro_scripture": {"w": 369, "h": 135, "gx": 73.8, "gy": 47.7, "tx": 368.6, "ty": 47.7, "size": 98.3, "kind": "rod", "type": "rosary"},
+  "ep_ro_vow": {"w": 369, "h": 109, "gx": 73.8, "gy": 49.5, "tx": 368.6, "ty": 49.5, "size": 98.3, "kind": "rod", "type": "rosary"},
+  "ep_ro_ward": {"w": 369, "h": 115, "gx": 73.8, "gy": 44.2, "tx": 368.6, "ty": 44.2, "size": 98.3, "kind": "rod", "type": "rosary"},
   "ep_rod": {"w": 268, "h": 83, "gx": 53.7, "gy": 42.0, "tx": 268.2, "ty": 42.0, "size": 71.5, "kind": "rod", "type": "rod"},
   "ep_rv_belit": {"w": 274, "h": 124, "gx": 53.4, "gy": 70.1, "tx": 274.2, "ty": 70.1, "size": 73.6, "kind": "gun", "type": "revolver"},
   "ep_rv_bone": {"w": 266, "h": 119, "gx": 44.7, "gy": 67.2, "tx": 265.5, "ty": 67.2, "size": 73.6, "kind": "gun", "type": "revolver"},
@@ -238,6 +305,18 @@ const WEAPON_IMG = {
   "ep_rv_rider": {"w": 243, "h": 122, "gx": 21.9, "gy": 64.5, "tx": 242.7, "ty": 64.5, "size": 73.6, "kind": "gun", "type": "revolver"},
   "ep_rv_scarlet": {"w": 239, "h": 118, "gx": 18.0, "gy": 67.9, "tx": 238.8, "ty": 67.9, "size": 73.6, "kind": "gun", "type": "revolver"},
   "ep_rv_sunset": {"w": 262, "h": 126, "gx": 41.5, "gy": 74.8, "tx": 262.3, "ty": 74.8, "size": 73.6, "kind": "gun", "type": "revolver"},
+  "ep_sc_cathedral": {"w": 558, "h": 307, "gx": 195.3, "gy": 105.2, "tx": 557.5, "ty": 105.2, "size": 120.7, "kind": "pole", "type": "scythe"},
+  "ep_sc_covenant": {"w": 558, "h": 291, "gx": 195.3, "gy": 83.8, "tx": 557.5, "ty": 83.8, "size": 120.7, "kind": "pole", "type": "scythe"},
+  "ep_sc_dawn": {"w": 558, "h": 289, "gx": 195.3, "gy": 76.3, "tx": 557.5, "ty": 76.3, "size": 120.7, "kind": "pole", "type": "scythe"},
+  "ep_sc_halo": {"w": 558, "h": 342, "gx": 195.3, "gy": 114.2, "tx": 557.5, "ty": 114.2, "size": 120.7, "kind": "pole", "type": "scythe"},
+  "ep_sc_inheritance": {"w": 558, "h": 275, "gx": 195.3, "gy": 69.9, "tx": 557.5, "ty": 69.9, "size": 120.7, "kind": "pole", "type": "scythe"},
+  "ep_sc_judgement": {"w": 558, "h": 287, "gx": 195.3, "gy": 78.0, "tx": 557.5, "ty": 78.0, "size": 120.7, "kind": "pole", "type": "scythe"},
+  "ep_sc_night": {"w": 558, "h": 274, "gx": 195.3, "gy": 83.7, "tx": 557.5, "ty": 83.7, "size": 120.7, "kind": "pole", "type": "scythe"},
+  "ep_sc_oracle": {"w": 558, "h": 292, "gx": 195.3, "gy": 72.6, "tx": 557.5, "ty": 72.6, "size": 120.7, "kind": "pole", "type": "scythe"},
+  "ep_sc_sanctum": {"w": 558, "h": 303, "gx": 195.3, "gy": 74.0, "tx": 557.5, "ty": 74.0, "size": 120.7, "kind": "pole", "type": "scythe"},
+  "ep_sc_scripture": {"w": 558, "h": 309, "gx": 195.3, "gy": 79.5, "tx": 557.5, "ty": 79.5, "size": 120.7, "kind": "pole", "type": "scythe"},
+  "ep_sc_vow": {"w": 558, "h": 300, "gx": 195.3, "gy": 65.5, "tx": 557.5, "ty": 65.5, "size": 120.7, "kind": "pole", "type": "scythe"},
+  "ep_sc_ward": {"w": 558, "h": 289, "gx": 195.3, "gy": 71.4, "tx": 557.5, "ty": 71.4, "size": 120.7, "kind": "pole", "type": "scythe"},
   "ep_shortsword": {"w": 374, "h": 147, "gx": 67.6, "gy": 73.3, "tx": 373.8, "ty": 73.3, "size": 102.1, "kind": "blade", "type": "shortsword"},
   "ep_sp_abyssfang": {"w": 507, "h": 88, "gx": 177.4, "gy": 43.9, "tx": 506.6, "ty": 43.9, "size": 109.7, "kind": "pole", "type": "spear"},
   "ep_sp_bronze": {"w": 507, "h": 131, "gx": 177.4, "gy": 35.5, "tx": 506.6, "ty": 35.5, "size": 109.7, "kind": "pole", "type": "spear"},
@@ -285,6 +364,18 @@ const WEAPON_IMG = {
   "ep_st_willyrage": {"w": 512, "h": 241, "gx": 179.3, "gy": 71.8, "tx": 511.9, "ty": 71.8, "size": 110.9, "kind": "pole", "type": "staff"},
   "ep_st_witchgold": {"w": 512, "h": 163, "gx": 179.3, "gy": 87.9, "tx": 511.9, "ty": 87.9, "size": 110.9, "kind": "pole", "type": "staff"},
   "ep_staff": {"w": 512, "h": 159, "gx": 179.3, "gy": 79.0, "tx": 511.9, "ty": 79.0, "size": 110.9, "kind": "pole", "type": "staff"},
+  "ep_tt_cathedral": {"w": 443, "h": 159, "gx": 133.0, "gy": 80.6, "tx": 442.9, "ty": 80.6, "size": 103.3, "kind": "club", "type": "totem"},
+  "ep_tt_covenant": {"w": 443, "h": 181, "gx": 133.0, "gy": 89.1, "tx": 442.9, "ty": 89.1, "size": 103.3, "kind": "club", "type": "totem"},
+  "ep_tt_dawn": {"w": 443, "h": 152, "gx": 133.0, "gy": 78.4, "tx": 442.9, "ty": 78.4, "size": 103.3, "kind": "club", "type": "totem"},
+  "ep_tt_halo": {"w": 443, "h": 172, "gx": 133.0, "gy": 86.4, "tx": 442.9, "ty": 86.4, "size": 103.3, "kind": "club", "type": "totem"},
+  "ep_tt_inheritance": {"w": 443, "h": 123, "gx": 133.0, "gy": 65.6, "tx": 442.9, "ty": 65.6, "size": 103.3, "kind": "club", "type": "totem"},
+  "ep_tt_judgement": {"w": 443, "h": 130, "gx": 133.0, "gy": 64.6, "tx": 442.9, "ty": 64.6, "size": 103.3, "kind": "club", "type": "totem"},
+  "ep_tt_night": {"w": 443, "h": 143, "gx": 133.0, "gy": 77.1, "tx": 442.9, "ty": 77.1, "size": 103.3, "kind": "club", "type": "totem"},
+  "ep_tt_oracle": {"w": 443, "h": 131, "gx": 133.0, "gy": 68.2, "tx": 442.9, "ty": 68.2, "size": 103.3, "kind": "club", "type": "totem"},
+  "ep_tt_sanctum": {"w": 443, "h": 150, "gx": 133.0, "gy": 75.1, "tx": 442.9, "ty": 75.1, "size": 103.3, "kind": "club", "type": "totem"},
+  "ep_tt_scripture": {"w": 443, "h": 129, "gx": 133.0, "gy": 64.3, "tx": 442.9, "ty": 64.3, "size": 103.3, "kind": "club", "type": "totem"},
+  "ep_tt_vow": {"w": 443, "h": 122, "gx": 133.0, "gy": 63.1, "tx": 442.9, "ty": 63.1, "size": 103.3, "kind": "club", "type": "totem"},
+  "ep_tt_ward": {"w": 443, "h": 145, "gx": 133.0, "gy": 65.2, "tx": 442.9, "ty": 65.2, "size": 103.3, "kind": "club", "type": "totem"},
   "flamedragon_autopistol": {"w": 217, "h": 118, "gx": 25.3, "gy": 70.4, "tx": 216.8, "ty": 70.4, "size": 63.8, "kind": "gun", "type": "autopistol"},
   "flamedragon_bowgun": {"w": 246, "h": 116, "gx": 49.3, "gy": 81.1, "tx": 246.1, "ty": 81.1, "size": 65.6, "kind": "gun", "type": "bowgun", "dual": 0},
   "flamedragon_boxing": {"w": 189, "h": 122, "gx": 130.6, "gy": 61.9, "tx": 188.7, "ty": 61.9, "size": 19.4, "kind": "glove", "type": "boxing", "cover": 1, "fh": 38.0},
@@ -385,6 +476,14 @@ const WEAPON_IMG = {
   "rod_r2": {"w": 249, "h": 71, "gx": 49.8, "gy": 36.3, "tx": 248.7, "ty": 36.3, "size": 66.3, "kind": "rod", "type": "rod"},
   "rod_r3": {"w": 259, "h": 102, "gx": 51.7, "gy": 50.6, "tx": 258.4, "ty": 50.6, "size": 68.9, "kind": "rod", "type": "rod"},
   "rod_r4": {"w": 278, "h": 106, "gx": 55.6, "gy": 53.0, "tx": 277.9, "ty": 53.0, "size": 74.1, "kind": "rod", "type": "rod"},
+  "rosary": {"w": 351, "h": 66, "gx": 70.3, "gy": 32.4, "tx": 351.1, "ty": 32.4, "size": 93.6, "kind": "rod", "type": "rosary"},
+  "rosary_r2": {"w": 358, "h": 69, "gx": 71.7, "gy": 33.6, "tx": 358.1, "ty": 33.6, "size": 95.5, "kind": "rod", "type": "rosary"},
+  "rosary_r3": {"w": 372, "h": 78, "gx": 74.5, "gy": 38.6, "tx": 372.1, "ty": 38.6, "size": 99.2, "kind": "rod", "type": "rosary"},
+  "rosary_r4": {"w": 400, "h": 87, "gx": 80.1, "gy": 42.3, "tx": 400.2, "ty": 42.3, "size": 106.7, "kind": "rod", "type": "rosary"},
+  "scythe": {"w": 531, "h": 212, "gx": 186.0, "gy": 50.6, "tx": 531.0, "ty": 50.6, "size": 115.0, "kind": "pole", "type": "scythe"},
+  "scythe_r2": {"w": 542, "h": 214, "gx": 189.7, "gy": 52.1, "tx": 541.6, "ty": 52.1, "size": 117.3, "kind": "pole", "type": "scythe"},
+  "scythe_r3": {"w": 563, "h": 240, "gx": 197.1, "gy": 68.5, "tx": 562.8, "ty": 68.5, "size": 121.9, "kind": "pole", "type": "scythe"},
+  "scythe_r4": {"w": 606, "h": 264, "gx": 212.0, "gy": 82.6, "tx": 605.3, "ty": 82.6, "size": 131.1, "kind": "pole", "type": "scythe"},
   "shortsword": {"w": 360, "h": 116, "gx": 67.7, "gy": 56.3, "tx": 359.3, "ty": 56.3, "size": 97.2, "kind": "blade", "type": "shortsword"},
   "shortsword_r2": {"w": 369, "h": 126, "gx": 70.9, "gy": 60.8, "tx": 368.3, "ty": 60.8, "size": 99.1, "kind": "blade", "type": "shortsword"},
   "shortsword_r3": {"w": 384, "h": 156, "gx": 74.2, "gy": 79.5, "tx": 383.3, "ty": 79.5, "size": 103.0, "kind": "blade", "type": "shortsword"},
@@ -440,37 +539,17 @@ const WEAPON_IMG = {
   "tonfa": {"w": 210, "h": 99, "gx": 166.4, "gy": 60.7, "tx": 209.7, "ty": 60.7, "size": 14.4, "kind": "tonfa", "type": "tonfa"},
   "tonfa_r2": {"w": 210, "h": 99, "gx": 163.3, "gy": 60.1, "tx": 209.7, "ty": 60.1, "size": 15.5, "kind": "tonfa", "type": "tonfa"},
   "tonfa_r3": {"w": 210, "h": 112, "gx": 159.4, "gy": 75.4, "tx": 209.7, "ty": 75.4, "size": 16.8, "kind": "tonfa", "type": "tonfa"},
-  "tonfa_r4": {"w": 210, "h": 137, "gx": 159.0, "gy": 92.6, "tx": 209.8, "ty": 92.6, "size": 16.9, "kind": "tonfa", "type": "tonfa"}
+  "tonfa_r4": {"w": 210, "h": 137, "gx": 159.0, "gy": 92.6, "tx": 209.8, "ty": 92.6, "size": 16.9, "kind": "tonfa", "type": "tonfa"},
+  "totem": {"w": 422, "h": 110, "gx": 126.6, "gy": 59.3, "tx": 421.8, "ty": 59.3, "size": 98.4, "kind": "club", "type": "totem"},
+  "totem_r2": {"w": 431, "h": 111, "gx": 129.2, "gy": 59.4, "tx": 430.3, "ty": 59.4, "size": 100.4, "kind": "club", "type": "totem"},
+  "totem_r3": {"w": 447, "h": 173, "gx": 134.2, "gy": 88.7, "tx": 447.1, "ty": 88.7, "size": 104.3, "kind": "club", "type": "totem"},
+  "totem_r4": {"w": 481, "h": 212, "gx": 144.4, "gy": 108.5, "tx": 480.9, "ty": 108.5, "size": 112.2, "kind": "club", "type": "totem"}
 };
-// 圣职者专用武器原画暂按现有长杆 / 重兵器图做握点兼容别名，先保证装备和武器装扮能随帧绘制。
-const PRIEST_WEAPON_ART_ALIASES = { cross: 'staff', rosary: 'rod', totem: 'club', scythe: 'spear', battleaxe: 'greatsword' };
-for (const [t, base] of Object.entries(PRIEST_WEAPON_ART_ALIASES)) {
-  const A = WEAPON_IMG[base]; if (!A) continue;
-  WEAPON_IMG[t] = { ...A, type: t };
-  if (ASSET_SRC[`weapon/${base}`]) {
-    ASSET_SRC[`weapon/${t}`] = ASSET_SRC[`weapon/${base}`];
-    ASSET_BUNDLE[`weapon/${t}`] = ASSET_BUNDLE[`weapon/${base}`];
-  }
+// 武器装扮没有圣职者五类武器的专门款：借形状最接近的那一类（握点一起借）
+for (const [t, base] of Object.entries({ cross: 'staff', rosary: 'rod', totem: 'club', scythe: 'spear', battleaxe: 'greatsword' }))
   for (const skin of ['spring', 'summer', 'holywing', 'flamedragon', 'academy', 'gothic']) {
     const src = `${skin}_${base}`, dst = `${skin}_${t}`, S = WEAPON_IMG[src];
     if (!S || !ASSET_SRC[`weapon/${src}`]) continue;
     WEAPON_IMG[dst] = { ...S, type: t };
     ASSET_SRC[`weapon/${dst}`] = ASSET_SRC[`weapon/${src}`]; ASSET_BUNDLE[`weapon/${dst}`] = ASSET_BUNDLE[`weapon/${src}`];
   }
-  for (const rarity of [2, 3, 4]) {
-    const src = `${base}_r${rarity}`, dst = `${t}_r${rarity}`, S = WEAPON_IMG[src];
-    if (!S || !ASSET_SRC[`weapon/${src}`]) continue;
-    WEAPON_IMG[dst] = { ...S, type: t };
-    ASSET_SRC[`weapon/${dst}`] = ASSET_SRC[`weapon/${src}`]; ASSET_BUNDLE[`weapon/${dst}`] = ASSET_BUNDLE[`weapon/${src}`];
-  }
-}
-// 圣职者史诗没有单独烘焙的 60 张原画时，沿用对应巨兵的高品级握点与素材。
-// 物品 key 仍登记成独立资源别名，装备外观选择和 content 完整性检查都能走同一条路径。
-if (typeof ITEMS !== 'undefined') for (const D of Object.values(ITEMS)) {
-  if (!D || D.slot !== 'weapon' || D.rar !== 5 || !PRIEST_WEAPON_ART_ALIASES[D.wtype]) continue;
-  const t = D.wtype, base = WEAPON_IMG[`${t}_r4`] ? `${t}_r4` : t, A = WEAPON_IMG[base];
-  if (!A || !ASSET_SRC[`weapon/${base}`]) continue;
-  WEAPON_IMG[D.key] = { ...A, type: t };
-  ASSET_SRC[`weapon/${D.key}`] = ASSET_SRC[`weapon/${base}`];
-  ASSET_BUNDLE[`weapon/${D.key}`] = ASSET_BUNDLE[`weapon/${base}`];
-}

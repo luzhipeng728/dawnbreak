@@ -2,7 +2,6 @@
    圣职者（男）具名史诗武器（十字架 / 念珠 / 图腾 / 镰刀 / 战斧）
    ===================================================================== */
 {
-const PRIEST_EPIC_ICON = { cross: 'cross', rosary: 'item_w_rod', totem: 'item_w_club', scythe: 'item_w_spear', battleaxe: 'item_w_greatsword' };
 const PRIEST_EPIC_NAME = { cross: '十字架', rosary: '念珠', totem: '图腾', scythe: '镰刀', battleaxe: '战斧' };
 const PRIEST_EPIC_LEVELS = [8, 15, 22, 28, 35, 38, 45, 48, 52, 55, 58, 60];
 const PRIEST_EPIC_DESC = {
@@ -35,14 +34,6 @@ const priestEpicFx = (w, i) => {
   if (i >= 8) fx.critDmg = 0.04 + (i - 8) * 0.015;
   return fx;
 };
-const priestEpicPal = (w, i) => {
-  const base = { cross: ['#e8eefc', '#7b8fc4', '#c9dcff'], rosary: ['#f0d58a', '#8f5f32', '#ffe7a6'], totem: ['#7b4c2e', '#d8a65a', '#ffcf72'], scythe: ['#40365e', '#9b6fd0', '#d5b7ff'], battleaxe: ['#5b6475', '#c17b45', '#ffd08a'] }[w];
-  const vary = (hex, n) => {
-    const v = parseInt(hex.slice(1), 16), r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255;
-    return '#' + [r, g, (b & 240) | (n & 15)].map(x => x.toString(16).padStart(2, '0')).join('');
-  };
-  return { main: vary(base[0], i), trim: vary(base[1], i), glow: vary(base[2], i) };
-};
 const priestEpicSeed = (w, i) => `priest_${w}_${i}`;
 const priestCalmSeed = (w, i, def) => {
   const key = `priest_${w}_${i}`;
@@ -56,7 +47,7 @@ const priestCalmSeed = (w, i, def) => {
 const priestEpic = (w, i, lvl) => {
   const key = `ep_${PRIEST_IDS.weapons[w]}_${['dawn', 'vow', 'halo', 'ward', 'night', 'scripture', 'judgement', 'sanctum', 'oracle', 'inheritance', 'covenant', 'cathedral'][i]}`;
   const tier = lvl === 52 ? 1 : lvl === 55 ? 2 : lvl === 58 ? 3 : undefined;
-  const def = { rar: 5, slot: 'weapon', wtype: w, lvl, tier, icon: PRIEST_EPIC_ICON[w], ...(i ? { pal: priestEpicPal(w, i) } : {}), name: `${PRIEST_EPIC_NAME[w]}·${['晨祷', '誓约', '圣辉', '镇魂', '暗夜', '经文', '审判', '圣域', '神谕', '传承', '盟约', '大圣堂'][i]}`, fx: priestEpicFx(w, i), desc: `${PRIEST_EPIC_DESC[w]}（男圣职者 Lv${lvl} 史诗）`, src: '地下城掉落、深渊派对' };
+  const def = { rar: 5, slot: 'weapon', wtype: w, lvl, tier, icon: `item_${key}`, name: `${PRIEST_EPIC_NAME[w]}·${['晨祷', '誓约', '圣辉', '镇魂', '暗夜', '经文', '审判', '圣域', '神谕', '传承', '盟约', '大圣堂'][i]}`, fx: priestEpicFx(w, i), desc: `${PRIEST_EPIC_DESC[w]}（男圣职者 Lv${lvl} 史诗）`, src: '地下城掉落、深渊派对' };
   const seed = priestCalmSeed(w, i, def), raw = gearStats({ kind: 'equip', ...def, seed }, mulberry(keySeed(seed)));
   if (i >= 4 && (w === 'cross' || w === 'scythe')) {
     const scale = w === 'cross' ? 0.85 : 0.8;
@@ -68,7 +59,7 @@ const priestEpic = (w, i, lvl) => {
 };
 const PRIEST_EPICS = Object.fromEntries(Object.keys(PRIEST_IDS.weapons).map(w => [w, PRIEST_EPIC_LEVELS.map((lvl, i) => priestEpic(w, i, lvl))]));
 const PRIEST_ALL_EPICS = Object.values(PRIEST_EPICS).flat();
-const PRIEST_NAMED = ['cr', 'ro', 'tt', 'sc', 'ba', 'cr'].map((code, i) => defineNamed(`nm_priest_${i + 1}`, { slot: 'weapon', wtype: Object.keys(PRIEST_IDS.weapons).find(w => PRIEST_IDS.weapons[w] === code), lvl: 34 + i * 4, name: `圣职者神器·${['圣言', '念珠王', '镇岳', '断罪', '破魔', '裁决'][i]}`, icon: PRIEST_EPIC_ICON[Object.keys(PRIEST_IDS.weapons).find(w => PRIEST_IDS.weapons[w] === code)], fx: { dmgUp: 0.08, allStat: 18 + i * 4 }, desc: '只在对应区域领主处掉落的男圣职者专属神器。' }));
+const PRIEST_NAMED = ['cr', 'ro', 'tt', 'sc', 'ba', 'cr'].map((code, i) => defineNamed(`nm_priest_${i + 1}`, { slot: 'weapon', wtype: Object.keys(PRIEST_IDS.weapons).find(w => PRIEST_IDS.weapons[w] === code), lvl: 34 + i * 4, name: `圣职者神器·${['圣言', '念珠王', '镇岳', '断罪', '破魔', '裁决'][i]}`, icon: `item_w_${Object.keys(PRIEST_IDS.weapons).find(w => PRIEST_IDS.weapons[w] === code)}`, fx: { dmgUp: 0.08, allStat: 18 + i * 4 }, desc: '只在对应区域领主处掉落的男圣职者专属神器。' }));
 abyssClaim('sky_castle', PRIEST_ALL_EPICS.filter(k => ITEMS[k].lvl >= 21 && ITEMS[k].lvl <= 30));
 abyssClaim('darkelf', PRIEST_ALL_EPICS.filter(k => ITEMS[k].lvl === 38 || ITEMS[k].lvl === 35).slice(0, 10));
 abyssClaim('timegate', PRIEST_ALL_EPICS.filter(k => ITEMS[k].lvl >= 52).slice(0, 10));

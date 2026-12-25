@@ -52,8 +52,7 @@ for (const [slot, name] of [['neck', '流沙项链'], ['bracelet', '流沙手镯
 for (const a of Object.keys(ATYPES)) for (const s of ARMOR_SLOTS) SAND(`sand_${a}_${s}`, { slot: s, atype: a, name: `流沙${ATYPES[a].name}${SLOT_NAME[s]}` });
 // 当前类型有独立的流沙图标；旧版 / 未随包发布的素材用同形制通用武器图兜底，
 // 这样新增职业不会因为缺一张美术而在商城或掉落窗口显示空图。
-const CDR_WEAPON_ICON = { cross: 'item_w_staff', rosary: 'item_w_rod', totem: 'item_w_club', scythe: 'item_w_spear', battleaxe: 'item_w_greatsword' };
-const cdr60Icon = t => { const k = `item_sand_${t}`; return typeof ASSET_SRC === 'undefined' || ASSET_SRC[`icon/${k}`] ? k : (CDR_WEAPON_ICON[t] || `item_w_${t}`); };
+const cdr60Icon = t => { const k = `item_sand_${t}`; return typeof ASSET_SRC === 'undefined' || ASSET_SRC[`icon/${k}`] ? k : `item_w_${t}`; };
 for (const t of Object.keys(WTYPES)) SAND(`sand_${t}`, { slot: 'weapon', wtype: t, name: `流沙${WTYPES[t].name}`, icon: cdr60Icon(t) });
 
 /* ---------------- 掉落：所有 Lv50 以上地下城（含深渊派对）的领主（要等所有区域定义完，排到 gear60_apply.js 执行）---------------- */

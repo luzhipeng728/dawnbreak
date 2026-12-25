@@ -128,6 +128,20 @@ AN_CHARS = {
                          None, 'its jelly hands slapping forward', 'bouncing up and jiggling with sparkles', 'bouncing forward low like a gumdrop', '小怪：浆果冻怪（心脏房）'),
     'raidAnBloodLeech': QUAD('mob', '软糖幼虫', 60, 'A cute red gummy caterpillar inside the giant beast Antuen: a chubby segmented translucent cherry-red gummy caterpillar with big shiny puppy eyes and rosy cheeks, tiny round stubby feet, two little antennae on its head, very sweet and adorable cartoon creature.', 'its cute little head bonking forward', 'rearing up on its hind feet and waving its antennae', 'waddling forward cutely', '小怪：软糖幼虫（心脏房）', cycle='crawl'),
 }
+SI_BG = {   # 希洛克团本三套场景（siroco_raid.js 的主题名）：之前没有图，一直是程序画的渐变 + 几何柱子
+    'siroRaidGate': {'floorW': 1700, 'bg': (
+        "The colossal golden gate hall of the formless mist: a warm amber, antique gold and dark umber color palette, a gigantic ornate round double gate of engraved bronze and gold standing half open in the far center with golden light and swirling mist pouring out of the gap, rows of tall carved golden pillars wrapped in dark vines, broken floating staircases and torn banners, hanging braziers, drifting golden dust, solemn and mysterious.",
+        'a floor of large worn golden-brown stone tiles with engraved circular gate patterns and thin inlaid brass lines, cracks filled with faint amber light, scattered petals and dust',
+        'broken carved golden pillars, low engraved stone balustrades, dark thorny vines with amber buds and small bronze braziers')},
+    'siroRaidMirror': {'floorW': 1700, 'bg': (
+        "The mirror realm of broken memories: a deep teal, turquoise and midnight blue color palette, countless tall ornate silver mirrors and floating shards of glass hanging in the air at different depths, some reflecting a pale moon and faint ruined castles, huge translucent crystal formations, still black water reflecting everything in the distance, soft cyan mist and drifting light motes, dreamlike, silent and slightly eerie.",
+        'a floor of polished dark teal glass-like stone with mirror reflections, fine silver inlay lines and spider-web cracks glowing pale cyan, small glass shards lying on it',
+        'tilted broken silver mirror frames, clusters of teal crystals and shards of glass standing in the ground')},
+    'siroRaidCoffin': {'floorW': 1700, 'bg': (
+        "The sanctuary of the coffin of consciousness: a violet, magenta and black color palette, a vast cathedral-like cavern with a gigantic ornate black coffin wrapped in glowing purple roses and chains hanging in the far center, tall gothic arches and pillars overgrown with thorny vines and huge violet petals, rows of smaller standing coffins fading into purple mist, hovering candle flames and drifting petals, sinister and beautiful.",
+        'a floor of dark violet stone slabs with engraved rose and thorn patterns, thin glowing magenta veins in the seams, scattered purple petals',
+        'thorny black vines with glowing violet roses, small gothic coffins, candle clusters and broken carved stone railings')},
+}
 AN_BG = {
     'raidAnFog': {'floorW': 1700, 'bg': (
         "The interior of a huge decaying sky-ship hull inside a giant beast: a cold grey-blue and black color palette, rusted riveted steel ribs and arches fading into thick black fog, tarnished silver noble ornaments and broken chandeliers, dim blue porthole lights, drifting black mist, dead cold silence, far corridors disappearing into darkness.",
@@ -241,7 +255,7 @@ OZ_ICONS = {
 }
 
 RAIDS = {
-    'si': dict(id='raidsi', name='希洛克团本', raid='siroco', prefix='raidSi', chars=SI_CHARS, bg={}, icons=SI_ICONS),
+    'si': dict(id='raidsi', name='希洛克团本', raid='siroco', prefix='raidSi', chars=SI_CHARS, bg=SI_BG, icons=SI_ICONS),
     'an': dict(id='raidan', name='安徒恩团本', raid='anton', prefix='raidAn', chars=AN_CHARS, bg=AN_BG, icons=AN_ICONS),
     'oz': dict(id='raidoz', name='奥兹玛团本', raid='ozma', prefix='raidOz', chars=OZ_CHARS, bg=OZ_BG, icons=OZ_ICONS),
 }

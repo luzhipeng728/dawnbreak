@@ -7,7 +7,7 @@ const bootBar = window.__boot && window.__boot.set ? window.__boot : { set() {},
 function prefetchArt() {
   if (BUILD_MODE !== 'web' || game.scene !== 'title') return;
   const d = save.chars[Math.max(0, save.cur)], S = d && SCENES[d.loc && d.loc.scene || START_SCENE];
-  loadBundles(d ? ['spr:' + d.cls, S && 'bg:' + S.theme] : ['spr:sword', 'bg:forest', ...monBundles(PR_MOBS)], null, true); if (S) loadArtKeys(sceneArtKeys(S), null, true); loadBundles(['fx', 'fx:' + (d ? d.cls : 'sword')], null, true);
+  loadBundles(d ? ['spr:' + d.cls, S && 'bg:' + S.theme] : ['spr:sword', 'bg:forest', ...monBundles(PR_MOBS)], null, true); if (S) loadArtKeys(sceneArtKeys(S), null, true); loadBundles(['fx', 'fx:' + (d ? d.cls : 'sword')], null, true); loadBundles(['fx:mon'], null, true);
 }
 // 场上每个角色（自己、队友、决斗对手）的觉醒立绘：在后台下好，真放大招时不用等
 function cutinPreload() {

@@ -7,7 +7,7 @@
 设计文字沿用 avatar_gen.py 的 BOLD（类型剪影）/ BOLD_EPICS（史诗）/ WEAPON_SKINS（装扮）；EPIC_V2 里是重写过的史诗设计。
 出图后跑 avatar_weapons.py 切图（有 weapons2/<key>.png 的优先用它）。并发 -j 4（最多 6，三家中转自动分摊）。
 """
-import os, sys, argparse
+import os, re, sys, argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 sys.path.insert(0, os.path.dirname(__file__))
 import avatar_gen as G
@@ -65,6 +65,47 @@ EPIC_V2 = {   # 重写过的史诗设计（没写的用 avatar_gen.BOLD_EPICS）
                    'a red warning band with two small rivets around the barrel, brass steam-pipe fittings and a dark walnut pistol grip pointing down at the left',
 }
 EPIC_T = {'ep_pw_arm': 'club', 'ep_pw_flare': 'revolver'}   # 区域史诗（不在 avatar_gen.BOLD_EPICS 里的）：key → 武器类型
+EPIC_V2['ep_pw_wing'] = 'Beetle Wing Bow: a small fantasy hand bow with a wooden stock and trigger on the left; its two curved limbs on the right are glossy navy-blue beetle wing covers with gold trim, a taut silver string and one short copper-tipped arrow resting on top'   # 照 power.js 的 look 出图会被接口拒绝（HTTP 400）
+_PW = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'content', 'regions', 'power.js')).read()
+for _k, _t, _d in re.findall(r"key: '(ep_pw_\w+)'[^\n]*?slot: 'weapon', wtype: '(\w+)'[^\n]*\n\s*look: '([^']+)'", _PW):   # 能源中心史诗：设计文字和图标用同一句（power.js 的 look）
+    EPIC_T.setdefault(_k, _t); EPIC_V2.setdefault(_k, _d)
+import fighter_weapons_art as _FW
+G.BOLD.update({k: v.replace('a pair of ', 'a ') for k, v in _FW.FORM.items()})   # 拳上武器的剪影沿用格斗家那套画法（腕口在左、指节朝右）
+for _k in EPIC_V2: EPIC_V2[_k] = re.sub(r'^a pair of (.*?)(gloves|tonfas|gauntlets)', lambda m: 'a ' + m[1] + m[2][:-1], EPIC_V2[_k])   # 一张图只画一只
+# ---- 圣职者：十字架 / 念珠 / 图腾 / 镰刀 / 战斧（基础 + 三级品级外观 + 12 个主题 × 5 类史诗）----
+G.BOLD.update({
+    'cross': 'a giant HOLY CROSS carried as a weapon: a long thick lower arm on the left half used as the handle with a wrapped grip, and near the right end two short heavy side arms (one pointing up, one pointing down) and a short top arm pointing right; '
+             'the cross shape must be unmistakable, massive and heavy, the two side arms together are about as tall as 45% of the whole length',
+    'rosary': 'a battle ROSARY pulled out straight and horizontal: a tight double strand of BIG round prayer beads (each bead clearly visible, about 9 pairs) from a small cord-wrapped handle loop at the left end to a large ornate cross pendant with a short tassel at the right end',
+    'totem': 'a heavy TOTEM POLE carried as a weapon: a short leather-wrapped grip on the left quarter, then a long thick square carved pillar made of three stacked stern guardian faces getting bigger toward the right end',
+    'scythe': 'a war SCYTHE: a long straight horizontal shaft with a wrapped grip, and at the right end ONE huge curved blade that starts at the shaft tip and sweeps DOWNWARD and back to the left, its cutting edge on the inside of the curve; a small spike on top of the joint',
+    'battleaxe': 'a long-hafted BATTLE AXE: a straight horizontal haft with a wrapped grip on the left, and at the right end a HUGE broad crescent axe blade hanging DOWNWARD with its cutting edge at the bottom, a short back spike pointing up and a short top spike pointing right',
+})
+BASE.update({
+    'cross': 'a sturdy cross of dark oak wood edged with riveted iron bands, a plain round brass boss at the crossing and a white cloth-wrapped grip',
+    'rosary': 'smooth dark-brown wooden beads on a cream cord with small brass spacers, and a simple polished brass cross pendant with a white tassel',
+    'totem': 'a weathered light-brown wooden pillar with three simple carved guardian faces, iron bands between them and a brown leather grip',
+    'scythe': 'a plain ash-wood shaft with iron fittings and a clean polished steel blade',
+    'battleaxe': 'a dark hardwood haft with leather wrapping and a clean polished steel axe head with a simple brass collar',
+})
+PRIEST_THEME = {
+    'dawn': 'morning prayer theme: ivory-white enamel and polished gold with a rising sun-ray crest and a pale yellow topaz',
+    'vow': 'sacred vow theme: bright silver and deep navy-blue enamel, two intertwined silver ring bands and a big round sapphire',
+    'halo': 'holy radiance theme: gleaming white-gold with a large round golden halo ring fixed behind the head, short radiant spikes and a white diamond',
+    'ward': 'soul-calming theme: dark bronze and jade green, yellow paper talismans tied on with red cord and a round jade stone',
+    'night': 'dark night theme: blackened steel and midnight purple with a silver crescent moon ornament and a faceted amethyst',
+    'scripture': 'scripture theme: wrapped in aged parchment strips with faint brown brush marks, brown leather, antique brass corners and an amber stone',
+    'judgement': 'judgement theme: crimson enamel and black iron with a small golden balance-scale emblem and a blood-red ruby',
+    'sanctum': 'sanctuary theme: pale blue-white marble and platinum with stained-glass panels in aqua and rose, and an aquamarine',
+    'oracle': 'oracle theme: turquoise and gold with one big eye-shaped teal gem and glowing cyan rune lines',
+    'inheritance': 'heirloom theme: antique worn gold and burgundy leather with a carved lion head crest and a dark red garnet',
+    'covenant': 'covenant theme: a pair of white feathered angel wings spreading from the head, rose gold fittings and a pink diamond',
+    'cathedral': 'grand cathedral theme, the most magnificent: gothic spires and pointed arches of pale stone and gold, a round rose window of colorful stained glass at the center of the head',
+}
+PRIEST_W = {'cross': 'cr', 'rosary': 'ro', 'totem': 'tt', 'scythe': 'sc', 'battleaxe': 'ba'}
+for _t, _c in PRIEST_W.items():
+    for _n, _d in PRIEST_THEME.items(): EPIC_T[f'ep_{_c}_{_n}'] = _t; EPIC_V2[f'ep_{_c}_{_n}'] = _d
+EPIC_T['ep_pw_totem'] = 'totem'; EPIC_V2['ep_pw_totem'] = 'a pillar of dark cracked volcanic rock with glowing orange magtonium crystal growing through it, three molten furnace faces with glowing eyes and mouths, riveted dark iron bands and a heat-scorched leather grip'
 THICK = {   # 第一批出图时这两类刀身画得太细（巨剑像普通长剑、太刀像一根线），1 倍下看不清
     'greatsword': 'IMPORTANT: a GIANT heavy two-handed greatsword, never a normal longsword: the blade is a huge thick slab about one quarter as wide as the whole weapon is long, much wider than the grip is long. '
                   'The blade runs perfectly STRAIGHT along the center line and ends in a straight sharp point (or a squared chisel tip) centered on that line; '

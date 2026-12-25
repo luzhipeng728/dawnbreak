@@ -14,7 +14,7 @@ BG = os.path.join(ROOT, 'final', 'bg')
 # 主题 → (白块最小面积, 雪地)。面积按交界带 1400 宽时的像素算；白石头、白灯芯、白脸多的图把门槛调到比它们大。
 # 雪地（True）：离外轮廓 4 像素以内的白块是盖在栏杆、石头顶上的积雪，不挖。
 # 登记前先看一眼：蜘蛛网（deCave）、白雾（raidOzHorror）、积雪（snRidge）本来就是白的；雪原小镇（snTown）栏杆缝和栏杆顶的积雪连成一片分不开，挖了满是破洞，都不登记
-HOLES = {'backstreet': (40, None), 'deNeipera': (40, None), 'forestDark': (40, None), 'gtCamp': (40, None), 'magicGuild': (200, None), 'ruinsDark': (40, None),
+HOLES = {'siroRaidGate': (40, None), 'siroRaidMirror': (120, None), 'siroRaidCoffin': (40, None), 'backstreet': (40, None), 'deNeipera': (40, None), 'forestDark': (40, None), 'gtCamp': (40, None), 'magicGuild': (200, None), 'ruinsDark': (40, None),
          'ruins': (200, None), 'ruinsPoison': (200, None), 'skyHall': (300, None), 'tgDesert': (40, None), 'trPort': (60, None), 'westcoast': (60, None),
          'seriaRoom': (300, None), 'campFire': (400, None), 'gtSouthBoss': (300, None), 'snPalace': (500, True)}
 # 整条背景没去掉（不透明的云天一直顶到最上面，顶边是一条直线）：上面这么多比例渐隐掉

@@ -6,13 +6,13 @@
 /* 网页版的图标和觉醒立绘（一千八百多张、15 MB）不提前下，第一次用到才下：IMG 里没有这个 key 时走下面的代理，拿到的是正在下的图（画出来什么都没有），下好了自动换成真的。
    特效没下好时当作没有（undefined）：到处都有"没有这张图就不画"的写法，又常常染色后存起来，给半张图会一直错下去。下坏了等重试的给 BLANK_IM（坏图画到画布上会抛错）。
    代理挂在原型上：已经下好的图还是普通属性，读起来没有额外开销。离线版素材全在文件里，启动时一次装完，不走这套 */
-const LAZY_ART = new Set(['icon', 'cutin', 'fx', 'fx:sword', 'fx:gun', 'fx:mage', 'fx:fighter', 'fx:priest']), artImg = {}, artBad = new Set(), BLANK_IM = new Image();
+const LAZY_ART = new Set(['icon', 'cutin', 'fx', 'fx:sword', 'fx:gun', 'fx:mage', 'fx:fighter', 'fx:priest', 'fx:mon']), artImg = {}, artBad = new Set(), BLANK_IM = new Image();
 const IMG = BUILD_MODE === 'web' ? Object.create(new Proxy({}, { get(_, k) {
   const b = typeof k === 'string' && ASSET_BUNDLE[k]; if (!b || !LAZY_ART.has(b) || artBad.has(k)) return undefined;
   loadArt(k); const im = artImg[k]; return b.startsWith('fx') ? undefined : !im || im.complete && !im.naturalWidth ? BLANK_IM : im;
 } })) : {};
 /* ---- 分包加载：网页版按需拉取 assets/ 下的文件；离线版素材已内嵌（data URI），加载瞬间完成 ----
-   分包名：core（标题 / 职业立绘 / 头像小件）、icon、fx（通用特效）、fx:<职业>（只有这个职业用的特效）、cutin、spr:<角色或怪物>、bg:<场景主题>、npc、scene:<场景> */
+   分包名：core（标题 / 职业立绘 / 头像小件）、icon、fx（通用特效）、fx:<职业>（只有这个职业用的特效）、fx:mon（只有地图机关 / 怪物技能用的，不等）、cutin、spr:<角色或怪物>、bg:<场景主题>、npc、scene:<场景> */
 const bundleLoads = {};
 /* 下一张图（同一张只下一次）；网不好断了重试两次。
    bg：提前在后台下的，排队、最多同时 6 张，前台在等图的时候让路（不然手机网慢时，后台的几 MB 会把"进地下城"堵在后面）；排着队的忽然急用，就立刻开始 */

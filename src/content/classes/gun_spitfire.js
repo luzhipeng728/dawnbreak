@@ -105,7 +105,7 @@ function sfHudFx(p) {
         for (let i = 0; i < m; i++) { c.fillStyle = standbyOn(e) ? '#ffd23a' : i < n ? '#6ad8ff' : '#2a3a4a'; c.fillRect(x0 + i * w, Y - 1, w - 2, 3); }
       }
       const b = sfOver(e); if (b && game.t - (b.shownT || -9) < 1.6) { const k = (game.t - b.shownT) / 1.6; c.globalAlpha = 1 - k * k;
-        c.fillStyle = sfElemCol(b.elem); c.beginPath(); c.arc(X, Y - 12, 6, 0, TAU); c.fill(); c.globalAlpha = 1; }
+        drawSpr(c, 'orb', X, Y - 12, 20, 20, { col: sfElemCol(b.elem), rot: game.t * 3 }); c.globalAlpha = 1; }
     } });
 }
 
@@ -198,9 +198,9 @@ function sfAct(A, o = {}) {
 }
 // 射击方向：地面平射；空中斜向下（落点在前下方）
 const sfAirBox = (e, x0, x1, hw) => e.z > 2 ? [x0, x1, hw, -e.z - 10, 70] : null;
+const sfLamp = (c, X, Y) => drawSpr(c, 'orb', X, Y, 12, 12, { col: '#ff2a1a' });   // 引信上一闪一闪的红灯
 function sfTracer(e, x0, z0, x1, z1, col, w = 3) {
-  addFx({ x: e.x, y: e.y + 2, dur: 0.1, add: true, draw(c) { const k = this.t / this.dur; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.globalAlpha = 1 - k; c.lineWidth = w;
-    c.beginPath(); c.moveTo(sx(x0), sy(e.y, z0)); c.lineTo(sx(x1), sy(e.y, z1)); c.stroke(); c.restore(); } });
+  addFx({ x: e.x, y: e.y + 2, dur: 0.1, add: true, draw(c) { shotLine(c, sx(x0), sy(e.y, z0), sx(x1), sy(e.y, z1), w * 4.5, col, 1 - this.t / this.dur); } });
 }
 
 /* =====================================================================
@@ -266,9 +266,7 @@ defSummon('gs_m18', { kind: 'field', life: 20, max: 1, over: 'oldest', keepRoom:
       if (s.disc ? Math.hypot(t.x - s.x, (t.y - s.y) / GR) < 170 : dx > -10 && dx < 230 && dy < 40 + dx * 0.3) { sfM18Boom(s); break; }
     } },
   drawUpright(c, s) { const X = sx(s.x), Y = sy(s.y, 0), blink = Math.floor(game.t * (s.armT > 0 ? 12 : 4)) % 2;
-    if (IMG['fx/sf_m18']) drawSpr(c, 'sf_m18', X, Y + 2, 0, 22, { ay: 1, flip: s.face < 0, add: false });
-    else { c.fillStyle = '#3a4a2a'; c.fillRect(X - 11, Y - 14, 22, 11); c.fillStyle = '#5a6a3a'; c.fillRect(X - 11, Y - 14, 22, 3); c.fillStyle = '#2a2a2a'; c.fillRect(X - 9, Y - 3, 2, 3); c.fillRect(X + 7, Y - 3, 2, 3); }
-    c.fillStyle = blink ? '#ff3a2a' : '#6a1a14'; c.fillRect(X - 2, Y - 18, 4, 3); } });
+    drawSpr(c, 'sf_m18', X, Y + 2, 0, 22, { ay: 1, flip: s.face < 0, add: false }); if (blink) sfLamp(c, X, Y - 17); } });
 function sfM18Boom(s) {
   if (s.boom || s.gone) return; s.boom = true;
   const o = s.owner, disc = s.disc, cone = t => { const dx = (t.x - s.x) * s.face, dy = Math.abs(t.y - s.y); return disc ? Math.hypot(t.x - s.x, (t.y - s.y) / GR) < 200 : dx > -20 && dx < 270 && dy < 50 + dx * 0.3; };
@@ -359,17 +357,14 @@ function sfC4Disc(e, lv) {
         let nx = null, bd = 260; for (const o of ents) if (foe(e, o) && !rrProp(o) && !tagged.has(o)) { const d = Math.hypot(o.x - pr.x, (o.y - pr.y) * 1.5); if (d < bd) { bd = d; nx = o; } }
         if (nx) {
           addFx({ x0: t.x, y0: t.y + 0.5, z0: t.z + 45, x1: nx.x, y1: nx.y + 0.5, z1: nx.z + 45, dur: 0.14, add: true, draw(c) {
-            const k = this.t / this.dur; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ff4a3a'; c.lineWidth = 2.2 * (1 - k);
-            c.beginPath(); c.moveTo(sx(this.x0), sy(this.y0, this.z0)); c.lineTo(sx(this.x1), sy(this.y1, this.z1)); c.stroke(); c.restore();
+            shotLine(c, sx(this.x0), sy(this.y0, this.z0), sx(this.x1), sy(this.y1, this.z1), 14, '#ff4a3a', 1 - this.t / this.dur);
           } });
           const d = Math.hypot(nx.x - pr.x, nx.y - pr.y) || 1; pr.vx = (nx.x - pr.x) / d * 520; pr.vy = (nx.y - pr.y) / d * 520; pr.face = pr.vx >= 0 ? 1 : -1; pr.t = Math.min(pr.t, pr.life - 0.8);
         }
         else pr.vx *= 0.6;
         break;
       } },
-    draw(c, pr) { const X = sx(pr.x), Y = sy(pr.y, pr.z); if (IMG['fx/sf_c4disc']) drawSpr(c, 'sf_c4disc', X, Y, 30, 0, { rot: pr.spin, add: false });
-      else { c.save(); c.translate(X, Y); c.scale(1, 0.45); c.fillStyle = '#6a6a4a'; c.beginPath(); c.arc(0, 0, 13, 0, TAU); c.fill(); c.fillStyle = '#c8c0a0'; c.beginPath(); c.arc(Math.cos(pr.spin) * 6, Math.sin(pr.spin) * 6, 4, 0, TAU); c.fill(); c.restore(); }
-      if (Math.floor(game.t * 10) % 2) { c.fillStyle = '#ff3a2a'; c.fillRect(X - 1.5, Y - 5, 3, 3); } } });
+    draw(c, pr) { const X = sx(pr.x), Y = sy(pr.y, pr.z); drawSpr(c, 'sf_c4disc', X, Y, 30, 0, { rot: pr.spin, add: false }); if (Math.floor(game.t * 10) % 2) sfLamp(c, X, Y - 4); } });
 }
 defSummon('gs_c4', { kind: 'attach', life: 10, max: 15, over: 'oldest', keepRoom: false, type: 'indep',
   onEnd(s, why) {
@@ -380,8 +375,7 @@ defSummon('gs_c4', { kind: 'attach', life: 10, max: 15, over: 'oldest', keepRoom
     summonArea(s, s.x, s.y, 90, { dmg: (s.dmg || 5) * 0.2, type: 'indep', knock: 90, launch: 200, hs: 0.04, downHit: true }, { zMax: 120 });
   },
   draw(c, s) { const h = s.host, X = sx(h.x - h.face * 4), Y = sy(h.y, h.z + h.hurtH() * 0.5), left = s.life - s.lifeT, blink = Math.floor(game.t * (left < 2 ? 12 : 4)) % 2;
-    if (IMG['fx/sf_c4']) drawSpr(c, 'sf_c4', X, Y, 18, 0, { add: false }); else { c.fillStyle = '#8a7a5a'; c.fillRect(X - 7, Y - 5, 14, 10); c.fillStyle = '#3a3a3a'; c.fillRect(X - 7, Y - 1, 14, 2); }
-    c.fillStyle = blink ? '#ff2a1a' : '#5a1410'; c.fillRect(X - 2, Y - 8, 4, 3); } });
+    drawSpr(c, 'sf_c4', X, Y, 18, 0, { add: false }); if (blink) sfLamp(c, X, Y - 7); } });
 defSkill('gs_napalm', { name: '凝固汽油弹', cls: 'gun', job: SF, lvReq: 19, mp: 60, cd: 20, type: 'indep', col: '#e0502a', req: sfNeedOver, airIf: sfCanAir,
   desc: '朝前方地面射出凝固汽油弹：爆炸后留下持续 3 秒的属性地带（每 0.2 秒一段，能打到倒地的敌人），属性随超负荷装填。射击时霸体。空中施放时射向前下方，出手更快。需要超负荷装填。',
   pow: lv => skillDmg(9.5, 0.95, lv), ai: { kind: 'aoe', r: [40, 300], dy: 50 },
@@ -421,7 +415,7 @@ defSummon('gs_lock', { kind: 'attach', life: 2.3, max: 1, over: 'oldest', keepRo
     addStatus(h, 'stun', 1, { src: s.owner });
     for (const t of ents) if (t !== h && foe(s.owner, t) && t.invul <= 0 && inGround(t, h.x, h.y, 80) && t.z < 120) summonHit(s, t, { dmg: (s.dmg || 3) * 0.3, type: 'indep', knock: 60, stun: 0.3, hs: 0.02, downHit: true }, {}); },
   draw(c, s) { const h = s.host, X = sx(h.x), Y = sy(h.y, h.z + h.hurtH() * 0.55), r = 16 + Math.sin(game.t * 20) * 3;
-    c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ff3a2a'; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, r, 0, TAU); c.moveTo(X - r - 6, Y); c.lineTo(X + r + 6, Y); c.moveTo(X, Y - r - 6); c.lineTo(X, Y + r + 6); c.stroke(); c.restore(); } });
+    drawReticle(c, X, Y, r + 3, '#ff3a2a', { rot: game.t * 2 }); } });
 // ---- 21 级：一觉（战争女神）----
 defSkill('gs_arsenal', { name: '弹药强化', cls: 'gun', job: SF, lvReq: 21, tier: 1, passive: true, sp: 30, col: '#5a8ae0',
   desc: '【被动 · 一觉】强化武器：所有攻击命中时让目标进入“过电流”状态 20 秒，受到的伤害提高。', infoExtra: lv => [['过电流：受到伤害', '+' + pct(0.12 + 0.015 * (lv - 1))]] });
@@ -448,17 +442,9 @@ defSummon('gs_emp', { kind: 'field', life: 3.2, r: 210, tick: 0.25, zMax: 200, m
     fxSpr('explosion', s.x, s.y, 40, { w: 500, dur: 0.6 }); fxShock(s.x, s.y, 380, '#ffd090'); sfx.boom(1.5); cam.shake = 12; cam.flash = 0.2; cam.flashCol = '#fff0d0';
     summonArea(s, s.x, s.y, 290, { dmg: (s.dmg || 24) * 0.36, type: 'indep', launch: 520, knock: 200, hs: 0.14, big: 2, downHit: true, snd: 'fire', col: '#ffe0a0' }, { zMax: 260 }); },
   draw(c, s) { const X = sx(s.x), Y = sy(s.y, 0);
-    if (s.dropZ <= 0) { c.save(); c.translate(X, Y); c.scale(1, GR); c.rotate(game.t * 2); c.globalCompositeOperation = 'lighter';
-      const g = c.createRadialGradient(0, 0, 10, 0, 0, 210); g.addColorStop(0, 'rgba(200,235,255,.55)'); g.addColorStop(0.7, 'rgba(90,160,255,.28)'); g.addColorStop(1, 'rgba(60,120,255,0)');
-      c.fillStyle = g; c.beginPath(); c.arc(0, 0, 210, 0, TAU); c.fill();
-      c.strokeStyle = '#d8f0ff'; c.lineWidth = 2; c.globalAlpha = 0.85;
-      const seed = Math.floor(game.t * 14);
-      for (let i = 0; i < 6; i++) { let a0 = (i / 6) * TAU + seed * 0.9, r = 30; c.beginPath(); c.moveTo(Math.cos(a0) * r, Math.sin(a0) * r);
-        for (let k = 0; k < 6; k++) { r += 28 + ((seed * 7 + i * 13 + k * 5) % 9); a0 += (((seed + i * 3 + k * 7) % 5) - 2) * 0.08; c.lineTo(Math.cos(a0) * r, Math.sin(a0) * r); } c.stroke(); }
-      c.restore(); } },
+    if (s.dropZ <= 0) drawElecField(c, X, Y, 210, '#8fc8ff', 1, 30); },
   drawUpright(c, s) { const X = sx(s.x), Y = sy(s.y, s.dropZ || 0);
-    if (IMG['fx/sf_emp']) drawSpr(c, 'sf_emp', X, Y + 4, 0, 54, { ay: 1, add: false });
-    else { c.fillStyle = '#3a4a5a'; c.fillRect(X - 16, Y - 30, 32, 30); c.fillStyle = '#8fd0ff'; c.fillRect(X - 12, Y - 26, 24, 5); c.fillStyle = '#c8d8e8'; c.fillRect(X - 3, Y - 44, 6, 14); }
+    drawSpr(c, 'sf_emp', X, Y + 4, 0, 54, { ay: 1, add: false });
     if (s.dropZ <= 0 && Math.floor(game.t * 14) % 2) drawSpr(c, 'spark', X, Y - 40, 40, 0, {}); } });
 // ---- 23 / 25 级（一觉段）----
 defSkill('gs_g61', { name: 'G-61 重力手雷', cls: 'gun', job: SF, lvReq: 23, tier: 1, mp: 90, cd: 20, type: 'indep', col: '#6a4ad8', airIf: sfCanAir,
@@ -474,7 +460,7 @@ defSummon('gs_g61', { kind: 'field', life: 3, r: 230, tick: 0.25, zMax: 160, max
     summonArea(s, s.x, s.y, 230, { dmg: (s.dmg || 12) * 0.64, type: 'indep', launch: 460, knock: 60, hs: 0.12, big: 1.8, downHit: true, snd: 'fire' }, { zMax: 200 }); },
   draw(c, s) { const X = sx(s.x), Y = sy(s.y, 0); c.save(); c.translate(X, Y); c.scale(1, GR); c.rotate(-game.t * 4); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.65;
     drawSpr(c, fxTint('vortex', '#8a6aff'), 0, 0, 460, 460, {});
-    c.strokeStyle = '#c090ff'; c.lineWidth = 2; for (let i = 0; i < 3; i++) { const r = 210 * (1 - ((game.t * 1.6 + i / 3) % 1)); c.globalAlpha = 0.65 * (1 - r / 210); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); }
+    for (let i = 0; i < 3; i++) { const k = (game.t * 1.6 + i / 3) % 1, d = 420 * (1 - k) / 0.83; drawSpr(c, 'hitring', 0, 0, d, d, { col: '#c090ff', rot: i * 2, alpha: k }); }
     c.restore(); drawSpr(c, fxTint('orb', '#b090ff'), X, Y - 24, 36, 36, { alpha: 0.9 }); } });
 // 超真空弹：切利——命中第一个敌人后在它脚下生成跟着它的真空洞，吸住周围的敌人和附近的手雷；再按技能键或时间到了就吸热爆炸。没打中时在地面留下真空洞，第一个踩上去的敌人会被粘住
 defSkill('gs_chelli', { name: '超真空弹：切利', cls: 'gun', job: SF, lvReq: 25, tier: 1, mp: 100, cd: 30, type: 'indep', col: '#3a5ad8', airIf: sfCanAir, cmdNote: '↓↑↓+Z（再按引爆）',
@@ -538,7 +524,7 @@ defSkill('gs_photon', { name: '光子霰雷发射器', cls: 'gun', job: SF, lvRe
           pr.vx = dx / d * sp; pr.vy = dy / d * sp * 0.6; pr.vz = (10 - pr.z) * 4; if (d < 18 + pr.i * 2) { pr.t = pr.life; sfGrenadeBoom(e, m.x + rnd(-30, 30), m.y + rnd(-14, 14), 'light', skillDmg(3.0, 0.3, lv), 110); } } },
         draw(c, pr) {
           const X = sx(pr.x), Y = sy(pr.y, pr.z), m = pr.mag;
-          if (m) { const mx = sx(m.x), my = sy(m.y, 10); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(143,224,255,.55)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(mx, my); c.lineTo(X, Y); c.stroke(); c.restore(); }
+          if (m) { const mx = sx(m.x), my = sy(m.y, 10); drawBolt(c, mx, my, X, Y, 20, '#8fe0ff', pr.i, 0.75); }
           drawSpr(c, fxTint('orb', '#8fe0ff'), X, Y, 22, 22, {});
         } }));
       e.act.orbs = orbs; }),
@@ -564,13 +550,12 @@ defSummon('gs_dday', { kind: 'field', life: 4.2, r: 0, max: 1, keepRoom: false, 
     if (s.lifeT > 3.6 && !s.fin) { s.fin = true; for (let i = 0; i < 5; i++) game.after(i * 0.08, () => { const x = s.x + (i - 2) * 100; meteorImpact({ x, y: s.y }, 1.4); });
       game.after(0.35, () => { if (ents.indexOf(o) < 0) return; cam.shake = 14; cam.flash = 0.2; cam.flashCol = '#fff0c0'; sfx.boom(1.6);
         summonArea(s, s.x, s.y, 400, { dmg: D * 0.25, type: 'indep', launch: 560, knock: 220, hs: 0.15, big: 2.2, downHit: true, snd: 'fire', col: '#ffe0a0' }, { zMax: 300 }); }); } },
-  draw(c, s) { if (s.lifeT > 3.6) return; if (IMG['fx/sf_flare']) drawSpr(c, 'sf_flare', sx(s.x), sy(s.y, 0) - 4, 0, 18, { rot: 1.2, add: false }); drawSpr(c, fxTint('orb', '#ff4a2a'), sx(s.x) + 6, sy(s.y, 0) - 10, 26 + Math.sin(game.t * 20) * 4, 0, {}); } });
-// 战争女神机动队：一架从画面后方低空飞过、沿途扫射的空降兵（有素材 fx/sf_valk 时用素材）
+  draw(c, s) { if (s.lifeT > 3.6) return; drawSpr(c, 'sf_flare', sx(s.x), sy(s.y, 0) - 4, 0, 18, { rot: 1.2, add: false }); drawSpr(c, fxTint('orb', '#ff4a2a'), sx(s.x) + 6, sy(s.y, 0) - 10, 26 + Math.sin(game.t * 20) * 4, 0, {}); } });
+// 战争女神机动队：一架从画面后方低空飞过、沿途扫射的空降兵
 function sfJet(s, face, i, D) {
   const o = s.owner, y = clamp(s.y + (i - 1) * 34, 8, DEPTH - 8), x0 = s.x - face * 620, x1 = s.x + face * 620, T = 1.2, t0 = i * 0.25;
   addFx({ dur: T + t0, y: y + 0.5, add: false, draw(c) { const u = (this.t - t0) / T; if (u < 0 || u > 1) return; const x = lerp(x0, x1, u), z = 150 - Math.sin(u * Math.PI) * 60;
-    if (IMG['fx/sf_valk']) drawSpr(c, 'sf_valk', sx(x), sy(y, z), 90, 0, { flip: face < 0, add: false });
-    else { c.fillStyle = '#5a6a7a'; c.save(); c.translate(sx(x), sy(y, z)); c.scale(face, 1); c.beginPath(); c.moveTo(30, 0); c.lineTo(-24, -10); c.lineTo(-30, 0); c.lineTo(-24, 10); c.closePath(); c.fill(); c.restore(); }
+    drawSpr(c, 'sf_valk', sx(x), sy(y, z), 90, 0, { flip: face < 0, add: false });
     drawSpr(c, fxTint('flame', '#6ac8ff'), sx(x - face * 40), sy(y, z), 40, 14, { flip: face > 0 }); } });
   for (let k = 0; k < 5; k++) game.after(t0 + 0.25 + k * 0.16, () => { if (ents.indexOf(o) < 0) return; const x = lerp(x0, x1, (0.25 + k * 0.16) / T);
     sfx.gun(0.7); fxSpr('spark', x, y, 10, { w: 90, dur: 0.2 }); fxDust(x, y, 3, 18, '#a89878');

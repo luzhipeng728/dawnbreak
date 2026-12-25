@@ -100,10 +100,10 @@ defSkill('gl_fm92', { name: 'FM-92 mk2 榴弹', cls: 'gun', job: 'launcher', lvR
   act: (lv) => ({ name: 'gl_fm92', clip: 'lancerUp', dur: 0.7, superArmor: true, noCounter: true,
     events: [evAt(0.15, e => { sfx.cannon(0.9); cam.shake = Math.max(cam.shake, 3); const a = e.act, key = a.key || 'cmd', x0 = e.x + e.face * 30, y0 = e.y, face = e.face;
       const shell = spawnProj({ owner: e, x: x0, y: y0, z: e.z + 90, vx: face * 520, vz: 520, grav: 900, face, life: 0.6, w: 10, d: 10, h: 10, pierce: true, hit: null,
-        update(pr) { if (pr.t > 0.1 && !(e.pad && e.pad.is(key))) pr.t = pr.life; if (Math.random() < 0.6) addFx({ x: pr.x, y: pr.y + 0.3, z: pr.z, dur: 0.2, draw(c) { c.fillStyle = `rgba(255,180,90,${1 - this.t / this.dur})`; c.fillRect(sx(this.x) - 3, sy(this.y, this.z) - 3, 6, 6); } }); },
+        update(pr) { if (pr.t > 0.1 && !(e.pad && e.pad.is(key))) pr.t = pr.life; if (Math.random() < 0.6) fxEmber(pr.x, pr.y, pr.z); },
         onEnd(pr) { sfx.boom(0.4); for (let i = 0; i < 10; i++) { const tx = pr.x + face * (10 + i * 30 + rnd(-8, 8)), ty = clamp(y0 + ((i % 3) - 1) * 44 + rnd(-12, 12), 8, DEPTH - 8);   // 10 个子弹在前方铺开一片
           lobProj(e, tx, ty, rnd(0.35, 0.6), { img: 'grenade', h: 10, z0: Math.max(10, pr.z - 60), vz: 60, onLand: q => { meteorImpact(q, 0.45); lblast(e, q.x, q.y, 75, { dmg: skillDmg(1.0, 0.1, lv), launch: 360, knock: 40, hs: 0.04, snd: 'fire', elem: 'fire' }); } }); } },
-        draw(c, pr) { drawSpr(c, 'shell', sx(pr.x), sy(pr.y, pr.z), 30, 12, { rot: Math.atan2(-pr.vz, pr.vx) }); } });
+        draw(c, pr) { drawSpr(c, 'shell', sx(pr.x), sy(pr.y, pr.z), 32, 0, { rot: Math.atan2(-pr.vz, pr.vx), add: false }); } });
       return shell; })] }) });
 defSkill('gl_dual', { name: '光热反应', cls: 'gun', job: 'launcher', lvReq: 19, maxLv: 1, sp: 20, mp: 0, cd: 0, type: 'indep', passive: true, col: '#e0a060',
   desc: '【被动】火属性强化和光属性强化中较低的一方提高到和较高的一方一样。' });
@@ -114,11 +114,8 @@ defSkill('gl_quantum', { name: '量子爆弹', cls: 'gun', job: 'launcher', lvRe
     onStart: e => { const at = aimAhead(e, 300, 560); sfx.charge();
       const G = e.act.g = { x: at.x, y: at.y, t: 0, dur: 1.1, fired: false };   // 官方：黄色括号准星 + 一枚绿色大导弹从天而降
       addFx({ x: 0, y: 0, z: 0, dur: 1.4, draw(c) { G.t = Math.min(G.dur, this.t); const X = sx(G.x), Y = sy(G.y, 0), k = G.t / G.dur, r = 34 + 10 * Math.sin(this.t * 14);
-        if (!G.fired) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ffc020'; c.lineWidth = 3; c.globalAlpha = 0.95;
-          for (const sgn of [-1, 1]) { c.beginPath(); c.moveTo(X + sgn * (r + 10), Y - 12); c.lineTo(X + sgn * r, Y - 12); c.lineTo(X + sgn * r, Y + 12); c.lineTo(X + sgn * (r + 10), Y + 12); c.stroke(); }
-          c.beginPath(); c.moveTo(X - 10, Y); c.lineTo(X + 10, Y); c.moveTo(X, Y - 6); c.lineTo(X, Y + 6); c.stroke(); c.restore(); }
-        if (k > 0.7 && !G.fired) { const f = (k - 0.7) / 0.3, z = 520 * (1 - easeIn(f)); c.save(); c.translate(X, Y - z * 0.9); c.fillStyle = '#4a8a3a'; c.strokeStyle = '#1a2a14'; c.lineWidth = 2;
-          c.beginPath(); c.roundRect ? c.roundRect(-9, -70, 18, 70, 8) : c.rect(-9, -70, 18, 70); c.fill(); c.stroke(); c.fillStyle = '#c8d8b0'; c.fillRect(-9, -40, 18, 5); c.fillStyle = '#e04a2a'; c.beginPath(); c.moveTo(-9, 0); c.lineTo(0, 16); c.lineTo(9, 0); c.closePath(); c.fill(); c.restore(); } } });
+        if (!G.fired) drawReticle(c, X, Y, r + 10, '#ffc020', { ground: true, rot: this.t * 1.5 });
+        if (k > 0.7 && !G.fired) { const f = (k - 0.7) / 0.3, y0 = Y - 520 * (1 - easeIn(f)) * 0.9; drawSpr(c, 'flame', X, y0 - 66, 70 + Math.random() * 16, 26, { ax: 0, rot: -Math.PI / 2 }); drawSpr(c, 'qmissile', X, y0 + 16, 0, 86, { ay: 1, add: false }); } } });
       game.after(G.dur, () => { if (G.fired || e.dead) return; G.fired = true; const g = G; {
         lblast(e, g.x, g.y, 80, { dmg: skillDmg(1.5, 0.15, lv), stun: 0.4, hs: 0.04, elem: 'light' }, { zMax: 200 });
         game.after(0.2, () => { fxSpr('quantum', g.x, g.y, 40, { w: 450, dur: 0.6, grow: [0.3, 1.2] }); fxShock(g.x, g.y, 420, '#8fd0ff'); cam.shake = 10; cam.flash = 0.15; cam.flashCol = '#cfe8ff'; sfx.boom(1.2);
@@ -145,8 +142,7 @@ defSkill('gl_overheat', { name: '超温重火器', cls: 'gun', job: 'launcher', 
 function lPipsFx(e) {
   return addFx({ ent: e, y: e.y + 1, dur: 5.6, add: true, update() { this.y = this.ent.y + 1; const a = this.ent.act; if (!a || a.name !== 'gl_awaken' || a.fire) this.t = Math.max(this.t, this.dur - 0.01); },
     draw(c) { const E = this.ent, a = E.act, n = a && a.name === 'gl_awaken' ? a.pips : 0, X = sx(E.x), Y = sy(E.y, E.z + 150);
-      for (let i = 0; i < 3; i++) { const on = i < n, x = X + (i - 1) * 22; c.fillStyle = on ? '#ffd070' : 'rgba(60,50,40,.7)'; c.strokeStyle = '#2a1a10'; c.lineWidth = 2; c.beginPath(); c.arc(x, Y, 7, 0, TAU); c.fill(); c.stroke();
-        if (on) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.5 + 0.3 * Math.sin(game.t * 20); c.fillStyle = '#fff0a0'; c.beginPath(); c.arc(x, Y, 12, 0, TAU); c.fill(); c.restore(); } } } });
+      for (let i = 0; i < 3; i++) { const on = i < n, x = X + (i - 1) * 22; if (on) drawSpr(c, 'burst', x, Y, 46, 0, { rot: game.t, alpha: 0.6 + 0.3 * Math.sin(game.t * 20) }); drawSpr(c, on ? 'gl_cell' : tintImg('fx/gl_cell', 0, 0.4, 0.3), x, Y, on ? 20 : 17, 0, { add: false }); } } });
 }
 defSkill('gl_awaken', { name: '远古粒子炮', cls: 'gun', job: 'launcher', tier: 1, lvReq: 21, maxLv: 3, mp: 150, cd: 135, pvp: 0.45, type: 'indep', awaken: true, col: '#e0a02a',
   desc: '【觉醒】远古巨炮从前方的地下升起、向前倾倒，把附近的敌人震得硬直（不造成伤害）。巨炮就位期间连按技能键或攻击键点亮 3 格能量，全部点亮后进入“全力爆发”：光束更粗、威力更大。发射时后坐力把自己向后推开，粒子光束贯穿整个画面（4 秒 16 段），同时不停射出小束激光；3 级起炮口前方生成屏障，把敌人挡在炮口前。',
@@ -193,8 +189,7 @@ defSkill('gl_fm92sw', { name: 'FM-92 mk2 SW 榴弹', cls: 'gun', job: 'launcher'
       const L = { t: null, x: e.x + e.face * 300, y: e.y, on: false };
       addFx({ x: 0, y: 0, z: 0, dur: 3, L, draw(c) { const A = this.L; if (!A.on) return; const T = A.t, X = sx(T && !T.dead ? T.x : A.x), Y = sy(T && !T.dead ? T.y : A.y, 0), k = Math.min(1, (this.t - A.on) / 0.3), r = 44 - 16 * easeOut(k);
         if (A.done && this.t > A.done + 0.3) { this.t = this.dur; return; } if (T && !T.dead) this.y = T.y;
-        c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#ff7a3a'; c.lineWidth = 2.5; c.globalAlpha = 0.9;
-        c.beginPath(); c.ellipse(X, Y, r, r * 0.45, 0, 0, TAU); c.moveTo(X - r - 8, Y); c.lineTo(X - r + 8, Y); c.moveTo(X + r - 8, Y); c.lineTo(X + r + 8, Y); c.stroke(); c.restore(); } });
+        drawReticle(c, X, Y, r + 4, '#ff7a3a', { ground: true, rot: this.t * 2 }); } });
       // 从天而降：追着目标分离成 8 个刺状爆弹，依次落下爆炸
       const drop = () => { L.t = pickT(); L.on = 0.001; if (L.t) { L.x = L.t.x; L.y = L.t.y; }
         for (let i = 0; i < 8; i++) game.after(0.25 + i * 0.07, () => { if (e.dead || game.room !== room) return; if (!L.t || L.t.dead || L.t.remove) L.t = pickT();
@@ -204,12 +199,12 @@ defSkill('gl_fm92sw', { name: 'FM-92 mk2 SW 榴弹', cls: 'gun', job: 'launcher'
             onEnd(pr) { if (e.dead || game.room !== room) return; meteorImpact(pr, 0.75); cam.shake = Math.max(cam.shake, 4);
               lblast(e, pr.x, pr.y, 105, { dmg: skillDmg(1.8, 0.18, lv), launch: i === 7 ? 400 : 200, knock: 50, hs: 0.05, snd: 'fire', elem: 'fire', downHit: true }, { zMax: 200 });
               if (i === 7) groundPillar(e, pr.x, pr.y, { life: 3, bw: 110, bd: 50, bh: 50, img: 'flame', drawH: 90, ring: true, ringW: 240, hit: { dmg: skillDmg(0.9, 0.09, lv), rep: 1, stun: 0.2, knock: 0, hs: 0.01, elem: 'fire', downHit: true, snd: 'fire', type: 'indep', onHit: (a, t) => { if (Math.random() < 0.3) addStatus(t, 'burn', 2, { dps: a.atk * 0.06, src: a }); } } }); },
-            draw(c, pr) { drawSpr(c, 'shell', sx(pr.x), sy(pr.y, pr.z), 26, 11, { rot: Math.PI / 2 }); } }); }); };
+            draw(c, pr) { drawSpr(c, 'shell', sx(pr.x), sy(pr.y, pr.z), 30, 0, { rot: Math.PI / 2, add: false }); } }); }); };
       // 朝天射出：飞出画面；按住技能键推迟回来的时机（0.45 ~ 1.2 秒）
       spawnProj({ owner: e, x: e.x + e.face * 30, y: e.y, z: e.z + 96, vx: e.face * 120, vz: 1100, face: e.face, life: 0.6, w: 8, d: 8, h: 10, pierce: true, hit: null,
-        update(pr) { if (pr.t > 0.2 && !(e.pad && e.pad.is(key))) pr.t = pr.life; if (pr.z < 700 && Math.random() < 0.7) addFx({ x: pr.x, y: pr.y + 0.3, z: pr.z, dur: 0.25, draw(c) { c.fillStyle = `rgba(255,190,110,${1 - this.t / this.dur})`; c.fillRect(sx(this.x) - 3, sy(this.y, this.z) - 3, 6, 6); } }); },
+        update(pr) { if (pr.t > 0.2 && !(e.pad && e.pad.is(key))) pr.t = pr.life; if (pr.z < 700 && Math.random() < 0.7) fxEmber(pr.x, pr.y, pr.z, 0.25); },
         onEnd() { if (!e.dead && game.room === room) drop(); },
-        draw(c, pr) { drawSpr(c, 'shell', sx(pr.x), sy(pr.y, pr.z), 30, 12, { rot: -Math.PI / 2 }); } });
+        draw(c, pr) { drawSpr(c, 'shell', sx(pr.x), sy(pr.y, pr.z), 32, 0, { rot: -Math.PI / 2, add: false }); } });
     })] }) });
 /* ---- 二次觉醒：风暴骑兵（官方 75~85 级 → 本作 26~27 级）---- */
 defSkill('gl_armor', { name: '重武装改造', cls: 'gun', job: 'launcher', tier: 2, lvReq: 26, sp: 30, mp: 0, cd: 0, type: 'indep', passive: true, col: '#7a7a8a',
@@ -236,13 +231,12 @@ defSkill('gl_pt15', { name: 'PT-15 原始型压缩炮', cls: 'gun', job: 'launch
             draw(c, q) { drawSpr(c, fxTint('quantum', '#dff4ff'), sx(q.x), sy(q.y, q.z + 30), 130, 0, { alpha: 0.7, rot: q.t * 8 }); } }); return pr; };
         if (mode === 'down') vortex(e.x + e.face * 30, e.face, true);
         else { vortex(e.x + e.face * 50, e.face, false); if (mode === 'both') vortex(e.x - e.face * 50, -e.face, false); } })] }; } });
-// 空投的强袭装甲包：从天上落到角色身上（代码画：红金配色的装甲舱 + 推进器火焰 + 地上的影子）
+// 空投的强袭装甲包：从天上落到角色身上（红金配色的空投舱 + 推进器火焰 + 地上的影子）
 function armorPackFx(e, T) {
   return addFx({ x: e.x, y: e.y + 0.5, z: 0, dur: T, add: false, draw(c) { const k = this.t / this.dur, z = 460 * (1 - easeIn(k)), X = sx(this.x), Y = sy(this.y, z), G = sy(this.y, 0);
-    c.save(); c.fillStyle = `rgba(0,0,0,${0.15 + 0.3 * k})`; c.beginPath(); c.ellipse(X, G, 20 + 26 * k, 7 + 8 * k, 0, 0, TAU); c.fill();
-    c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,170,80,.8)'; c.beginPath(); c.moveTo(X - 10, Y); c.lineTo(X + 10, Y); c.lineTo(X, Y + 30 + Math.random() * 12); c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over';
-    c.translate(X, Y); c.fillStyle = '#8a2a26'; c.strokeStyle = '#2a1410'; c.lineWidth = 2.5; c.beginPath(); c.roundRect ? c.roundRect(-22, -64, 44, 64, 10) : c.rect(-22, -64, 44, 64); c.fill(); c.stroke();
-    c.fillStyle = '#d8a040'; c.fillRect(-22, -40, 44, 6); c.fillRect(-4, -64, 8, 64); c.fillStyle = '#9fe0ff'; c.fillRect(-12, -56, 24, 8); c.restore(); } });
+    softShadow(c, X, G, 20 + 26 * k, 7 + 8 * k, 0.3 + 0.5 * k);
+    for (const s of [-1, 1]) drawSpr(c, 'flame', X + s * 9, Y - 5, 40 + Math.random() * 14, 18, { ax: 0, rot: Math.PI / 2 });
+    drawSpr(c, 'armorpod', X, Y, 0, 70, { ay: 1, add: false }); } });
 }
 defSkill('gl_awaken2', { name: '火力全开', cls: 'gun', job: 'launcher', tier: 2, lvReq: 27, maxLv: 3, mp: 200, cd: 170, pvp: 0.45, type: 'indep', awaken: true, col: '#f0a02a',
   desc: '【二次觉醒】呼叫空投：强袭装甲包从天而降落到身上，落地的冲击波把周围的敌人推开；随即穿上装甲原地站定，格林机枪、主激光、榴弹、肩部激光和火箭炮同时向前方倾泻，最后主炮全力一击。全程无敌。', pow: lv => skillDmg(32, 9, lv), ai: { kind: 'awaken', r: [0, 900], dy: 110 },
@@ -293,7 +287,7 @@ function lMissile(e, t, dmg, i) {
   return spawnProj({ owner: e, x: e.x - e.face * 10, y: e.y, z: e.z + 100, vx: -e.face * rnd(60, 160), vy: rnd(-50, 50), vz: 420 + rnd(0, 140), face: e.face, life: 1.4, w: 8, d: 10, h: 12, pierce: true, hit: null, tgt: t,
     update(pr, dt) { const T = pr.tgt && !pr.tgt.dead ? pr.tgt : null, tx = T ? T.x : e.x + e.face * 300, ty = T ? T.y : e.y, tz = T ? T.z + 30 : 0;
       if (pr.t > 0.22) { const dx = tx - pr.x, dy = ty - pr.y, dz = tz - pr.z, d = Math.hypot(dx, dy, dz) || 1, v = 760; pr.vx = damp(pr.vx, dx / d * v, 12, dt); pr.vy = damp(pr.vy, dy / d * v, 12, dt); pr.vz = damp(pr.vz, dz / d * v, 12, dt); if (d < 20 || pr.z <= 0) pr.t = pr.life; }
-      if (Math.random() < 0.6) addFx({ x: pr.x, y: pr.y + 0.2, z: pr.z, dur: 0.3, draw(c) { const k = this.t / this.dur; c.fillStyle = `rgba(230,230,240,${0.5 * (1 - k)})`; c.beginPath(); c.arc(sx(this.x), sy(this.y, this.z), 3 + k * 5, 0, TAU); c.fill(); } }); },
+      if (Math.random() < 0.6) fxSmoke(pr.x, pr.y, pr.z); },
     onEnd(pr) { if (e.dead) return; meteorImpact({ x: pr.x, y: pr.y }, 0.75); if (i % 2 === 0) sfx.boom(0.5);
       lblast(e, pr.x, pr.y, 110, { dmg, launch: 300, knock: 80, hs: 0.05, sure: true, downHit: true, col: '#ffc090' }, { zMax: 240 }); },
     draw(c, pr) { drawSpr(c, fxTint('fireball', '#ff9a6a'), sx(pr.x), sy(pr.y, pr.z), 24, 12, { rot: Math.atan2(-pr.vz, Math.abs(pr.vx) + 1) * (pr.vx < 0 ? -1 : 1), flip: pr.vx < 0 }); } });

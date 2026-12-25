@@ -192,27 +192,22 @@ function pmPips(p) {
   if (p._pmPipFx && fxList.indexOf(p._pmPipFx) >= 0) return;
   p._pmPipFx = addFx({ ent: p, y: p.y, dur: 1e9, update() { const e = this.ent; this.y = e.y + 0.6; if (!e._pmSuit || e.dead || game.player !== e) this.t = this.dur; },
     draw(c) { const e = this.ent, v = e.pmInfo || 0, X = sx(e.x), Y = sy(e.y, e.z + 128);
-      c.save(); c.lineWidth = 1.5;
-      for (let i = 0; i < 3; i++) { const f = clamp((v - i * 100) / 100, 0, 1), cx = X + (i - 1) * 13;
-        c.beginPath(); for (let j = 0; j < 6; j++) { const a = Math.PI / 6 + j * Math.PI / 3; c.lineTo(cx + Math.cos(a) * 5.5, Y + Math.sin(a) * 5.5); } c.closePath();
-        c.fillStyle = 'rgba(10,20,40,.55)'; c.fill();
-        if (f > 0) { c.save(); c.clip(); c.fillStyle = f >= 1 ? '#8ff0ff' : '#3a8ab0'; c.fillRect(cx - 6, Y + 6 - 12 * f, 12, 12 * f); c.restore(); }
-        c.strokeStyle = f >= 1 ? '#dffaff' : 'rgba(160,220,255,.7)'; c.stroke(); }
-      c.restore(); } });
+      const im = IMG['fx/pm_pip'], h = 18, w = im ? h * im.width / im.height : 0; if (!im) return;
+      for (let i = 0; i < 3; i++) { const f = clamp((v - i * 100) / 100, 0, 1), cx = X + (i - 1) * 15;   // 暗的底格，亮的从下往上填
+        if (f >= 1) drawSpr(c, 'orb', cx, Y, 26, 26, { col: PM_COL, rot: game.t * 2, alpha: 0.55 }); c.drawImage(tintImg('fx/pm_pip', 0, 0.62, 0.45), cx - w / 2, Y - h / 2, w, h);
+        if (f > 0) c.drawImage(im, 0, im.height * (1 - f), im.width, im.height * f, cx - w / 2, Y + h / 2 - h * f, w, h * f); } } });
 }
 // 分析无人机：挂在自己肩后浮动（跨房间），单人时负责激光轰炸
 defSummon('pm_drone', { kind: 'attach', host: 'owner', life: 1e9, keepRoom: true, max: 1, tags: ['pm'], col: PM_COL,
   draw(c, s) { const o = s.owner; if (!o || !o._pmSuit) return; const bob = Math.sin(game.t * 3) * 4, X = sx(o.x - o.face * 30), Y = sy(o.y - 0.5, o.z + 118 + bob);
-    if (IMG['fx/pm_drone']) drawSpr(c, 'pm_drone', X, Y, 30, 0, { add: false, flip: o.face < 0 });
-    else { c.save(); c.translate(X, Y); c.fillStyle = '#e8eef4'; c.strokeStyle = '#1e2a44'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(0, 0, 10, 5, 0, 0, TAU); c.fill(); c.stroke();
-      c.fillStyle = Math.floor(game.t * 4) % 2 ? PM_COL : '#2a6a8a'; c.beginPath(); c.arc(o.face * 4, 0, 2.2, 0, TAU); c.fill(); c.restore(); } } });
+    drawSpr(c, 'pm_drone', X, Y, 30, 0, { add: false, flip: o.face < 0 }); } });
 
 /* ---------------- 技能 ---------------- */
 // 协战师的直线射击（能量手枪，立即命中）：画一道光迹，打第一个挡在前面的敌人
 function pmShot(e, t, dmg, o = {}) {
   const z = e.z + (o.z || 62); pmMuzzle(e, o.z || 62); if (!o.quiet) sfx.gun(o.vol || 0.9);
   const tx = t ? t.x : e.x + e.face * 600, ty = t ? t.y : e.y, tz = t ? t.z + t.hurtH() * 0.6 : z;
-  addFx({ x: e.x + e.face * 40, y: Math.max(e.y, ty) + 1, z, tx, ty, tz, dur: 0.09, add: true, draw(c) { const k = this.t / this.dur; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(150,235,255,${1 - k})`; c.lineWidth = 3; c.beginPath(); c.moveTo(sx(this.x), sy(this.y, this.z)); c.lineTo(sx(this.tx), sy(this.ty, this.tz)); c.stroke(); c.restore(); } });
+  addFx({ x: e.x + e.face * 40, y: Math.max(e.y, ty) + 1, z, tx, ty, tz, dur: 0.09, add: true, draw(c) { shotLine(c, sx(this.x), sy(this.y, this.z), sx(this.tx), sy(this.ty, this.tz), 14, '#96ebff', 1 - this.t / this.dur); } });
   if (t && hittable(e, t)) applyHit(e, t, { dmg, stun: 0.3, knock: 30, airLift: 130, hs: 0.04, snd: 'stab', col: '#bff4ff', sure: true, pmTok: e.act, ...(o.hit || {}) }, { proj: true });
 }
 // 前方最近的敌人（range 内）
@@ -277,7 +272,7 @@ pmSkill('pm_mark', { name: '近战·指定射击', lvReq: 18, mp: 40, cd: 13, co
   act: (lv) => ({ name: 'pm_mark', clip: 'pmShot', dur: 0.95, noCounter: true, superArmor: [0, 0.95],
     onStart: e => { const t = pmMarkTarget(e); e.act.tg = t; if (t) { e.face = t.x >= e.x ? 1 : -1; pmReticle(t); } sfx.pmBeep(); },
     events: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7].map((tt, i) => evAt(tt, e => { const t = e.act.tg && !e.act.tg.dead ? e.act.tg : pmMarkTarget(e); if (t) e.face = t.x >= e.x ? 1 : -1; pmShot(e, t, skillDmg(1.0, 0.1, lv), { quiet: i % 2 === 1, hit: { critBonus: 0.2, stun: 0.3, knock: 20 } }); })) }) });
-function pmReticle(t) { addFx({ ent: t, y: t.y + 3, dur: 0.9, draw(c) { const e = this.ent, X = sx(e.x), Y = sy(e.y, e.z + e.hurtH() * 0.6), r = 12 + (1 - Math.min(1, this.t / 0.25)) * 14; c.save(); c.strokeStyle = '#8ff0ff'; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, r, 0, TAU); c.moveTo(X - r - 5, Y); c.lineTo(X - r + 5, Y); c.moveTo(X + r - 5, Y); c.lineTo(X + r + 5, Y); c.moveTo(X, Y - r - 5); c.lineTo(X, Y - r + 5); c.moveTo(X, Y + r - 5); c.lineTo(X, Y + r + 5); c.stroke(); c.restore(); } }); }
+function pmReticle(t) { addFx({ ent: t, y: t.y + 3, dur: 0.9, draw(c) { const e = this.ent, X = sx(e.x), Y = sy(e.y, e.z + e.hurtH() * 0.6), r = 12 + (1 - Math.min(1, this.t / 0.25)) * 14; drawReticle(c, X, Y, r + 3, '#8ff0ff', { rot: (1 - Math.min(1, this.t / 0.25)) * 2, alpha: this.t > 0.75 ? (0.9 - this.t) / 0.15 : 1 }); } }); }
 // 爆刃突袭：能量刃把前方的敌人拉到身前连斩，最后沿直线回到原位；施放中无敌
 pmSkill('pm_raid', { name: '近战·爆刃突袭', lvReq: 19, mp: 55, cd: 18, col: '#3a6ad8', pmInfo: 50,
   desc: '伸长能量刃把前方的敌人拉到身前，一阵连斩后最后一击把敌人斩飞，然后沿直线退回原来的位置。施放中无敌。', pow: lv => skillDmg(1.0, 0.1, lv) + skillDmg(0.9, 0.09, lv) * 5 + skillDmg(2.5, 0.25, lv), ai: { kind: 'burst', r: [0, 340], dy: 60 },
@@ -295,8 +290,7 @@ pmSkill('pm_raid', { name: '近战·爆刃突袭', lvReq: 19, mp: 55, cd: 18, co
 // 护盾冲击：展开护盾向前冲撞；施放后全队强化保护罩
 function pmHexShield(e, dur) {
   addFx({ ent: e, y: e.y + 1, dur, add: true, draw(c) { const o = this.ent, k = this.t / this.dur, X = sx(o.x + o.face * 44), Y = sy(o.y, o.z + 58), a = k < 0.15 ? k / 0.15 : k > 0.8 ? (1 - k) / 0.2 : 1;
-    if (IMG['fx/pm_hexshield']) drawSpr(c, 'pm_hexshield', X, Y, 0, 120, { flip: o.face < 0, alpha: a * 0.9 });
-    else { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * 0.6; c.strokeStyle = '#8fe8ff'; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, 14, 56, 0, 0, TAU); c.stroke(); c.restore(); } } });
+    drawSpr(c, 'pm_hexshield', X, Y, 0, 120, { flip: o.face < 0, alpha: a * 0.9 }); } });
 }
 pmSkill('pm_bash', { name: '战服·护盾冲击', lvReq: 19, mp: 45, cd: 25, col: '#2a5aa8', pmInfo: 50,
   desc: '在身前展开能量护盾向前冲撞，把路上的敌人撞飞。冲撞中霸体。施放后全队获得 8 秒强化保护罩。', pow: lv => skillDmg(11.5, 1.15, lv), ai: { kind: 'gap', r: [0, 300], dy: 30 },
@@ -350,8 +344,7 @@ pmSkill('pm_awk1', { name: '强袭策略：区域肃清', lvReq: 21, maxLv: 3, m
 // 医神设备（觉醒用的空中支援平台）：从天上降下来悬停，结束后升空
 function pmMedic(e, dur) {
   return addFx({ x: e.x, y: e.y - 2, z: 0, dur, add: false, draw(c) { const k = this.t / this.dur, up = k < 0.2 ? (1 - k / 0.2) * 200 : k > 0.85 ? (k - 0.85) / 0.15 * 260 : 0, X = sx(this.x), Y = sy(this.y, 230 + up + Math.sin(game.t * 3) * 5);
-    if (IMG['fx/pm_medic']) drawSpr(c, 'pm_medic', X, Y, 150, 0, { add: false });
-    else { c.save(); c.translate(X, Y); c.fillStyle = '#e8eef4'; c.strokeStyle = '#1e2a44'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, 0, 60, 16, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = PM_COL; c.fillRect(-30, -3, 60, 6); c.restore(); } } });
+    drawSpr(c, 'pm_medic', X, Y, 150, 0, { add: false }); } });
 }
 
 /* ---------------- 23 级以后（二觉 / 三觉那一段）---------------- */
@@ -375,10 +368,7 @@ pmBuff('pm_revive', { name: '保护模件（黄金复苏）', lvReq: 23, mp: 50,
 defSummon('pm_field', { kind: 'field', life: 3, tick: 0.3, r: 200, zMax: 160, max: 1, tags: ['pm'], col: PM_COL,
   onTick: (s, L) => { for (const t of L) summonHit(s, t, { dmg: skillDmg(0.55, 0.055, s.lv), type: 'indep', stun: 0.3, knock: 20, hs: 0.02, col: '#bff4ff', snd: 'crit', pmTok: s, pmInfo: 50 }); },
   draw(c, s) { const k = s.lifeT / s.life, a = k < 0.1 ? k / 0.1 : k > 0.85 ? (1 - k) / 0.15 : 1, X = sx(s.x), Y = sy(s.y, 0);
-    c.save(); c.translate(X, Y); c.scale(1, GR); c.globalCompositeOperation = 'lighter';
-    if (IMG['fx/pm_field']) { c.globalAlpha = 0.55 * a; drawSpr(c, 'pm_field', 0, 0, 420, 420, { rot: game.t * 0.6 }); }
-    else { c.globalAlpha = 0.5 * a; c.strokeStyle = PM_COL; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 200, 0, TAU); c.stroke(); c.globalAlpha = 0.12 * a; c.fillStyle = PM_COL; c.fill(); }
-    c.restore(); } });
+    drawFlat(c, 'pm_field', X, Y, 210, { rot: game.t * 0.6, alpha: 0.55 * a }); } });
 pmSkill('pm_field', { name: '系统·区域防御', lvReq: 23, mp: 60, cd: 30, col: '#2a8ac8', pmInfo: 50,
   desc: '分析无人机在身边展开 3 秒的防御力场：力场内的敌人持续受到伤害；自己 0.7 秒完全无敌，全队（同步 50%）0.35 秒无敌。', pow: lv => skillDmg(0.55, 0.055, lv) * 10, ai: { kind: 'aoe', r: [0, 200], dy: 80 },
   infoExtra: () => [['力场', '3 秒'], ['自身无敌', '0.7 秒'], ['全队无敌', '0.35 秒']],
@@ -390,8 +380,7 @@ pmSkill('pm_field', { name: '系统·区域防御', lvReq: 23, mp: 60, cd: 30, c
 function pmMiniDrones(e, dur) {
   return addFx({ x: e.x, y: e.y - 1, z: 0, face: e.face, dur, draw(c) { const k = this.t / this.dur, u = easeOut(Math.min(1, k * 5));
     for (let i = 0; i < 6; i++) { const P = pmDronePos(this, i, u), X = sx(P.x), Y = sy(P.y, P.z + Math.sin(game.t * 6 + i) * 3);
-      if (IMG['fx/pm_minidrone']) drawSpr(c, 'pm_minidrone', X, Y, 26, 0, { add: false, flip: this.face < 0 });
-      else { c.fillStyle = '#e8eef4'; c.strokeStyle = '#1e2a44'; c.beginPath(); c.ellipse(X, Y, 8, 4, 0, 0, TAU); c.fill(); c.stroke(); c.fillStyle = PM_COL; c.fillRect(X - 2, Y - 1, 4, 2); } } } });
+      drawSpr(c, 'pm_minidrone', X, Y, 26, 0, { add: false, flip: this.face < 0 }); } } });
 }
 const pmDronePos = (o, i, u = 1) => ({ x: o.x + o.face * (40 + (i % 2) * 22) * u, y: o.y + (i - 2.5) * 12 * u, z: 36 + (i % 3) * 34 * u });
 pmSkill('pm_annihilate', { name: '战服·歼灭行动', lvReq: 25, mp: 80, cd: 40, col: '#2a7ae0', elem: 'light', pmInfo: 110,
@@ -433,8 +422,7 @@ function pmHitAt(owner, x, y, face, h) {
 function pmRemote(e, lv) {
   const x = e.x + e.face * 70, y = e.y, face = e.face, owner = e, tok = e.act;
   addFx({ x, y: y + 0.5, z: 0, dur: 1.8, draw(c) { const k = this.t, X = sx(this.x), Y = sy(this.y, 18);
-    if (IMG['fx/pm_remote']) drawSpr(c, 'pm_remote', X, Y, 64, 0, { add: false, flip: face < 0 });
-    else { c.fillStyle = '#e8eef4'; c.strokeStyle = '#1e2a44'; c.lineWidth = 2; c.fillRect(X - 22, Y - 14, 44, 24); c.strokeRect(X - 22, Y - 14, 44, 24); }
+    drawSpr(c, 'pm_remote', X, Y, 64, 0, { add: false, flip: face < 0 });
     if (k < 1.1) drawSpr(c, fxTint('spark', '#ff9a7a'), X + face * 26, Y - 2, 40 + k * 90, 0, { alpha: 0.6 + 0.4 * Math.sin(game.t * 30) }); } });
   for (let i = 0; i < 5; i++) game.after(0.2 + i * 0.18, () => { if (owner.dead) return; pmHitAt(owner, x, y, face, { box: [0, 130, 50, 0, 120], dmg: skillDmg(1.0, 0.1, lv), type: 'indep', stun: 0.4, knock: -40, hs: 0.02, col: '#ffc0a0', pmTok: tok }); });
   game.after(1.1, () => { if (owner.dead) return; sfx.cannon(1.4); sfx.pmZap(1.4); cam.shake = 10; cam.flash = 0.15; cam.flashCol = '#ffe0d0';
@@ -445,8 +433,8 @@ function pmRemote(e, lv) {
 // 二觉的“自律神经系统激活”：头顶的蓄能环慢慢充满
 function pmNerveFx(e, dur) {
   return addFx({ ent: e, y: e.y + 1, dur, add: true, update() { this.y = this.ent.y + 1; }, draw(c) { const E = this.ent, k = this.t / this.dur, X = sx(E.x), Y = sy(E.y, E.z + 150);
-    c.save(); c.lineWidth = 5; c.strokeStyle = 'rgba(40,30,70,.7)'; c.beginPath(); c.arc(X, Y, 16, 0, TAU); c.stroke();
-    c.globalCompositeOperation = 'lighter'; c.strokeStyle = '#c8b0ff'; c.beginPath(); c.arc(X, Y, 16, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke();
+    c.save(); c.translate(X, Y); drawSpr(c, tintImg('fx/softglow', 0, 0), 0, 0, 74, 74, { add: false, alpha: 0.6 }); drawArcBand(c, 'laser', 21, 10, 0, TAU, { col: '#7a5ad8', alpha: 0.3 });
+    const a = -Math.PI / 2 + TAU * k; drawArcBand(c, 'laser', 22, 13, -Math.PI / 2, a, { col: '#b89aff' }); drawSpr(c, 'spark', Math.cos(a) * 16, Math.sin(a) * 16, 34, 0, { col: '#d8c8ff', rot: game.t * 6 }); c.translate(-X, -Y);
     c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#e8dcff'; c.fillText('神经系统激活', X, Y - 24); c.restore(); } });
 }
 pmSkill('pm_awk2', { name: '绝境策略：极限歼灭', lvReq: 27, maxLv: 3, mp: 200, cd: 170, pvp: 0.45, awaken: true, tier: 2, col: '#6a3ae0',

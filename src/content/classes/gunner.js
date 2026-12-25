@@ -35,7 +35,26 @@ function muzzle(e) { e.drawOpts = { muzzle: 1 }; game.after(0.05, () => { if (e.
 function fxShell(e, z = 62) {
   addFx({ x: e.x + e.face * 18, y: e.y + 0.5, z: e.z + z, vx: -e.face * rnd(35, 95), vz: rnd(120, 210), rot: rnd(0, TAU), spin: e.face * rnd(14, 24), dur: 0.38,
     update(dt) { this.x += this.vx * dt; this.vz -= 900 * dt; this.z = Math.max(0, this.z + this.vz * dt); if (this.z <= 0 && this.vz < -40) { this.vz = -this.vz * 0.35; this.vx *= 0.5; } this.rot += this.spin * dt; },
-    draw(c) { c.save(); c.translate(sx(this.x), sy(this.y, this.z)); c.rotate(this.rot); c.globalAlpha = 1 - Math.max(0, this.t / this.dur - 0.6) / 0.4; c.fillStyle = '#e8c458'; c.fillRect(-2.5, -1, 5, 2); c.fillStyle = '#fff2a8'; c.fillRect(-1, -1, 2, 1); c.restore(); } });
+    draw(c) { drawSpr(c, 'casing', sx(this.x), sy(this.y, this.z), 7, 0, { rot: this.rot, add: false, alpha: 1 - Math.max(0, this.t / this.dur - 0.6) / 0.4 }); } });
+}
+/* ---- 各转职共用的贴图画法 ---- */
+// 立即命中的弹道：枪口那头细、打中那头亮；w = 整道光多粗
+function shotLine(c, x0, y0, x1, y1, w, col, alpha = 1) { drawAlong(c, 'thrust', x0, y0, x1, y1, w, { col, alpha }); drawAlong(c, 'thrust', x0, y0, x1, y1, w * 0.5, { col: '#ffffff', alpha: alpha * 0.8 }); }
+// 准星：r = 圈的半径（圈在图的 0.79 处）；ground 平放在地上
+function drawReticle(c, X, Y, r, col, o = {}) {   // 原图偏白，换色时加饱和；先垫一层不叠加的，亮地面上也看得清
+  const im = tintImg('fx/reticle', Math.round(hueOf(col).h - 200), 0.95, 2.6);
+  for (const add of [false, true]) if (o.ground) drawFlat(c, im, X, Y, r / 0.79, { ...o, add }); else drawSpr(c, im, X, Y, r * 2 / 0.79, r * 2 / 0.79, { ...o, add });
+}
+// 空中物件投在地上的影子
+const softShadow = (c, X, Y, rx, ry, a) => drawSpr(c, tintImg('fx/softglow', 0, 0), X, Y, rx * 2.6, ry * 2.6, { add: false, alpha: a });
+// 导弹拖的白烟、榴弹拖的火星
+function fxSmoke(x, y, z, r = 5) { addFx({ x, y: y + 0.2, z, r, dur: 0.3, rot: rnd(0, TAU), draw(c) { const k = this.t / this.dur, s = 9 + 3.4 * k * this.r; drawSpr(c, tintImg('fx/dust', 0, 1.35, 0.1), sx(this.x), sy(this.y, this.z), s, 0, { rot: this.rot, add: false, alpha: 0.6 * (1 - k) }); } }); }
+function fxEmber(x, y, z, dur = 0.2) { addFx({ x, y: y + 0.3, z, dur, rot: rnd(0, TAU), draw(c) { const k = this.t / this.dur; drawSpr(c, 'spark', sx(this.x), sy(this.y, this.z), 18 - 8 * k, 0, { col: '#ffb45a', rot: this.rot, alpha: 1 - k }); } }); }
+// 地上的电磁场：等离子底、往中心收的光圈、从中心往外打的电弧；R = 判定半径，z0 = 电弧从多高打出来
+function drawElecField(c, X, Y, R, col, a = 1, z0 = 0) {
+  drawFlat(c, 'dome', X, Y, R / 0.81, { col, rot: game.t * 1.5, alpha: 0.42 * a }); drawFlat(c, 'hitring', X, Y, R / 0.83, { col, rot: -game.t * 2, alpha: 0.75 * a });
+  for (let i = 0; i < 2; i++) { const k = (game.t * 1.4 + i / 2) % 1; drawFlat(c, 'hitring', X, Y, R * (1 - k) / 0.83, { col, rot: i * 2 + game.t, alpha: 0.5 * k * a }); }
+  const n = Math.floor(game.t * 14); for (let i = 0; i < 6; i++) { const q = i / 6 * TAU + n * 0.9, r = R * (0.7 + ((n * 7 + i * 13) % 10) * 0.03); drawBolt(c, X, Y - z0, X + Math.cos(q) * r, Y + Math.sin(q) * r * GR, R * 0.26, col, i, 0.9 * a); }
 }
 const weaponType = p => wtypeOf(p);
 /* ---- 普攻手感随武器（官方：地面一轮发数 左轮 4 / 自动 6 / 步枪 3 / 手炮 2 / 手弩 7；拔枪速度 自动 > 左轮 > 手弩 > 步枪 > 手炮；
@@ -191,15 +210,8 @@ function rx78(e, lv, o = {}) {
     onEnd: boom,
     draw(c, pr) { drawRx78(c, sx(pr.x), sy(pr.y, pr.z), pr.face, pr.t); } });
 }
-// RX-78 的样子（没有素材时画一个履带小机器人：灰色车身、圆顶、红色指示灯）
-function drawRx78(c, X, Y, face, t) {
-  if (IMG['fx/rx78']) { drawSpr(c, 'rx78', X, Y + 2, 0, 36, { ay: 1, flip: face < 0, add: false, rot: Math.sin(t * 30) * 0.04 }); return; }
-  c.save(); c.translate(X, Y); c.scale(face, 1);
-  c.fillStyle = '#2a2a30'; c.fillRect(-12, -7, 24, 7); c.fillStyle = '#44444c'; for (let i = 0; i < 4; i++) c.fillRect(-11 + i * 6 + ((t * 40) % 6), -6, 3, 5);
-  c.fillStyle = '#8a8f9a'; c.fillRect(-10, -19, 20, 12); c.fillStyle = '#b8bcc6'; c.beginPath(); c.arc(0, -19, 8, Math.PI, 0); c.fill();
-  c.fillStyle = Math.floor(t * 8) % 2 ? '#ff3a2a' : '#6a1a14'; c.fillRect(3, -24, 4, 4); c.fillStyle = '#e0c040'; c.fillRect(6, -14, 5, 3);
-  c.restore();
-}
+// RX-78 的样子
+function drawRx78(c, X, Y, face, t) { drawSpr(c, 'rx78', X, Y + 2, 0, 36, { ay: 1, flip: face < 0, add: false, rot: Math.sin(t * 30) * 0.04 }); }
 defSkill('g_rx78', { name: 'RX-78 追击者', cls: 'gun', lvReq: 5, sp: 15, mp: 18, cd: 2.8, type: 'mag', elem: 'fire', col: '#8a8f9a',
   desc: '放出诱导型自爆机器人 RX-78：追着最近的敌人跑，贴上后自爆，造成火属性魔法范围伤害。持续 7.5 秒，时间到了也会原地爆炸。', pow: lv => skillDmg(3.2, 0.32, lv), ai: { kind: 'proj', r: [40, 420], dy: 60 },
   act: (lv) => ({ name: 'g_rx78', clip: 'gthrow', dur: 0.4,

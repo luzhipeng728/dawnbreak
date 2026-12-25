@@ -83,10 +83,7 @@ function cashDrawPetAt(c, id, X, Y, z, face, moving, t, k = 1) {
   const breathe = moving ? 1 : 1 + Math.sin(t * 2.6) * 0.025;
   c.save(); c.translate(X, Y - z); c.scale(face, breathe);
   if (im) { const w = im.width * h / im.height; c.drawImage(im, -w / 2, -h, w, h); }
-  else {   // 没有美术时的兜底：圆滚滚的小团子
-    c.fillStyle = P.col; c.strokeStyle = '#2a1a18'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, -h * 0.42, h * 0.42, h * 0.4, 0, 0, TAU); c.fill(); c.stroke();
-    c.fillStyle = '#2a1a18'; c.beginPath(); c.arc(h * 0.18, -h * 0.5, h * 0.06, 0, TAU); c.fill();
-  }
+  else drawSpr(c, 'softglow', 0, -h * 0.42, h, 0, { col: P.col });   // 图还在下：先是一团光
   c.restore();
 }
 function cashDrawPet(c, e) {
@@ -100,16 +97,13 @@ function cashDrawAuraAt(c, id, X, Y, t, r = 60) {
   if (im) {
     c.rotate(t * A.spin); c.globalAlpha = 0.9; c.drawImage(im, -r, -r, r * 2, r * 2);
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.18 + 0.14 * Math.sin(t * 3); c.drawImage(im, -r, -r, r * 2, r * 2);
-  } else {
-    c.globalCompositeOperation = 'lighter'; c.lineWidth = 4;
-    for (let i = 0; i < 2; i++) { c.strokeStyle = `rgba(${A.col},${0.55 - i * 0.2})`; c.beginPath(); c.arc(0, 0, r * (0.7 + i * 0.25), 0, TAU); c.stroke(); }
   }
   c.restore();
   // 上升的光点（按时间算位置，不存状态）
   c.save(); c.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 5; i++) {
     const ph = (t * 0.55 + i / 5) % 1, a = i * 1.26 + t * 0.4;
-    c.fillStyle = `rgba(${A.col},${(1 - ph) * 0.8})`; c.beginPath(); c.arc(X + Math.cos(a) * r * 0.75, Y + Math.sin(a) * r * 0.22 - ph * 56, 2.2 * (1 - ph * 0.5), 0, TAU); c.fill();
+    const s = 13 * (1 - ph * 0.4); drawSpr(c, 'spark', X + Math.cos(a) * r * 0.75, Y + Math.sin(a) * r * 0.22 - ph * 56, s, s, { col: rgbHex(A.col), alpha: 1 - ph });
   }
   c.restore();
 }
@@ -128,11 +122,9 @@ function cashDrawGlowAt(c, C, X, Y, k = 1) {
   c.save(); c.globalCompositeOperation = 'lighter';
   for (const q of C.parts) {
     const u = q.t / q.life, a = u < 0.2 ? u / 0.2 : 1 - (u - 0.2) / 0.8, px = X + q.x * k, py = Y - q.z * k;
-    if (q.kind === 1) { c.save(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = a * 0.9; c.translate(px, py); c.rotate(q.rot + Math.sin(q.t * 2) * 0.6); c.scale(k, k); c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(0, 0, 7, 2.6, 0, 0, TAU); c.fill(); c.fillStyle = '#ffe9a0'; c.fillRect(-7, -0.5, 14, 1); c.restore(); continue; }
-    if (sky2) { c.fillStyle = `rgba(255,${q.g},40,${a * 0.95})`; c.beginPath(); c.arc(px, py, 2.6 * k, 0, TAU); c.fill(); c.fillStyle = `rgba(255,${q.g},40,${a * 0.35})`; c.beginPath(); c.arc(px - q.vx * 0.05 * k, py + 5 * k, 1.8 * k, 0, TAU); c.fill(); continue; }
-    const s = (2.6 + Math.sin(q.t * 9) * 1.2) * k;   // 四角星形的金色闪光
-    c.fillStyle = `rgba(255,226,120,${a * 0.9})`; c.fillRect(px - s * 1.6, py - 0.6 * k, s * 3.2, 1.2 * k); c.fillRect(px - 0.6 * k, py - s * 1.6, 1.2 * k, s * 3.2);
-    c.fillStyle = `rgba(255,250,210,${a})`; c.beginPath(); c.arc(px, py, 1.3 * k, 0, TAU); c.fill();
+    if (q.kind === 1) { drawSpr(c, 'skyfeather', px, py, 19 * k, 0, { add: false, rot: q.rot + Math.sin(q.t * 2) * 0.6, alpha: a * 0.95 }); continue; }
+    if (sky2) { const col = q.g > 115 ? '#ffa028' : '#ff5a28'; drawSpr(c, 'softglow', px, py, 17 * k, 0, { col, alpha: a * 0.8 }); drawSpr(c, 'flame', px, py + 4 * k, 17 * k, 9 * k, { rot: -Math.PI / 2 - q.vx * 0.03, ax: 0.3, alpha: a }); continue; }
+    const s = (2.6 + Math.sin(q.t * 9) * 1.2) * k * 5; drawSpr(c, 'spark', px, py, s, s, { alpha: a });   // 金色闪光
   }
   c.restore();
 }

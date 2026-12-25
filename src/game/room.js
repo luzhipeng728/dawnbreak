@@ -67,14 +67,15 @@ function drawArtBack(c, room) {
   if (seam) seam();
   if (edge) { const w = edge.width / RS, h = edge.height / RS; drawMirrored(c, edge, -ox + shx, FLOOR_TOP + 16 - h + shy, w, h); }
 }
-// 画面最上层：色调 + 暗角（暗角预渲染一次）
+// 画面最上层：色调 + 暗角（合成一张小图预渲染，换了主题再重做）
 let vignette = null;
 function drawGrade(c, room) {
   const G = BG_GRADE[room.theme]; if (!G) return;
-  // 色调：原来用全屏 soft-light 混合（高级混合模式需要读回整屏像素，GPU 很贵），改成普通半透明叠加
-  c.save(); c.globalAlpha = 0.6; c.fillStyle = G.tint; c.fillRect(0, 0, WW, WH); c.restore();
-  if (!vignette) { const [cv, x] = offCanvas(480, 270); const g = x.createRadialGradient(240, 150, 90, 240, 135, 300); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); x.fillStyle = g; x.fillRect(0, 0, 480, 270); vignette = cv; }
-  c.drawImage(vignette, 0, 0, WW, WH);
+  if (!vignette || vignette.tint !== G.tint) {
+    const [cv, x] = offCanvas(480, 270); x.globalAlpha = 0.6; x.fillStyle = G.tint; x.fillRect(0, 0, 480, 270); x.globalAlpha = 1;   // 色调用普通半透明叠加：soft-light 要读回整屏像素，GPU 很贵
+    const g = x.createRadialGradient(240, 150, 90, 240, 135, 300); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.55)'); x.fillStyle = g; x.fillRect(0, 0, 480, 270); if (vignette) vignette.cv.width = vignette.cv.height = 0; vignette = { cv, tint: G.tint };
+  }
+  c.drawImage(vignette.cv, 0, 0, WW, WH);
 }
 function drawRoomBack(c, room) {
   if (room.art) { drawArtBack(c, room); const T = THEMES[room.theme]; if (T && T.back && room.theme !== 'town') T.back(c, room); return; }

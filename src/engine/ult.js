@@ -41,7 +41,7 @@ const ult = {
   },
   boom(q, k) {
     const e = q.e, H = q.hit && game.t - q.hit.t < 0.25 ? q.hit : { x: e.x + e.face * 130, y: e.y, z: 50 }, c = q.col, hi = shade(c, 0.6); q.n++; q.k0 = k; q.boomT = game.t; if (!this.live) this.c = q; this.dim = Math.min(1, this.dim + 0.22);
-    this.ray = { x: H.x, y: H.y, z: H.z, t: 0, dur: 0.2 + 0.14 * k, k, col: shade(c, 0.7), A: Array.from({ length: 26 }, (_, i) => [i / 26 * TAU + frnd(-0.1, 0.1), frnd(0.012, 0.04), frnd(0.16, 0.42)]) };
+    this.ray = { x: H.x, y: H.y, z: H.z, t: 0, dur: 0.2 + 0.14 * k, k, a: frnd(0, TAU) };
     feelRing(H.x, H.y, 2, 190 * k, hi, 0.42, true); feelRing(H.x, H.y, 2, 300 * k, c, 0.6, true); feelRing(H.x, H.y, H.z, 150 * k, '#ffffff', 0.26); feelSparks(H.x, H.y + 1, H.z, 1, 12, hi); feelSparks(H.x, H.y + 1, H.z, -1, 12, hi); fxDust(H.x, H.y, 8, 46);
     if (uiPref('shake')) { feelZoom(1 + ULT.punch * k, { x: H.x, y: H.y, z: 0, h: H.z * 2 }, 0.1); if (k >= 0.85 && q.n === 1 && this.flOk && uiPref('flash')) this.inv = 0.03; }
     sfx.ult(Math.min(1.2, k));
@@ -57,8 +57,7 @@ const ult = {
   // 画在所有人之上、血条之下。定格 / 暂停时时间不走：一闪而过的反相、冲击线不画，不然会一直停在屏幕上
   front(c) {
     const stop = game.timeStop > 0 || game.paused, a = this.lit(); if (a > 0) { c.globalAlpha = this.flT < 0.04 && !stop ? a * 0.6 : a * 0.2; c.fillStyle = cam.flashCol; c.fillRect(0, 0, WW, WH); c.globalAlpha = 1; } if (stop) return;
-    const R = this.ray; if (R) { const X = sx(R.x), Y = sy(R.y, R.z), k = R.t / R.dur, L = 1150; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.6 * Math.min(1, R.k); c.fillStyle = R.col;
-      for (const [an, w, r] of R.A) { const r0 = (r + k * 0.5) * 420, C = Math.cos(an), N = Math.sin(an), hw = w * L * 0.5; c.beginPath(); c.moveTo(X + C * r0, Y + N * r0); c.lineTo(X + C * L - N * hw, Y + N * L + C * hw); c.lineTo(X + C * L + N * hw, Y + N * L - C * hw); c.fill(); } c.restore(); }
+    const R = this.ray; if (R) { const k = R.t / R.dur, a = (1 - k) * Math.min(1, R.k); for (const [i, s] of [1100, 1650].entries()) drawSpr(c, 'raylines', sx(R.x), sy(R.y, R.z), s * (1 + k * 0.45), 0, { rot: R.a + i * 0.4, alpha: a * (i ? 0.5 : 0.8) }); }
     if (this.inv > 0) { c.save(); c.globalCompositeOperation = 'difference'; c.fillStyle = '#ffffff'; c.fillRect(0, 0, WW, WH); c.restore(); }
   },
 };

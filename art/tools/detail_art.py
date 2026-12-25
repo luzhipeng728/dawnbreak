@@ -196,7 +196,7 @@ def gen(name):
         print(name, '第', k + 1, '次失败', (p.stderr or p.stdout)[-300:], flush=True); time.sleep(75 if '429' in p.stderr else 15)
     return name + ' 失败'
 
-HOLES = {'st_root', 'ropenet', 'chainlink', 'hook', 'chainblade', 'nailbat', 'holyhammer', 'o_cage', 'o_hellcage', 'goldcage', 'o_confuse', 'o_valve', 'o_barricade', 'o_bonfire', 'o_breaker', 'o_effigy', 'o_gasbot', 'kite', 'crack1', 'crack2', 'blood1', 'blood2', 'o_iceheart'}   # 中间有镂空的：围在里面的纯白也去掉；别的东西里面的白是雪、骨头、高光，留着
+HOLES = {'st_root', 'ropenet', 'chainlink', 'hook', 'chainblade', 'nailbat', 'holyhammer', 'o_cage', 'o_hellcage', 'goldcage', 'o_confuse', 'o_valve', 'o_barricade', 'o_bonfire', 'o_breaker', 'o_effigy', 'o_gasbot', 'o_generator', 'kite', 'crack1', 'crack2', 'blood1', 'blood2', 'o_iceheart'}   # 中间有镂空的：围在里面的纯白也去掉；别的东西里面的白是雪、骨头、高光，留着
 
 def drop_white(im, holes=False):
     """白底 → 透明：从四边泛洪，再把边缘上掺的白按比例去掉"""

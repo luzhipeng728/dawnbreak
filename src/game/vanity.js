@@ -14,7 +14,7 @@
      只在城镇场景的移动里生效（world.js playerControlTown 乘 vanityTownMul()）；不进 p.stats，地下城 / 决斗场天然为 0。
    - 天空套 8 件（shop_pet.js cashEntTick 调 vanitySkyTick）：城镇里走动留下光羽脚印（天穹圣翼）/ 火焰脚印（炎龙之魂），
      站着时背后展开光翼 / 脚下燃起火环；名牌加一圈套装色的边框。
-   - 性能（ARCHITECTURE 绘制规范）：不用 filter / shadowBlur，混合只用 source-over / lighter；光晕 / 光点 / 光翼都是第一次用到时生成的缓存画布。
+   - 性能（ARCHITECTURE 绘制规范）：不用 filter / shadowBlur，混合只用 source-over / lighter；光晕 / 光点都是第一次用到时生成的缓存画布。
    ===================================================================== */
 
 /* ---- 1. 武器光效阶梯 ----
@@ -73,25 +73,13 @@ function vanityHalo(im, col, r) {
   const [ring, rg] = offCanvas(cv.width, cv.height); rg.drawImage(cv, 0, 0); rg.globalCompositeOperation = 'destination-out'; rg.drawImage(im, p, p);   // 只留武器外面一圈：亮背景上用正常混合画，看得见
   H = { cv, ring, sil, p }; M.set(k, H); return H;
 }
+const VANITY_RB = ['#ff5a5a', '#ffa03a', '#ffe85a', '#6aff7a', '#4ad0ff', '#8a7aff', '#ff6ad8'], vanityRb = v => VANITY_RB[Math.floor(v) % 7];   // 七彩：换色素材按颜色缓存，只用固定的七种
 const VANITY_DOT = new Map();
 function vanityDot(col) {
   let d = VANITY_DOT.get(col); if (d) return d;
   const [cv, x] = offCanvas(64, 64), [r, g, b] = hexRgb(col), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(0.45, `rgba(${r},${g},${b},0.45)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
   x.fillStyle = gr; x.fillRect(0, 0, 64, 64); VANITY_DOT.set(col, cv); return cv;
-}
-function vanityWings() {
-  if (vanityWings.cv) return vanityWings.cv;
-  const W = 230, H = 130, [cv, x] = offCanvas(W, H), cx = W / 2, cy = H * 0.62;
-  for (const sd of [-1, 1]) for (let i = 9; i >= 0; i--) {   // 从下往上画：上面的长羽（初级飞羽）压在下面的短羽上
-    const a = -1.0 + i * 0.14, L = 100 - Math.abs(i - 2) * 7, wd = 8.5 - i * 0.3;
-    x.save(); x.translate(cx + sd * 5, cy); x.scale(sd, 1); x.rotate(a);
-    const g = x.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,250,225,1)'); g.addColorStop(0.5, 'rgba(255,214,110,0.9)'); g.addColorStop(1, 'rgba(255,170,40,0.15)');
-    x.fillStyle = g; x.beginPath(); x.ellipse(L / 2, 0, L / 2, wd, 0, 0, TAU); x.fill();
-    x.strokeStyle = 'rgba(176,112,20,0.85)'; x.lineWidth = 1.4; x.stroke();   // 深金描边：亮的城镇背景上也看得清
-    x.strokeStyle = 'rgba(255,255,255,0.8)'; x.lineWidth = 1; x.beginPath(); x.moveTo(4, 0); x.lineTo(L * 0.8, 0); x.stroke(); x.restore();
-  }
-  return (vanityWings.cv = cv);
 }
 
 /* ---- 2. 武器上的光效（外观层 AvatarLayer.weapon 在武器的变换里调用两次；坐标 = 武器图像素） ----
@@ -132,10 +120,7 @@ function vanityWeaponFx(c, L, w, A, im, s, back) {
       const sd = Math.floor(t * 14); c.globalCompositeOperation = 'lighter';
       for (let k = 0; k < 2; k++) {
         if (vanityHash(sd * 1.3 + k * 9.1) < 0.3) continue;
-        c.beginPath();
-        for (let i = 0; i <= 6; i++) { const u = u0 + (1 - u0) * i / 6, jj = (vanityHash(sd + k * 11 + i * 3.7) - 0.5) * 22 * z * (i && i < 6 ? 1 : 0.3), px = gx + dx * u + nx * jj, py = gy + dy * u + ny * jj; if (i) c.lineTo(px, py); else c.moveTo(px, py); }
-        c.globalAlpha = A0 * 0.6; c.strokeStyle = G.amp ? G.col2 : vanityCol(G, t); c.lineWidth = 3.4 * z; c.stroke();
-        c.globalAlpha = A0 * 0.95; c.strokeStyle = '#ffffff'; c.lineWidth = 1.2 * z; c.stroke();
+        const n0 = (vanityHash(sd + k * 11) - 0.5) * 12 * z, n1 = (vanityHash(sd * 1.7 + k * 5) - 0.5) * 8 * z; c.globalAlpha = A0; drawBolt(c, gx + dx * u0 + nx * n0, gy + dy * u0 + ny * n0, tx + nx * n1, ty + ny * n1, 30 * z, G.amp ? G.col2 : vanityCol(G, t), sd + k * 5, 0.95);
       }
     }
     c.restore(); return;
@@ -145,15 +130,12 @@ function vanityWeaponFx(c, L, w, A, im, s, back) {
   // 火花：每颗有固定寿命，位置由（编号, 第几轮）哈希出来；从刀身外沿往外飘（不压在刀身上）；强化是十字星，增幅是菱形碎片
   if (G.spark) {
     const life = 0.6, cnt = Math.min(16, Math.round(G.spark * life * VANITY_SPARK_K * 2)), rb = G.col2 === 'rainbow', big = G.lv >= 13 ? 2.2 : 1.7;
-    if (!rb) c.fillStyle = G.col2 || G.col;
     for (let j = 0; j < cnt; j++) {
       const q = t / life + j / cnt, cy = Math.floor(q), u = q - cy, h1 = vanityHash(j * 7.13 + cy * 1.77), h2 = vanityHash(j * 3.1 + cy * 5.3);
       const along = u0 + (1 - u0) * h1, off = (half + (2 + u * (6 + h2 * 8)) * z) * (h2 < 0.5 ? -1 : 1);
       const px = gx + dx * along + nx * off, py = gy + dy * along + ny * off, sz = big * (1 - u * 0.4) * z;
       c.globalAlpha = A0 * Math.sin(u * Math.PI) * (0.6 + 0.4 * G.a);
-      if (rb) c.fillStyle = `hsl(${(t * 140 + j * 47) % 360 | 0},100%,72%)`;
-      if (G.amp) { c.beginPath(); c.moveTo(px, py - sz * 1.9); c.lineTo(px + sz, py); c.lineTo(px, py + sz * 1.9); c.lineTo(px - sz, py); c.closePath(); c.fill(); }
-      else { c.fillRect(px - sz * 1.8, py - sz * 0.3, sz * 3.6, sz * 0.6); c.fillRect(px - sz * 0.3, py - sz * 1.8, sz * 0.6, sz * 3.6); }
+      const img = vanityFxImg('spark', rb ? vanityRb(t * 2.7 + j) : G.col2 || G.col), sw = sz * (G.amp ? 3.2 : 5.2), sh = sz * (G.amp ? 8 : 5.2); if (img) c.drawImage(img, px - sw / 2, py - sh / 2, sw, sh);
     }
   }
   // 环绕光点（+14 起）：椭圆轨道把整把武器包在里面（长轴沿刀身、比刀身长一截），光点永远在刀身外面；转到“前面”的一半更大更亮
@@ -162,11 +144,9 @@ function vanityWeaponFx(c, L, w, A, im, s, back) {
     const at = b => [cx + ux * ea * Math.cos(b) + nx * eb * Math.sin(b), cy + uy * ea * Math.cos(b) + ny * eb * Math.sin(b)];
     for (let j = 0; j < G.orbit; j++) {
       const a = t * 2.2 + j / G.orbit * TAU, front = 0.65 + 0.35 * Math.sin(a), [px, py] = at(a);
-      const col = rb ? `hsl(${(t * 120 + j * 51) % 360 | 0},100%,65%)` : (G.amp ? G.col2 : vanityCol(G, t)), rr = (4 + 2 * front) * z;
-      c.globalAlpha = A0 * 0.8 * front; c.drawImage(vanityDot(rb ? '#ffffff' : col), px - rr * 1.6, py - rr * 1.6, rr * 3.2, rr * 3.2);
-      c.fillStyle = rb ? col : '#ffffff'; c.globalAlpha = A0 * front; c.beginPath(); c.arc(px, py, rr * 0.42, 0, TAU); c.fill();
-      c.fillStyle = col;
-      for (let k = 1; k <= 3; k++) { const [qx, qy] = at(a - k * 0.16); c.globalAlpha = A0 * 0.5 * front * (1 - k / 4); c.beginPath(); c.arc(qx, qy, rr * 0.4 * (1 - k / 5), 0, TAU); c.fill(); }   // 拖尾
+      const col = rb ? vanityRb(t * 2.3 + j) : (G.amp ? G.col2 : vanityCol(G, t)), rr = (4 + 2 * front) * z, sp = vanityFxImg('spark', col);
+      c.globalAlpha = A0 * 0.8 * front; c.drawImage(vanityDot(col), px - rr * 1.6, py - rr * 1.6, rr * 3.2, rr * 3.2); c.globalAlpha = A0 * front; if (sp) c.drawImage(sp, px - rr * 1.2, py - rr * 1.2, rr * 2.4, rr * 2.4);
+      for (let k = 1; k <= 3; k++) { const [qx, qy] = at(a - k * 0.16), s = rr * 1.1 * (1 - k / 5); c.globalAlpha = A0 * 0.7 * front * (1 - k / 4); c.drawImage(vanityDot(col), qx - s, qy - s, s * 2, s * 2); }   // 拖尾
     }
   }
   // 待机爆闪：每隔 flare 秒，尖端炸开一颗星芒
@@ -191,16 +171,15 @@ function vanityTrail(c, L, F, f) {
   let sweep = 0, big = 0; for (let i = 1; i < T.length; i++) { const d = Math.abs(vanityAngD(T[i].ang, T[i - 1].ang)); sweep += d; big = Math.max(big, d); }
   if (sweep < 0.9 || big < 0.35) return;   // 走路 / 跑步时手臂的小摆动不算挥砍
   const A0 = c.globalAlpha;
-  c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = vanityCol(G, now);
-  for (let i = 1; i < T.length; i++) {
-    const a = T[i - 1], b = T[i], age = now - b.t, da = vanityAngD(b.ang, a.ang); if (age > G.trail || Math.abs(da) < 0.2) continue;
-    const al = (1 - age / G.trail) * 0.6 * G.a;
-    let pix = 0, piy = 0, pox = 0, poy = 0;
-    for (let k = 0; k <= 4; k++) {
-      const f = k / 4, g0 = lerp(a.gx, b.gx, f), g1 = lerp(a.gy, b.gy, f), an = a.ang + da * f, l = lerp(a.len, b.len, f), cs = Math.cos(an), sn = Math.sin(an);
-      const ix = g0 + cs * l * 0.35, iy = g1 + sn * l * 0.35, ex = g0 + cs * l, ey = g1 + sn * l;
-      if (k) { c.globalAlpha = A0 * al * (0.35 + 0.65 * f); c.beginPath(); c.moveTo(pix, piy); c.lineTo(pox, poy); c.lineTo(ex, ey); c.lineTo(ix, iy); c.closePath(); c.fill(); }
-      pix = ix; piy = iy; pox = ex; poy = ey;
+  const img = vanityFxImg('slashband', vanityCol(G, now)), S = []; let sum = 0; if (!img) return;
+  for (let i = 1; i < T.length; i++) { const a = T[i - 1], b = T[i], da = vanityAngD(b.ang, a.ang), age = now - b.t; if (age > G.trail || Math.abs(da) < 0.2) continue; S.push([a, b, da, age, sum]); sum += Math.abs(da); }
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (const [a, b, da, age, u0] of S) {   // 刀光带（左 = 刀尾、右 = 刀头、上 = 刀口）切成小段弯过去：外边从这一刻的刀尖接到下一刻的刀尖，裁成梯形，段和段之间不留缝也不重叠
+    const n = Math.max(4, Math.ceil(Math.abs(da) / 0.09)), sw = img.width * Math.abs(da) / sum / n;
+    const at = f => { const an = a.ang + da * f, l = lerp(a.len, b.len, f) * 1.04, g0 = lerp(a.gx, b.gx, f), g1 = lerp(a.gy, b.gy, f), cs = Math.cos(an) * l, sn = Math.sin(an) * l; return [g0 + cs, g1 + sn, g0 + cs * 0.4, g1 + sn * 0.4]; };
+    for (let k = 0, P = at(0); k < n; k++) {
+      const Q = at((k + 1) / n), ex = (Q[0] - P[0]) * 0.03, ey = (Q[1] - P[1]) * 0.03; c.save(); c.globalAlpha = A0 * (1 - age / G.trail) * 0.8 * G.a; c.beginPath(); c.moveTo(P[0], P[1]); c.lineTo(Q[0] + ex, Q[1] + ey); c.lineTo(Q[2] + ex, Q[3] + ey); c.lineTo(P[2], P[3]); c.closePath(); c.clip();
+      c.transform(Q[0] - P[0], Q[1] - P[1], (P[2] + Q[2] - P[0] - Q[0]) / 2, (P[3] + Q[3] - P[1] - Q[1]) / 2, P[0], P[1]); c.drawImage(img, u0 / sum * img.width + k * sw, 0, sw, img.height, 0, 0, 1.05, 1); c.restore(); P = Q;
     }
   }
   c.restore();
@@ -328,7 +307,7 @@ function vanitySkyDraw(c, e) {
   if (I > 0.02) {
     const Y = sy(e.y, e.z || 0), pu = 0.8 + 0.2 * Math.sin(t * 2.2);
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = I * 0.35 * pu; c.drawImage(dot, X - 46, Y - 11, 92, 22); c.globalCompositeOperation = 'lighter';   // 脚下的光晕
-    if (K.wings) { const W = vanityWings(), k = 0.92 + 0.08 * Math.sin(t * 2.4), ww = W.width * 0.7 * k, wh = W.height * 0.7, wy = Y - 55 - wh * 0.62; c.globalCompositeOperation = 'source-over'; c.globalAlpha = I * 0.8; c.drawImage(W, X - ww / 2, wy, ww, wh); c.globalCompositeOperation = 'lighter'; c.globalAlpha = I * 0.3 * pu; c.drawImage(W, X - ww / 2, wy, ww, wh); }   // 光翼：从后背展开，缓慢扇动
+    if (K.wings && IMG['fx/skywings']) { const W = IMG['fx/skywings'], k = 0.94 + 0.06 * Math.sin(t * 2.4), ww = 150 * k, wh = 150 * W.height / W.width, wy = Y - 58 - wh * 0.6; c.globalCompositeOperation = 'source-over'; c.globalAlpha = I * 0.92; c.drawImage(W, X - ww / 2, wy, ww, wh); c.globalCompositeOperation = 'lighter'; c.globalAlpha = I * 0.28 * pu; c.drawImage(W, X - ww / 2, wy, ww, wh); }   // 光翼：从后背展开，缓慢扇动
     if (fl) {   // 火环：背后一道升腾的火焰 + 脚下一圈火苗
       const fh = 96 + 10 * Math.sin(t * 5), fw = 62;
       c.globalCompositeOperation = 'source-over'; c.globalAlpha = I * 0.3; c.drawImage(fl, X - fw / 2, Y - fh, fw, fh);

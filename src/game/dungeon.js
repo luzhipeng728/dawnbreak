@@ -124,7 +124,7 @@ class Dungeon {
     music.play(mapTrack(this.def));
     // 领主房单独的背景、稀有领主的精灵：进图时后台预载（到领主房还没载完就用普通背景 / 不换稀有领主）
     const B = this.def, pre = [...(B.bossTheme ? ['bg:' + B.bossTheme] : []), ...(B.bossAlt && MON[B.bossAlt.kind] ? monBundles([B.bossAlt.kind]) : [])];
-    if (pre.length && typeof loadBundles === 'function') loadBundles(pre).catch(() => {});
+    if (pre.length && typeof loadBundles === 'function') loadBundles(pre).catch(() => {}); loadArtKeys(DOOR_ART);
     { const L = [...(B.bossProps || []).map(P => P.art), ...[B.boss && B.boss.kind, B.abyssLord].flatMap(k => ((MON[k] || {}).summons || []).map(s => (MON[s] || {}).objArt))].filter(Boolean); if (L.length) loadArtKeys(L); }
     bus.emit('dungeonEnter', { id: this.def.id, diff: this.diff });
   }
@@ -335,24 +335,13 @@ class Dungeon {
   fail() { this.state = 'failed'; save.data.weak = Date.now() + 10 * 60 * 1000; game.dungeon = null; recalcStats(game.player); goTown(); toastMsg('冒险失败……回到城镇（虚弱 10 分钟）', '#ff6a6a'); }
   /* ---- 画门（世界层） ---- */
   drawDoors(c) {
-    const R = game.room, W = R.x1, open = this.doorsOpen;
+    const R = game.room, W = R.x1, open = this.doorsOpen, belt = !open && this.roomRule && this.roomRule.kind === 'belt';   // 传送带转着的时候两头是熔炉口，门清完房才露出来
     for (const d in this.room.doors) {
       const nb = this.room.doors[d], boss = nb.type === 'boss' && !(this.layout.hideBoss && !nb.visited);   // 随机领主房（hideBoss）：没进去过就看不出来
       if (d === 'left' || d === 'right') {
-        const x = d === 'left' ? 12 : W - 12, X = sx(x), Y = sy(DEPTH / 2, 0);
+        if (belt) continue; const x = d === 'left' ? 12 : W - 12, X = sx(x), Y = sy(DEPTH / 2, 0);
         drawRoomDoor(c, X, Y, open, boss, d === 'left' ? 1 : -1);
-      } else {
-        const X = sx(W / 2), Y = d === 'up' ? sy(0, 0) - 2 : sy(DEPTH, 0) + 6;
-        c.save(); c.globalCompositeOperation = open ? 'lighter' : 'source-over';
-        c.fillStyle = open ? `rgba(${boss ? '255,80,60' : '120,220,255'},${0.35 + 0.15 * Math.sin(game.t * 4)})` : 'rgba(0,0,0,.35)';
-        c.beginPath(); c.ellipse(X, Y, 56, 12, 0, 0, TAU); c.fill(); c.restore();
-        if (open) {   // 光柱：下面那扇门的光圈会被底栏盖住，靠它露出来
-          const H = d === 'up' ? 70 : 200, g = c.createRadialGradient(0, 0, 0, 0, 0, 1), rgb = boss ? '255,90,60' : '130,225,255', A = (d === 'up' ? 0.5 : 0.8) + 0.15 * Math.sin(game.t * 4); for (const [p, a] of [[0, A], [0.45, A * 0.55], [0.8, A * 0.14], [1, 0]]) g.addColorStop(p, `rgba(${rgb},${a})`);
-          c.save(); c.globalCompositeOperation = 'lighter'; c.save(); c.translate(X, Y); c.scale(58, H); c.fillStyle = g; c.fillRect(-1, -1, 2, 1); c.restore(); for (let i = 0; i < 4; i++) { const M = d === 'up' ? 64 : 120, yy = (game.t * 50 + i * M / 4) % M; c.fillStyle = `rgba(${rgb},${0.8 * (1 - yy / M)})`; c.fillRect(X - 34 + i * 22, Y - yy - 8, 2, 8); } c.restore();
-          if (boss) { c.save(); c.fillStyle = '#ff4a3a'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.fillText('☠', X, Y - (d === 'up' ? 18 : 88)); c.restore(); }
-        }
-        if (open) { c.fillStyle = boss ? '#ff6a4a' : '#bff0ff'; c.beginPath(); const s = d === 'up' ? -1 : 1; c.moveTo(X - 8, Y + s * -4); c.lineTo(X + 8, Y + s * -4); c.lineTo(X, Y + s * 6); c.closePath(); c.fill(); }
-      }
+      } else drawFloorDoor(c, sx(W / 2), d === 'up' ? sy(0, 0) - 2 : sy(DEPTH, 0) + 6, open, boss, d === 'up');
     }
   }
   drawOverlay(c) {
@@ -405,22 +394,26 @@ class Dungeon {
     if (this.state !== 'dead' && !menus.isOpen('result')) drawToastBanner(c);
   }
 }
-// 左右两侧的门：石拱门 + 发光传送面（开门后）。原来叫 drawGate，被 world.js 的同名函数（野外传送门）覆盖，地下城的门一直没画出来
+// 左右两侧的门：画好的石拱门，压窄一点、斜着放，像开在侧墙上；关着是钉死的木门，开了是亮着光的门洞，地上也有一片光漏进来
+const DOOR_COL = ['#7fdcff', '#ff5a3a'], DOOR_ART = ['o_door', 'o_doorway', 'o_door_boss', 'o_doorway_boss'].map(n => 'world/' + n);
 function drawRoomDoor(c, X, Y, open, boss, dir) {
-  c.save(); c.translate(X, Y);
-  const h = 92, w = 26;
-  c.fillStyle = '#3a3430'; c.fillRect(-w / 2 - 6, -h - 8, 8, h + 8); c.fillRect(w / 2 - 2, -h - 8, 8, h + 8);
-  c.fillStyle = '#4a443c'; c.beginPath(); c.ellipse(0, -h - 4, w / 2 + 8, 14, 0, Math.PI, 0); c.fill();
-  c.fillStyle = boss ? '#6a1a14' : '#2a2420'; c.fillRect(-w / 2 - 6, -h - 20, w + 12, 6);
+  const im = IMG[DOOR_ART[(boss ? 2 : 0) + (open ? 1 : 0)]], t = game.t, col = DOOR_COL[boss ? 1 : 0], h = boss ? 136 : 126, pu = 0.5 + 0.5 * Math.sin(t * 3.2); if (!im || !im.width) return;
+  const w = h * im.width / im.height; X += dir * (w * 0.33 - 9); if (open) drawFlat(c, 'softglow', X + dir * 26, Y + 4, 96, { col, alpha: 0.6 + 0.2 * pu });
+  c.save(); c.translate(X, Y); c.transform(0.66, -0.13 * dir, 0, 1, 0, 0); c.drawImage(im, -w / 2, -h * 0.985, w, h);
   if (open) {
-    c.globalCompositeOperation = 'lighter';
-    const g = c.createLinearGradient(0, -h, 0, 0); g.addColorStop(0, boss ? 'rgba(255,60,40,.15)' : 'rgba(90,200,255,.15)'); g.addColorStop(1, boss ? `rgba(255,120,80,${0.6 + 0.2 * Math.sin(game.t * 5)})` : `rgba(160,240,255,${0.6 + 0.2 * Math.sin(game.t * 5)})`);
-    c.fillStyle = g; c.fillRect(-w / 2 + 2, -h, w - 4, h);
-    for (let i = 0; i < 4; i++) { const yy = -((game.t * 60 + i * 24) % h); c.fillStyle = boss ? 'rgba(255,180,140,.6)' : 'rgba(220,250,255,.6)'; c.fillRect(-2 + Math.sin(i * 7) * 6, yy, 2, 6); }
-    c.globalCompositeOperation = 'source-over';
-  } else { c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(-w / 2 + 2, -h, w - 4, h); for (let i = 0; i < 4; i++) { c.fillStyle = '#5a4a3a'; c.fillRect(-w / 2 + 2, -h + 10 + i * 22, w - 4, 3); } }
-  if (boss) { c.fillStyle = '#ff4a3a'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.fillText('☠', 0, -h - 26); }
+    const y = -h * 0.42; drawSpr(c, 'softglow', 0, y, w * 0.86, h * 0.98, { col, alpha: 0.62 + 0.25 * pu }); if (!boss) drawSpr(c, 'portalring', 0, y, w * 0.62 * (1 + pu * 0.05), h * 0.92 * (1 + pu * 0.03), { col, alpha: 0.85 });
+    c.save(); c.translate(0, y); c.scale(0.62, 1); drawSpr(c, 'windswirl', 0, 0, h * 0.62, h * 0.62, { col, rot: t * 2.2, alpha: 0.55 + 0.2 * pu }); c.restore(); for (let i = 0; i < 5; i++) { const k = (t * 0.55 + i / 5) % 1; drawSpr(c, 'spark', Math.sin(i * 7 + t) * w * 0.2, -h * (0.06 + k * 0.74), 15 * (1 - k * 0.5), 0, { col: boss ? '#ffb070' : '#d8f6ff', alpha: Math.sin(k * Math.PI) }); }
+  }
   c.restore();
+}
+// 上下两扇门：嵌在地上的石印，关着是灰的；开了亮起光圈、往上冒光，箭头指着往哪走（下面那扇会被底栏盖住一半，靠光柱露出来）
+function drawFloorDoor(c, X, Y, open, boss, up) {
+  const t = game.t, col = DOOR_COL[boss ? 1 : 0], pu = 0.5 + 0.5 * Math.sin(t * 4), flat = (n, w, o) => { const im = fxImg(n, o.col); if (im) drawSpr(c, im, X, Y, w, w * 0.29, { ...o, ground: true }); };
+  flat('doorseal', 132, { add: false, alpha: open ? 1 : 0.85 }); if (!open) return;
+  flat('softglow', 210, { col, alpha: 0.42 + 0.12 * pu }); flat('hitring', 158, { col, rot: t * 0.7, alpha: 0.85 }); flat('rune', 112, { col, rot: -t * 0.8, alpha: 0.4 + 0.2 * pu });
+  const H = up ? 84 : 190; drawSpr(c, 'softglow', X, Y - H * 0.42, 118, H * 1.45, { col, alpha: 0.42 + 0.12 * pu }); for (let i = 0; i < 9; i++) { const k = (t * 0.45 + i / 9) % 1; drawSpr(c, 'spark', X + ((i * 37) % 90 - 45) * (1 - k * 0.35), Y - k * H, 9 + i % 3 * 3, 15 + i % 3 * 5, { col, alpha: Math.sin(k * Math.PI) * 0.9 }); }
+  const ay = Y - (up ? 30 : 100), b = (t * 1.4) % 1; for (const i of [0, 1]) for (const add of [false, true]) drawSpr(c, 'telearrow', X, ay + (up ? -1 : 1) * (i * 16 + b * 8), 40, 0, { add, col, rot: up ? -Math.PI / 2 : Math.PI / 2, alpha: (i ? 1 - b * 0.4 : 0.6 + b * 0.4) * (add ? 0.5 : 1) });
+  if (boss) drawSpr(c, 'bossskull', X, ay - (up ? 40 : 38) + pu * 3, 0, 42, { add: false });
 }
 
 /* ---- 领主房摆设（bossProps）：一张图摆在地上；kind 写怪物 id 的是会动的怪，由主机刷（见 spawnRoom） ----

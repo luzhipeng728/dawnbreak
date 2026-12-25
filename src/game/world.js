@@ -338,40 +338,37 @@ function updateCrowdPool() {
    环境粒子：落叶 / 花瓣 / 光尘 / 魔法光点 / 海鸥（按场景的 ambient 选择；区域地图沿用主题自带的萤火虫、雨等）
    ===================================================================== */
 const hh = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+const rgbHex = s => '#' + s.split(',').map(v => (+v).toString(16).padStart(2, '0')).join('');   // '140,220,255' → 换色函数要的 #8cdcff
 function drawAmbient(c, kind, back) {
   const t = game.t;
   if (kind === 'gulls' && back) {   // 海鸥：远景里飞过
-    c.save(); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1.6;
     for (let i = 0; i < 5; i++) {
-      const sp = 22 + hh(i, 1) * 26, x = ((hh(i, 2) * 1400 + t * sp - cam.x * 0.25) % 1300 + 1300) % 1300 - 170, y = 40 + hh(i, 3) * 120 + Math.sin(t * 0.7 + i) * 10, f = Math.sin(t * 6 + i * 2) * 3.5;
-      c.beginPath(); c.moveTo(x - 8, y - f); c.quadraticCurveTo(x - 4, y - 3, x, y); c.quadraticCurveTo(x + 4, y - 3, x + 8, y - f); c.stroke();
+      const sp = 22 + hh(i, 1) * 26, x = ((hh(i, 2) * 1400 + t * sp - cam.x * 0.25) % 1300 + 1300) % 1300 - 170, y = 40 + hh(i, 3) * 120 + Math.sin(t * 0.7 + i) * 10, w = 24 + hh(i, 15) * 12; drawSpr(c, 'gull', x, y, w, w * (0.62 + 0.3 * Math.sin(t * 6 + i * 2)), { add: false, ay: 0.62, alpha: 0.92 });
     }
-    c.restore(); return;
+    return;
   }
   if (back) return;
   c.save();
   if (kind === 'leaves' || kind === 'petals') {
-    const cols = kind === 'leaves' ? ['#9fd26a', '#e8b34a', '#d9793a', '#7cc05a'] : ['#ffc6dd', '#ffe0ec', '#ffffff', '#ffb0cc'];
+    const L = kind === 'leaves' ? [0, -38, -72, -14].map(d => tintImg('fx/leaf', d, d < -30 ? 1.15 : 1, 1)) : [1, 0.45, 0.2, 1].map(s => tintImg('fx/sakura', 0, 1, s));
     for (let i = 0; i < 16; i++) {
       const fall = 26 + hh(i, 4) * 22, ph = (t * fall / 600 + hh(i, 5)) % 1, x = ((hh(i, 6) * 1300 - cam.x * 1.05 + Math.sin(t * 1.3 + i) * 30 + ph * 120) % 1150 + 1150) % 1150 - 95, y = -20 + ph * 580;
-      c.save(); c.translate(x, y); c.rotate(t * (1 + hh(i, 7) * 2) + i); c.scale(1, 0.45 + 0.45 * Math.sin(t * 3 + i)); c.fillStyle = cols[i % cols.length]; c.globalAlpha = 0.85;
-      c.beginPath(); c.ellipse(0, 0, kind === 'leaves' ? 4.5 : 3.2, kind === 'leaves' ? 2.2 : 2.6, 0, 0, TAU); c.fill(); c.restore();
+      const w = kind === 'leaves' ? 15 : 10; drawSpr(c, L[i % 4], x, y, w, w * (0.5 + 0.42 * Math.sin(t * 3 + i)), { add: false, rot: t * (1 + hh(i, 7) * 2) + i, alpha: 0.9 });
     }
   } else if (kind === 'sunbeam' || kind === 'dust') {
     if (kind === 'sunbeam') {   // 室内：窗外斜射进来的光柱
       c.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 3; i++) { const x = 300 + i * 90 - cam.x * 0.2, a = 0.05 + 0.025 * Math.sin(t * 0.6 + i); const g = c.createLinearGradient(x, 0, x + 160, 380); g.addColorStop(0, `rgba(255,236,170,${a})`); g.addColorStop(1, 'rgba(255,236,170,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 50, 0); c.lineTo(x + 230, 380); c.lineTo(x + 140, 380); c.closePath(); c.fill(); }
+      for (let i = 0; i < 3; i++) drawSpr(c, 'lightcone', 300 + i * 90 - cam.x * 0.2, -30, 480, 230, { ax: 0, rot: 1.14, alpha: 0.2 + 0.09 * Math.sin(t * 0.6 + i) });
     }
     for (let i = 0; i < 22; i++) {
       const x = ((hh(i, 8) * 1200 - cam.x * 0.9 + Math.sin(t * 0.3 + i) * 40) % 1100 + 1100) % 1100 - 70, y = 60 + hh(i, 9) * 380 + Math.sin(t * 0.5 + i * 1.7) * 20, a = 0.35 + 0.35 * Math.sin(t * 1.4 + i);
-      c.fillStyle = kind === 'sunbeam' ? `rgba(255,240,190,${a})` : `rgba(255,230,180,${a * 0.6})`; c.fillRect(x, y, 2, 2);
+      drawSpr(c, 'softglow', x, y, 7, 7, { col: '#ffeebe', alpha: kind === 'sunbeam' ? a * 1.3 : a * 0.8 });
     }
   } else if (kind === 'magic' || kind === 'lantern') {
     c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 22; i++) {
       const ph = (t * (0.05 + hh(i, 10) * 0.07) + hh(i, 11)) % 1, x = ((hh(i, 12) * 1250 - cam.x * 0.95 + Math.sin(t + i) * 16) % 1100 + 1100) % 1100 - 70, y = 520 - ph * 520, a = Math.sin(ph * Math.PI);
-      const col = kind === 'magic' ? (i % 2 ? '190,140,255' : '140,200,255') : '255,200,120';
-      c.fillStyle = `rgba(${col},${0.7 * a})`; c.fillRect(x, y, 2, 2); c.fillStyle = `rgba(${col},${0.14 * a})`; c.beginPath(); c.arc(x + 1, y + 1, 6, 0, TAU); c.fill();
+      const col = kind === 'magic' ? (i % 2 ? '#be8cff' : '#8cc8ff') : '#ffc878'; drawSpr(c, 'softglow', x, y, 22, 0, { col, alpha: 0.55 * a }); drawSpr(c, 'spark', x, y, 8, 8, { col, alpha: a });
     }
   }
   c.restore();
@@ -407,7 +404,7 @@ function drawProp(c, pr, X, Y, w, h, im) {
     c.save(); c.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 26; i++) {
       const ph = (game.t * 0.9 + hh(i, 13)) % 1, dir = (hh(i, 14) - 0.5) * 2, vx = dir * w * 0.32, px = cx + vx * ph, py = top - Math.sin(ph * Math.PI) * h * 0.14 + ph * h * 0.2;
-      c.fillStyle = `rgba(190,230,255,${0.75 * (1 - ph)})`; c.beginPath(); c.arc(px, py, 1.6, 0, TAU); c.fill();
+      drawSpr(c, 'softglow', px, py, 7, 9, { col: '#bee6ff', alpha: 1.1 * (1 - ph) });
     }
     c.restore();
   }
@@ -454,9 +451,7 @@ function renderScene(c) {
     const X = ex.side === 'left' ? 22 - cam.x : S.width - 22 - cam.x, Y = sy(DEPTH / 2, 0);
     if (X < -80 || X > WW + 80) continue;
     const dir = ex.side === 'left' ? -1 : 1, bob = Math.sin(game.t * 4) * 3, T = SCENES[ex.to], off = !!ex.locked || !T || (ex.minLv && game.lvl < ex.minLv);
-    c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = off ? 'rgba(200,200,200,.35)' : 'rgba(255,230,140,.75)';
-    for (let i = 0; i < 3; i++) { const x = X + dir * (i * 10 + bob); c.beginPath(); c.moveTo(x, Y - 12); c.lineTo(x + dir * 12, Y); c.lineTo(x, Y + 12); c.closePath(); c.fill(); }
-    c.restore();
+    for (let i = 0; i < 3; i++) drawSpr(c, 'telearrow', X + dir * (i * 13 + 6 + bob), Y, 38, 0, { col: off ? '#b8b8b8' : '#ffd070', flip: dir < 0, alpha: (off ? 0.45 : 1) * (0.75 + 0.25 * Math.sin(game.t * 5 - i * 1.1)) });
     plate(c, X - dir * 30, Y - 36, exitLabel(S, ex), exitSub(ex), off ? '#b8b0a0' : '#fff0c0', false);
   }
   for (const f of world.fx) drawWorldFx(c, f);
@@ -470,13 +465,9 @@ const exitSub = ex => ex.locked || !SCENES[ex.to] ? '未开放' : ex.minLv && ga
 function drawDoorExit(c, S, ex) {
   const X = sx(ex.x), up = ex.side === 'up', Y = sy(up ? 4 : DEPTH - 2, 0); if (X < -120 || X > WW + 120) return;
   const T = SCENES[ex.to], off = !!ex.locked || !T || (ex.minLv && game.lvl < ex.minLv), near = Math.abs(game.player.x - ex.x) < 90;
-  c.save(); c.globalCompositeOperation = 'lighter';
-  const a = (off ? 0.12 : 0.22) + 0.08 * Math.sin(game.t * 3), g = c.createRadialGradient(X, Y, 2, X, Y, 60);
-  g.addColorStop(0, off ? `rgba(200,200,200,${a})` : `rgba(255,220,140,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(X, Y, 60, 16, 0, 0, TAU); c.fill();
-  c.fillStyle = off ? 'rgba(200,200,200,.4)' : 'rgba(255,230,140,.8)';
-  const dir = up ? -1 : 1, bob = Math.sin(game.t * 4) * 2;
-  for (let i = 0; i < 2; i++) { const y = Y + dir * (i * 7 + bob) - (up ? 0 : 6); c.beginPath(); c.moveTo(X - 12, y); c.lineTo(X, y + dir * 7); c.lineTo(X + 12, y); c.lineTo(X, y + dir * 3); c.closePath(); c.fill(); }
-  c.restore();
+  const col = off ? '#b8b8b8' : '#ffd890', pu = Math.sin(game.t * 3), dir = up ? -1 : 1, bob = Math.sin(game.t * 4) * 2, flat = (n, w, o) => { const im = fxImg(n, col); if (im) drawSpr(c, im, X, Y, w, w * 0.27, { ...o, ground: true }); };
+  flat('softglow', 190, { alpha: (off ? 0.3 : 0.6) + 0.12 * pu }); flat('rune', 104, { rot: game.t * 0.5, alpha: off ? 0.25 : 0.6 + 0.15 * pu });
+  for (let i = 0; i < 2; i++) drawSpr(c, 'telearrow', X, Y + dir * (i * 9 + bob) - (up ? 2 : 10), 30, 0, { col, rot: dir * Math.PI / 2, alpha: off ? 0.4 : 0.9 });
   if (near || !ex.door) plate(c, X, up ? Y - 14 : Y - 22, exitLabel(S, ex), exitSub(ex), off ? '#b8b0a0' : '#fff0c0', near);
 }
 /* ---- 地下城门：各地下城自己的门（GATE_ART）+ 旋转的传送门光 + 门牌（名字、等级，按玩家等级着色） ---- */
@@ -491,13 +482,9 @@ function drawGate(c, g) {
   let w = h;
   if (im) { w = im.width * h / im.height; c.drawImage(im, X - w / 2, Y - h, w, h); }
   // 传送门：中心光晕 + 缓慢旋转的光带 + 被吸进去的光点
-  const [px, py, rx, ry] = A.portal, cx = X - w / 2 + px * w, cy = Y - h + py * h, RX = rx * w, RY = ry * h, a = 0.22 + 0.1 * Math.sin(game.t * 3 + g.x);
-  c.globalCompositeOperation = 'lighter';
-  const gg = c.createRadialGradient(cx, cy, 2, cx, cy, Math.max(RX, RY)); gg.addColorStop(0, `rgba(${A.col},${a + 0.1})`); gg.addColorStop(1, `rgba(${A.col},0)`);
-  c.fillStyle = gg; c.beginPath(); c.ellipse(cx, cy, RX, RY, 0, 0, TAU); c.fill();
-  c.strokeStyle = `rgba(${A.col},${0.25 * alpha})`; c.lineWidth = 2;
-  for (let i = 0; i < 3; i++) { const r0 = game.t * 1.6 + i * 2.1; c.beginPath(); c.ellipse(cx, cy, RX * (0.35 + 0.2 * i), RY * (0.35 + 0.2 * i), 0, r0, r0 + 1.6); c.stroke(); }
-  for (let i = 0; i < 8; i++) { const ph = (game.t * 0.5 + hh(i, g.x)) % 1, an = hh(i, 21) * TAU + game.t * 0.8, r = 1 - ph; c.fillStyle = `rgba(255,255,255,${0.7 * ph})`; c.fillRect(cx + Math.cos(an) * RX * 1.1 * r, cy + Math.sin(an) * RY * 1.05 * r, 2, 2); }
+  const [px, py, rx, ry] = A.portal, cx = X - w / 2 + px * w, cy = Y - h + py * h, RX = rx * w, RY = ry * h, col1 = rgbHex(A.col), pu = 0.5 + 0.5 * Math.sin(game.t * 3 + g.x), spin = (n, k, a, o) => { const im = fxImg(n, col1); if (im) { c.save(); c.translate(cx, cy); c.scale(RX * k, RY * k); c.rotate(a); drawSpr(c, im, 0, 0, 2, 2, o); c.restore(); } };   // spin：圆的旋涡在门洞的椭圆里转
+  drawSpr(c, 'softglow', cx, cy, RX * 2.7, RY * 2.7, { col: col1, alpha: 0.5 + 0.2 * pu }); spin('windswirl', 0.62, game.t * 1.9, { alpha: 0.5 }); spin('windswirl', 1, game.t * 1.1, { alpha: 0.5 + 0.12 * pu }); drawSpr(c, 'portalring', cx, cy, RX * 2.3, RY * 2.3, { col: col1, alpha: 0.28 + 0.1 * pu });
+  for (let i = 0; i < 8; i++) { const ph = (game.t * 0.5 + hh(i, g.x)) % 1, an = hh(i, 21) * TAU + game.t * 0.8, r = 1 - ph; drawSpr(c, 'spark', cx + Math.cos(an) * RX * 1.1 * r, cy + Math.sin(an) * RY * 1.05 * r, 11 - ph * 4, 0, { col: '#ffffff', alpha: ph }); }
   c.restore();
   const lv = game.lvl, col = lv < D.lvl[0] - 1 ? '#ff8a7a' : lv > D.lvl[1] + 2 ? '#b8b8b8' : D.hidden ? '#e0a0ff' : '#ffe8a0';
   c.save(); c.globalAlpha = alpha; plate(c, X, Y - h - 6, D.name, `${D.hidden ? '隐藏 · ' : ''}Lv.${D.lvl[0]}~${D.lvl[1]}`, col, world.gateLock === g); c.restore();
@@ -508,17 +495,16 @@ function drawWorldFx(c, f) {
     const X = sx(f.x), Y = sy(-12, 0), col = f.col;
     c.save(); c.globalCompositeOperation = 'lighter';
     const beam = k < 0.6 ? k / 0.6 : 1 - (k - 0.6) / 0.4, bw = 40 + 60 * Math.sin(Math.min(1, k * 2) * Math.PI / 2);
-    const g = c.createLinearGradient(X - bw, 0, X + bw, 0); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.5, `rgba(255,255,255,${0.75 * beam})`); g.addColorStop(1, `rgba(${col},0)`);
-    c.fillStyle = g; c.fillRect(X - bw, 0, bw * 2, Y);
-    for (let i = 0; i < 3; i++) { const kk = clamp(k * 1.6 - i * 0.18, 0, 1); if (kk <= 0 || kk >= 1) continue; c.strokeStyle = `rgba(${col},${(1 - kk) * 0.9})`; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, 30 + kk * 220, 8 + kk * 50, 0, 0, TAU); c.stroke(); }
-    for (let i = 0; i < 30; i++) { const an = hh(i, 31) * TAU, sp = 40 + hh(i, 32) * 160, r = sp * k; c.fillStyle = `rgba(${i % 3 ? col : '255,255,255'},${(1 - k)})`; c.fillRect(X + Math.cos(an) * r, Y - 90 + Math.sin(an) * r * 0.7 - k * 30, 3, 3); }
+    const hx = rgbHex(col); c.globalAlpha = 1; drawSpr(c, 'softglow', X, Y * 0.5, bw * 4, Y * 1.7, { col: hx, alpha: 0.7 * beam }); drawAlong(c, 'beam', X, -30, X, Y + 8, bw * 2.4 * beam, { col: hx, alpha: 0.55 * beam }); drawFlat(c, 'softglow', X, Y, 60 + bw * 1.4, { col: hx, alpha: 0.8 * beam });
+    for (let i = 0; i < 3; i++) { const kk = clamp(k * 1.6 - i * 0.18, 0, 1); if (kk > 0 && kk < 1) drawSpr(c, fxImg('groundring', hx), X, Y, (30 + kk * 220) * 3.3, (8 + kk * 50) * 3.3, { ground: true, rot: i + kk, alpha: (1 - kk) * 0.7 }); }
+    for (let i = 0; i < 30; i++) { const an = hh(i, 31) * TAU, r = (40 + hh(i, 32) * 160) * k; drawSpr(c, 'spark', X + Math.cos(an) * r, Y - 90 + Math.sin(an) * r * 0.7 - k * 30, 8 + hh(i, 33) * 9, 0, { col: i % 3 ? hx : '#ffffff', rot: i, alpha: 1 - k }); }
     c.restore();
     if (k < 0.25) { c.fillStyle = `rgba(255,255,255,${(0.25 - k) * 1.6})`; c.fillRect(0, 0, WW, WH); }
   } else if (f.type === 'warp') {   // 区域移动到达：脚下的传送光环
     const X = sx(f.x), Y = sy(f.y, 0);
     c.save(); c.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 2; i++) { const kk = clamp(k * 1.4 - i * 0.25, 0, 1); c.strokeStyle = `rgba(140,220,255,${1 - kk})`; c.lineWidth = 3; c.beginPath(); c.ellipse(X, Y, 20 + kk * 70, 6 + kk * 20, 0, 0, TAU); c.stroke(); }
-    const g = c.createLinearGradient(0, Y - 140, 0, Y); g.addColorStop(0, 'rgba(140,220,255,0)'); g.addColorStop(1, `rgba(180,235,255,${0.5 * (1 - k)})`); c.fillStyle = g; c.fillRect(X - 26, Y - 140, 52, 140);
+    for (let i = 0; i < 2; i++) { const kk = clamp(k * 1.4 - i * 0.25, 0, 1); drawSpr(c, fxImg('groundring', '#8cdcff'), X, Y, (20 + kk * 70) * 3.3, (6 + kk * 20) * 3.3, { ground: true, rot: i + kk, alpha: 1 - kk }); }
+    drawSpr(c, fxImg('rune', '#8cdcff'), X, Y, 104, 30, { ground: true, rot: k * 2, alpha: 1 - k }); drawSpr(c, 'aura', X, Y + 6, 78, 165, { col: '#8cdcff', ay: 1, alpha: 0.9 * (1 - k) });
     c.restore();
   }
 }

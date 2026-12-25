@@ -1,0 +1,147 @@
+{
+ "beltplate": [
+  "solid",
+  200,
+  "one single square steel conveyor belt plate seen straight from above, dark worn gunmetal with diamond tread texture, rivets along the top and bottom edge, one bold worn yellow chevron arrow painted in the middle pointing right, exactly square with straight edges filling the frame"
+ ],
+ "beltrail": [
+  "solid",
+  512,
+  "one long straight horizontal steel guide rail of a factory conveyor, with small rollers, bolts and brass brackets evenly spaced, scratched dark metal, very long and thin"
+ ],
+ "bossskull": [
+  "solid",
+  110,
+  "a menacing horned demon skull emblem with glowing red eyes, front view, dark red flames behind it"
+ ],
+ "crystalshell": [
+  "glow",
+  360,
+  "a tall oval protective shell made of jagged translucent ice-blue crystal plates seen from the front, bright faceted rim, center nearly empty and see-through"
+ ],
+ "doorseal": [
+  "decal",
+  320,
+  "a round ancient stone floor seal slab set into the ground, carved concentric ring of plain geometric grooves and four worn arrow notches, dark grey stone with bronze inlay, crossed by a heavy closed iron bar lock in the middle"
+ ],
+ "furnacemouth": [
+  "solid",
+  240,
+  "a heavy black iron blast furnace mouth seen from the side at three-quarter view with its opening facing left, riveted arch frame, glowing molten orange interior, flames licking out of the opening to the left"
+ ],
+ "gaugeneedle": [
+  "solid",
+  160,
+  "one single slender black steel gauge needle lying horizontally pointing right, long sharp arrow tip at the right end, short counterweight at the left end with a round brass hub"
+ ],
+ "gazeball": [
+  "solid",
+  400,
+  "one huge perfectly round ancient eyeball seen straight from the front, ivory sclera with thin red-orange veins, big glowing golden iris with intricate fiery pattern, narrow vertical black slit pupil, glossy highlight, no eyelids, no tentacles"
+ ],
+ "gazelid": [
+  "solid",
+  480,
+  "one monstrous upper eyelid shaped like a wide smooth arch, thick dark indigo scaled flesh with glowing violet edge, a row of long curved black thorn-like eyelashes along the top side pointing up, crescent arch shape only, empty below the arch, no eyeball"
+ ],
+ "glasscrack": [
+  "glow",
+  300,
+  "white-hot shatter cracks like broken glass radiating from the center, sharp thin branching fracture lines with tiny glints"
+ ],
+ "gull": [
+  "solid",
+  110,
+  "a white seagull with grey wing tips flying to the right seen from the side, both wings spread upward"
+ ],
+ "ladle": [
+  "solid",
+  300,
+  "a heavy steel foundry ladle bucket hanging from an iron hook and yoke at the top, riveted soot-black steel with a yellow hazard stripe, brim full of glowing molten metal, pouring lip on the left side"
+ ],
+ "leaf": [
+  "solid",
+  64,
+  "one single small green tree leaf with a visible midrib and slightly curled edge, seen flat"
+ ],
+ "lightcone": [
+  "glow",
+  900,
+  "a cone of golden volumetric light that starts as a narrow bright point at the far left edge middle and widens evenly to the right until it fills the whole height at the right side, soft dusty rays and floating motes inside"
+ ],
+ "markmedal": [
+  "solid",
+  130,
+  "a round token medallion with a thick ornate gold rim and a smooth glossy crimson red enamel face, completely blank face, no symbol"
+ ],
+ "markrune": [
+  "solid",
+  130,
+  "a diamond shaped rhombus token with a thick ornate gold rim and a smooth glossy crimson red gem face, completely blank face, no symbol"
+ ],
+ "o_cableroot": [
+  "solid",
+  220,
+  "a thick severed black power cable bursting up out of broken concrete ground and curling like an angry snake, frayed copper wires and crackling pale electric sparks at its raised tip, rubble at the base"
+ ],
+ "pgauge": [
+  "solid",
+  220,
+  "a big round brass steam pressure gauge seen straight from the front, cream dial face with a thick coloured band going green then amber then red from the lower left over the top to the lower right, fine tick marks, glass highlight, bolts on the brass rim, no needle, no numbers, no letters"
+ ],
+ "pool_molten": [
+  "decal",
+  384,
+  "a puddle of glowing molten steel seen from above, bright yellow-orange liquid metal with white hot center and dark cooling crust around the irregular edge, glossy ripples"
+ ],
+ "powercable": [
+  "solid",
+  512,
+  "one long straight horizontal piece of thick black rubber power cable running the full width, glossy highlight along the top, two thin steel clamp rings, constant thickness, very long and thin (after cutting: crop 12px off both ends so it tiles)"
+ ],
+ "raylines": [
+  "glow",
+  1000,
+  "dramatic radial impact focus lines: many thin sharp tapered white light streaks of different lengths shooting outward from the center toward the borders, large completely empty black circle in the middle"
+ ],
+ "sakura": [
+  "solid",
+  56,
+  "one single pink cherry blossom petal with soft gradient and a small notch at the tip, thin darker pink outline"
+ ],
+ "shadowman": [
+  "solid",
+  260,
+  "a menacing living shadow phantom standing upright facing right, humanoid silhouette of black-violet smoke with glowing red eyes and long smoky claws, thin violet rim light, lower body dissolving into smoke"
+ ],
+ "silkthread": [
+  "glow",
+  512,
+  "one long straight horizontal strand of sticky twisted white spider silk rope running the full width of the image, fine loose fibers and small dew drops, thin"
+ ],
+ "skyfeather": [
+  "solid",
+  72,
+  "one single curved golden ivory feather with amber outline and a thin quill, lying diagonally"
+ ],
+ "skywings": [
+  "solid",
+  480,
+  "a pair of spread angel wings made of long golden and ivory feathers with amber outlines, symmetrical, seen from the back, wide open, empty gap in the middle, no body, no halo"
+ ],
+ "steampuff": [
+  "glow",
+  256,
+  "one soft fluffy puff of white hot steam, billowing volumetric cloud with soft wispy edges, slightly blue shadows"
+ ],
+ "warflag": [
+  "solid",
+  130,
+  "a small tattered crimson red war pennant on a short wooden pole with an iron spear tip, the cloth waving to the right with gold trim, plain cloth without emblem"
+ ],
+ "windstreak": [
+  "glow",
+  512,
+  "one long horizontal gust of wind streaks travelling to the left, a few thin parallel white air currents tapering at both ends with a small curl, delicate and wispy"
+ ]
+}

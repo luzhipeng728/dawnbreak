@@ -113,17 +113,18 @@ function updateStatus(t, dt) {
 function drawStatus(c, t) {
   const S = t.status; if (!S) return;
   const X = sx(t.x), top = sy(t.y, t.z + t.h * (t.scale || 1) + 6);
-  if (S.stun) { for (let i = 0; i < 3; i++) { const a = game.t * 5 + i * TAU / 3; c.fillStyle = '#ffe070'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('★', X + Math.cos(a) * 10, top + Math.sin(a) * 3); } }
-  if (S.freeze) { c.save(); c.globalAlpha = 0.55; c.fillStyle = '#bfefff'; c.strokeStyle = '#ffffff'; c.lineWidth = 1; const w = t.w * 1.6, hh = t.h * (t.scale || 1) * 0.9, y0 = sy(t.y, t.z); c.beginPath(); c.moveTo(X - w, y0); c.lineTo(X - w * 0.8, y0 - hh * 0.8); c.lineTo(X - w * 0.2, y0 - hh); c.lineTo(X + w * 0.7, y0 - hh * 0.85); c.lineTo(X + w, y0 - hh * 0.2); c.lineTo(X + w * 0.9, y0); c.closePath(); c.fill(); c.stroke(); c.restore(); }
-  if (S.slow) { c.strokeStyle = 'rgba(100,170,255,.5)'; c.lineWidth = 1; c.beginPath(); c.ellipse(X, sy(t.y, 0), 14 + Math.sin(game.t * 6) * 2, 4, 0, 0, TAU); c.stroke(); }
-  if (S.sleep) { c.fillStyle = '#c8d0ff'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; for (let i = 0; i < 2; i++) { const q = (game.t * 0.8 + i * 0.5) % 1; c.globalAlpha = 1 - q; c.fillText('Z', X + 6 + q * 10, top - q * 14); } c.globalAlpha = 1; }
-  if (S.shock && Math.floor(game.t * 12) % 3 === 0) { c.strokeStyle = '#fff38a'; c.lineWidth = 1.5; const y0 = sy(t.y, t.z + t.h * 0.5), w = t.w * 1.4; c.beginPath(); c.moveTo(X - w, y0 - 6); c.lineTo(X - 2, y0 + 4); c.lineTo(X + 3, y0 - 8); c.lineTo(X + w, y0 + 2); c.stroke(); }
-  if (S.curse) { c.fillStyle = 'rgba(120,40,170,.55)'; for (let i = 0; i < 3; i++) { const a = game.t * 2 + i * TAU / 3; c.beginPath(); c.arc(X + Math.cos(a) * 11, top + 4 + Math.sin(a) * 3, 2.5, 0, TAU); c.fill(); } }
-  if (S.root || S.bind) { c.strokeStyle = S.root ? 'rgba(210,160,90,.8)' : 'rgba(122,160,90,.8)'; c.lineWidth = 2; const Y0 = sy(t.y, 0); for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(X + i * 8, Y0); c.quadraticCurveTo(X + i * 12, Y0 - 12, X + i * 4, Y0 - 22); c.stroke(); } }
-  if (S.hold) { c.strokeStyle = STATUS_COL.hold; c.lineWidth = 1.5; c.globalAlpha = 0.6 + 0.4 * Math.sin(game.t * 12); c.beginPath(); c.ellipse(X, top + 4, 12, 4, 0, 0, TAU); c.stroke(); c.globalAlpha = 1; }
-  if (S.silence) { c.save(); c.strokeStyle = STATUS_COL.silence; c.lineWidth = 2.5; c.beginPath(); c.arc(X, top - 2, 7, 0, TAU); c.moveTo(X - 5, top + 3); c.lineTo(X + 5, top - 7); c.stroke(); c.restore(); }
-  if (S.taunt) { c.fillStyle = '#ff5a3a'; c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillText('!', X, top - 6 + Math.sin(game.t * 10) * 2); }
-  if (S.confuse) { c.fillStyle = '#ff8ae0'; c.font = 'bold 10px sans-serif'; c.textAlign = 'center'; for (let i = 0; i < 2; i++) { const a = game.t * 4 + i * Math.PI; c.fillText('?', X + Math.cos(a) * 10, top + Math.sin(a) * 3); } }
+  const foot = sy(t.y, t.z), H = t.h * (t.scale || 1), icon = (n, dy = 0, h = 22, rot = 0) => drawSpr(c, n, X, top - 8 + dy, 0, h, { add: false, rot });
+  if (S.stun) drawSpr(c, 'starring', X, top, 46, 0, { rot: Math.sin(game.t * 5) * 0.25, alpha: 0.95 });
+  if (S.freeze) drawSpr(c, 'st_freeze', X, foot + 6, 0, H * 1.12, { add: false, ay: 1, alpha: 0.78 });
+  if (S.slow) icon('st_slow', 0, 18, Math.sin(game.t * 3) * 0.15);
+  if (S.sleep) icon('st_sleep', Math.sin(game.t * 2.4) * 4, 22);
+  if (S.shock && Math.floor(game.t * 12) % 3 === 0) drawBolt(c, X - t.w * 1.6, foot - H * 0.45, X + t.w * 1.6, foot - H * 0.55, 34, '#fff38a', t.id);
+  if (S.curse) icon('st_curse', Math.sin(game.t * 3) * 3, 24);
+  if (S.root || S.bind) drawSpr(c, 'st_root', X, foot + 6, 0, Math.min(70, H * 0.7), { add: false, ay: 1 });
+  if (S.hold) drawSpr(c, 'starring', X, top + 4, 40, 0, { alpha: 0.6 + 0.4 * Math.sin(game.t * 12), col: STATUS_COL.hold });
+  if (S.silence) icon('st_silence', 0, 24);
+  if (S.taunt) icon('st_taunt', Math.sin(game.t * 10) * 2, 24);
+  if (S.confuse) icon('st_confuse', 0, 24, game.t * 3);
 }
 // 失明：视野只剩角色周围一小圈
 function drawBlind(c) {
@@ -149,33 +150,30 @@ function updateGroundFx(dt) { for (let i = groundFx.length - 1; i >= 0; i--) { c
 // 从中心往外涨的那层涨满 = 打下来；最后 0.18 秒边变白；还在跟着人走的画虚线，停住以后变实线；mark: true = 只是标记（怪要从这里出来），不红也不涨
 const TELE_RED = '#ff3424', TELE_DARK = '#1c0408', teleMix = {};
 const teleFill = col => teleMix[col] ??= (([r, g, b]) => '#' + [r * 0.55 + 115, g * 0.55 + 23, b * 0.55 + 16].map(v => Math.round(Math.min(255, v)).toString(16).padStart(2, '0')).join(''))(hexRgb(col));   // 填充色：元素色里掺 45% 危险红，白色 / 浅蓝的招在雪地上也不会和地面混在一起
-function teleRim(c, path, g, blink, w = 1) {
-  const last = g.dur - g.t < 0.18, loose = g.track || g.follow && g.follow.team === 'p' && g.t < g.dur * 0.35;
-  c.lineJoin = 'round'; if (loose) c.setLineDash([12, 8]);
-  c.globalAlpha = 0.7 * Math.min(1, g.t * 8); c.strokeStyle = TELE_DARK; c.lineWidth = 7 * w; path(); c.stroke();
-  c.globalAlpha = (0.8 + 0.2 * blink) * Math.min(1, g.t * 8); c.strokeStyle = last ? '#ffffff' : g.mark ? g.col : TELE_RED; c.lineWidth = 3 * w; c.stroke(); c.setLineDash([]);
+const teleLoose = g => g.track || g.follow && g.follow.team === 'p' && g.t < g.dur * 0.35;   // 还在跟着人走
+// 一圈渐变的底：中间透、边上深，雪地、金地板、熔岩上都压得住；再叠元素色
+function teleShade(c, X, Y, R, r0, col, a) {
+  const G = c.createRadialGradient(0, 0, r0 || R * 0.12, 0, 0, R); G.addColorStop(0, shade(col, 0, r0 ? a : a * 0.35)); G.addColorStop(0.7, shade(col, 0, a * 0.8)); G.addColorStop(1, shade(col, 0, a));
+  c.save(); c.translate(X, Y); c.scale(1, GR); c.fillStyle = G; c.beginPath(); c.arc(0, 0, R, 0, TAU); if (r0) c.arc(0, 0, r0, 0, TAU, true); c.fill(); c.restore();
 }
 function drawTele(c, g, X, Y, k, blink) {
-  const R = g.r, r0 = g.r0 || 0, in0 = Math.min(1, g.t * 8), col = g.mark ? g.col : teleFill(g.kind === 'frost' ? '#9fe4ff' : g.col), ring = (a, b) => { c.beginPath(); c.ellipse(X, Y, b, b * GR, 0, 0, TAU); if (a) c.ellipse(X, Y, a, a * GR, 0, 0, TAU, true); };
-  c.save();
-  c.globalAlpha = 0.36 * in0; c.fillStyle = TELE_DARK; ring(r0, R); c.fill();
-  c.globalAlpha = (0.32 + 0.1 * blink) * in0; c.fillStyle = col; c.fill();
-  if (!g.mark) { c.globalAlpha = 0.5 * in0; c.fillStyle = shade(col, -0.1); ring(r0, r0 + (R - r0) * k); c.fill(); }
-  if (!g.img) g.img = fxTint(g.kind === 'hex' ? 'hexagram' : 'rune', g.kind === 'frost' ? '#9fe4ff' : g.col);
-  if (g.img && !r0) { c.save(); c.translate(X, Y); c.scale(1, GR); c.rotate(g.t * (g.kind === 'hex' ? 0.8 : 0.5)); c.globalAlpha = (0.6 + 0.3 * blink) * in0; c.drawImage(g.img, -R, -R, R * 2, R * 2); c.restore(); }
-  teleRim(c, () => { c.beginPath(); c.ellipse(X, Y, R, R * GR, 0, 0, TAU); }, g, blink, R < 30 ? 0.7 : 1);
+  const R = g.r, r0 = g.r0 || 0, in0 = Math.min(1, g.t * 8), col = g.mark ? g.col : teleFill(g.kind === 'frost' ? '#9fe4ff' : g.col), last = g.dur - g.t < 0.18, spin = g.t * (teleLoose(g) ? 1.6 : 0.4);
+  c.save(); c.globalAlpha = in0; teleShade(c, X, Y, R, r0, TELE_DARK, 0.6); teleShade(c, X, Y, R, r0, col, 0.42 + 0.1 * blink);
+  if (!g.mark) { c.globalAlpha = in0 * 0.75; teleShade(c, X, Y, Math.max(2, r0 + (R - r0) * k), r0, shade(col, -0.1), 0.6); }
   c.restore();
+  if (!r0) drawFlat(c, g.kind === 'hex' ? 'hexagram' : 'rune', X, Y, R * 0.96, { col: g.kind === 'frost' ? '#9fe4ff' : g.col, rot: spin * 1.2, alpha: (0.6 + 0.3 * blink) * in0 });
+  // 边：telering 的环在图的 0.77 处；压一层深的再画亮的，最后 0.18 秒闪白
+  const ring = (r, o) => drawFlat(c, 'telering', X, Y, r / 0.77, { rot: spin, add: false, ...o });
+  ring(R * 1.02, { col: g.mark ? g.col : undefined, alpha: in0 }); ring(R, { col: g.mark ? g.col : undefined, alpha: (teleLoose(g) ? 0.55 : 0.8 + 0.2 * blink) * in0 }); if (last) ring(R, { add: true, col: '#ffffff', alpha: 1 });
+  if (r0) ring(r0, { alpha: 0.9 * in0 });
+  if (!g.mark && k > 0.05) drawFlat(c, 'telering', X, Y, (r0 + (R - r0) * k) / 0.77, { rot: -spin, alpha: 0.7 * in0 });
 }
-function drawTeleLine(c, g, X, Y, k, blink) {   // 冲撞路线：带子从中线往两边涨满 + 流动的箭头
-  const hw = g.hw || 10, L = Math.abs(g.len), dir = Math.sign(g.len * g.face) || 1, x0 = Math.min(X, X + g.len * g.face), in0 = Math.min(1, g.t * 8), col = teleFill(g.col);
-  c.save();
-  c.globalAlpha = 0.36 * in0; c.fillStyle = TELE_DARK; c.fillRect(x0, Y - hw, L, hw * 2);
-  c.globalAlpha = (0.32 + 0.1 * blink) * in0; c.fillStyle = col; c.fillRect(x0, Y - hw, L, hw * 2);
-  c.globalAlpha = 0.5 * in0; c.fillStyle = shade(col, -0.1); c.fillRect(x0, Y - hw * k, L, hw * 2 * k);
-  if (hw >= 8) { c.globalAlpha = (0.65 + 0.3 * blink) * in0; c.fillStyle = shade(g.col, 0.35); c.strokeStyle = TELE_DARK; c.lineWidth = 2;
-    for (let ax = 40; ax < L - 20; ax += 70) { const px = X + dir * ((ax + g.t * 160) % Math.max(60, L - 20)); c.beginPath(); c.moveTo(px, Y - hw * 0.6); c.lineTo(px + dir * 18, Y); c.lineTo(px, Y + hw * 0.6); c.closePath(); c.fill(); c.stroke(); } }
-  teleRim(c, () => { c.beginPath(); c.rect(x0, Y - hw, L, hw * 2); }, g, blink, hw < 12 ? 0.6 : 1);
-  c.restore();
+function drawTeleLine(c, g, X, Y, k, blink) {   // 冲撞路线：从中线往两边涨满的光带 + 一路往前跑的箭头
+  const hw = g.hw || 10, L = Math.abs(g.len), dir = Math.sign(g.len * g.face) || 1, x0 = Math.min(X, X + g.len * g.face), in0 = Math.min(1, g.t * 8), col = teleFill(g.col), last = g.dur - g.t < 0.18;
+  const band = (h, cc, a) => { const G = c.createLinearGradient(0, Y - h, 0, Y + h); G.addColorStop(0, shade(cc, 0, a)); G.addColorStop(0.5, shade(cc, 0, a * 0.45)); G.addColorStop(1, shade(cc, 0, a)); c.fillStyle = G; c.fillRect(x0, Y - h, L, h * 2); };
+  c.save(); c.globalAlpha = in0; band(hw, TELE_DARK, 0.62); band(hw, col, 0.42 + 0.1 * blink); band(hw * k, shade(col, -0.1), 0.55); c.restore();
+  for (const s of [-1, 1]) { drawAlong(c, 'cutline', x0 - L * 0.06, Y + s * hw, x0 + L * 1.06, Y + s * hw, Math.max(22, hw * 1.6), { col: last ? '#ffffff' : TELE_RED, alpha: in0 }); drawAlong(c, 'cutline', x0 - L * 0.06, Y + s * hw, x0 + L * 1.06, Y + s * hw, Math.max(16, hw), { add: false, col: TELE_RED, alpha: in0 * 0.8 }); }
+  if (hw >= 8) for (let ax = 40; ax < L - 20; ax += 70) drawSpr(c, 'telearrow', X + dir * ((ax + g.t * 160) % Math.max(60, L - 20)), Y, 0, hw * 1.5, { flip: dir < 0, add: false, alpha: (0.75 + 0.25 * blink) * in0 });
 }
 function drawGroundFx(c) {
   for (const g of groundFx) {
@@ -188,8 +186,7 @@ function drawGroundFx(c) {
       c.save(); c.translate(X, Y); c.scale(1, GR); c.rotate(g.t * (g.kind === 'hex' ? 0.8 : 0.5));
       c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, g.t * 6) * pulse;
       if (g.img) c.drawImage(g.img, -R, -R, R * 2, R * 2);
-      c.globalAlpha = 0.25 + 0.3 * k; c.fillStyle = g.kind === 'frost' ? '#dff6ff' : g.col; c.beginPath(); c.arc(0, 0, R * (1 - k), 0, TAU); c.fill();
-      c.restore();
+      c.restore(); drawFlat(c, 'softglow', X, Y, R * 1.3 * (1 - k), { col: g.kind === 'frost' ? '#dff6ff' : g.col, alpha: 0.35 + 0.4 * k });
     }
     if (g.kind === 'frost') { c.save(); c.globalAlpha = 0.25 + 0.4 * k; drawSpr(c, 'frost', X, Y, R * 2.1, 0, { ay: 0.7, alpha: 0.3 + 0.5 * k }); c.restore(); }
     // 陨石：落地前 0.45 秒从左上方砸下来

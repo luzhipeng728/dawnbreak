@@ -23,7 +23,8 @@ function updateFx(dt) {
 
 /* ---- 手绘特效素材：fx/<名字>；发光类用“叠加”混合绘制，可按颜色换色 ---- */
 const FX_BASE_HUE = { orb: 300, slash: 195, thrust: 195, slashx: 200, rune: 220, hexagram: 220, aura: 48, burst: 48, spark: 50, wave: 205, shock: 30,
-  ghost: 275, crossx: 355, swordrain: 190, bloodwave: 355, bloodhand: 355, bloodpillar: 355, lava: 25, dragonfang: 45, chaser: 50, laser: 190, flame: 25, quantum: 205, darkorb: 285, eel: 55, petal: 330, thunderbolt: 240 };
+  ghost: 275, crossx: 355, swordrain: 190, bloodwave: 355, bloodhand: 355, bloodpillar: 355, lava: 25, dragonfang: 45, chaser: 50, laser: 190, flame: 25, quantum: 205, darkorb: 285, eel: 55, petal: 330, thunderbolt: 240,
+  bolt1: 32, bolt2: 32, bolt3: 32, hitring: 33, groundring: 33, reticle: 200, dome: 205, orbit: 222, eclipse: 268, cutline: 208, arc: 203, slashband: 203, beam: 203, roar: 30, spikesburst: 33, embers: 20, soulfire: 275, portalring: 268, scythelight: 283, telering: 3, telearrow: 6, barrier: 205, starring: 40 };
 function hueOf(hex) { const [r, g, b] = hexRgb(hex), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return { h: 0, s: 0 }; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; return { h, s: d / mx }; }
 // 按目标颜色给发光素材换色（近白色 → 去饱和）
 function fxTint(name, col) {
@@ -33,7 +34,7 @@ function fxTint(name, col) {
 }
 // 以 (x,y) 为锚点画一张素材；w/h 省略一个时按原比例；o: { rot, alpha, add(默认 true), flip, ax, ay }
 function drawSpr(c, img, x, y, w, h, o = {}) {
-  if (typeof img === 'string') img = IMG['fx/' + img]; if (!img) return;
+  img = fxImg(img, o.col); if (!img) return;
   if (!h) h = w * img.height / img.width; if (!w) w = h * img.width / img.height;
   c.save(); if (o.add !== false) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= FX_DIM; } if (o.alpha !== undefined) c.globalAlpha *= clamp(o.alpha, 0, 1);
   c.translate(x, y);
@@ -41,35 +42,57 @@ function drawSpr(c, img, x, y, w, h, o = {}) {
   if (o.rot) c.rotate(o.rot); if (o.flip) c.scale(-1, 1);
   c.drawImage(img, -w * (o.ax ?? 0.5), -h * (o.ay ?? 0.5), w, h); c.restore();
 }
-// 普攻的刀光（thin）：细月牙，外缘白刃 + 内侧颜色渐隐，刀头宽、刀尾收成尖；盖不住打中的人
-function drawTrail(c, f, k) {
-  const g = easeOut(Math.min(1, k * 3.2)), a1 = f.a0 + (f.a1 - f.a0) * g, tail = f.a0 + (f.a1 - f.a0) * clamp((k - 0.18) / 0.82, 0, 1) * 0.9, span = a1 - tail, N = 18, R = f.r * (1.02 + k * 0.08), W = f.r * (f.heavy ? 0.4 : 0.3) * (1 - easeIn(k) * 0.7);
-  if (Math.abs(span) < 0.05) return;
-  c.save(); c.translate(sx(f.x + (f.off ? f.off[0] * f.face : 0)), sy(f.y, f.z + (f.off ? f.off[1] : 0))); c.scale(f.face, f.squash || 1); c.globalCompositeOperation = 'lighter';
-  const band = (w, al, col) => {
-    c.globalAlpha = al * (1 - easeIn(k)) * FX_DIM; c.fillStyle = col; c.beginPath();
-    for (let i = 0; i <= N; i++) { const a = tail + span * i / N; c.lineTo(Math.cos(a) * R, Math.sin(a) * R); }
-    for (let i = N; i >= 0; i--) { const q = i / N, a = tail + span * q, r = R - w * Math.pow(q, 1.5) * (q > 0.94 ? (1 - q) / 0.06 : 1); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-    c.fill();
-  };
-  band(W * 1.35, 0.34, f.col || '#8fd8ff'); band(W * 0.75, 0.55, f.col || '#8fd8ff'); band(W * 0.22, 0.95, '#ffffff'); c.restore();
+/* ---- 贴图画法：特效、物件一律用画好的素材，不用几何图形拼（test/no_vector.mjs 会查） ---- */
+const fxImg = (img, col) => typeof img !== 'string' ? img : col ? fxTint(img, col) : IMG['fx/' + img];
+// 沿 (x0,y0)→(x1,y1) 铺一张横图，w = 整张图画出来多粗；tile：按图自己的比例一段段接（锁链、绳子），不拉伸
+function drawAlong(c, img, x0, y0, x1, y1, w, o = {}) {
+  img = fxImg(img, o.col); const L = Math.hypot(x1 - x0, y1 - y0); if (!img || L < 1) return;
+  c.save(); if (o.add !== false) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= FX_DIM; } if (o.alpha !== undefined) c.globalAlpha *= clamp(o.alpha, 0, 1);
+  c.translate(x0, y0); c.rotate(Math.atan2(y1 - y0, x1 - x0)); if (o.flipY) c.scale(1, -1);
+  if (o.tile) { const st = w * img.width / img.height; for (let x = 0; x < L; x += st) { const s = Math.min(st, L - x); c.drawImage(img, 0, 0, img.width * s / st, img.height, x, -w / 2, s + 0.5, w); } }
+  else c.drawImage(img, 0, -w / 2, L, w);
+  c.restore();
 }
-/* ---- 刀光：新月形刀光素材，沿 a0→a1（弧度，0 = 朝右）扫出来；扇形裁剪做出“挥过去”的过程 ---- */
+// 沿一串点铺（下垂的锁链、甩出去的绳子）：pts = [[x, y], …]，图按长度连续接下去，不在折点重新开头
+function drawChain(c, img, pts, w, o = {}) {
+  img = fxImg(img, o.col); if (!img) return; const st = w * img.width / img.height; let u = 0;
+  c.save(); if (o.add) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= FX_DIM; } if (o.alpha !== undefined) c.globalAlpha *= clamp(o.alpha, 0, 1);
+  for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.5) continue; c.save(); c.translate(x0, y0); c.rotate(Math.atan2(y1 - y0, x1 - x0));
+    for (let x = 0; x < L;) { const s = Math.min(st - u, L - x); c.drawImage(img, u / st * img.width, 0, s / st * img.width, img.height, x, -w / 2, s + 0.5, w); x += s; u = (u + s) % st; if (st - u < 0.01) u = 0; } c.restore(); }
+  c.restore();
+}
+// 闪电：三张素材轮着闪；seed 让同时几道不一样
+function drawBolt(c, x0, y0, x1, y1, w = 40, col = '#ffd84a', seed = 0, alpha = 1) {
+  const f = Math.floor(game.t * 22) + seed * 7; drawAlong(c, 'bolt' + (f % 3 + 1), x0, y0, x1, y1, w, { col, alpha, flipY: (f >> 1) % 2 === 1 });
+}
+// 平铺在地上的圆形素材（地裂、液滩、法阵、光圈），r = 图的半径（世界像素），按 GR 压扁
+function drawFlat(c, name, X, Y, r, o = {}) { const img = fxImg(name, o.col); if (img && r > 0.5) drawSpr(c, img, X, Y, r * 2, r * 2 * GR, { ...o, ground: true }); }
+// 刀光带：把展开成横条的刀光（左 = 刀尾，右 = 刀头，上 = 刀口）沿圆弧弯过去。在当前坐标原点画，R 外缘半径、w 往里多宽
+function drawArcBand(c, img, R, w, a0, a1, o = {}) {
+  img = fxImg(img, o.col); const span = a1 - a0; if (!img || Math.abs(span) < 0.04) return;
+  const N = Math.max(4, Math.ceil(Math.abs(span) / 0.075)), d = Math.abs(span) / N, seg = 2 * R * Math.tan(d / 2), sw = img.width / N;
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= FX_DIM * clamp(o.alpha ?? 1, 0, 1);
+  for (let i = 0; i < N; i++) { c.save(); c.rotate(a0 + span * (i + 0.5) / N + Math.PI / 2); if (span < 0) c.scale(-1, 1); c.drawImage(img, i * sw, 0, sw, img.height, -seg / 2, -R, seg, w); c.restore(); }
+  c.restore();
+}
+// 普攻的刀光（thin）：外缘白刃、往里带笔触渐隐，两头收成尖；盖不住打中的人
+function drawTrail(c, f, k) {
+  const g = easeOut(Math.min(1, k * 3.2)), a1 = f.a0 + (f.a1 - f.a0) * g, tail = f.a0 + (f.a1 - f.a0) * clamp((k - 0.18) / 0.82, 0, 1) * 0.9, R = f.r * (1.08 + k * 0.08), W = f.r * (f.heavy ? 0.95 : 0.72) * (1 - easeIn(k) * 0.45);
+  c.save(); c.translate(sx(f.x + (f.off ? f.off[0] * f.face : 0)), sy(f.y, f.z + (f.off ? f.off[1] : 0))); c.scale(f.face, f.squash || 1);
+  const al = 1 - easeIn(k); drawArcBand(c, 'slashband', R, W, tail, a1, { col: f.col || '#8fd8ff', alpha: al }); if (f.heavy || k < 0.3) drawArcBand(c, 'slashband', R * 0.985, W * 0.4, tail, a1, { col: '#ffffff', alpha: al * 0.45 });
+  c.restore();
+}
+/* ---- 刀光：沿 a0→a1（弧度，0 = 朝右）扫出来，刀头先到、刀尾慢慢跟上 ---- */
 function fxSlash(o) {
-  const img = fxTint('slash', o.col || '#8fd8ff');
+  const img = fxTint('slashband', o.col || '#8fd8ff');
   return addFx({ ...o, thin: o.thin ?? o.r <= 90, y: o.y + 0.5, dur: (o.dur || 0.16) * 1.4, add: true, img,
     draw(c) {
-      const k = this.t / this.dur, img = this.img; if (this.thin) return drawTrail(c, this, k); if (!img) return;
-      const cx = sx(this.x + (this.off ? this.off[0] * this.face : 0)), cy = sy(this.y, this.z + (this.off ? this.off[1] : 0));
-      const a0 = this.a0, a1 = this.a1, sweep = a1 - a0, span = Math.min(Math.PI * 0.95, Math.abs(sweep)), R = this.r * (1 + k * 0.12);
-      const cur = a0 + sweep * easeOut(Math.min(1, k * 3.2));
+      const k = this.t / this.dur, img = this.img; if (this.thin) return drawTrail(c, this, k);
+      const cx = sx(this.x + (this.off ? this.off[0] * this.face : 0)), cy = sy(this.y, this.z + (this.off ? this.off[1] : 0)), sw = this.a1 - this.a0;
+      const head = this.a0 + sw * easeOut(Math.min(1, k * 3.2)), tail = this.a0 + sw * clamp((k - 0.3) / 0.7, 0, 1) * 0.8, R = this.r * (1.06 + k * 0.12), W = Math.min(R * 0.7, this.r * 0.42 + this.w * 1.1), al = 1 - easeIn(k);
       c.save(); c.translate(cx, cy); c.scale(this.face, this.squash || 1);
-      c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R * 1.6, a0, cur, sweep < 0); c.closePath(); c.clip();
-      c.rotate((a0 + a1) / 2);
-      const h = 2 * R * Math.sin(span / 2) * 1.2 + this.w * 1.5, w = h * img.width / img.height;
-      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - easeIn(k);
-      c.drawImage(img, R - w * 0.92, -h / 2, w, h);
-      if (k < 0.35) { c.globalAlpha = (0.35 - k) * 2; c.drawImage(img, R - w * 0.92, -h / 2, w, h); }   // 刚挥出时更亮
+      drawArcBand(c, img, R, W, tail, head, { alpha: al }); drawArcBand(c, img, R * 0.9, W * 0.8, tail, head, { alpha: al * 0.3 });
+      if (k < 0.35) drawArcBand(c, 'slashband', R, W * 0.35, tail, head, { col: '#ffffff', alpha: (0.35 - k) * 1.6 });   // 刚挥出时更亮
       c.restore();
     } });
 }
@@ -295,15 +318,14 @@ function fxCharge(e, col = '#ffe07a', n = 1) {
     const a = rnd(0, TAU), r = rnd(40, 70);
     addFx({ x: e.x, y: e.y + 1, z: e.z + 50, ax: Math.cos(a) * r, az: Math.sin(a) * r * 0.8, dur: 0.3, col, ent: e, draw(c) {
       const k = easeIn(this.t / this.dur), X = sx(this.ent.x + this.ax * (1 - k)), Y = sy(this.ent.y, this.ent.z + 50 + this.az * (1 - k));
-      c.fillStyle = this.col; c.globalAlpha = 0.9 * (1 - k * 0.5); c.fillRect(X - 1.5, Y - 1.5, 3, 3); c.globalAlpha = 1;
+      drawAlong(c, 'cutline', sx(this.ent.x + this.ax * Math.min(1, 1.25 - k)), sy(this.ent.y, this.ent.z + 50 + this.az * Math.min(1, 1.25 - k)), X, Y, 5, { col: this.col, alpha: 1 - k * 0.5 });
     } });
   }
 }
 /* ---- 格挡火花 ---- */
 function fxGuard(e) {
   addFx({ x: e.x + e.face * 22, y: e.y + 2, z: e.z + 55, dur: 0.2, add: true, face: e.face, draw(c) {
-    const k = this.t / this.dur; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(160,220,255,${1 - k})`; c.lineWidth = 3;
-    c.beginPath(); c.ellipse(sx(this.x), sy(this.y, this.z), 8 + k * 10, 26 + k * 10, 0, this.face > 0 ? -1.3 : 1.84, this.face > 0 ? 1.3 : 4.44); c.stroke(); c.restore();
+    const k = this.t / this.dur; drawSpr(c, 'barrier', sx(this.x), sy(this.y, this.z), 0, 66 + k * 22, { flip: this.face < 0, alpha: 1 - k, col: '#a0dcff' });
     drawSpr(c, 'spark', sx(this.x), sy(this.y, this.z), 40 * (1 - k * 0.5), 0, { alpha: 1 - k });
   } });
 }

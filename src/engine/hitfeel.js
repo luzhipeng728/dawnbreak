@@ -116,50 +116,40 @@ let feelT = -1, feelN = 0;
 const feelBudget = () => { if (game.t !== feelT) { feelT = game.t; feelN = 0; } return ++feelN <= 4; };
 // up：1 往上喷（挑空）、-1 往下（砸地）
 function feelBlood(x, y, z, dir, n, pow = 1, up = 0) {
-  const P = [], N = n * 2; for (let i = 0; i < N; i++) { const an = frnd(-0.7, 0.7) + (up > 0 ? 0.8 : up < 0 ? -0.8 : 0.2), v = frnd(0.25, 1) ** 1.5 * 520 * pow + 40; P.push({ x: frnd(-3, 3), z: frnd(-6, 6), vx: Math.cos(an) * v * dir, vz: Math.sin(an) * v, r: i < N * 0.2 ? frnd(1.5, 2.4) : frnd(0.5, 1.2), g: 0 }); }
-  const mist = []; for (let i = 0; i < 5; i++) mist.push([frnd(4, 30) * pow * dir, frnd(-9, 9) + (up * 12), frnd(5, 11) * pow]);
-  return addFx({ lite: true, x, y, z, dur: 0.55, P, mist, dir,
+  const P = []; for (let i = 0; i < n; i++) { const an = frnd(-0.7, 0.7) + (up > 0 ? 0.8 : up < 0 ? -0.8 : 0.2), v = frnd(0.25, 1) ** 1.5 * 520 * pow + 40; P.push({ x: frnd(-3, 3), z: frnd(-6, 6), vx: Math.cos(an) * v * dir, vz: Math.sin(an) * v, r: frnd(2.5, 6) }); }
+  return addFx({ lite: true, x, y, z, dur: 0.55, P, dir, S: clamp(34 + n * 3.4 * pow, 40, 120), rot: up > 0 ? frnd(-0.9, -0.4) : up < 0 ? frnd(0.4, 0.9) : frnd(-0.35, 0.2), kind: frnd() < 0.5 ? 'blood1' : 'blood2',
     update(dt) { for (const p of this.P) { if (p.g) continue; p.vz -= 1250 * dt; p.vx *= 0.955; p.x += p.vx * dt; p.z += p.vz * dt; if (this.z + p.z <= 0) { p.z = -this.z; p.g = 1; } } },
     draw(c) {
-      const X = sx(this.x), Y = sy(this.y, this.z), k = this.t / this.dur; c.save();
-      if (k < 0.3) { const q = k / 0.3, r = 0.5 + 0.8 * easeOut(q); c.fillStyle = '#a3101c'; c.globalAlpha = (1 - q) * 0.38; for (const [mx, mz, mr] of this.mist) { c.beginPath(); c.ellipse(X + mx * (0.4 + easeOut(q)), Y - mz, mr * r * 1.3, mr * r, 0, 0, TAU); c.fill(); } }
-      c.globalAlpha = k > 0.65 ? (1 - k) / 0.35 : 1;
-      for (const p of this.P) {
-        if (p.g) { if (p.r < 0.9) continue; c.fillStyle = '#6d0a12'; c.beginPath(); c.ellipse(X + p.x, Y - p.z, p.r * 2, p.r * 0.7, 0, 0, TAU); c.fill(); continue; }
-        const v = Math.hypot(p.vx, p.vz) || 1, L = Math.min(22, 3 + v * 0.034), ux = p.vx / v, uz = p.vz / v, hx = X + p.x, hy = Y - p.z;   // 头圆尾尖
-        c.fillStyle = p.r > 1.4 ? '#9d111d' : '#c81c28'; c.beginPath(); c.moveTo(hx - ux * L, hy + uz * L); c.lineTo(hx + uz * p.r, hy + ux * p.r); c.arc(hx, hy, p.r, 0, TAU); c.lineTo(hx - uz * p.r, hy - ux * p.r); c.fill();
-      }
-      c.restore();
+      const X = sx(this.x), Y = sy(this.y, this.z), k = this.t / this.dur, q = Math.min(1, k / 0.42), im = IMG['fx/' + this.kind];
+      if (im && q < 1) { const w = this.S * (0.55 + 0.6 * easeOut(q)); drawSpr(c, im, X, Y, w, 0, { add: false, flip: this.dir < 0, rot: this.dir * (this.rot + (this.kind === 'blood2' ? 0.75 : 0)), alpha: q < 0.45 ? 1 : (1 - q) / 0.55, ax: 0.14, ay: this.kind === 'blood2' ? 0.8 : 0.45 }); }   // 一泼血从刀口往外甩
+      const al = k > 0.65 ? (1 - k) / 0.35 : 1;
+      for (const p of this.P) if (p.g) drawSpr(c, 'blood3', X + p.x, Y - p.z, p.r * 3, p.r * 1.4, { add: false, alpha: al }); else drawAlong(c, 'blood1', X + p.x - p.vx * 0.02, Y - p.z + p.vz * 0.02, X + p.x + this.dir * 2, Y - p.z, p.r * 1.3, { add: false, alpha: al });
     } });
 }
 function feelSparks(x, y, z, dir, n, col) {
-  const P = []; for (let i = 0; i < n; i++) { const an = frnd(-1, 1), v = frnd(160, 460); P.push({ x: 0, z: frnd(-6, 6), vx: Math.cos(an) * v * dir, vz: Math.sin(an) * v + 40, r: frnd(0.8, 1.8) }); }
-  return addFx({ lite: true, x, y, z, dur: 0.3, P, col,
+  const P = []; for (let i = 0; i < n; i++) { const an = frnd(-1, 1), v = frnd(160, 460); P.push({ x: 0, z: frnd(-6, 6), vx: Math.cos(an) * v * dir, vz: Math.sin(an) * v + 40, r: frnd(4, 8) }); }
+  return addFx({ lite: true, x, y, z, dur: 0.3, P, col, dir,
     update(dt) { for (const p of this.P) { p.vz -= 800 * dt; p.x += p.vx * dt; p.z += p.vz * dt; } },
-    draw(c) { const X = sx(this.x), Y = sy(this.y, this.z); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - this.t / this.dur) * FX_DIM; c.strokeStyle = this.col; c.lineCap = 'round';
-      for (const p of this.P) { c.lineWidth = p.r; c.beginPath(); c.moveTo(X + p.x - p.vx * 0.03, Y - p.z + p.vz * 0.03); c.lineTo(X + p.x, Y - p.z); c.stroke(); } c.restore(); } });
+    draw(c) { const X = sx(this.x), Y = sy(this.y, this.z), al = 1 - this.t / this.dur; drawSpr(c, 'embers', X + this.dir * 16, Y, 70 * (0.6 + this.t * 2.2), 0, { flip: this.dir < 0, alpha: al, col: this.col });
+      for (const p of this.P) drawAlong(c, 'cutline', X + p.x - p.vx * 0.045, Y - p.z + p.vz * 0.045, X + p.x, Y - p.z, p.r, { col: this.col, alpha: al }); } });
 }
 // 冲击环：flat = 贴地
 function feelRing(x, y, z, r, col, dur = 0.2, flat = false) {
   return addFx({ lite: true, x, y: y + (flat ? -0.5 : 0.8), z, dur, r, col, flat,
-    draw(c) { const k = this.t / this.dur, e = easeOut(k), R = this.r * (0.3 + 0.7 * e); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - k) * 0.85 * FX_DIM; c.strokeStyle = this.col; c.lineWidth = Math.max(0.5, Math.min(8, this.r * 0.11) * (1 - k));
-      c.beginPath(); c.ellipse(sx(this.x), sy(this.y, this.z), R, R * (this.flat ? 0.3 : 0.92), 0, 0, TAU); c.stroke(); c.restore(); } });
+    draw(c) { const k = this.t / this.dur, R = this.r * (0.3 + 0.7 * easeOut(k)), al = (1 - k) * 0.95;
+      if (this.flat) drawSpr(c, 'groundring', sx(this.x), sy(this.y, this.z), R * 3, R * 3 * 0.32, { ground: true, col: this.col, alpha: al }); else drawSpr(c, 'hitring', sx(this.x), sy(this.y, this.z), R * 2.35, R * 2.2, { col: this.col, alpha: al, rot: this.r }); } });
 }
 // 刀口：贯穿身体的一道细长亮痕，顿帧里停在最亮的样子。ang = 画面上的角度
 function feelCut(x, y, z, ang, len, wid, col, hold) {
   return addFx({ lite: true, x, y: y + 1.2, z, dur: 0.17, ang, len, wid, col, hold, holdK: 0.3,
     draw(c) {
       const k = this.t / this.dur, g = easeOut(Math.min(1, k * 4)), th = this.wid * (k < 0.3 ? 1 : 1 - (k - 0.3) / 0.7), L = this.len * (0.45 + 0.55 * g); if (th <= 0.2) return;
-      c.save(); c.translate(sx(this.x), sy(this.y, this.z)); c.rotate(this.ang); c.globalCompositeOperation = 'lighter';
-      const lens = (l, w) => { c.beginPath(); c.moveTo(-l * 0.5, 0); c.quadraticCurveTo(0, -w, l * 0.5, 0); c.quadraticCurveTo(0, w, -l * 0.5, 0); c.fill(); };
-      c.globalAlpha = 0.38 * FX_DIM; c.fillStyle = this.col; lens(L, th * 2.4); c.globalAlpha = 0.95; c.fillStyle = '#ffffff'; lens(L * 0.94, th); c.restore();
+      const X = sx(this.x), Y = sy(this.y, this.z), ux = Math.cos(this.ang) * L * 0.62, uy = Math.sin(this.ang) * L * 0.62;
+      drawAlong(c, 'cutline', X - ux, Y - uy, X + ux, Y + uy, th * 9, { col: this.col }); drawAlong(c, 'cutline', X - ux * 0.94, Y - uy * 0.94, X + ux * 0.94, Y + uy * 0.94, th * 5, { col: '#ffffff' });
     } });
 }
 // 钝击 / 重击：向外炸开的尖刺
 function feelSpikes(x, y, z, r, col, n, hold) {
-  const A = []; for (let i = 0; i < n; i++) A.push([i / n * TAU + frnd(-0.25, 0.25), frnd(0.6, 1.1), frnd(0.07, 0.14)]);
-  return addFx({ lite: true, x, y: y + 1.1, z, dur: 0.15, r, col, A, hold, holdK: 0.35,
-    draw(c) { const k = this.t / this.dur, e = easeOut(Math.min(1, k * 3)); c.save(); c.translate(sx(this.x), sy(this.y, this.z)); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - easeIn(k)) * 0.95 * FX_DIM;
-      for (const [a, l, w] of this.A) { const r0 = this.r * (0.12 + 0.5 * k), r1 = this.r * l * (0.5 + 0.5 * e), hw = w * (1 - k); c.fillStyle = this.col; c.beginPath(); c.moveTo(Math.cos(a - hw) * r0, Math.sin(a - hw) * r0); c.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); c.lineTo(Math.cos(a + hw) * r0, Math.sin(a + hw) * r0); c.fill(); }
-      c.restore(); } });
+  return addFx({ lite: true, x, y: y + 1.1, z, dur: 0.15, r, col, rot: frnd(0, TAU), hold, holdK: 0.35,
+    draw(c) { const k = this.t / this.dur, e = easeOut(Math.min(1, k * 3)); drawSpr(c, 'spikesburst', sx(this.x), sy(this.y, this.z), this.r * 1.7 * (0.5 + 0.5 * e), 0, { rot: this.rot, col: this.col, alpha: (1 - easeIn(k)) * 0.55 }); } });
 }

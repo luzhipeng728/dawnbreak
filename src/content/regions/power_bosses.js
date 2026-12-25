@@ -34,7 +34,13 @@ function pwFireOff(m) { toastMsg('业火被打断了！', '#9affc0'); mtStat('pw
 function pwFireStart(m, x, y, w) {
   const S = m.pw; S.warn = w; S.col = { x, y }; mtStat('pwFire'); toastMsg('他要放「业火」了——躲进右边的蒸汽柱！', '#ff8a5a', 'now'); msSay(m, '全部烧光——！', '#ff8a5a', 17); sfx.buff(); pwSteamFx(x, y, w + 0.6);
   msTicker(dt => { if (m.dead || !(S.warn > 0)) return true; if ((S.warn -= dt) > 0) return false; if (m.puppet) pwFireRun(m, [msSelf()]); else { pwFireStop(m); pwFireRun(m, msMine(m)); msBreakStun(m, 2.4); } return true; });
-  addFx({ x: 0, y: -1, z: 0, dur: w, draw(c) { const L = msLive(m); if (!L || L.dead || !(S.warn > 0)) { this.t = this.dur; return; } const k = 1 - S.warn / w; c.save(); c.globalAlpha = 0.1 + 0.22 * k + 0.06 * Math.sin(this.t * 20); c.fillStyle = '#ff3a10'; c.fillRect(0, 0, WW, WH); c.restore(); uiTextWorld(c, S.warn.toFixed(1), WW / 2, 130, '#ffd0a0'); } });
+  addFx({ x: 0, y: -1, z: 0, dur: w, draw(c) { const L = msLive(m); if (!L || L.dead || !(S.warn > 0)) { this.t = this.dur; return; } pwFireSky(c, 1 - S.warn / w, this.t); uiTextWorld(c, S.warn.toFixed(1), WW / 2, 130, '#ffd0a0'); } });
+}
+// 业火将至：四周烧红、中间还看得清，地上的火苗越蹿越高，火星往上卷
+function pwFireSky(c, k, t) {
+  const a = 0.1 + 0.22 * k + 0.06 * Math.sin(t * 20), G = c.createRadialGradient(WW / 2, WH * 0.58, WH * 0.2, WW / 2, WH * 0.58, WW * 0.62); G.addColorStop(0, `rgba(255,90,20,${a * 0.45})`); G.addColorStop(0.55, `rgba(255,60,16,${a})`); G.addColorStop(1, `rgba(210,20,4,${Math.min(0.85, a * 2.2)})`); c.fillStyle = G; c.fillRect(0, 0, WW, WH);
+  for (let i = 0; i < 9; i++) drawSpr(c, 'jv_flame', (i + 0.5) * WW / 9 + Math.sin(t * 2 + i) * 8, WH + 14, 150, (60 + 90 * k) * (0.85 + 0.15 * Math.sin(t * 11 + i * 1.9)), { ay: 1, flip: (Math.floor(t * 8) + i) % 2 === 1, alpha: 0.35 + 0.5 * k });
+  for (let i = 0; i < 10; i++) { const u = (t * (0.35 + 0.04 * i) + i * 0.31) % 1; drawSpr(c, 'embers', WW * ((i * 0.37 + 0.05) % 1) + Math.sin(t * 2 + i) * 20, WH * (1.05 - u), 150, 0, { rot: -1.4, alpha: (0.4 + 0.6 * k) * Math.sin(u * Math.PI) }); }
 }
 function pwFireRun(m, who) {
   const S = m.pw, C = S.col; S.warn = 0; cam.flash = 0.2; cam.flashCol = '#ff9a50'; cam.shake = Math.max(cam.shake, 14); sfx.boom(1.4); for (let i = 0; i < 7; i++) meteorImpact({ x: cam.x + WW * (i + 0.5) / 7, y: rnd(16, DEPTH - 16), r: 70 }, 0.5);
@@ -75,8 +81,12 @@ const pwPoolNet = m => msNetEv(m, null, 'hook', { h: 'pools', n: m.pw.left, l: m
 function pwPoolDraw(m) {
   if (m.pwG && groundFx.includes(m.pwG)) return;
   msTicker(dt => { const L = msLive(m); if (!L || L.dead || L.remove && !L.msHidden) return true; if (L.pw) pwPoolTick(L, dt); return false; });   // 踩钢水：每个人按同一个节奏判自己
-  m.pwG = msGround((c, g) => { const L = msLive(m); if (!L || L.dead || L.remove && !L.msHidden) { g.dur = 0; return; } const S = L.pw || m.pw; if (!S || !S.pools) return; c.save();
-    for (const q of S.pools) { const X = sx(q.x), Y = sy(q.y, 0), r = PW_SIP.r * (1 + 0.03 * Math.sin(game.t * 3 + q.i)); if (X < -80 || X > WW + 80) continue; c.fillStyle = '#4a1606'; c.beginPath(); c.ellipse(X, Y, r * 1.08, r * 1.08 * GR, 0, 0, TAU); c.fill(); c.fillStyle = '#ff8a2a'; c.beginPath(); c.ellipse(X, Y, r * 0.94, r * 0.9 * GR, 0, 0, TAU); c.fill(); c.fillStyle = '#ffe9a0'; c.beginPath(); c.ellipse(X + Math.sin(game.t * 2 + q.i) * 8, Y + 2, r * 0.5, r * 0.4 * GR, 0, 0, TAU); c.fill(); } c.restore(); });
+  m.pwG = msGround((c, g) => { const L = msLive(m); if (!L || L.dead || L.remove && !L.msHidden) { g.dur = 0; return; } const S = L.pw || m.pw; if (!S || !S.pools) return;
+    for (const q of S.pools) {   // 一摊钢水：图的边就是踩上去会烫的边，里面的亮光慢慢涌动
+      const X = sx(q.x), Y = sy(q.y, 0), r = PW_SIP.r * (1 + 0.03 * Math.sin(game.t * 3 + q.i)); if (X < -80 || X > WW + 80) continue;
+      drawFlat(c, 'pool_lava', X, Y, r * 1.12, { add: false, rot: q.i * 1.7 }); drawFlat(c, 'softglow', X, Y, r * 1.5, { col: '#ff7a1a', alpha: 0.32 + 0.12 * Math.sin(game.t * 4 + q.i) }); drawFlat(c, 'pool_lava', X, Y, r * 0.9, { rot: q.i * 1.7 + game.t * 0.25, alpha: 0.16 + 0.1 * Math.sin(game.t * 2.3 + q.i) });
+      const u = (game.t * 0.6 + q.i * 0.37) % 1; drawSpr(c, 'embers', X + Math.sin(q.i * 3 + Math.floor(game.t * 0.6 + q.i * 0.37) * 2) * 20, Y - 6 - u * 34, 44, 0, { rot: -1.3, alpha: 0.9 * Math.sin(u * Math.PI) });
+    } });
 }
 function pwPoolTick(m, dt) { const S = m.pw; if (!S.pools || (S.tk = (S.tk || 0) - dt) > 0) return; S.tk = 0.5; const me = msSelf(); if (!me || me.dead || me.invul > 0 || me.z > 14 || !S.pools.some(q => inGround(me, q.x, q.y, PW_SIP.r - me.w))) return; addStatus(me, 'burn', 1.4, { src: m, dps: m.atk * 0.06 }); msTrueHit(m, me, 0.025 * msPunishK()); }
 function pwPour(m, x, y) { pwLadleFx(x, y, 1.6); telegraph({ x, y, r: PW_SIP.r + 4, dur: 1.6, col: '#ffb040', fire: g => { if (m.dead) return; fxBurst(g.x, g.y, 20, 150, '#ffb040'); sfx.boom(0.5); msArea(m, g.x, g.y, PW_SIP.r, { dmg: 0.6, elem: 'fire', status: 'burn', sdur: 1.5, knock: 60 }, 0); if (!m.puppet) { pwPoolAdd(m, x, y); pwPoolNet(m); } } }); }
@@ -138,7 +148,10 @@ function pwFeastFx(m, left) {
   const S = m.pw; S.feast = left || PW_FEAST.dur; S.up = left ? PW_FEAST.dur - left : 0; msMulSet(m, 'pwFeast', PW_FEAST.take); mtStat('pwFeast'); msSay(m, '吃饭了——！', '#9ad0ff', 18); toastMsg('他扯出地下的电缆吃电回血——快把电缆打断！异极一下顶两下', '#ffe070'); sfx.buff();
   if (!left && game.dungeon && game.dungeon.pwFree && game.dungeon.pwFree.teles) game.after(1.2, () => { if (!m.dead && S.feast > 0) pwHelperFx('teles', clamp(m.x - 260, 70, msRoomW() - 70), DEPTH * 0.5, '电缆交给我！', 0); });
   msTicker(dt => { const L = msLive(m); if (!L || L.dead || !(S.feast > 0)) return true; S.up += dt; S.feast = Math.max(0.01, S.feast - dt); return false; });
-  addFx({ x: 0, y: -1, z: 0, dur: 1e9, draw(c) { const L = msLive(m); if (!L || L.dead || !(S.feast > 0)) { this.t = this.dur; return; } const X1 = sx(L.x), Y1 = sy(L.y, L.z + 70); c.save(); c.lineCap = 'round'; for (const o of pwRoots()) { const X0 = sx(o.x), Y0 = sy(o.y, 60), q = u => [X0 + (X1 - X0) * u, Y0 + (Y1 - Y0) * u + Math.sin(u * Math.PI) * 34]; for (const [w, f] of [[9, '#0c0e16'], [5, '#39415a']]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); for (let i = 0; i <= 12; i++) { const [x, y] = q(i / 12); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); } c.fillStyle = '#e8f6ff'; for (let i = 0; i < 3; i++) { const [x, y] = q((game.t * 1.3 + i / 3 + o.id * 0.17) % 1); c.beginPath(); c.arc(x, y, 5, 0, TAU); c.fill(); } } c.restore(); } });
+  addFx({ x: 0, y: -1, z: 0, dur: 1e9, draw(c) { const L = msLive(m); if (!L || L.dead || !(S.feast > 0)) { this.t = this.dur; return; } const X1 = sx(L.x), Y1 = sy(L.y, L.z + 70); for (const o of pwRoots()) { const X0 = sx(o.x), Y0 = sy(o.y, 60), q = u => [X0 + (X1 - X0) * u, Y0 + (Y1 - Y0) * u + Math.sin(u * Math.PI) * 34], P = []; for (let i = 0; i <= 14; i++) P.push(q(i / 14)); drawChain(c, 'cablestrip', P, 15);
+    for (let i = 0; i < 3; i++) { const u = (game.t * 1.3 + i / 3 + o.id * 0.17) % 1, [x, y] = q(u), [x1, y1] = q(Math.min(1, u + 0.14)); drawBolt(c, x, y, x1, y1, 26, '#8ad8ff', o.id + i, 0.9); drawSpr(c, 'quantum', x, y, 30, 0, { rot: game.t * 6 + i }); }   // 一股股电顺着电缆往他身上流
+    drawSpr(c, 'softglow', X0, Y0, 60, 60, { col: '#6ac0ff', alpha: 0.6 }); }
+    drawSpr(c, 'quantum', X1, Y1, 120 + 14 * Math.sin(game.t * 9), 0, { rot: game.t * 2, alpha: 0.6 }); } });
 }
 function pwFeastEnd(m, n) {
   for (const o of pwRoots()) { o.hp = 0; o.noLoot = true; killEnt(o, m, {}); } m.dotMul = 1; pwHoldOff(m, n ? 0 : 5); if (m.act) m.endAct(); const s = -m.pwPol; pwFeastOver(m, n, s); msNetEv(m, null, 'hook', { h: 'feastEnd', n, s }); m.pw.next = Math.max(m.pw.next, 6); if (n) return;

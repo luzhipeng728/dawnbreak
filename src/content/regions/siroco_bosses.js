@@ -26,10 +26,9 @@ function sirocoGazeFx(m, dur) {
   toastMsg('希洛克睁开了无数只眼睛——背对她！', '#ff9ad0', 'now'); msSay(m, '看着我……', '#ff9ad0', 15); sfx.buff();
   addFx({ x: m.x, y: m.y + 1, z: 0, dur, ent: m, draw(c) {   // 身边浮现一圈眼睛
     const E = msLive(this.ent), k = this.t / this.dur, H = E.h * (E.scale || 1), X = sx(E.x), Y = sy(E.y, E.z) - H * 0.55;
-    c.save(); c.globalAlpha = Math.min(1, k * 4);
-    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + game.t * 0.6, ex = X + Math.cos(a) * H * 0.75, ey = Y + Math.sin(a) * H * 0.45, open = Math.min(1, k * 1.6);
-      c.fillStyle = '#f4ecff'; c.beginPath(); c.ellipse(ex, ey, 9, 5 * open + 0.5, 0, 0, TAU); c.fill(); c.fillStyle = '#8a3aff'; c.beginPath(); c.arc(ex, ey, 3 * open, 0, TAU); c.fill(); }
-    c.restore();
+    const im = tintImg('fx/eyeball', 255, 1.1, 1), al = Math.min(1, k * 4), open = clamp(k * 1.6, 0.12, 1) * (Math.sin(game.t * 2.3) > 0.985 ? 0.2 : 1); if (!im) return;
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + game.t * 0.6, ex = X + Math.cos(a) * H * 0.75, ey = Y + Math.sin(a) * H * 0.45, w = 34 + 5 * Math.sin(game.t * 5 + i * 1.3);
+      drawSpr(c, 'softglow', ex, ey, w * 1.9, w * 1.9, { col: '#a040ff', alpha: 0.6 * al }); drawSpr(c, im, ex, ey, w, w * (0.25 + 0.75 * open), { add: false, alpha: al }); }
   } });
 }
 function sirocoGazeResolve(m, who = ents) {   // who：组队队员只判定自己

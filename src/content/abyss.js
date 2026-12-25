@@ -25,7 +25,7 @@ function abyssAmbient(c) {
   c.globalAlpha = 0.35 + 0.1 * Math.sin(game.t * 1.3); c.drawImage(abyssGlow, 0, WH - 220, WW, 220);   // 地面升起的紫雾
   for (let i = 0; i < 26; i++) {   // 余烬：从下往上飘
     const sp = 22 + (i * 37) % 30, ph = (game.t * sp + i * 97) % (WH + 40), x = ((i * 173 + Math.sin(game.t * 0.7 + i) * 30 - cam.x * 0.3) % WW + WW) % WW, y = WH - ph;
-    c.globalAlpha = 0.25 + 0.5 * (1 - ph / WH); c.fillStyle = i % 3 ? '#c86aff' : '#ff6ad8'; c.fillRect(x, y, 3, 3);
+    drawMote(c, i % 3 ? '#c86aff' : '#ff6ad8', x, y, 2 + (i * 7) % 3, 0.3 + 0.6 * (1 - ph / WH));
   }
   c.restore();
 }
@@ -41,11 +41,7 @@ class AbyssSealModel {
       c.globalAlpha = 0.5; c.save(); c.translate(0, -2); c.scale(1, 0.3); c.rotate(-t * 1.2); c.drawImage(hex, -90, -90, 180, 180); c.restore(); }
     c.restore();
     const im = IMG['icon/item_gear_seal'];   // 封印水晶（装备深化的图标表里画的）
-    if (im) { const b = Math.sin(t * 2) * 4; c.drawImage(im, -64, -166 + b, 128, 128); return; }
-    // 没有美术时：代码画的深渊水晶
-    c.fillStyle = '#2a0a3a'; c.strokeStyle = '#e0a0ff'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(0, -150); c.lineTo(20, -95); c.lineTo(0, -40); c.lineTo(-20, -95); c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = `rgba(230,150,255,${0.5 + 0.4 * Math.sin(t * 4)})`; c.beginPath(); c.moveTo(0, -130); c.lineTo(9, -95); c.lineTo(0, -60); c.lineTo(-9, -95); c.closePath(); c.fill();
+    if (im) c.drawImage(im, -64, -166 + Math.sin(t * 2) * 4, 128, 128);
   }
 }
 MON.abyssPillar = { name: '深渊柱', lvl: 1, hp: 16000, atk: 1, def: 200, w: 26, d: 16, h: 150, weight: 99, speed: 0, exp: 60, gold: [20, 40], shadowR: 40, pref: 0,
@@ -195,7 +191,7 @@ function abyssDrawUI(c, dg) {
   const R = dg.abyssRun, L = dg.layout, r = dg.abyssRoom; if (!R || !r) return;
   if (R.phase !== 'done') {   // 小地图：深渊柱所在的房间
     const cs = 34, x = 1880 - L.cols * cs + r.gx * cs + cs / 2, y = 70 + r.gy * cs + cs / 2, s = 8 + Math.sin(game.t * 5) * 1.5;
-    c.save(); c.fillStyle = '#d050ff'; c.strokeStyle = '#ffe0ff'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - s); c.lineTo(x + s, y); c.lineTo(x, y + s); c.lineTo(x - s, y); c.closePath(); c.fill(); c.stroke(); c.restore();
+    const im = IMG['icon/item_gear_seal']; drawSpr(c, 'softglow', x, y, s * 5, s * 5, { col: '#d050ff', alpha: 0.8 }); if (im) c.drawImage(im, x - s * 1.6, y - s * 1.6, s * 3.2, s * 3.2);
   }
   if (dg.room === r && R.phase === 'pillar') uiText('打破深渊柱！', 960, 150, { size: 30, align: 'center', color: '#e0a0ff', sw: 5 });
   if (dg.room === r && R.phase === 'round') uiText(`深渊派对 第 ${R.round}/2 轮`, 960, 150, { size: 32, align: 'center', color: '#ff8ae0', sw: 5 });

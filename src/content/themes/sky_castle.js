@@ -13,32 +13,33 @@ Object.assign(BG_GRADE, {
   skyPalace: { tint: 'rgba(255,225,150,0.10)', fog: 'rgba(255,245,210,0.10)' },
 });
 // 飘过的云朵（远景之上、地面之下）
-function skyClouds(c, n, y0, y1, col, speed = 12, par = 0.25) {
-  c.save();
+function skyClouds(c, n, y0, y1, speed = 12, par = 0.25) {
   ambientParticles(c, n, (i, a, b, s) => {
-    const w = 90 + s * 120, x = ((a * 1600 + game.t * speed * (0.6 + s) - cam.x * par) % 1400 + 1400) % 1400 - 220, y = y0 + b * (y1 - y0);
-    c.fillStyle = col; c.globalAlpha = 0.35 + s * 0.3;
-    for (let j = 0; j < 4; j++) { c.beginPath(); c.ellipse(x + j * w * 0.22, y - Math.sin(j * 1.7 + i) * 6, w * 0.22, w * 0.11, 0, 0, TAU); c.fill(); }
+    const w = (90 + s * 120) * 1.5, x = ((a * 1600 + game.t * speed * (0.6 + s) - cam.x * par) % 1400 + 1400) % 1400 - 220, y = y0 + b * (y1 - y0);
+    drawSpr(c, i % 2 ? 'cloud1' : 'cloud2', x + w * 0.22, y + Math.sin(game.t * 0.4 + i) * 2, w, 0, { add: false, flip: i % 3 === 0, alpha: 0.5 + s * 0.35 });
   });
-  c.restore();
 }
+// 往上飘的光点；rgb = 'r,g,b'
 function skyMotes(c, n, rgb, rise = 18) {
   c.save(); c.globalCompositeOperation = 'lighter';
   ambientParticles(c, n, (i, a, b, s) => {
-    const ph = (game.t * (0.05 + s * 0.05) + b) % 1, x = ((a * 1300 - cam.x * 0.9 + Math.sin(game.t * 0.8 + i) * 20) % 1100 + 1100) % 1100 - 70, y = FLOOR_Y + 170 - ph * (rise * 14), al = Math.sin(ph * Math.PI);
-    c.fillStyle = `rgba(${rgb},${0.7 * al})`; c.fillRect(x, y, 2, 2); c.fillStyle = `rgba(${rgb},${0.15 * al})`; c.beginPath(); c.arc(x + 1, y + 1, 5, 0, TAU); c.fill();
+    const ph = (game.t * (0.05 + s * 0.05) + b) % 1, x = ((a * 1300 - cam.x * 0.9 + Math.sin(game.t * 0.8 + i) * 20) % 1100 + 1100) % 1100 - 70, y = FLOOR_Y + 170 - ph * (rise * 14);
+    drawMote(c, `rgb(${rgb})`, x, y, 1.8 + s * 1.6, 0.85 * Math.sin(ph * Math.PI));
   });
   c.restore();
 }
-// 从上方斜射下来的光柱
+// 一道斜射下来的光柱：顶端 x、宽 w，落到 B 时往右偏 dx
+function skyShaft(c, im, x, w, dx, B, a) { if (!im) return; c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(a, 0, 1); c.transform(1, 0, dx / B, 1, x, 0); c.drawImage(im, -w * 1.5, -14, w * 3, B + 14); c.restore(); }
 function skyRays(c, n, rgb, a0 = 0.08) {
-  c.save(); c.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < n; i++) {
-    const x = ((i * 390 + 120 - cam.x * 0.3) % 1300 + 1300) % 1300 - 170, a = a0 * (0.7 + 0.3 * Math.sin(game.t * 0.6 + i * 2));
-    const g = c.createLinearGradient(x, 0, x + 140, FLOOR_Y + 120); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
-    c.fillStyle = g; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 60, 0); c.lineTo(x + 230, FLOOR_Y + 120); c.lineTo(x + 120, FLOOR_Y + 120); c.closePath(); c.fill();
-  }
-  c.restore();
+  const im = IMG['fx/godray'] && sprSil(IMG['fx/godray'], `rgb(${rgb})`);
+  for (let i = 0; i < n; i++) skyShaft(c, im, ((i * 390 + 120 - cam.x * 0.3) % 1300 + 1300) % 1300 - 140, 60 + (i * 37) % 30, 145, FLOOR_Y + 120, a0 * 2.7 * (0.7 + 0.3 * Math.sin(game.t * 0.6 + i * 2)));
+}
+// 压暗背景（人物才看得清）：天顶和地面重一点，中间轻
+function skyDim(c, rgb, a) { const g = c.createLinearGradient(0, 0, 0, WH); g.addColorStop(0, `rgba(${rgb},${a * 1.3})`); g.addColorStop(0.45, `rgba(${rgb},${a * 0.8})`); g.addColorStop(1, `rgba(${rgb},${a * 1.1})`); c.fillStyle = g; c.fillRect(0, 0, WW, WH); }
+// 风里翻飞的花瓣
+function skyPetals(c, n, im, y0, h) {
+  if (!im) return;
+  ambientParticles(c, n, (i, a, b, s) => { const x = ((a * 1300 + game.t * (40 + s * 40) - cam.x * 1.05) % 1100 + 1100) % 1100 - 70, y = y0 + b * h + Math.sin(game.t * 2 + i) * 10, w = 8 + s * 5; c.save(); c.globalAlpha = 0.9; c.translate(x, y); c.rotate(game.t * 2 + i); c.scale(1, 0.55 + 0.45 * Math.sin(game.t * 3 + i * 1.7)); c.drawImage(im, -w / 2, -w / 2, w, w * im.height / im.width); c.restore(); });
 }
 
 /* ---- 云上的白石塔台 ---- */
@@ -53,11 +54,9 @@ THEMES.skyTower = {
   wall(c, w, R) { brickWall(c, 0, w, FLOOR_Y - 30, FLOOR_Y, ['#e0d8c8', '#cfc6b4'], R); c.fillStyle = '#c8a040'; c.fillRect(0, FLOOR_Y - 32, w, 3); },
   floor(c, w, R) { flagstones(c, w, FLOOR_Y - 4, ['#d8d2c4', '#e4ddd0', '#ccc4b4'], R, 'rgba(90,80,60,.35)'); c.fillStyle = 'rgba(200,160,64,.35)'; for (let x = 0; x < w; x += 120) c.fillRect(x, FLOOR_Y - 4, 2, WH); },
   fore(c, w, R) { c.fillStyle = 'rgba(255,255,255,.9)'; for (let x = 0; x < w; x += 260 + R() * 200) for (let j = 0; j < 4; j++) { c.beginPath(); c.ellipse(x + j * 30, WH + 10, 40, 26, 0, Math.PI, 0); c.fill(); } },
-  back(c, room) { c.fillStyle = 'rgba(30,40,80,.1)'; c.fillRect(0, 0, WW, WH); skyClouds(c, 7, 30, FLOOR_TOP - 60, '#ffffff', 10, 0.18); },
+  back(c, room) { skyDim(c, '30,40,80', 0.1); skyClouds(c, 7, 30, FLOOR_TOP - 60, 10, 0.18); },
   ambient(c) {
-    c.save(); c.globalAlpha = 0.9;
-    ambientParticles(c, 14, (i, a, b, s) => { const x = ((a * 1300 + game.t * (40 + s * 40) - cam.x * 1.05) % 1100 + 1100) % 1100 - 70, y = FLOOR_Y - 120 + b * 320 + Math.sin(game.t * 2 + i) * 10; c.fillStyle = i % 3 ? 'rgba(255,255,255,.75)' : 'rgba(255,210,230,.75)'; c.save(); c.translate(x, y); c.rotate(game.t * 2 + i); c.fillRect(-2, -1, 4, 2); c.restore(); });
-    c.restore();
+    skyPetals(c, 14, IMG['fx/petal1'], FLOOR_Y - 120, 320);
   },
 };
 /* ---- 人偶玄关 ---- */
@@ -71,10 +70,11 @@ THEMES.skyHall = {
   wall(c, w, R) { brickWall(c, 0, w, FLOOR_Y - 26, FLOOR_Y, ['#4a3a5a', '#3a2c4a'], R); },
   floor(c, w, R) { const top = FLOOR_Y - 4; for (let y = top, r = 0; y < WH; y += 22, r++) for (let x = (r % 2) * 22; x < w; x += 44) { c.fillStyle = r % 2 ? '#6a4a80' : '#d8c8b8'; c.fillRect(x, y, 22, 22); c.fillStyle = r % 2 ? '#d8c8b8' : '#6a4a80'; c.fillRect(x + 22, y, 22, 22); } c.fillStyle = 'rgba(20,10,30,.35)'; c.fillRect(0, top, w, WH - top); },
   fore(c, w, R) { c.strokeStyle = 'rgba(220,200,255,.25)'; c.lineWidth = 1; for (let x = 0; x < w; x += 90 + R() * 80) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + R() * 10, 80 + R() * 120); c.stroke(); } },
-  back(c, room) {   // 天花板垂下的提线，微微摆动
-    c.save(); c.strokeStyle = 'rgba(230,210,255,.22)'; c.lineWidth = 1;
-    for (let i = 0; i < 9; i++) { const x = ((i * 157 + 40 - (cam.x - room.x0) * 0.6) % 1100 + 1100) % 1100 - 70, len = 90 + (i * 53) % 110, sw = Math.sin(game.t * 0.9 + i) * 6; c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x + sw, len / 2, x + sw * 1.6, len); c.stroke(); c.fillStyle = 'rgba(230,210,255,.3)'; c.fillRect(x + sw * 1.6 - 2, len, 4, 4); }
-    c.restore();
+  back(c, room) {   // 天花板垂下的提线，末端吊着拆下来的木偶手，微微摆动
+    for (let i = 0; i < 9; i++) {
+      const x = ((i * 157 + 40 - (cam.x - room.x0) * 0.6) % 1100 + 1100) % 1100 - 70, len = 90 + (i * 53) % 110, sw = Math.sin(game.t * 0.9 + i) * 6, P = []; for (let j = 0; j <= 6; j++) { const u = j / 6; P.push([x + 2 * (1 - u) * u * sw + u * u * sw * 1.6, len * u]); }
+      drawChain(c, 'laser', P, 4, { add: true, col: '#d8c0ff', alpha: 0.5 }); if (i % 3 !== 1) drawSpr(c, 'puppethand', x + sw * 1.6, len - 2, 0, 34, { add: false, ay: 0, rot: -sw * 0.03, flip: i % 2 === 1, alpha: 0.85 }); else drawSpr(c, 'spark', x + sw * 1.6, len, 14, 0, { col: '#d8c0ff', alpha: 0.6 });
+    }
   },
   ambient(c) { skyMotes(c, 20, '220,170,255', 16); },
 };
@@ -87,9 +87,7 @@ THEMES.skyDark = {
   floor(c, w, R) { flagstones(c, w, FLOOR_Y - 4, ['#2a2426', '#322a2c', '#241e20'], R, 'rgba(0,0,0,.6)'); c.fillStyle = 'rgba(110,20,30,.55)'; c.fillRect(0, FLOOR_Y + 70, w, 60); },
   fore(c, w, R) { for (let x = 60; x < w; x += 300 + R() * 240) column(c, x, WH + 30, 150, 34, ['#0a0608', '#120c0e', '#060404'], R, true); },
   back(c, room) {   // 墙上的红色火把
-    c.save(); c.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 4; i++) { const x = ((i * 290 + 130 - (cam.x - room.x0)) % 1160 + 1160) % 1160 - 100, y = FLOOR_TOP - 70, f = 0.8 + 0.2 * Math.sin(game.t * 11 + i * 3); const g = c.createRadialGradient(x, y, 2, x, y, 70 * f); g.addColorStop(0, 'rgba(255,90,60,.5)'); g.addColorStop(1, 'rgba(255,40,40,0)'); c.fillStyle = g; c.fillRect(x - 80, y - 80, 160, 160); }
-    c.restore();
+    for (let i = 0; i < 4; i++) { const x = ((i * 290 + 130 - (cam.x - room.x0)) % 1160 + 1160) % 1160 - 100, f = 0.8 + 0.2 * Math.sin(game.t * 11 + i * 3); drawSpr(c, 'softglow', x, FLOOR_TOP - 70, 260 * f, 230 * f, { col: '#ff4632', alpha: 0.26 }); }
   },
   ambient(c, room) {
     const p = game.player;
@@ -109,6 +107,6 @@ THEMES.skyPalace = {
   wall(c, w, R) { brickWall(c, 0, w, FLOOR_Y - 24, FLOOR_Y, ['#f4ecdc', '#e8dcc4'], R); c.fillStyle = '#d8b040'; c.fillRect(0, FLOOR_Y - 26, w, 3); },
   floor(c, w, R) { flagstones(c, w, FLOOR_Y - 4, ['#f8f4ec', '#efe8da', '#fffcf6'], R, 'rgba(200,160,60,.45)'); },
   fore(c, w, R) { for (let x = 80; x < w; x += 380 + R() * 200) column(c, x, WH + 30, 150, 34, ['#e8d8b0', '#d8c490', '#c8b070'], R, false); },
-  back(c, room) { c.fillStyle = 'rgba(40,30,70,.2)'; c.fillRect(0, 0, WW, WH); skyRays(c, 4, '255,240,190', 0.12); },   // 背景整体压暗一点，金白色的赛格哈特才看得清
+  back(c, room) { skyDim(c, '40,30,70', 0.2); skyRays(c, 4, '255,240,190', 0.12); },   // 背景整体压暗一点，金白色的赛格哈特才看得清
   ambient(c) { skyMotes(c, 22, '255,230,150', 18); },
 };
